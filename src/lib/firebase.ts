@@ -14,14 +14,36 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 
+const DEFAULT_FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyDUakesCVXi_9W020ZLptcmFHHp9fACH_k',
+  authDomain: 'obsidian-e69d8.firebaseapp.com',
+  projectId: 'obsidian-e69d8',
+  storageBucket: 'obsidian-e69d8.firebasestorage.app',
+  messagingSenderId: '630372289039',
+  appId: '1:630372289039:web:117015893313e7dbfb717a',
+  measurementId: 'G-TDQHL90196',
+};
+
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID as string | undefined,
+  apiKey:
+    (import.meta.env.VITE_FIREBASE_API_KEY as string | undefined) || DEFAULT_FIREBASE_CONFIG.apiKey,
+  authDomain:
+    (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined) ||
+    DEFAULT_FIREBASE_CONFIG.authDomain,
+  projectId:
+    (import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined) ||
+    DEFAULT_FIREBASE_CONFIG.projectId,
+  storageBucket:
+    (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined) ||
+    DEFAULT_FIREBASE_CONFIG.storageBucket,
+  messagingSenderId:
+    (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined) ||
+    DEFAULT_FIREBASE_CONFIG.messagingSenderId,
+  appId:
+    (import.meta.env.VITE_FIREBASE_APP_ID as string | undefined) || DEFAULT_FIREBASE_CONFIG.appId,
+  measurementId:
+    (import.meta.env.VITE_FIREBASE_MEASUREMENT_ID as string | undefined) ||
+    DEFAULT_FIREBASE_CONFIG.measurementId,
 };
 
 export const isFirebaseConfigured = Boolean(
