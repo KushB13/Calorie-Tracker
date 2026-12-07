@@ -6,6 +6,9 @@ import { QuickActionDock, type QuickActionType } from '@/components/layout/Quick
 import { HubScreen } from '@/components/hub/HubScreen';
 import { NutritionScreen } from '@/components/nutrition/NutritionScreen';
 import type { LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
+import { FitnessScreen } from '@/components/fitness/FitnessScreen';
+import { AnalyticsScreen } from '@/components/analytics/AnalyticsScreen';
+import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
 import { WeighInModal } from '@/components/profile/WeighInModal';
 import { useAppStore } from '@/store/useAppStore';
 import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
@@ -15,6 +18,7 @@ export const App: React.FC = () => {
   const authUid = useAppStore((s) => s.authUid);
   const authDisplayName = useAppStore((s) => s.authDisplayName);
   const authEmail = useAppStore((s) => s.authEmail);
+  const userDoc = useAppStore((s) => s.userDoc);
   const activeTab = useAppStore((s) => s.activeTab);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const quickDockOpen = useAppStore((s) => s.quickDockOpen);
@@ -26,6 +30,10 @@ export const App: React.FC = () => {
 
   const [weighInOpen, setWeighInOpen] = useState(false);
   const [nutritionLoggerTab, setNutritionLoggerTab] = useState<LoggerTab | null>(null);
+  const [fitnessTrigger, setFitnessTrigger] = useState<'start_coach' | 'solo' | 'cardio' | null>(
+    null
+  );
+  const [rerunningOnboarding, setRerunningOnboarding] = useState(false);
 
   const handleLaunchDemoSandbox = (startWithOnboarding = false) => {
     setAuthSession({
@@ -46,11 +54,18 @@ export const App: React.FC = () => {
       setWeighInOpen(true);
       return;
     }
-    if (
-      action === 'start_workout_coach' ||
-      action === 'solo_workout' ||
-      action === 'log_cardio'
-    ) {
+    if (action === 'start_workout_coach') {
+      setFitnessTrigger('start_coach');
+      setActiveTab('fitness');
+      return;
+    }
+    if (action === 'solo_workout') {
+      setFitnessTrigger('solo');
+      setActiveTab('fitness');
+      return;
+    }
+    if (action === 'log_cardio') {
+      setFitnessTrigger('cardio');
       setActiveTab('fitness');
       return;
     }
@@ -76,33 +91,55 @@ export const App: React.FC = () => {
           uid={authUid || 'demo-obsidian-user'}
           displayName={authDisplayName || 'Athlete'}
           email={authEmail || 'athlete@obsidian-os.local'}
+          initialAnswers={userDoc?.onboardingAnswers}
           onComplete={(doc) => saveUserDocument(doc)}
         />
       )}
-      renderApp={() => (
-        <AppShell>
-          {activeTab === 'hub' && <HubScreen onQuickAction={handleQuickAction} />}
-          {activeTab === 'nutrition' && (
-            <NutritionScreen
-              externalLoggerTab={nutritionLoggerTab}
-              onClearExternalLoggerTab={() => setNutritionLoggerTab(null)}
-            />
-          )}
-          {activeTab !== 'hub' && activeTab !== 'nutrition' && (
-            <div className="obsidian-card p-6 text-center">
-              <div className="type-micro-label mb-1">{activeTab.toUpperCase()} WING</div>
-              <p className="type-subtext">Connected in Milestone 5.</p>
-            </div>
-          )}
-
-          <QuickActionDock
-            open={quickDockOpen}
-            onClose={closeQuickDock}
-            onSelectAction={handleQuickAction}
+      renderApp={() =>
+        rerunningOnboarding ? (
+          <OnboardingWizard
+            uid={userDoc?.uid || authUid || 'demo-obsidian-user'}
+            displayName={userDoc?.profile.displayName || authDisplayName}
+            email={userDoc?.profile.email || authEmail}
+            initialAnswers={userDoc?.onboardingAnswers}
+            onCancel={() => setRerunningOnboarding(false)}
+            onComplete={(doc) => {
+              saveUserDocument(doc);
+              setRerunningOnboarding(false);
+            }}
           />
-          <WeighInModal open={weighInOpen} onClose={() => setWeighInOpen(false)} />
-        </AppShell>
-      )}
+        ) : (
+          <AppShell>
+            {activeTab === 'hub' && <HubScreen onQuickAction={handleQuickAction} />}
+            {activeTab === 'nutrition' && (
+              <NutritionScreen
+                externalLoggerTab={nutritionLoggerTab}
+                onClearExternalLoggerTab={() => setNutritionLoggerTab(null)}
+              />
+            )}
+            {activeTab === 'fitness' && (
+              <FitnessScreen
+                externalTrigger={fitnessTrigger}
+                onClearExternalTrigger={() => setFitnessTrigger(null)}
+              />
+            )}
+            {activeTab === 'analytics' && <AnalyticsScreen />}
+            {activeTab === 'profile' && (
+              <ProfileLabScreen
+                onRerunOnboarding={() => setRerunningOnboarding(true)}
+                onOpenWeighIn={() => setWeighInOpen(true)}
+              />
+            )}
+
+            <QuickActionDock
+              open={quickDockOpen}
+              onClose={closeQuickDock}
+              onSelectAction={handleQuickAction}
+            />
+            <WeighInModal open={weighInOpen} onClose={() => setWeighInOpen(false)} />
+          </AppShell>
+        )
+      }
     />
   );
 };
