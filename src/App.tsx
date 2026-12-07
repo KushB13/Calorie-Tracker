@@ -146,15 +146,10 @@ export const App: React.FC = () => {
                   />
                 )}
                 {activeTab === 'fitness' && (
-                  <div className="px-4 pt-5 pb-4">
-                    <header className="mb-4">
-                      <h1 className="mf-display-title text-[21px]">FITNESS</h1>
-                    </header>
-                    <FitnessScreen
-                      externalTrigger={fitnessTrigger}
-                      onClearExternalTrigger={() => setFitnessTrigger(null)}
-                    />
-                  </div>
+                  <FitnessScreen
+                    externalTrigger={fitnessTrigger}
+                    onClearExternalTrigger={() => setFitnessTrigger(null)}
+                  />
                 )}
                 {activeTab === 'analytics' && (
                   <StrategyScreen

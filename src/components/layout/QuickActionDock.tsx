@@ -64,7 +64,7 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
     icon: React.ElementType;
     color: string;
   }[] = [
-    { id: 'start_workout_coach', label: 'Start Workout', sub: 'Guided Coach Bot', icon: Bot, color: '#818CF8' },
+    { id: 'start_workout_coach', label: 'Start Workout', sub: 'Guided Coach Bot', icon: Bot, color: '#5B9DF9' },
     { id: 'solo_workout', label: 'Solo Session', sub: 'Freeform strength log', icon: Dumbbell, color: '#A882F6' },
     { id: 'log_cardio', label: 'Cardio & Steps', sub: 'MET burn + daily NEAT', icon: Footprints, color: '#50B87F' },
     { id: 'log_weight', label: 'Weigh-In', sub: 'Updates EMA trend', icon: Scale, color: '#F8D053' },

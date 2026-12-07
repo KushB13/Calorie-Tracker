@@ -51,14 +51,14 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
       title="Cardio & Daily Steps (NEAT)"
       subtitle={`MET-based expenditure for ${selectedDate}`}
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
         {/* Daily Steps Updater */}
-        <div className="p-4 rounded-2xl bg-[#161920] border border-white/[0.07] space-y-3">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#F9FAFB]">
-            <Footprints className="w-4 h-4 text-[#14B8A6]" />
+        <div className="p-4 rounded-2xl bg-[#242424] border border-[#333333] space-y-3">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
+            <Footprints className="w-4 h-4 text-[#50B87F]" />
             <span>Daily Step Count</span>
           </div>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-2.5">
             <NumericKeypadStepper
               value={steps}
               onChange={setSteps}
@@ -74,17 +74,17 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
                 updateSteps(selectedDate, steps);
                 onClose();
               }}
-              className="h-11 px-4 rounded-xl bg-[#14B8A6] text-[#050507] font-semibold text-[13px] cursor-pointer"
+              className="h-11 px-4 mf-btn-white text-[13px] cursor-pointer shrink-0"
             >
-              Save Steps
+              Save
             </button>
           </div>
         </div>
 
         {/* Dedicated Cardio Session Logger */}
-        <div className="p-4 rounded-2xl bg-[#161920] border border-white/[0.07] space-y-3">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#F9FAFB]">
-            <HeartPulse className="w-4 h-4 text-[#00D2FF]" />
+        <div className="p-4 rounded-2xl bg-[#242424] border border-[#333333] space-y-3">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
+            <HeartPulse className="w-4 h-4 text-[#5B9DF9]" />
             <span>Log Cardio Session</span>
           </div>
 
@@ -94,10 +94,10 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
                 key={key}
                 type="button"
                 onClick={() => setModality(key)}
-                className={`p-2.5 rounded-xl border text-left text-[12px] cursor-pointer ${
+                className={`p-2.5 rounded-xl border text-left text-[12px] cursor-pointer transition-colors ${
                   modality === key
-                    ? 'bg-[#1F232D] border-[#14B8A6]/60 text-[#F9FAFB]'
-                    : 'bg-[#0E1014] border-white/[0.06] text-[#8E95A2]'
+                    ? 'bg-[#2B2B2B] border-white text-white font-medium'
+                    : 'bg-[#1A1A1A] border-[#303030] text-[#9E9E9E] hover:text-white'
                 }`}
               >
                 {CARDIO_MODALITIES[key].label}
@@ -122,10 +122,10 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
                   key={int}
                   type="button"
                   onClick={() => setIntensity(int)}
-                  className={`px-3 py-2 rounded-xl border text-[12px] capitalize cursor-pointer ${
+                  className={`px-3 py-2 rounded-xl border text-[12px] capitalize cursor-pointer transition-colors ${
                     intensity === int
-                      ? 'bg-[#14B8A6]/20 border-[#14B8A6]/60 text-[#14B8A6]'
-                      : 'bg-[#0E1014] border-white/[0.06] text-[#8E95A2]'
+                      ? 'bg-white border-white text-[#121212] font-semibold'
+                      : 'bg-[#1A1A1A] border-[#303030] text-[#9E9E9E]'
                   }`}
                 >
                   {int}
@@ -134,9 +134,9 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-[#0E1014] border border-white/[0.05] flex items-center justify-between text-[12px] font-mono-telemetry">
-            <span className="text-[#8E95A2]">MET {preview.metValue} • Estimated Burn</span>
-            <span className="text-[#14B8A6] font-bold">
+          <div className="p-3 rounded-xl bg-[#1A1A1A] border border-[#303030] flex items-center justify-between text-[12px] font-mono-telemetry">
+            <span className="text-[#9E9E9E]">MET {preview.metValue} • Estimated Burn</span>
+            <span className="text-[#50B87F] font-bold">
               ~{preview.estimatedCaloriesBurned} kcal
             </span>
           </div>
@@ -144,7 +144,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
           <button
             type="button"
             onClick={handleLogCardio}
-            className="w-full h-11 rounded-xl bg-[#00D2FF] text-[#050507] font-semibold text-[14px] cursor-pointer"
+            className="w-full h-11 mf-btn-white text-[14px] cursor-pointer"
           >
             Add Cardio Session
           </button>

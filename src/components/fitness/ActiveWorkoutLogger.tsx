@@ -35,12 +35,12 @@ export interface ActiveWorkoutLoggerProps {
 }
 
 const SET_TYPES: { id: SetType; short: string; color: string }[] = [
-  { id: 'working', short: 'W', color: '#818CF8' },
-  { id: 'warmup', short: 'WU', color: '#94A3B8' },
-  { id: 'drop', short: 'D', color: '#F59E0B' },
-  { id: 'superset', short: 'SS', color: '#00D2FF' },
-  { id: 'myoreps', short: 'MYO', color: '#10B981' },
-  { id: 'partial', short: 'P', color: '#F43F5E' },
+  { id: 'working', short: 'W', color: '#A882F6' },
+  { id: 'warmup', short: 'WU', color: '#9E9E9E' },
+  { id: 'drop', short: 'D', color: '#F8D053' },
+  { id: 'superset', short: 'SS', color: '#5B9DF9' },
+  { id: 'myoreps', short: 'MYO', color: '#50B87F' },
+  { id: 'partial', short: 'P', color: '#F5805B' },
 ];
 
 export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
@@ -169,23 +169,23 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
     <div className="space-y-4">
       {/* Live Session Header Banner */}
       <TelemetryCard
-        className="border-[#818CF8]/40"
+        className="border-[#A882F6]/45"
         microLabel="ACTIVE WORKOUT SESSION"
         title={session.splitDayName}
         rightSlot={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={onOpenCoachBot}
-              className="h-9 px-3 rounded-xl bg-[#818CF8]/20 hover:bg-[#818CF8]/30 text-[#818CF8] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-9 px-2.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#3C3C3C] text-white text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
-              <Bot className="w-4 h-4" />
-              <span>Coach Bot</span>
+              <Bot className="w-3.5 h-3.5 text-[#A882F6]" />
+              <span>Coach</span>
             </button>
             <button
               type="button"
               onClick={() => finishActiveWorkout()}
-              className="h-9 px-3.5 rounded-xl bg-[#10B981] hover:bg-[#14C98E] text-[#050507] text-[12px] font-semibold cursor-pointer"
+              className="h-9 px-3.5 mf-btn-white text-[12px] cursor-pointer"
             >
               Finish
             </button>
@@ -193,7 +193,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
               type="button"
               onClick={discardActiveWorkout}
               aria-label="Discard session"
-              className="h-9 w-9 rounded-xl bg-[#161920] hover:bg-[#1F232D] flex items-center justify-center text-[#8E95A2] cursor-pointer"
+              className="h-9 w-9 rounded-full bg-[#242424] hover:bg-[#2B2B2B] flex items-center justify-center text-[#9E9E9E] hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -202,17 +202,17 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
       >
         <div className="flex flex-wrap items-center gap-4 text-[12px] font-mono-telemetry">
           <div>
-            <span className="text-[#6B7280]">VOLUME </span>
-            <span className="text-[#F9FAFB] font-semibold">
+            <span className="text-[#7A7A7A]">VOLUME </span>
+            <span className="text-white font-semibold">
               {formatVolume(session.totalVolumeKg, unitSystem)}
             </span>
           </div>
           <div>
-            <span className="text-[#6B7280]">HARD SETS </span>
-            <span className="text-[#818CF8] font-semibold">{session.hardSetsCount}</span>
+            <span className="text-[#7A7A7A]">HARD SETS </span>
+            <span className="text-[#A882F6] font-semibold">{session.hardSetsCount}</span>
           </div>
           {livePrs.length > 0 && (
-            <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FBBF24]/15 border border-[#FBBF24]/35 text-[#FBBF24]">
+            <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/35 text-[#F8D053]">
               <Award className="w-3.5 h-3.5" />
               <span>{livePrs.length} Live PR!</span>
             </div>
@@ -231,15 +231,15 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
             <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h4 className="text-[15px] font-semibold text-[#F9FAFB]">{ex.name}</h4>
+                  <h4 className="text-[15px] font-semibold text-white">{ex.name}</h4>
                   {exPr && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBBF24]/15 border border-[#FBBF24]/40 text-[#FBBF24] text-[10px] font-mono-telemetry">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/40 text-[#F8D053] text-[10px] font-mono-telemetry">
                       <Award className="w-3 h-3" />
                       {exPr.label}
                     </span>
                   )}
                 </div>
-                <div className="text-[11px] font-mono-telemetry text-[#8E95A2] mt-0.5">
+                <div className="text-[11px] font-mono-telemetry text-[#9E9E9E] mt-0.5">
                   Target {ex.targetRepRange[0]}–{ex.targetRepRange[1]} reps • Prev Best: {prevBest}
                 </div>
               </div>
@@ -249,7 +249,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                   type="button"
                   onClick={() => addSmartWarmups(ex.id)}
                   title="Generate smart warm-up ramp"
-                  className="px-2 py-1 rounded-lg bg-[#161920] hover:bg-[#1F232D] border border-white/[0.06] text-[11px] text-[#F59E0B] inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2 py-1 rounded-lg bg-[#242424] hover:bg-[#2B2B2B] border border-[#333333] text-[11px] text-[#F8D053] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Flame className="w-3 h-3" />
                   Warm-Up
@@ -262,7 +262,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                     )
                   }
                   title="Barbell plate calculator"
-                  className="p-1.5 rounded-lg bg-[#161920] hover:bg-[#1F232D] border border-white/[0.06] text-[#00D2FF] cursor-pointer"
+                  className="p-1.5 rounded-lg bg-[#242424] hover:bg-[#2B2B2B] border border-[#333333] text-[#5B9DF9] cursor-pointer"
                 >
                   <Calculator className="w-3.5 h-3.5" />
                 </button>
@@ -270,7 +270,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                   type="button"
                   onClick={() => onOpenExercisePicker(ex.exerciseId)}
                   title="Swap exercise"
-                  className="px-2 py-1 rounded-lg bg-[#161920] hover:bg-[#1F232D] border border-white/[0.06] text-[11px] text-[#818CF8] inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2 py-1 rounded-lg bg-[#242424] hover:bg-[#2B2B2B] border border-[#333333] text-[11px] text-[#A882F6] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <ArrowRightLeft className="w-3 h-3" />
                   Swap
@@ -279,7 +279,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                   type="button"
                   onClick={() => removeExercise(ex.id)}
                   aria-label="Remove exercise"
-                  className="p-1.5 rounded-lg bg-[#161920] hover:bg-[#1F232D] text-[#6B7280] hover:text-white cursor-pointer"
+                  className="p-1.5 rounded-lg bg-[#242424] hover:bg-[#2B2B2B] text-[#7A7A7A] hover:text-white cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -287,12 +287,12 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
             </div>
 
             {/* Set Table Header */}
-            <div className="grid grid-cols-[44px_1fr_1fr_58px_40px] gap-1.5 px-1 pb-1.5 text-[10px] font-mono-telemetry uppercase text-[#6B7280]">
+            <div className="grid grid-cols-[42px_minmax(0,1fr)_minmax(0,1fr)_50px_36px] gap-1.5 px-1 pb-1.5 text-[10px] font-mono-telemetry uppercase text-[#7A7A7A]">
               <span>TAG</span>
-              <span>WEIGHT ({unitLbl.toUpperCase()})</span>
+              <span className="truncate">WT ({unitLbl.toUpperCase()})</span>
               <span>REPS</span>
-              <span>RIR</span>
-              <span className="text-center">DONE</span>
+              <span className="text-center">RIR</span>
+              <span className="text-center">OK</span>
             </div>
 
             <div className="space-y-1.5">
@@ -303,17 +303,17 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                 return (
                   <div
                     key={s.id}
-                    className={`grid grid-cols-[44px_1fr_1fr_58px_40px] gap-1.5 items-center p-1 rounded-xl border transition-colors ${
+                    className={`grid grid-cols-[42px_minmax(0,1fr)_minmax(0,1fr)_50px_36px] gap-1.5 items-center p-1 rounded-xl border transition-colors ${
                       s.completed
-                        ? 'bg-[#10B981]/10 border-[#10B981]/30'
-                        : 'bg-[#161920] border-white/[0.05]'
+                        ? 'bg-[#50B87F]/12 border-[#50B87F]/35'
+                        : 'bg-[#242424] border-[#303030]'
                     }`}
                   >
                     <button
                       type="button"
                       onClick={() => updateSet(ex.id, s.id, { setType: cycleSetType(s.setType) })}
                       title="Tap to cycle set tag (Working / Warmup / Drop / Superset / Myoreps / Partial)"
-                      className="h-8 rounded-lg bg-[#0E1014] border border-white/[0.06] font-mono-telemetry text-[10px] font-bold cursor-pointer"
+                      className="h-8 w-full min-w-0 rounded-lg bg-[#1A1A1A] border border-[#303030] font-mono-telemetry text-[10px] font-bold cursor-pointer"
                       style={{ color: tagMeta.color }}
                     >
                       {tagMeta.short}
@@ -332,7 +332,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                           });
                         }
                       }}
-                      className="h-8 px-2 rounded-lg bg-[#0E1014] border border-white/[0.06] font-mono-telemetry text-[13px] text-center text-[#F9FAFB]"
+                      className="h-8 w-full min-w-0 px-1.5 rounded-lg bg-[#1A1A1A] border border-[#303030] font-mono-telemetry text-[13px] text-center text-white"
                     />
 
                     <input
@@ -343,7 +343,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                         const v = parseInt(e.target.value, 10);
                         updateSet(ex.id, s.id, { reps: Number.isNaN(v) ? 0 : Math.max(0, v) });
                       }}
-                      className="h-8 px-2 rounded-lg bg-[#0E1014] border border-white/[0.06] font-mono-telemetry text-[13px] text-center text-[#F9FAFB]"
+                      className="h-8 w-full min-w-0 px-1.5 rounded-lg bg-[#1A1A1A] border border-[#303030] font-mono-telemetry text-[13px] text-center text-white"
                     />
 
                     <input
@@ -357,7 +357,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                         const v = parseFloat(e.target.value);
                         updateSet(ex.id, s.id, { rir: Number.isNaN(v) ? 2 : v });
                       }}
-                      className="h-8 px-1.5 rounded-lg bg-[#0E1014] border border-white/[0.06] font-mono-telemetry text-[12px] text-center text-[#94A3B8]"
+                      className="h-8 w-full min-w-0 px-1 rounded-lg bg-[#1A1A1A] border border-[#303030] font-mono-telemetry text-[12px] text-center text-[#B3B3B3]"
                     />
 
                     <button
@@ -374,8 +374,8 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                       aria-label={`Complete set ${s.setNumber}`}
                       className={`h-8 w-8 mx-auto rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                         s.completed
-                          ? 'bg-[#10B981] text-[#050507]'
-                          : 'bg-[#0E1014] border border-white/10 text-[#6B7280] hover:text-white'
+                          ? 'bg-[#50B87F] text-[#121212]'
+                          : 'bg-[#1A1A1A] border border-[#383838] text-[#7A7A7A] hover:text-white'
                       }`}
                     >
                       <Check className="w-4 h-4 stroke-[2.5]" />
@@ -386,25 +386,25 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
             </div>
 
             {/* Footer: Add Set + Rest Timer + Coach Overload Hint */}
-            <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
+            <div className="mt-3 pt-2.5 border-t border-[#2E2E2E] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => addSet(ex.id)}
-                  className="px-2.5 py-1 rounded-lg bg-[#161920] hover:bg-[#1F232D] text-[12px] text-[#00D2FF] inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#242424] hover:bg-[#2B2B2B] text-[12px] text-[#5B9DF9] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Set
                 </button>
                 <button
                   type="button"
                   onClick={() => startRestTimer(ex.restSeconds)}
-                  className="px-2.5 py-1 rounded-lg bg-[#161920] hover:bg-[#1F232D] text-[11px] font-mono-telemetry text-[#8E95A2] inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#242424] hover:bg-[#2B2B2B] text-[11px] font-mono-telemetry text-[#9E9E9E] inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <Timer className="w-3 h-3 text-[#818CF8]" /> {ex.restSeconds}s Rest
+                  <Timer className="w-3 h-3 text-[#A882F6]" /> {ex.restSeconds}s Rest
                 </button>
               </div>
               {overload.action === 'increase_load' && (
-                <span className="text-[11px] text-[#10B981] font-mono-telemetry">
+                <span className="text-[11px] text-[#50B87F] font-mono-telemetry">
                   Coach: Ready to add load next session
                 </span>
               )}
@@ -417,9 +417,9 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
       <button
         type="button"
         onClick={() => onOpenExercisePicker()}
-        className="w-full h-11 rounded-2xl bg-[#161920] hover:bg-[#1F232D] border border-dashed border-white/15 text-[#E5E7EB] text-[13px] font-medium flex items-center justify-center gap-2 cursor-pointer"
+        className="w-full h-11 rounded-2xl bg-[#242424] hover:bg-[#2B2B2B] border border-dashed border-[#3E3E3E] text-white text-[13px] font-medium flex items-center justify-center gap-2 cursor-pointer transition-colors"
       >
-        <Plus className="w-4 h-4 text-[#818CF8]" />
+        <Plus className="w-4 h-4 text-[#A882F6]" />
         <span>Add Exercise from Library (126+)</span>
       </button>
 

@@ -38,7 +38,7 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
     <div className="flex flex-col gap-1">
       {label && <span className="type-micro-label">{label}</span>}
       <div
-        className={`inline-flex items-center rounded-xl bg-[#161920] border border-white/[0.07] overflow-hidden ${
+        className={`inline-flex items-center rounded-xl bg-[#242424] border border-[#333333] overflow-hidden ${
           compact ? 'h-9' : 'h-11'
         }`}
       >
@@ -48,7 +48,7 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
           aria-label={`Decrease ${label || 'value'}`}
           className={`${
             compact ? 'w-8' : 'w-10'
-          } h-full flex items-center justify-center text-[#8E95A2] hover:text-white hover:bg-[#1F232D] active:bg-[#252A34] transition-colors cursor-pointer shrink-0`}
+          } h-full flex items-center justify-center text-[#9E9E9E] hover:text-white hover:bg-[#2B2B2B] active:bg-[#343434] transition-colors cursor-pointer shrink-0`}
         >
           <Minus className="w-3.5 h-3.5" />
         </button>
@@ -69,11 +69,11 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
                 onChange(clamp(parsed));
               }
             }}
-            className={`w-full bg-transparent text-center font-mono-telemetry font-semibold text-[#F9FAFB] focus:outline-none focus:shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+            className={`w-full bg-transparent text-center font-mono-telemetry font-semibold text-white focus:outline-none focus:shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
               compact ? 'text-[13px]' : 'text-[15px]'
             }`}
           />
-          {unit && <span className="text-[11px] text-[#6B7280] pr-1.5 shrink-0">{unit}</span>}
+          {unit && <span className="text-[11px] text-[#7A7A7A] pr-1.5 shrink-0">{unit}</span>}
         </div>
 
         <button
@@ -82,7 +82,7 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
           aria-label={`Increase ${label || 'value'}`}
           className={`${
             compact ? 'w-8' : 'w-10'
-          } h-full flex items-center justify-center text-[#8E95A2] hover:text-white hover:bg-[#1F232D] active:bg-[#252A34] transition-colors cursor-pointer shrink-0`}
+          } h-full flex items-center justify-center text-[#9E9E9E] hover:text-white hover:bg-[#2B2B2B] active:bg-[#343434] transition-colors cursor-pointer shrink-0`}
         >
           <Plus className="w-3.5 h-3.5" />
         </button>

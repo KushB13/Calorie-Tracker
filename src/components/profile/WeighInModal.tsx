@@ -123,7 +123,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
               placeholder="Optional"
               value={bodyFatPct}
               onChange={(e) => setBodyFatPct(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#161920] border border-white/[0.07] font-mono-telemetry text-[13px] text-[#F9FAFB]"
+              className="w-full h-10 px-3 rounded-xl bg-[#242424] border border-[#333333] font-mono-telemetry text-[13px] text-white"
             />
           </div>
           <div>
@@ -136,7 +136,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
               placeholder="Optional"
               value={waistDisp}
               onChange={(e) => setWaistDisp(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#161920] border border-white/[0.07] font-mono-telemetry text-[13px] text-[#F9FAFB]"
+              className="w-full h-10 px-3 rounded-xl bg-[#242424] border border-[#333333] font-mono-telemetry text-[13px] text-white"
             />
           </div>
           <div>
@@ -149,7 +149,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
               placeholder="Optional"
               value={armDisp}
               onChange={(e) => setArmDisp(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#161920] border border-white/[0.07] font-mono-telemetry text-[13px] text-[#F9FAFB]"
+              className="w-full h-10 px-3 rounded-xl bg-[#242424] border border-[#333333] font-mono-telemetry text-[13px] text-white"
             />
           </div>
         </div>
@@ -161,7 +161,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
             placeholder="Morning fasted, post-high-carb day, etc."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="w-full h-10 px-3 rounded-xl bg-[#161920] border border-white/[0.07] text-[13px] text-[#F9FAFB]"
+            className="w-full h-10 px-3 rounded-xl bg-[#242424] border border-[#333333] text-[13px] text-white"
           />
         </div>
 

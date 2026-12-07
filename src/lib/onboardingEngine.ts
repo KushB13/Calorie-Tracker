@@ -85,13 +85,15 @@ export function ageFromBirthDate(birthDateIso?: string): number {
 }
 
 /**
- * 38-Node Conditional Directed Acyclic Graph (DAG) combining EVERY MacroFactor
- * questionnaire screen across 3 stages (Basics -> Goal -> Program) with our
- * extended Strength Split, Gym Profile, Lacto-Vegetarian & 84-Micronutrient blueprint.
+ * 48-Node Conditional Directed Acyclic Graph (DAG) (34–38 active questions on every standard path):
+ * Combines EVERY MacroFactor questionnaire screen across 3 stages (Basics -> Goal -> Program)
+ * PLUS Obsidian's signature deep-coaching questions (sleep, stress/recovery, hydration,
+ * tracking experience, adherence challenges, training emphasis, joint sensitivities,
+ * cardio modalities, meal timing, supplements, allergies, weigh-in cadence, and 84-micronutrient priorities).
  */
 export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
   // ==========================================================================
-  // STAGE 1: BASICS (MacroFactor Screenshots 01, 02, 04–13, 17, 18)
+  // STAGE 1: BASICS (16 nodes — MacroFactor Basics + Recovery/Lifestyle Baseline)
   // ==========================================================================
   {
     id: 'healthSyncEnabled',
@@ -325,6 +327,66 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     getDefault: () => 'beginner',
   },
   {
+    id: 'sleepHours',
+    stage: 'basics',
+    domain: 'biometrics',
+    inputType: 'single_select',
+    visibleIf: () => true,
+    title: () => 'How much sleep do you typically get?',
+    subtitle: () => 'Sleep duration strongly influences recovery capacity, satiety, and training volume.',
+    infoCallout: () =>
+      'Under 6.5 hours of sleep reduces muscle protein synthesis and recovery bandwidth—your Coach Bot scales volume recommendations accordingly.',
+    getOptions: () => [
+      { value: '<6', label: 'Under 6 hours', description: 'Elevated recovery demand', icon: 'moon' },
+      { value: '6-7', label: '6 – 7 hours', description: 'Moderate recovery baseline', icon: 'moon' },
+      { value: '7-8', label: '7 – 8 hours', description: 'Optimal hypertrophy & cognitive recovery', icon: 'moon' },
+      { value: '8+', label: '8+ hours', description: 'Peak athletic recovery bandwidth', icon: 'moon' },
+    ],
+    getDefault: () => '7-8',
+  },
+  {
+    id: 'stressLevel',
+    stage: 'basics',
+    domain: 'biometrics',
+    inputType: 'single_select',
+    visibleIf: () => true,
+    title: () => 'What is your typical daily stress load?',
+    subtitle: () => 'Work, academic, and life stress compete with hard lifting for central recovery.',
+    getOptions: () => [
+      { value: 'low', label: 'Low & Predictable', description: 'Plenty of bandwidth for higher training volume', icon: 'sig1' },
+      { value: 'moderate', label: 'Moderate', description: 'Balanced workload with normal busy days', icon: 'sig2' },
+      { value: 'high', label: 'High / Demanding', description: 'Prioritize efficient sessions and adherence-neutral flexibility', icon: 'sig3' },
+    ],
+    getDefault: () => 'moderate',
+  },
+  {
+    id: 'hydrationBaseline',
+    stage: 'basics',
+    domain: 'biometrics',
+    inputType: 'single_select',
+    visibleIf: () => true,
+    title: () => 'How much water do you drink daily?',
+    subtitle: () => 'Sets your daily hydration target on the Food Log alongside food moisture.',
+    getOptions: () => [
+      { value: '1500', label: 'Under 50 fl oz (1.5 L)', icon: 'droplet' },
+      { value: '2500', label: '50 – 85 fl oz (1.5 – 2.5 L)', icon: 'droplet' },
+      { value: '3200', label: '85 – 115 fl oz (2.5 – 3.5 L)', icon: 'droplet' },
+      { value: '4000', label: '115+ fl oz (3.5 L+)', icon: 'droplet' },
+    ],
+    getDefault: () => '2500',
+  },
+  {
+    id: 'trackMeasurements',
+    stage: 'basics',
+    domain: 'biometrics',
+    inputType: 'toggle',
+    visibleIf: () => true,
+    title: () => 'Track waist & muscle tape measurements?',
+    subtitle: () =>
+      'Helpful alongside EMA Trend Weight when building muscle while leaning out (recomposition).',
+    getDefault: () => true,
+  },
+  {
     id: 'cycleTrackingEnabled',
     stage: 'basics',
     domain: 'biometrics',
@@ -337,7 +399,7 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
   },
 
   // ==========================================================================
-  // STAGE 2: GOAL ("Set New Goal" — MacroFactor Screenshots 14, 15, 19)
+  // STAGE 2: GOAL ("Set New Goal" — 11 nodes: MacroFactor Goal + Coaching Mindset)
   // ==========================================================================
   {
     id: 'primaryGoal',
@@ -491,9 +553,41 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     ],
     getDefault: () => 'in_season',
   },
+  {
+    id: 'trackingExperience',
+    stage: 'goal',
+    domain: 'goal_pacing',
+    inputType: 'single_select',
+    visibleIf: () => true,
+    title: () => 'How familiar are you with food tracking?',
+    subtitle: () => 'Helps tailor quick-log shortcuts, AI parsing, and check-in guidance.',
+    getOptions: () => [
+      { value: 'new', label: 'Brand New', description: 'Prefer fast AI text/photo logging & simple guidance', icon: 'sig1' },
+      { value: 'some', label: 'Tracked Occasionally', description: 'Comfortable searching foods and scanning barcodes', icon: 'sig2' },
+      { value: 'experienced', label: 'Experienced Tracker', description: 'Love granular gram precision & 84-micronutrient telemetry', icon: 'sig3' },
+    ],
+    getDefault: () => 'some',
+  },
+  {
+    id: 'primaryChallenge',
+    stage: 'goal',
+    domain: 'goal_pacing',
+    inputType: 'single_select',
+    visibleIf: () => true,
+    title: () => 'What is your biggest nutrition hurdle?',
+    subtitle: () => 'No judgment—we use this to tune meal suggestions and weekly strategies.',
+    getOptions: () => [
+      { value: 'protein', label: 'Hitting Daily Protein Targets', description: 'Especially on vegetarian / dairy-friendly diets', icon: 'prot_high' },
+      { value: 'weekends', label: 'Weekend & Social Flexibility', description: 'Want to shift calories smoothly for social days', icon: 'cal2' },
+      { value: 'busy', label: 'Busy Schedule & Logging Speed', description: 'Need 5-second AI text, barcode & Quick-Add workflows', icon: 'active' },
+      { value: 'snacking', label: 'Late-Night Hunger & Satiety', description: 'Prioritize high-volume fiber and slow-digesting protein', icon: 'moon' },
+      { value: 'eating_enough', label: 'Eating Enough for Muscle Gain', description: 'Need calorie-dense whole-food combos', icon: 'up' },
+    ],
+    getDefault: () => 'protein',
+  },
 
   // ==========================================================================
-  // STAGE 3: PROGRAM ("Set New Program" — MacroFactor Screenshots 20, 22, 23, 25, 28 + Fitness & Nutrition)
+  // STAGE 3: PROGRAM ("Set New Program" — 21 nodes: MacroFactor Program + Full Strength/Nutrition Blueprint)
   // ==========================================================================
   {
     id: 'programMode',
@@ -555,10 +649,10 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     title: () => 'Preferred weekly split structure',
     subtitle: () => 'Matches your 126+ Exercise Library & Coach Bot templates.',
     getOptions: () => [
-      { value: 'upper_lower', label: 'Upper / Lower A & B', description: 'Balanced 4-day 2×/muscle frequency' },
-      { value: 'ppl', label: 'Push / Pull / Legs', description: '3- or 6-day hypertrophy specialization' },
-      { value: 'full_body', label: 'Full Body', description: 'High-efficiency 2–4 day compound sessions' },
-      { value: 'custom', label: 'Custom / Flexible', description: 'Start from an adaptive template and edit freely' },
+      { value: 'upper_lower', label: 'Upper / Lower A & B', description: 'Balanced 4-day 2×/muscle frequency', icon: 'dumbbell' },
+      { value: 'ppl', label: 'Push / Pull / Legs', description: '3- or 6-day hypertrophy specialization', icon: 'dumbbell' },
+      { value: 'full_body', label: 'Full Body', description: 'High-efficiency 2–4 day compound sessions', icon: 'dumbbell' },
+      { value: 'custom', label: 'Custom / Flexible', description: 'Start from an adaptive template and edit freely', icon: 'sliders' },
     ],
     getDefault: (s) => {
       const days = Number(s.weeklyLiftingDays) || 4;
@@ -566,6 +660,22 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
       if (days >= 5) return 'ppl';
       return 'upper_lower';
     },
+  },
+  {
+    id: 'trainingEmphasis',
+    stage: 'program',
+    domain: 'fitness_split',
+    inputType: 'single_select',
+    visibleIf: (s) => s.trainingMode !== 'none',
+    title: () => 'Which areas do you want to emphasize?',
+    subtitle: () => 'Tilts weekly hard-set volume and exercise selection toward your priority muscles.',
+    getOptions: () => [
+      { value: 'balanced', label: 'Balanced Full-Body Hypertrophy', icon: 'balance' },
+      { value: 'upper_bias', label: 'Upper Body (Chest, Back, Delts, Arms)', icon: 'dumbbell' },
+      { value: 'lower_bias', label: 'Lower Body (Quads, Glutes, Hamstrings)', icon: 'runner' },
+      { value: 'compound_strength', label: 'Compound Strength (Squat, Bench, Hinge)', icon: 'star' },
+    ],
+    getDefault: () => 'balanced',
   },
   {
     id: 'equipmentList',
@@ -607,9 +717,9 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     title: () => 'Typical workout duration',
     subtitle: () => 'Tunes exercises per split day and rest-timer defaults.',
     getOptions: () => [
-      { value: '35', label: '30–40 min (Express)' },
-      { value: '55', label: '45–60 min (Standard)' },
-      { value: '75', label: '65–85 min (Extended Hypertrophy)' },
+      { value: '35', label: '30–40 min (Express)', icon: 'clock' },
+      { value: '55', label: '45–60 min (Standard)', icon: 'clock' },
+      { value: '75', label: '65–85 min (Extended Hypertrophy)', icon: 'clock' },
     ],
     getDefault: () => '55',
   },
@@ -622,11 +732,44 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     title: () => 'Typical working-set intensity (RIR)',
     subtitle: () => 'Calibrates Coach Bot progressive overload load jumps.',
     getOptions: () => [
-      { value: '3', label: '3 RIR / RPE 7', description: 'Moderate effort — technique & longevity' },
-      { value: '2', label: '2 RIR / RPE 8', description: 'Hypertrophy & progressive overload sweet spot' },
-      { value: '1', label: '0–1 RIR / RPE 9–10', description: 'High-intensity near-failure sets' },
+      { value: '3', label: '3 RIR / RPE 7', description: 'Moderate effort — technique & longevity', icon: 'sig1' },
+      { value: '2', label: '2 RIR / RPE 8', description: 'Hypertrophy & progressive overload sweet spot', icon: 'sig2' },
+      { value: '1', label: '0–1 RIR / RPE 9–10', description: 'High-intensity near-failure sets', icon: 'sig3' },
     ],
     getDefault: () => '2',
+  },
+  {
+    id: 'jointConsiderations',
+    stage: 'program',
+    domain: 'fitness_split',
+    inputType: 'multi_select',
+    visibleIf: (s) => s.trainingMode !== 'none',
+    title: () => 'Any joint sensitivities for Coach Bot?',
+    subtitle: () => 'Coach Bot prioritizes joint-friendly swap angles when these are tagged.',
+    getOptions: () => [
+      { value: 'none', label: 'None / All Clear' },
+      { value: 'shoulders', label: 'Shoulders' },
+      { value: 'knees', label: 'Knees' },
+      { value: 'lower_back', label: 'Lower Back' },
+      { value: 'elbows_wrists', label: 'Elbows / Wrists' },
+    ],
+    getDefault: () => ['none'],
+  },
+  {
+    id: 'trainingTimeOfDay',
+    stage: 'program',
+    domain: 'fitness_split',
+    inputType: 'single_select',
+    visibleIf: (s) => s.trainingMode !== 'none',
+    title: () => 'When do you usually train?',
+    subtitle: () => 'Aligns peri-workout carbohydrate & post-workout protein reminders.',
+    getOptions: () => [
+      { value: 'morning', label: 'Early Morning', description: 'Quick-digesting pre or front-loaded post-workout fuel', icon: 'clock' },
+      { value: 'midday', label: 'Midday / Lunch', description: 'Balanced breakfast + post-training lunch', icon: 'clock' },
+      { value: 'evening', label: 'Afternoon / Evening', description: 'Glycogen loaded from earlier meals', icon: 'clock' },
+      { value: 'varies', label: 'Schedule Varies', description: 'Flexible daily meal timing', icon: 'clock' },
+    ],
+    getDefault: () => 'evening',
   },
   {
     id: 'neatGranularFocus',
@@ -637,11 +780,53 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     title: () => 'Daily step progression focus',
     subtitle: () => 'Supports sustainable energy expenditure without structured lifting.',
     getOptions: () => [
-      { value: 'maintain_steps', label: 'Maintain current daily steps' },
-      { value: 'add_1500', label: 'Add +1,500 steps/day gradually' },
-      { value: 'add_3000', label: 'Build toward 10,000 steps/day' },
+      { value: 'maintain_steps', label: 'Maintain current daily steps', icon: 'footprints' },
+      { value: 'add_1500', label: 'Add +1,500 steps/day gradually', icon: 'footprints' },
+      { value: 'add_3000', label: 'Build toward 10,000 steps/day', icon: 'footprints' },
     ],
     getDefault: () => 'add_1500',
+  },
+  {
+    id: 'cardioModalities',
+    stage: 'program',
+    domain: 'cardio_neat',
+    inputType: 'multi_select',
+    visibleIf: () => true,
+    title: () => 'Preferred cardio & conditioning modalities',
+    subtitle: () => 'Pre-populates quick MET cardio presets in your Fitness wing.',
+    getOptions: () => [
+      { value: 'incline_walk', label: 'Incline Walking' },
+      { value: 'indoor_cycling', label: 'Indoor Cycling' },
+      { value: 'running', label: 'Running' },
+      { value: 'pickup_sports', label: 'Pickup Sports' },
+      { value: 'rowing', label: 'Rowing / Elliptical' },
+      { value: 'yoga_mobility', label: 'Yoga & Mobility' },
+    ],
+    getDefault: () => ['incline_walk', 'indoor_cycling'],
+  },
+  {
+    id: 'weeklyCardioMinutes',
+    stage: 'program',
+    domain: 'cardio_neat',
+    inputType: 'slider',
+    visibleIf: () => true,
+    title: () => 'Dedicated weekly cardio minutes',
+    subtitle: () => 'Outside daily step counts—helps calibrate initial energy expenditure.',
+    min: 0,
+    max: 420,
+    step: 15,
+    unit: () => 'min/wk',
+    getDefault: () => 90,
+  },
+  {
+    id: 'stepInformedExpenditure',
+    stage: 'program',
+    domain: 'cardio_neat',
+    inputType: 'toggle',
+    visibleIf: () => true,
+    title: () => 'Enable step-informed expenditure modifier?',
+    subtitle: () => 'Allows meaningful changes in daily step counts to gently inform short-term TDEE.',
+    getDefault: () => true,
   },
   {
     id: 'dietaryPattern',
@@ -664,10 +849,28 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
         description: '100% plant-derived whole foods',
         icon: 'leaf',
       },
-      { value: 'pescatarian', label: 'Pescatarian', description: 'Plant + dairy + seafood' },
-      { value: 'omnivore', label: 'Omnivore', description: 'No food group exclusions' },
+      { value: 'pescatarian', label: 'Pescatarian', description: 'Plant + dairy + seafood', icon: 'plate' },
+      { value: 'omnivore', label: 'Omnivore', description: 'No food group exclusions', icon: 'plate' },
     ],
     getDefault: () => 'vegetarian_dairy',
+  },
+  {
+    id: 'allergies',
+    stage: 'program',
+    domain: 'nutrition_rules',
+    inputType: 'multi_select',
+    visibleIf: () => true,
+    title: () => 'Any food allergies or intolerances?',
+    subtitle: () => 'Used as advisory filters across recipes and AI food parsing.',
+    getOptions: () => [
+      { value: 'none', label: 'None' },
+      { value: 'peanuts', label: 'Peanuts' },
+      { value: 'tree_nuts', label: 'Tree Nuts' },
+      { value: 'gluten', label: 'Gluten' },
+      { value: 'soy', label: 'Soy' },
+      { value: 'lactose', label: 'Lactose Sensitivity' },
+    ],
+    getDefault: () => ['none'],
   },
   {
     id: 'carbFatRatio',
@@ -773,6 +976,22 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     getDefault: (s) => (s.primaryGoal === 'body_recomp' ? 'shift' : 'even'),
   },
   {
+    id: 'mealsPerDay',
+    stage: 'program',
+    domain: 'nutrition_rules',
+    inputType: 'single_select',
+    visibleIf: () => true,
+    title: () => 'Preferred daily meal structure',
+    subtitle: () => 'Helps organize your Food Log timeline slots and per-meal protein pacing.',
+    getOptions: () => [
+      { value: '2-3', label: '2 – 3 Larger Meals', description: 'Higher satiety per sitting', icon: 'bowl' },
+      { value: '3+1', label: '3 Meals + 1 Protein Snack', description: 'Balanced MPS distribution across the day', icon: 'bowl' },
+      { value: '4-5', label: '4 – 5 Smaller Meals', description: 'Steady energy for high-calorie targets', icon: 'bowl' },
+      { value: 'flexible', label: 'Flexible / Varies Daily', description: 'No rigid meal window', icon: 'sliders' },
+    ],
+    getDefault: () => '3+1',
+  },
+  {
     id: 'periWorkoutFueling',
     stage: 'program',
     domain: 'nutrition_rules',
@@ -788,6 +1007,40 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     getDefault: () => 'standard',
   },
   {
+    id: 'supplementStack',
+    stage: 'program',
+    domain: 'nutrition_rules',
+    inputType: 'multi_select',
+    visibleIf: () => true,
+    title: () => 'Daily supplements or staples you take',
+    subtitle: () => 'Pins relevant micronutrients and quick-add staples to your Food Logger.',
+    getOptions: () => [
+      { value: 'whey_plant', label: 'Whey / Plant Protein' },
+      { value: 'creatine', label: 'Creatine Monohydrate' },
+      { value: 'vitamin_d3', label: 'Vitamin D3' },
+      { value: 'vitamin_b12', label: 'Vitamin B12' },
+      { value: 'algae_omega3', label: 'Algae Omega-3' },
+      { value: 'electrolytes', label: 'Electrolytes / Magnesium' },
+      { value: 'none', label: 'None' },
+    ],
+    getDefault: () => ['whey_plant', 'creatine', 'vitamin_b12'],
+  },
+  {
+    id: 'weighInFrequency',
+    stage: 'program',
+    domain: 'nutrition_rules',
+    inputType: 'single_select',
+    visibleIf: () => true,
+    title: () => 'How often do you plan to weigh in?',
+    subtitle: () => 'More weigh-ins smooth EMA trend faster—missing days never incurs any penalty.',
+    getOptions: () => [
+      { value: 'daily', label: 'Daily Morning Weigh-Ins', description: 'Highest EMA Trend Weight precision', icon: 'scale_eq' },
+      { value: '3_to_4', label: '3 – 4 Times / Week', description: 'Great accuracy with low friction', icon: 'scale_eq' },
+      { value: 'weekly', label: 'Once Per Week', description: 'Relaxed cadence', icon: 'scale_eq' },
+    ],
+    getDefault: () => 'daily',
+  },
+  {
     id: 'checkInDay',
     stage: 'program',
     domain: 'nutrition_rules',
@@ -796,11 +1049,11 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     title: () => 'Weekly Coach Check-In day',
     subtitle: () => 'Your adaptive TDEE and macro targets update cleanly on this day.',
     getOptions: () => [
-      { value: 'Monday', label: 'Monday' },
-      { value: 'Wednesday', label: 'Wednesday' },
-      { value: 'Friday', label: 'Friday' },
-      { value: 'Saturday', label: 'Saturday' },
-      { value: 'Sunday', label: 'Sunday' },
+      { value: 'Monday', label: 'Monday', icon: 'cal1' },
+      { value: 'Wednesday', label: 'Wednesday', icon: 'cal1' },
+      { value: 'Friday', label: 'Friday', icon: 'cal1' },
+      { value: 'Saturday', label: 'Saturday', icon: 'cal1' },
+      { value: 'Sunday', label: 'Sunday', icon: 'cal1' },
     ],
     getDefault: () => 'Monday',
   },
@@ -1041,12 +1294,16 @@ export function buildUserDocumentFromOnboarding(
   };
   const exerciseBonus =
     exFreqBonus[String(answers.exerciseFrequency || '4-6')] ?? weeklyLiftingDays * 48;
+  const cardioBonus = Math.round((Math.max(0, Number(answers.weeklyCardioMinutes) || 0) * 6.5) / 7);
   const weightHistoryAdj = answers.weighedMoreHistory === 'yes' ? -55 : 0;
   const trendAdj =
     answers.weightTrend30d === 'gaining' ? -70 : answers.weightTrend30d === 'losing' ? 70 : 0;
 
   const initialTDEE = Math.round(
-    bmrKcal * stepMultiplierMap[dailyStepBracket] + exerciseBonus + weightHistoryAdj + trendAdj
+    bmrKcal * stepMultiplierMap[dailyStepBracket] +
+      Math.max(exerciseBonus, cardioBonus) +
+      weightHistoryAdj +
+      trendAdj
   );
 
   const baseSafetyFloor = getCalorieSafetyFloor(sex, bmrKcal);
@@ -1084,7 +1341,6 @@ export function buildUserDocumentFromOnboarding(
   } else if (primaryGoal === 'athletic') {
     targetCalories = answers.athleticSeasonPhase === 'in_season' ? initialTDEE + 100 : initialTDEE + 175;
   } else {
-    // Dynamic Maintenance: gentle drift if targetTrendWeightKg differs from currentWeightKg
     const targetMaintKg = Number(answers.targetTrendWeightKg) || currentWeightKg;
     const diffKg = targetMaintKg - currentWeightKg;
     if (diffKg > 0.7) {
@@ -1096,7 +1352,6 @@ export function buildUserDocumentFromOnboarding(
     }
   }
 
-  // Protein calculation
   const weightLbs = kgToLbs(currentWeightKg);
   const leanLbs = bodyFatPct ? weightLbs * (1 - bodyFatPct / 100) : weightLbs * 0.82;
   let proteinG: number;
@@ -1128,7 +1383,6 @@ export function buildUserDocumentFromOnboarding(
     Math.round((targetCalories - proteinG * 4 - fatG * 9) / 4)
   );
 
-  // Weekly Calorie Distribution (Distribute Evenly vs Shift Calorie Targets)
   const calorieCyclingEnabled =
     (answers.calorieCycling === true || answers.calorieCycling === 'shift') &&
     trainingMode !== 'none';

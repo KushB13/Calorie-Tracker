@@ -260,7 +260,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         title: w.splitDayName,
         sub: `${w.hardSetsCount} hard sets • ${w.durationMinutes} min`,
         metric: formatVolume(w.totalVolumeKg, unitSystem),
-        color: '#818CF8',
+        color: '#A882F6',
         onClick: () => setActiveTab('fitness'),
       });
     }
@@ -418,7 +418,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-[19px] font-bold text-white">Training &amp; Movement</h2>
-              <span className="text-[12px] font-mono-telemetry text-[#818CF8]">
+              <span className="text-[12px] font-mono-telemetry text-[#A882F6]">
                 {weeklyHardSets}/{weeklyHardSetsTarget} sets/wk
               </span>
             </div>
@@ -596,7 +596,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                 </div>
               </div>
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[15px] font-bold font-mono-telemetry text-[#818CF8]">
+                <span className="text-[15px] font-bold font-mono-telemetry text-[#A882F6]">
                   {weeklyHardSets} <span className="text-[11px] font-normal text-[#9E9E9E]">sets/wk</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-[#8E8E8E]" />

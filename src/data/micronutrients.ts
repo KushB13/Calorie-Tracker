@@ -7,31 +7,31 @@ export const NUTRIENT_CATEGORY_META: Record<
   vitamins: {
     label: 'Vitamins',
     expectedCount: 14,
-    accent: '#00D2FF',
+    accent: '#5B9DF9',
     description: 'Fat- and water-soluble essential micronutrients + choline',
   },
   minerals: {
     label: 'Minerals',
     expectedCount: 16,
-    accent: '#10B981',
+    accent: '#50B87F',
     description: 'Electrolytes, macrominerals, and trace enzymatic cofactors',
   },
   amino_acids: {
     label: 'Amino Acids',
     expectedCount: 19,
-    accent: '#818CF8',
+    accent: '#A882F6',
     description: 'Essential, conditionally essential, and structural amino acids',
   },
   fatty_acids: {
     label: 'Fatty Acids & Lipids',
     expectedCount: 23,
-    accent: '#F43F5E',
+    accent: '#F5805B',
     description: 'Saturated, MUFA, PUFA, Omega-3/6, sterols, and lipid fractions',
   },
   carbs_bioactives: {
     label: 'Carbs, Fibers & Bioactives',
     expectedCount: 12,
-    accent: '#F59E0B',
+    accent: '#F8D053',
     description: 'Fiber fractions, sugars, net carbs, carotenoids, and hydration',
   },
 };

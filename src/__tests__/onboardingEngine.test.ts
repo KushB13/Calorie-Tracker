@@ -11,8 +11,15 @@ import {
 } from '@/lib/onboardingEngine';
 
 describe('onboardingEngine — MacroFactor + Extended Branching DAG & Guardrails', () => {
-  it('defines 30+ branching question nodes including all MacroFactor questionnaire screens', () => {
-    expect(ALL_ONBOARDING_NODES.length).toBeGreaterThanOrEqual(30);
+  it('defines 45+ total DAG nodes and 30+ active visible questions on standard paths', () => {
+    expect(ALL_ONBOARDING_NODES.length).toBeGreaterThanOrEqual(44);
+    const defaultVisible = getVisibleOnboardingNodes({
+      primaryGoal: 'body_recomp',
+      trainingMode: 'strength_hypertrophy',
+      sex: 'male',
+    });
+    expect(defaultVisible.length).toBeGreaterThanOrEqual(30);
+
     const ids = ALL_ONBOARDING_NODES.map((n) => n.id);
     expect(ids).toEqual(
       expect.arrayContaining([
@@ -28,13 +35,25 @@ describe('onboardingEngine — MacroFactor + Extended Branching DAG & Guardrails
         'exerciseFrequency',
         'liftingExperience',
         'cardioExperience',
+        'sleepHours',
+        'stressLevel',
+        'hydrationBaseline',
+        'trackingExperience',
+        'primaryChallenge',
         'primaryGoal',
         'targetTrendWeightKg',
         'trainingMode',
+        'trainingEmphasis',
+        'jointConsiderations',
+        'trainingTimeOfDay',
+        'cardioModalities',
         'carbFatRatio',
         'proteinPreference',
         'calorieFloorPreference',
         'calorieCycling',
+        'mealsPerDay',
+        'supplementStack',
+        'weighInFrequency',
       ])
     );
     expect(ageFromBirthDate('1996-06-15')).toBeGreaterThanOrEqual(28);

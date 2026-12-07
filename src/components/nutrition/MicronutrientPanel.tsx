@@ -44,7 +44,7 @@ export const MicronutrientPanel: React.FC = () => {
       {/* Header Summary Card */}
       <TelemetryCard
         microLabel="84-MICRONUTRIENT & DRI TELEMETRY"
-        title={`Complete Lab Coverage (${report.trackedCount} Nutrients)`}
+        title={`Lab Coverage (${report.trackedCount})`}
         rightSlot={
           <SegmentedControl
             size="sm"
@@ -57,39 +57,41 @@ export const MicronutrientPanel: React.FC = () => {
           />
         }
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-          <div className="flex items-baseline gap-2.5">
-            <span className="type-hero text-[#10B981]">{report.overallCoveragePct}%</span>
-            <span className="type-subtext">
-              Personalized DRI Coverage ({userDoc.profile.sex === 'female' ? 'Female' : 'Male'},{' '}
+        <div className="space-y-3 mb-3">
+          <div className="flex items-baseline gap-2.5 flex-wrap">
+            <span className="text-[28px] font-bold font-mono-telemetry text-[#50B87F] leading-none">
+              {report.overallCoveragePct}%
+            </span>
+            <span className="text-[12px] text-[#9E9E9E]">
+              Personalized DRI ({userDoc.profile.sex === 'female' ? 'Female' : 'Male'},{' '}
               {userDoc.profile.age}y)
-              {mode === '7day_avg' ? ` • ${report.daysIncluded} logged days` : ''}
+              {mode === '7day_avg' ? ` • ${report.daysIncluded}d avg` : ''}
             </span>
           </div>
-          <div className="relative w-full sm:w-60">
-            <Search className="w-3.5 h-3.5 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative w-full">
+            <Search className="w-3.5 h-3.5 text-[#7A7A7A] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Filter 84 nutrients..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-9 pl-8 pr-3 rounded-xl bg-[#161920] border border-white/[0.07] text-[12px] text-[#F3F4F6] placeholder:text-[#6B7280]"
+              className="w-full h-9 pl-8 pr-3 rounded-xl bg-[#242424] border border-[#333333] text-[12px] text-white placeholder:text-[#7A7A7A]"
             />
           </div>
         </div>
 
         {/* 5 Category Quick Badges */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {report.categories.map((cat) => (
             <button
               key={cat.category}
               type="button"
               onClick={() => toggleCategory(cat.category)}
-              className="p-2.5 rounded-xl bg-[#161920] hover:bg-[#1F232D] border border-white/[0.06] text-left cursor-pointer"
+              className="p-2.5 rounded-xl bg-[#242424] hover:bg-[#2B2B2B] border border-[#303030] text-left cursor-pointer transition-colors"
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[11px] font-medium text-[#E5E7EB] truncate">{cat.label}</span>
-                <span className="text-[10px] font-mono-telemetry text-[#6B7280]">
+                <span className="text-[11px] font-medium text-[#E5E5E5] truncate">{cat.label}</span>
+                <span className="text-[10px] font-mono-telemetry text-[#7A7A7A]">
                   ({cat.rows.length})
                 </span>
               </div>
@@ -122,35 +124,32 @@ export const MicronutrientPanel: React.FC = () => {
             <button
               type="button"
               onClick={() => toggleCategory(cat.category)}
-              className="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#161920]/60 transition-colors cursor-pointer"
+              className="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#242424] transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 {isOpen ? (
-                  <ChevronDown className="w-4 h-4 text-[#8E95A2] shrink-0" />
+                  <ChevronDown className="w-4 h-4 text-[#9E9E9E] shrink-0" />
                 ) : (
-                  <ChevronRight className="w-4 h-4 text-[#8E95A2] shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-[#9E9E9E] shrink-0" />
                 )}
                 <span
                   className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: cat.accent }}
                 />
                 <div className="text-left min-w-0">
-                  <div className="text-[14px] font-semibold text-[#F9FAFB]">
+                  <div className="text-[14px] font-semibold text-white">
                     {cat.label}{' '}
-                    <span className="font-mono-telemetry text-[12px] text-[#8E95A2]">
+                    <span className="font-mono-telemetry text-[12px] text-[#9E9E9E]">
                       ({cat.rows.length})
                     </span>
                   </div>
-                  <div className="text-[11px] text-[#6B7280] truncate">{cat.description}</div>
+                  <div className="text-[11px] text-[#7A7A7A] truncate">{cat.description}</div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0 font-mono-telemetry">
-                <span className="text-[12px] text-[#8E95A2] hidden sm:inline">
-                  {cat.metCount}/{cat.rows.length} ≥80%
-                </span>
+              <div className="flex items-center gap-2 shrink-0 font-mono-telemetry">
                 <span
-                  className="px-2 py-0.5 rounded-md text-[12px] font-semibold bg-[#161920] border border-white/[0.06]"
+                  className="px-2 py-0.5 rounded-md text-[12px] font-semibold bg-[#242424] border border-[#333333]"
                   style={{ color: cat.accent }}
                 >
                   {cat.averageCoveragePct}%
@@ -159,7 +158,7 @@ export const MicronutrientPanel: React.FC = () => {
             </button>
 
             {isOpen && (
-              <div className="border-t border-white/[0.06] divide-y divide-white/[0.05]">
+              <div className="border-t border-[#2E2E2E] divide-y divide-[#2A2A2A]">
                 {filteredRows.map((row) => {
                   const isExpanded = expandedNutrient === row.definition.key;
                   const isPriority = userDoc.priorityMicronutrients.includes(row.definition.key);
@@ -175,17 +174,17 @@ export const MicronutrientPanel: React.FC = () => {
                         className="w-full text-left cursor-pointer"
                       >
                         <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-[13px] font-medium text-[#E5E7EB] truncate">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-[13px] font-medium text-[#E5E5E5] truncate">
                               {row.definition.name}
                             </span>
                             {isPriority && (
-                              <span className="px-1.5 py-0.2 rounded bg-[#00D2FF]/15 text-[#00D2FF] text-[10px] font-mono-telemetry shrink-0">
+                              <span className="px-1.5 py-0.2 rounded bg-[#5B9DF9]/15 text-[#5B9DF9] text-[10px] font-mono-telemetry shrink-0">
                                 PINNED
                               </span>
                             )}
                             {row.aboveUpperLimit && (
-                              <span className="px-1.5 py-0.2 rounded bg-[#334155] text-[#94A3B8] border border-[#475569] text-[10px] font-mono-telemetry shrink-0">
+                              <span className="px-1.5 py-0.2 rounded bg-[#2B2B2B] text-[#B3B3B3] border border-[#3E3E3E] text-[10px] font-mono-telemetry shrink-0">
                                 ABOVE UL ({row.upperLimit}
                                 {row.definition.unit})
                               </span>
@@ -193,9 +192,9 @@ export const MicronutrientPanel: React.FC = () => {
                           </div>
 
                           <div className="flex items-baseline gap-2 shrink-0 font-mono-telemetry text-[12px]">
-                            <span className="text-[#F3F4F6] font-semibold">
+                            <span className="text-white font-semibold">
                               {row.intake.toLocaleString(undefined, { maximumFractionDigits: 2 })}{' '}
-                              <span className="text-[#6B7280] font-normal">
+                              <span className="text-[#7A7A7A] font-normal">
                                 / {row.target > 0 ? row.target : '—'} {row.definition.unit}
                               </span>
                             </span>
@@ -204,10 +203,10 @@ export const MicronutrientPanel: React.FC = () => {
                               style={{
                                 color:
                                   row.percentOfDri >= 80
-                                    ? '#10B981'
+                                    ? '#50B87F'
                                     : row.percentOfDri >= 40
                                       ? cat.accent
-                                      : '#8E95A2',
+                                      : '#9E9E9E',
                               }}
                             >
                               {row.percentOfDri}%
@@ -215,16 +214,16 @@ export const MicronutrientPanel: React.FC = () => {
                           </div>
                         </div>
 
-                        {/* Progress Bar (Calm Slate-Cyan when above 100% / UL — never red) */}
-                        <div className="w-full h-1.5 rounded-full bg-[#161920] overflow-hidden">
+                        {/* Progress Bar (Calm Neutral Slate when above UL — never red) */}
+                        <div className="w-full h-1.5 rounded-full bg-[#2B2B2B] overflow-hidden">
                           <div
                             className="h-full rounded-full transition-all duration-300"
                             style={{
                               width: `${barWidth}%`,
                               backgroundColor: row.aboveUpperLimit
-                                ? '#475569'
+                                ? '#64748B'
                                 : row.percentOfDri >= 100
-                                  ? '#10B981'
+                                  ? '#50B87F'
                                   : cat.accent,
                             }}
                           />
@@ -233,18 +232,18 @@ export const MicronutrientPanel: React.FC = () => {
 
                       {/* Expandable Top Food Contributors Today */}
                       {isExpanded && (
-                        <div className="mt-2.5 p-3 rounded-xl bg-[#161920] border border-white/[0.06] space-y-2">
-                          <p className="text-[11px] text-[#8E95A2]">
+                        <div className="mt-2.5 p-3 rounded-xl bg-[#242424] border border-[#333333] space-y-2">
+                          <p className="text-[11px] text-[#9E9E9E]">
                             {row.definition.description}
                             {row.upperLimit
                               ? ` • Tolerable Upper Limit (UL): ${row.upperLimit} ${row.definition.unit}.`
                               : ''}
                           </p>
-                          <div className="type-micro-label text-[#00D2FF]">
+                          <div className="type-micro-label text-[#5B9DF9]">
                             TOP FOOD CONTRIBUTORS ({mode === '7day_avg' ? '7-DAY AVG' : 'TODAY'})
                           </div>
                           {row.topContributors.length === 0 ? (
-                            <div className="text-[12px] text-[#6B7280] flex items-center gap-1.5">
+                            <div className="text-[12px] text-[#7A7A7A] flex items-center gap-1.5">
                               <ShieldCheck className="w-3.5 h-3.5" />
                               <span>No food sources logged for this nutrient yet.</span>
                             </div>
@@ -255,8 +254,8 @@ export const MicronutrientPanel: React.FC = () => {
                                   key={c.foodName}
                                   className="flex items-center justify-between text-[12px] tabular-telemetry"
                                 >
-                                  <span className="text-[#E5E7EB] truncate pr-2">{c.foodName}</span>
-                                  <span className="font-mono-telemetry text-[#94A3B8] shrink-0">
+                                  <span className="text-[#E5E5E5] truncate pr-2">{c.foodName}</span>
+                                  <span className="font-mono-telemetry text-[#B3B3B3] shrink-0">
                                     {c.amount} {row.definition.unit} ({c.percentOfIntake}%)
                                   </span>
                                 </div>

@@ -7,6 +7,8 @@ import {
   Calendar,
   Check,
   ChevronLeft,
+  Clock,
+  Droplets,
   Dumbbell,
   Footprints,
   Heart,
@@ -14,6 +16,7 @@ import {
   Info,
   Leaf,
   Minus,
+  Moon,
   MoreHorizontal,
   Scale,
   Sliders,
@@ -128,6 +131,28 @@ function renderOptionIcon(icon?: string) {
       return <Star className={cls} />;
     case 'alert':
       return <AlertCircle className={cls} />;
+    case 'moon':
+      return <Moon className={cls} />;
+    case 'droplet':
+      return <Droplets className={cls} />;
+    case 'clock':
+      return <Clock className={cls} />;
+    case 'bars_even':
+      return (
+        <div className="w-6 flex flex-col gap-1 shrink-0" aria-hidden="true">
+          <span className="h-[2.5px] w-full bg-white rounded-full" />
+          <span className="h-[2.5px] w-full bg-white rounded-full" />
+          <span className="h-[2.5px] w-full bg-white rounded-full" />
+        </div>
+      );
+    case 'bars_wave':
+      return (
+        <div className="w-6 flex flex-col gap-1 shrink-0" aria-hidden="true">
+          <span className="h-[2.5px] w-4 bg-white rounded-full" />
+          <span className="h-[2.5px] w-6 bg-white rounded-full" />
+          <span className="h-[2.5px] w-5 bg-white rounded-full" />
+        </div>
+      );
     case 'sliders':
       return <Sliders className={cls} />;
     case 'balance':

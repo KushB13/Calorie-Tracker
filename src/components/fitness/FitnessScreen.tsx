@@ -169,176 +169,186 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
   const todayLog = dailyLogs[selectedDate];
 
   return (
-    <div className="space-y-4">
-      {/* Top Fitness Bar: Gym Profile Selector + Coach Bot + Cardio */}
-      <TelemetryCard
-        microLabel="FITNESS & STRENGTH WING"
-        title={userDoc.activePlan.splitName}
-        rightSlot={
+    <div className="flex flex-col min-h-full">
+      {/* Upper MacroFactor Matte Charcoal Header Stage (#1B1B1B) */}
+      <div className="px-4 pt-5 pb-4 space-y-3.5">
+        <header className="flex items-center justify-between gap-2">
+          <div>
+            <h1 className="mf-display-title text-[21px]">FITNESS</h1>
+            <p className="text-[12px] text-[#9E9E9E] mt-0.5">{userDoc.activePlan.splitName}</p>
+          </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setCoachOpen(true)}
-              className="h-9 px-3 rounded-xl bg-[#818CF8]/15 hover:bg-[#818CF8]/25 border border-[#818CF8]/40 text-[#818CF8] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-9 px-3 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#3A3A3A] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Bot className="w-4 h-4" />
-              <span>Coach Bot</span>
+              <Bot className="w-3.5 h-3.5 text-[#A882F6]" />
+              <span>Coach</span>
             </button>
             <button
               type="button"
               onClick={() => setCardioOpen(true)}
-              className="h-9 px-3 rounded-xl bg-[#14B8A6]/15 hover:bg-[#14B8A6]/25 border border-[#14B8A6]/40 text-[#14B8A6] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-9 px-3 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#3A3A3A] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Footprints className="w-4 h-4" />
-              <span>Cardio / Steps</span>
+              <Footprints className="w-3.5 h-3.5 text-[#50B87F]" />
+              <span>Cardio</span>
             </button>
           </div>
-        }
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <Building2 className="w-4 h-4 text-[#8E95A2]" />
-            <span className="text-[12px] text-[#8E95A2]">Active Gym Profile:</span>
+        </header>
+
+        {/* Gym Profile Pill Strip & Today's Activity Summary */}
+        <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#9E9E9E]">
+              <Building2 className="w-3.5 h-3.5 text-[#7A7A7A]" />
+              <span>Active Gym Profile</span>
+            </div>
+            <span className="text-[11px] font-mono-telemetry text-[#50B87F]">
+              {(todayLog?.steps || 0).toLocaleString()} steps •{' '}
+              {(todayLog?.cardioSessions || []).reduce((s, c) => s + c.durationMinutes, 0)}m
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap">
             {userDoc.gymProfiles.map((gym) => (
               <button
                 key={gym.id}
                 type="button"
                 onClick={() => setActiveGymProfile(gym.id)}
-                className={`px-2.5 py-1 rounded-lg text-[12px] font-medium border cursor-pointer transition-colors ${
+                className={`px-3 py-1.5 rounded-full text-[12px] font-medium border cursor-pointer transition-colors ${
                   gym.id === activeGym?.id
-                    ? 'bg-[#252A34] border-[#818CF8]/55 text-[#F9FAFB]'
-                    : 'bg-[#161920] border-white/[0.06] text-[#8E95A2] hover:text-white'
+                    ? 'bg-white text-[#121212] border-white font-semibold'
+                    : 'bg-[#2B2B2B] border-[#383838] text-[#B3B3B3] hover:text-white'
                 }`}
               >
                 {gym.name}
               </button>
             ))}
           </div>
-          <span className="text-[11px] font-mono-telemetry text-[#14B8A6]">
-            Today: {(todayLog?.steps || 0).toLocaleString()} steps •{' '}
-            {(todayLog?.cardioSessions || []).reduce((s, c) => s + c.durationMinutes, 0)}m cardio
-          </span>
         </div>
-      </TelemetryCard>
+      </div>
 
-      {/* Active Workout Logger OR Split Launcher */}
-      {activeWorkout ? (
-        <ActiveWorkoutLogger
-          session={activeWorkout}
-          onOpenExercisePicker={(swapId) => {
-            setSwapForExerciseId(swapId || null);
-            setLibraryOpen(true);
-          }}
-          onOpenCoachBot={() => setCoachOpen(true)}
-        />
-      ) : (
-        <TelemetryCard
-          microLabel="START A SESSION (SOLO OR COACH BOT)"
-          title="Scheduled Split Templates"
-          rightSlot={
-            <button
-              type="button"
-              onClick={() => launchSplitWorkout(undefined, false)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#161920] hover:bg-[#1F232D] border border-white/[0.08] text-[12px] text-[#E5E7EB] cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5 text-[#00D2FF]" />
-              Solo Freeform
-            </button>
-          }
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {userDoc.activePlan.splitDays.map((day) => (
-              <div
-                key={day.id}
-                className="p-3.5 rounded-xl bg-[#161920] border border-white/[0.06] flex flex-col justify-between gap-3"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[14px] font-semibold text-[#F9FAFB]">{day.name}</span>
-                    <span className="text-[11px] font-mono-telemetry text-[#818CF8]">
-                      ~{day.estimatedMinutes}m
-                    </span>
-                  </div>
-                  <p className="text-[12px] text-[#8E95A2] mt-0.5">{day.focus}</p>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => launchSplitWorkout(day, false)}
-                    className="flex-1 h-9 rounded-lg bg-[#818CF8] hover:bg-[#939DFA] text-[#050507] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    Start Solo
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => launchSplitWorkout(day, true)}
-                    className="h-9 px-3 rounded-lg bg-[#1F232D] hover:bg-[#2A303E] border border-white/[0.08] text-[#E5E7EB] text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Bot className="w-3.5 h-3.5 text-[#818CF8]" />
-                    With Bot
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </TelemetryCard>
-      )}
-
-      {/* Weekly Muscle Volume Landmarks (MEV / MAV / MRV) */}
-      <VolumeLandmarksCard landmarks={weeklyVolume} />
-
-      {/* Recent Completed Workouts + Gold PR Badges */}
-      <TelemetryCard microLabel="STRENGTH HISTORY" title="Recent Completed Workouts">
-        {recentWorkouts.length === 0 ? (
-          <div className="py-6 text-center type-subtext">
-            No completed workouts yet—start a session above to track e1RM & PRs.
-          </div>
+      {/* Lower Deep Matte Stage (#121212) — matches Dashboard & Strategy */}
+      <div className="flex-1 bg-[#121212] rounded-t-[26px] px-4 pt-5 pb-6 space-y-4 border-t border-white/[0.04]">
+        {/* Active Workout Logger OR Split Launcher */}
+        {activeWorkout ? (
+          <ActiveWorkoutLogger
+            session={activeWorkout}
+            onOpenExercisePicker={(swapId) => {
+              setSwapForExerciseId(swapId || null);
+              setLibraryOpen(true);
+            }}
+            onOpenCoachBot={() => setCoachOpen(true)}
+          />
         ) : (
-          <div className="divide-y divide-white/[0.06]">
-            {recentWorkouts.map((w) => (
-              <div key={w.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#818CF8]/15 flex items-center justify-center text-[#818CF8] shrink-0">
-                    <Dumbbell className="w-4 h-4" />
+          <TelemetryCard
+            microLabel="START A SESSION"
+            title="Scheduled Split"
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => launchSplitWorkout(undefined, false)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#242424] hover:bg-[#2B2B2B] border border-[#343434] text-[12px] text-white cursor-pointer transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#5B9DF9]" />
+                Freeform
+              </button>
+            }
+          >
+            <div className="space-y-2.5">
+              {userDoc.activePlan.splitDays.map((day) => (
+                <div
+                  key={day.id}
+                  className="p-3.5 rounded-2xl bg-[#242424] border border-[#303030] flex flex-col justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[14px] font-semibold text-white">{day.name}</span>
+                      <span className="text-[11px] font-mono-telemetry text-[#A882F6]">
+                        ~{day.estimatedMinutes}m
+                      </span>
+                    </div>
+                    <p className="text-[12px] text-[#9E9E9E] mt-0.5">{day.focus}</p>
                   </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="type-row-title">{w.splitDayName}</span>
-                      {w.prsHit.map((pr, idx) => (
-                        <span
-                          key={idx}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBBF24]/15 border border-[#FBBF24]/35 text-[#FBBF24] text-[10px] font-mono-telemetry"
-                        >
-                          <Award className="w-3 h-3" />
-                          {pr.label}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="text-[11px] font-mono-telemetry text-[#8E95A2] mt-0.5">
-                      {formatShortDate(w.date)} • {w.exercises.length} exercises • {w.hardSetsCount}{' '}
-                      hard sets • {w.durationMinutes}m
-                    </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => launchSplitWorkout(day, false)}
+                      className="flex-1 h-10 mf-btn-white text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      Start Solo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => launchSplitWorkout(day, true)}
+                      className="h-10 px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#3E3E3E] text-white text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Bot className="w-3.5 h-3.5 text-[#A882F6]" />
+                      With Bot
+                    </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="text-[13px] font-mono-telemetry font-semibold text-[#F3F4F6]">
-                    {formatVolume(w.totalVolumeKg, userDoc.profile.unitSystem)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => deleteWorkout(w.id)}
-                    aria-label="Delete workout"
-                    className="p-1.5 rounded-lg text-[#6B7280] hover:text-white hover:bg-[#161920] cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </TelemetryCard>
         )}
-      </TelemetryCard>
+
+        {/* Weekly Muscle Volume Landmarks (MEV / MAV / MRV) */}
+        <VolumeLandmarksCard landmarks={weeklyVolume} />
+
+        {/* Recent Completed Workouts + Gold PR Badges */}
+        <TelemetryCard microLabel="STRENGTH HISTORY" title="Recent Completed Workouts">
+          {recentWorkouts.length === 0 ? (
+            <div className="py-6 text-center type-subtext">
+              No completed workouts yet—start a session above to track e1RM & PRs.
+            </div>
+          ) : (
+            <div className="divide-y divide-[#2C2C2C]">
+              {recentWorkouts.map((w) => (
+                <div key={w.id} className="py-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-[#A882F6]/15 flex items-center justify-center text-[#A882F6] shrink-0">
+                      <Dumbbell className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="type-row-title truncate">{w.splitDayName}</span>
+                        {w.prsHit.map((pr, idx) => (
+                          <span
+                            key={idx}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/35 text-[#F8D053] text-[10px] font-mono-telemetry"
+                          >
+                            <Award className="w-3 h-3" />
+                            {pr.label}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="text-[11px] font-mono-telemetry text-[#9E9E9E] mt-0.5">
+                        {formatShortDate(w.date)} • {w.exercises.length} ex • {w.hardSetsCount}{' '}
+                        sets • {w.durationMinutes}m
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[13px] font-mono-telemetry font-semibold text-white">
+                      {formatVolume(w.totalVolumeKg, userDoc.profile.unitSystem)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => deleteWorkout(w.id)}
+                      aria-label="Delete workout"
+                      className="p-1.5 rounded-lg text-[#7A7A7A] hover:text-white hover:bg-[#2B2B2B] cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </TelemetryCard>
+      </div>
 
       <ExerciseLibraryModal
         open={libraryOpen}

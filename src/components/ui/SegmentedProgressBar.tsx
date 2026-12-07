@@ -41,19 +41,19 @@ export const SegmentedProgressBar: React.FC<SegmentedProgressBarProps> = ({
             style={{ backgroundColor: color }}
             aria-hidden="true"
           />
-          <span className="text-[13px] font-medium text-[#E5E7EB] truncate">{label}</span>
-          {sublabel && <span className="text-[11px] text-[#6B7280] truncate">{sublabel}</span>}
+          <span className="text-[13px] font-medium text-[#E5E5E5] truncate">{label}</span>
+          {sublabel && <span className="text-[11px] text-[#7A7A7A] truncate">{sublabel}</span>}
         </div>
         <div className="flex items-baseline gap-1.5 shrink-0 tabular-telemetry">
-          <span className="text-[13px] font-semibold text-[#F3F4F6]">
+          <span className="text-[13px] font-semibold text-white">
             {Math.round(value).toLocaleString()}
           </span>
-          <span className="text-[11px] text-[#6B7280]">
+          <span className="text-[11px] text-[#7A7A7A]">
             / {Math.round(target).toLocaleString()}
             {unit}
           </span>
           {isOver && (
-            <span className="text-[11px] font-mono-telemetry px-1.5 py-0.5 rounded-md bg-[#334155]/70 text-[#94A3B8] border border-[#475569]/60">
+            <span className="text-[11px] font-mono-telemetry px-1.5 py-0.5 rounded-md bg-[#2B2B2B] text-[#B3B3B3] border border-[#3A3A3A]">
               +{overflowAmount}
               {unit}
             </span>
@@ -63,7 +63,7 @@ export const SegmentedProgressBar: React.FC<SegmentedProgressBarProps> = ({
 
       {/* Segmented Track */}
       <div
-        className={`relative w-full ${compact ? 'h-1.5' : 'h-2'} rounded-full bg-[#161920] overflow-hidden border border-white/[0.04]`}
+        className={`relative w-full ${compact ? 'h-1.5' : 'h-2'} rounded-full bg-[#2B2B2B] overflow-hidden`}
       >
         {/* Base Fill */}
         <div
@@ -75,13 +75,13 @@ export const SegmentedProgressBar: React.FC<SegmentedProgressBarProps> = ({
           }}
         />
 
-        {/* Adherence-Neutral Overflow Segment (#334155 / #475569) */}
+        {/* Adherence-Neutral Overflow Segment (muted charcoal-slate — never red) */}
         {isOver && (
           <div
             className="absolute top-0 right-0 h-full rounded-r-full transition-all duration-400"
             style={{
               width: `${overflowBarPct}%`,
-              background: 'linear-gradient(90deg, #334155, #475569)',
+              background: 'linear-gradient(90deg, #4A5568, #64748B)',
             }}
           />
         )}
@@ -92,7 +92,7 @@ export const SegmentedProgressBar: React.FC<SegmentedProgressBarProps> = ({
             {Array.from({ length: segments - 1 }).map((_, idx) => (
               <div
                 key={idx}
-                className="h-full w-[1.5px] bg-[#0E1014]/85"
+                className="h-full w-[1.5px] bg-[#1E1E1E]"
                 style={{
                   marginLeft: idx === 0 ? `${100 / segments}%` : undefined,
                   position: 'absolute',

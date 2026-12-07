@@ -318,7 +318,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({ onBack }) => {
             height={175}
             mode="combo"
             primaryColor="#E87E5D"
-            barColor="#818CF8"
+            barColor="#A882F6"
             primaryLabel="TDEE"
             barLabel="Volume"
             unit=" kcal"

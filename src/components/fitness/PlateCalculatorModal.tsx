@@ -12,15 +12,15 @@ export interface PlateCalculatorModalProps {
 }
 
 const PLATE_COLORS: Record<number, string> = {
-  45: '#00D2FF',
-  35: '#818CF8',
-  25: '#10B981',
-  20: '#00D2FF',
-  15: '#F59E0B',
-  10: '#A78BFA',
-  5: '#F43F5E',
-  2.5: '#94A3B8',
-  1.25: '#64748B',
+  45: '#5B9DF9',
+  35: '#A882F6',
+  25: '#50B87F',
+  20: '#5B9DF9',
+  15: '#F8D053',
+  10: '#A882F6',
+  5: '#F5805B',
+  2.5: '#9E9E9E',
+  1.25: '#7A7A7A',
 };
 
 export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
@@ -54,21 +54,21 @@ export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
         </div>
 
         {/* Visual Barbell Sleeve Preview */}
-        <div className="p-4 rounded-2xl bg-[#161920] border border-white/[0.07]">
+        <div className="p-4 rounded-2xl bg-[#242424] border border-[#333333]">
           <div className="type-micro-label mb-3 text-center">PLATES PER SIDE</div>
           <div className="flex items-center justify-center gap-1 min-h-[84px]">
-            <div className="w-10 h-3 rounded-l bg-[#475569]" />
+            <div className="w-10 h-3 rounded-l bg-[#525252]" />
             {breakdown.platesPerSide.length === 0 ? (
-              <span className="text-[12px] text-[#8E95A2] px-3">Empty Bar Only</span>
+              <span className="text-[12px] text-[#9E9E9E] px-3">Empty Bar Only</span>
             ) : (
               breakdown.platesPerSide.flatMap((p) =>
                 Array.from({ length: p.count }).map((_, i) => {
                   const h = Math.max(36, Math.min(78, 34 + p.plate));
-                  const col = PLATE_COLORS[p.plate] || '#818CF8';
+                  const col = PLATE_COLORS[p.plate] || '#A882F6';
                   return (
                     <div
                       key={`${p.plate}-${i}`}
-                      className="w-6 rounded flex items-center justify-center text-[10px] font-mono-telemetry font-bold text-[#050507]"
+                      className="w-6 rounded flex items-center justify-center text-[10px] font-mono-telemetry font-bold text-[#121212]"
                       style={{ height: h, backgroundColor: col }}
                     >
                       {p.plate}
@@ -77,12 +77,12 @@ export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
                 })
               )
             )}
-            <div className="w-4 h-3 rounded-r bg-[#64748B]" />
+            <div className="w-4 h-3 rounded-r bg-[#6E6E6E]" />
           </div>
 
-          <div className="mt-3 pt-3 border-t border-white/[0.06] flex items-center justify-between text-[12px] font-mono-telemetry">
-            <span className="text-[#8E95A2]">Load Per Side:</span>
-            <span className="text-[#F9FAFB] font-semibold">
+          <div className="mt-3 pt-3 border-t border-[#333333] flex items-center justify-between text-[12px] font-mono-telemetry">
+            <span className="text-[#9E9E9E]">Load Per Side:</span>
+            <span className="text-white font-semibold">
               {breakdown.platesPerSide.length === 0
                 ? '0'
                 : breakdown.platesPerSide.map((p) => `${p.count}×${p.plate}`).join(' + ')}{' '}
@@ -90,8 +90,8 @@ export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
             </span>
           </div>
           <div className="mt-1 flex items-center justify-between text-[12px] font-mono-telemetry">
-            <span className="text-[#8E95A2]">Achievable Total / Dumbbell Equivalent:</span>
-            <span className="text-[#00D2FF] font-semibold">
+            <span className="text-[#9E9E9E]">Achievable / DB Equiv:</span>
+            <span className="text-[#5B9DF9] font-semibold">
               {breakdown.achievableWeight} {breakdown.unit} ({Math.round(targetWeight / 2)}{' '}
               {breakdown.unit}/hand)
             </span>

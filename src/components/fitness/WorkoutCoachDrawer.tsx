@@ -99,9 +99,9 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
               key={qp}
               type="button"
               onClick={() => void sendPrompt(qp)}
-              className="px-2.5 py-1.5 rounded-xl bg-[#161920] hover:bg-[#1F232D] border border-[#818CF8]/30 text-[11px] text-[#E5E7EB] inline-flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-xl bg-[#242424] hover:bg-[#2B2B2B] border border-[#343434] text-[11px] text-[#E5E5E5] inline-flex items-center gap-1 cursor-pointer transition-colors"
             >
-              <Sparkles className="w-3 h-3 text-[#818CF8]" />
+              <Sparkles className="w-3 h-3 text-[#A882F6]" />
               <span>{qp}</span>
             </button>
           ))}
@@ -114,12 +114,12 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
               key={msg.id}
               className={`p-3 rounded-2xl text-[13px] leading-relaxed whitespace-pre-line ${
                 msg.role === 'user'
-                  ? 'ml-8 bg-[#00D2FF]/15 border border-[#00D2FF]/30 text-[#F9FAFB]'
-                  : 'mr-4 bg-[#161920] border border-white/[0.07] text-[#E5E7EB]'
+                  ? 'ml-8 bg-[#163360] border border-[#5B9DF9]/35 text-white'
+                  : 'mr-4 bg-[#242424] border border-[#333333] text-[#E5E5E5]'
               }`}
             >
-              <div className="flex items-center gap-1.5 text-[10px] font-mono-telemetry uppercase text-[#8E95A2] mb-1">
-                {msg.role === 'coach' && <Bot className="w-3 h-3 text-[#818CF8]" />}
+              <div className="flex items-center gap-1.5 text-[10px] font-mono-telemetry uppercase text-[#9E9E9E] mb-1">
+                {msg.role === 'coach' && <Bot className="w-3 h-3 text-[#A882F6]" />}
                 <span>{msg.role === 'coach' ? 'Obsidian Coach Bot' : 'You'}</span>
               </div>
               <div>{msg.content}</div>
@@ -134,7 +134,7 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
                     onApplySwap(p.fromExerciseId, p.toExercise);
                     onClose();
                   }}
-                  className="mt-2.5 px-3 py-1.5 rounded-lg bg-[#818CF8] text-[#050507] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="mt-2.5 px-3 py-1.5 mf-btn-white text-[12px] inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <ArrowRightLeft className="w-3.5 h-3.5" />
                   <span>{msg.suggestedAction.label}</span>
@@ -143,7 +143,7 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
             </div>
           ))}
           {thinking && (
-            <div className="text-[12px] font-mono-telemetry text-[#818CF8] animate-pulse px-2">
+            <div className="text-[12px] font-mono-telemetry text-[#A882F6] animate-pulse px-2">
               Analyzing telemetry & progression...
             </div>
           )}
@@ -162,12 +162,12 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
             placeholder="Ask about overload, swaps, warm-ups, or recovery..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            className="flex-1 h-10 px-3.5 rounded-xl bg-[#161920] border border-white/[0.08] text-[13px] text-[#F9FAFB]"
+            className="flex-1 h-10 px-3.5 rounded-xl bg-[#242424] border border-[#333333] text-[13px] text-white placeholder:text-[#7A7A7A]"
           />
           <button
             type="submit"
             disabled={thinking}
-            className="h-10 px-4 rounded-xl bg-[#818CF8] hover:bg-[#939DFA] text-[#050507] font-semibold text-[13px] inline-flex items-center gap-1 cursor-pointer"
+            className="h-10 px-4 mf-btn-white text-[13px] inline-flex items-center gap-1 cursor-pointer"
           >
             <Send className="w-4 h-4" />
           </button>
