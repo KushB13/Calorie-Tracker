@@ -91,7 +91,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
   const hydrateCustomRecipes = useAppStore((s) => s.hydrateCustomRecipes);
   const resetWorkspaceOnSignOut = useAppStore((s) => s.resetWorkspaceOnSignOut);
 
-  const [emailMode, setEmailMode] = useState<'signin' | 'signup'>('signin');
+  const [emailMode, setEmailMode] = useState<'signin' | 'signup'>('signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -233,7 +233,26 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
         await signInWithEmailAndPassword(auth, cleanEmail, password);
       }
     } catch (err) {
-      setFeedback(formatFirebaseAuthError(err));
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
+      if (
+        emailMode === 'signin' &&
+        (code === 'auth/user-not-found' || code === 'auth/invalid-credential')
+      ) {
+        setEmailMode('signup');
+        setFeedback(
+          `No account matched ${cleanEmail}. We directed you to Create Account — add your name and tap Create Account to get started (or switch back to Sign In if you already have one).`
+        );
+      } else if (emailMode === 'signup' && code === 'auth/email-already-in-use') {
+        setEmailMode('signin');
+        setFeedback(
+          `An account already exists for ${cleanEmail}. We switched you to Sign In — enter your password or tap Forgot password.`
+        );
+      } else {
+        setFeedback(formatFirebaseAuthError(err));
+      }
     } finally {
       setBusy(false);
     }
@@ -314,7 +333,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
             ))}
           </div>
 
-          {/* MacroFactor White-Pill Sign In / Create Account Switcher */}
+          {/* MacroFactor White-Pill Create Account / Sign In Switcher */}
           <SegmentedControl<'signin' | 'signup'>
             fullWidth
             size="md"
@@ -324,8 +343,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
               setFeedback(null);
             }}
             options={[
-              { value: 'signin', label: 'Sign In' },
               { value: 'signup', label: 'Create Account' },
+              { value: 'signin', label: 'Sign In' },
             ]}
           />
         </div>
