@@ -16,6 +16,8 @@ import type { QuickActionType } from '@/components/layout/QuickActionDock';
 export interface AppShellProps {
   children: React.ReactNode;
   onQuickAction: (action: QuickActionType) => void;
+  onOpenCoachChat?: () => void;
+  hideSearchPillBar?: boolean;
   showStrategyBadge?: boolean;
 }
 
@@ -51,12 +53,14 @@ const StrategyNodesIcon: React.FC<{ active: boolean }> = ({ active }) => (
 
 /**
  * Mobile-First MacroFactor AppShell (identical on Mobile and centered 430px Web frame):
- * - Floating persistent "Search for a food [Barcode]" pill + circular "✨ AI" button
+ * - Floating persistent "Search for a food [Barcode]" pill + circular "✨ AI Coach" button
  * - Exact 5-slot bottom navigation bar: Dashboard | Food Log | [White +] | Fitness | Strategy
  */
 export const AppShell: React.FC<AppShellProps> = ({
   children,
   onQuickAction,
+  onOpenCoachChat,
+  hideSearchPillBar = false,
   showStrategyBadge = true,
 }) => {
   const activeTab = useAppStore((s) => s.activeTab);
@@ -81,9 +85,10 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   // Show the MacroFactor floating search + AI bar on primary views (Dashboard, Food Log, Strategy)
   const showSearchPillBar =
-    activeTab === 'hub' || activeTab === 'nutrition' || activeTab === 'analytics';
+    !hideSearchPillBar &&
+    (activeTab === 'hub' || activeTab === 'nutrition' || activeTab === 'analytics');
 
-  const isStrategyTab = activeTab === 'analytics'; // Mapped cleanly: 'hub'=Dashboard, 'nutrition'=Food Log, 'fitness'=Fitness, 'analytics'=Strategy/Insights, 'profile'=Profile
+  const isStrategyTab = activeTab === 'analytics';
 
   const navClick = (tab: NavTab) => setActiveTab(tab);
 
@@ -109,13 +114,13 @@ export const AppShell: React.FC<AppShellProps> = ({
       )}
 
       {/* Main Scrollable Screen Content */}
-      <main className={`flex-1 w-full ${showSearchPillBar ? 'pb-[148px]' : 'pb-[92px]'}`}>
+      <main className={`flex-1 w-full ${showSearchPillBar ? 'pb-[148px]' : 'pb-[84px]'}`}>
         {children}
       </main>
 
       {/* Fixed Bottom Dock (Anchored cleanly to the 430px mobile shell on both Mobile & Web) */}
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30">
-        {/* MacroFactor Floating "Search for a food [Barcode]" + "✨ AI" Pill Bar */}
+        {/* MacroFactor Floating "Search for a food [Barcode]" + "✨ AI Coach" Pill Bar */}
         {showSearchPillBar && (
           <div className="px-3.5 pb-2.5 pt-2 bg-gradient-to-t from-[#121212] via-[#121212]/90 to-transparent flex items-center gap-2.5">
             <div className="flex-1 h-[44px] rounded-full bg-[#2A2A2A] border border-[#363636] px-4 flex items-center justify-between gap-2">
@@ -139,9 +144,9 @@ export const AppShell: React.FC<AppShellProps> = ({
 
             <button
               type="button"
-              onClick={() => onQuickAction('ai_text_log')}
-              aria-label="AI food logger"
-              className="w-[44px] h-[44px] rounded-full bg-[#2A2A2A] hover:bg-[#343434] border border-[#363636] flex items-center justify-center text-white shrink-0 cursor-pointer"
+              onClick={() => (onOpenCoachChat ? onOpenCoachChat() : onQuickAction('ai_text_log'))}
+              aria-label="Open AI Coach & Customizer"
+              className="w-[44px] h-[44px] rounded-full bg-[#2A2A2A] hover:bg-[#343434] border border-[#363636] flex items-center justify-center text-[#A882F6] hover:text-white shrink-0 cursor-pointer transition-colors"
             >
               <Sparkles className="w-5 h-5" />
             </button>

@@ -41,7 +41,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
           <MacroRing
             value={proposal.confidenceScore}
             target={100}
-            size={84}
+            size={92}
             strokeWidth={7}
             color="#A882F6"
             label="confidence"

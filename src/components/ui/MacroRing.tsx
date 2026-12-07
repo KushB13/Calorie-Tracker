@@ -48,9 +48,16 @@ export const MacroRing: React.FC<MacroRingProps> = ({
 
   const centerSub = showRemaining ? (isOver ? `above ${unit}` : label) : label;
 
+  const labelClass =
+    size >= 130
+      ? 'text-[10.5px] tracking-[0.06em]'
+      : size >= 96
+        ? 'text-[9px] tracking-[0.04em]'
+        : 'text-[8px] tracking-[0.02em]';
+
   return (
     <div
-      className={`relative inline-flex items-center justify-center select-none ${className}`}
+      className={`relative inline-flex shrink-0 items-center justify-center select-none ${className}`}
       style={{ width: size, height: size }}
     >
       <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
@@ -60,7 +67,7 @@ export const MacroRing: React.FC<MacroRingProps> = ({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgba(255,255,255,0.07)"
+          stroke="rgba(255,255,255,0.08)"
           strokeWidth={strokeWidth}
         />
 
@@ -81,14 +88,14 @@ export const MacroRing: React.FC<MacroRingProps> = ({
           }}
         />
 
-        {/* Adherence-Neutral Overflow Arc (Calm Slate-Cyan, never red) */}
+        {/* Adherence-Neutral Overflow Arc (Calm Slate, never red) */}
         {overflowRatio > 0 && (
           <circle
             cx={size / 2}
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="#475569"
+            stroke="#525252"
             strokeWidth={strokeWidth}
             strokeLinecap="round"
             strokeDasharray={circumference}
@@ -100,15 +107,22 @@ export const MacroRing: React.FC<MacroRingProps> = ({
         )}
       </svg>
 
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
+      <div
+        className="absolute inset-0 flex flex-col items-center justify-center text-center"
+        style={{ padding: strokeWidth + 4 }}
+      >
         <span
           className={`font-bold tracking-tight tabular-telemetry leading-none ${
-            size >= 130 ? 'text-[26px]' : size >= 96 ? 'text-lg' : 'text-sm'
-          } ${isOver ? 'text-[#94A3B8]' : 'text-[#F9FAFB]'}`}
+            size >= 130 ? 'text-[26px]' : size >= 92 ? 'text-[17px]' : 'text-[14px]'
+          } ${isOver ? 'text-[#B3B3B3]' : 'text-white'}`}
         >
           {centerPrimary}
         </span>
-        <span className="type-micro-label mt-1 text-[10px] leading-tight">{centerSub}</span>
+        <span
+          className={`mt-1 font-semibold uppercase text-[#9E9E9E] leading-none max-w-full truncate ${labelClass}`}
+        >
+          {centerSub}
+        </span>
       </div>
     </div>
   );

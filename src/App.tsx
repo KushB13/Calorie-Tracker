@@ -10,6 +10,7 @@ import { FitnessScreen } from '@/components/fitness/FitnessScreen';
 import { StrategyScreen } from '@/components/strategy/StrategyScreen';
 import { AnalyticsScreen } from '@/components/analytics/AnalyticsScreen';
 import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
+import { CoachChatScreen } from '@/components/coach/CoachChatScreen';
 import { WeighInModal } from '@/components/profile/WeighInModal';
 import { useAppStore } from '@/store/useAppStore';
 import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
@@ -35,8 +36,10 @@ export const App: React.FC = () => {
     null
   );
   const [rerunningOnboarding, setRerunningOnboarding] = useState(false);
-  // Dedicated drill-in sub-views (matching MacroFactor's "< Weight Trend" & "< Profile" drill-ins)
-  const [drillInView, setDrillInView] = useState<'none' | 'weight_trend' | 'profile'>('none');
+  // Dedicated drill-in sub-views ("< Weight Trend", "< Profile & Preferences", "< AI Coach")
+  const [drillInView, setDrillInView] = useState<'none' | 'weight_trend' | 'profile' | 'coach'>(
+    'none'
+  );
 
   const handleLaunchDemoSandbox = (startWithOnboarding = false) => {
     setAuthSession({
@@ -118,9 +121,18 @@ export const App: React.FC = () => {
             }}
           />
         ) : (
-          <AppShell onQuickAction={handleQuickAction}>
+          <AppShell
+            onQuickAction={handleQuickAction}
+            onOpenCoachChat={() => setDrillInView('coach')}
+            hideSearchPillBar={drillInView !== 'none'}
+          >
             {drillInView === 'weight_trend' ? (
               <AnalyticsScreen onBack={() => setDrillInView('none')} />
+            ) : drillInView === 'coach' ? (
+              <CoachChatScreen
+                onBack={() => setDrillInView('none')}
+                onOpenProfile={() => setDrillInView('profile')}
+              />
             ) : drillInView === 'profile' ? (
               <ProfileLabScreen
                 onBack={() => setDrillInView('none')}
@@ -129,6 +141,7 @@ export const App: React.FC = () => {
                   setRerunningOnboarding(true);
                 }}
                 onOpenWeighIn={() => setWeighInOpen(true)}
+                onOpenCoachChat={() => setDrillInView('coach')}
               />
             ) : (
               <>
@@ -137,6 +150,7 @@ export const App: React.FC = () => {
                     onQuickAction={handleQuickAction}
                     onOpenAnalytics={() => setDrillInView('weight_trend')}
                     onOpenProfile={() => setDrillInView('profile')}
+                    onOpenCoachChat={() => setDrillInView('coach')}
                   />
                 )}
                 {activeTab === 'nutrition' && (
@@ -162,6 +176,7 @@ export const App: React.FC = () => {
                     onBack={() => setActiveTab('hub')}
                     onRerunOnboarding={() => setRerunningOnboarding(true)}
                     onOpenWeighIn={() => setWeighInOpen(true)}
+                    onOpenCoachChat={() => setDrillInView('coach')}
                   />
                 )}
               </>

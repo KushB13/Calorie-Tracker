@@ -1141,6 +1141,20 @@ export function calculateBMR(params: {
   };
 }
 
+export function buildSplitDays(
+  preferredSplit: 'ppl' | 'upper_lower' | 'full_body' | string,
+  liftingDays: number
+): { splitName: string; splitDays: SplitDayPlan[] } {
+  const splitDays = buildInitialSplitDays('strength_hypertrophy', preferredSplit, liftingDays);
+  const splitName =
+    preferredSplit === 'ppl'
+      ? 'Push / Pull / Legs'
+      : preferredSplit === 'full_body'
+        ? 'Full Body Strength'
+        : 'Upper / Lower A & B';
+  return { splitName, splitDays };
+}
+
 export function buildInitialSplitDays(
   trainingMode: TrainingMode,
   preferredSplit: string,

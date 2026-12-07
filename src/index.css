@@ -44,11 +44,11 @@
   }
 }
 
-/* MacroFactor Wide Extended Display Header ("DASHBOARD", "STRATEGY", "LET'S GET STARTED") */
+/* Crisp Display Header ("DASHBOARD", "STRATEGY", "FITNESS", "COACH") */
 .mf-display-title {
   font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #FFFFFF;
 }
