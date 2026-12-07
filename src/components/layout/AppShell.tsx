@@ -175,9 +175,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         aria-label="Primary Navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 obsidian-glass border-t border-white/[0.08] pb-safe"
       >
-        <div className="max-w-lg mx-auto px-2 pt-1.5 pb-1 grid grid-cols-5 items-center relative">
-          {/* Left 2 tabs: Hub, Nutrition */}
-          {NAV_ITEMS.slice(0, 2).map((item) => {
+        <div className="max-w-lg mx-auto px-1.5 pt-1.5 pb-1 grid grid-cols-6 items-center">
+          {/* Left 3 tabs: Hub, Nutrition, Fitness */}
+          {NAV_ITEMS.slice(0, 3).map((item) => {
             const active = activeTab === item.id;
             const Icon = item.icon;
             return (
@@ -195,24 +195,15 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             );
           })}
 
-          {/* Center Slot: Fitness + Floating Cyan '+' Quick Action above */}
-          <div className="flex flex-col items-center justify-center relative">
+          {/* Dedicated Prominent Glowing Cyan '+' Quick Action Slot */}
+          <div className="flex items-center justify-center">
             <button
               type="button"
               onClick={() => openQuickDock(null)}
               aria-label="Open Quick Capture Dock"
-              className="-mt-8 mb-1 w-12 h-12 rounded-full bg-[#00D2FF] text-[#050507] flex items-center justify-center cyan-action-glow active:scale-95 transition-transform cursor-pointer"
+              className="w-11 h-11 rounded-full bg-[#00D2FF] text-[#050507] flex items-center justify-center cyan-action-glow active:scale-95 transition-transform cursor-pointer"
             >
               <Plus className="w-6 h-6 stroke-[2.6]" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('fitness')}
-              className="text-[10px] font-medium cursor-pointer pb-1"
-            >
-              <span className={activeTab === 'fitness' ? 'text-[#00D2FF]' : 'text-[#6B7280]'}>
-                Fitness
-              </span>
             </button>
           </div>
 

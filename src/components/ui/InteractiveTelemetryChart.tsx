@@ -267,11 +267,13 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
               fontSize="10"
               fontFamily="var(--font-mono)"
             >
-              {Math.abs(t.val) >= 1000
+              {Math.abs(t.val) >= 10000
                 ? `${(t.val / 1000).toFixed(1)}k`
-                : Number.isInteger(t.val)
-                  ? t.val
-                  : t.val.toFixed(1)}
+                : Math.abs(t.val) >= 100
+                  ? Math.round(t.val).toLocaleString()
+                  : Number.isInteger(t.val)
+                    ? t.val
+                    : t.val.toFixed(1)}
             </text>
           </g>
         ))}

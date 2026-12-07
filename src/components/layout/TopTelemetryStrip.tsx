@@ -27,14 +27,23 @@ export const TopTelemetryStrip: React.FC = () => {
   const hasWorkoutLogged = Object.values(workouts).some((w) => w.date === selectedDate);
   const isTrainingDay = Boolean(scheduledSplit || hasWorkoutLogged);
 
+  const goalTagMap = {
+    fat_loss: 'Cut',
+    body_recomp: 'Recomp',
+    muscle_gain: 'Lean Bulk',
+    maintenance: 'Maintenance',
+    athletic: 'Athletic',
+  } as const;
+  const goalTag = userDoc ? goalTagMap[userDoc.activePlan.goal] : 'Telemetry';
+
   const modeBadge = userDoc
     ? scheduledSplit
-      ? `${scheduledSplit.name} • ${
+      ? `${goalTag} • Training Day • ${scheduledSplit.name}${
           userDoc.activePlan.calorieCyclingEnabled
-            ? `+${userDoc.activePlan.trainingDayDeltaKcal} kcal Cycling`
-            : 'Training Day'
+            ? ` • +${userDoc.activePlan.trainingDayDeltaKcal} kcal`
+            : ''
         }`
-      : getTargetMacrosForDate(userDoc, isTrainingDay).modeLabel
+      : `${goalTag} • ${getTargetMacrosForDate(userDoc, isTrainingDay).modeLabel}`
     : 'Obsidian Telemetry';
 
   const syncChip = {
