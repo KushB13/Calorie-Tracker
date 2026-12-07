@@ -4,6 +4,8 @@ import { OnboardingWizard } from '@/components/onboarding/OnboardingWizard';
 import { AppShell } from '@/components/layout/AppShell';
 import { QuickActionDock, type QuickActionType } from '@/components/layout/QuickActionDock';
 import { HubScreen } from '@/components/hub/HubScreen';
+import { NutritionScreen } from '@/components/nutrition/NutritionScreen';
+import type { LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
 import { WeighInModal } from '@/components/profile/WeighInModal';
 import { useAppStore } from '@/store/useAppStore';
 import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
@@ -23,6 +25,7 @@ export const App: React.FC = () => {
   const setSelectedDate = useAppStore((s) => s.setSelectedDate);
 
   const [weighInOpen, setWeighInOpen] = useState(false);
+  const [nutritionLoggerTab, setNutritionLoggerTab] = useState<LoggerTab | null>(null);
 
   const handleLaunchDemoSandbox = (startWithOnboarding = false) => {
     setAuthSession({
@@ -34,8 +37,7 @@ export const App: React.FC = () => {
     });
     setSelectedDate(toLocalDateKey());
     if (!startWithOnboarding) {
-      const snapshot = build14DayDemoSnapshot();
-      hydrateFullDemoWorkspace(snapshot);
+      hydrateFullDemoWorkspace(build14DayDemoSnapshot());
     }
   };
 
@@ -52,6 +54,17 @@ export const App: React.FC = () => {
       setActiveTab('fitness');
       return;
     }
+    const map: Partial<Record<QuickActionType, LoggerTab>> = {
+      search_usda: 'search',
+      scan_barcode: 'barcode',
+      ai_text_log: 'ai_text',
+      ai_meal_photo: 'ai_photo',
+      label_scan: 'ai_photo',
+      recipe_import: 'recipe',
+      quick_add: 'quick_add',
+      quick_edit_day: 'quick_add',
+    };
+    setNutritionLoggerTab(map[action] || 'search');
     setActiveTab('nutrition');
   };
 
@@ -69,10 +82,16 @@ export const App: React.FC = () => {
       renderApp={() => (
         <AppShell>
           {activeTab === 'hub' && <HubScreen onQuickAction={handleQuickAction} />}
-          {activeTab !== 'hub' && (
+          {activeTab === 'nutrition' && (
+            <NutritionScreen
+              externalLoggerTab={nutritionLoggerTab}
+              onClearExternalLoggerTab={() => setNutritionLoggerTab(null)}
+            />
+          )}
+          {activeTab !== 'hub' && activeTab !== 'nutrition' && (
             <div className="obsidian-card p-6 text-center">
               <div className="type-micro-label mb-1">{activeTab.toUpperCase()} WING</div>
-              <p className="type-subtext">Connected in Milestones 4–5.</p>
+              <p className="type-subtext">Connected in Milestone 5.</p>
             </div>
           )}
 
