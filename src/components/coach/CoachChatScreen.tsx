@@ -20,7 +20,11 @@ import {
 } from '@/lib/omniCoachEngine';
 import { computeEmaWeightSeries } from '@/lib/adaptiveEngine';
 import { CARDIO_MODALITIES, estimateCardioCalories } from '@/lib/fitnessEngine';
-import { askGeminiWorkoutCoach } from '@/services/aiService';
+import {
+  askGeminiWorkoutCoach,
+  GEMINI_MODEL,
+  isGeminiConfigured,
+} from '@/services/aiService';
 import { formatWeight } from '@/utils/units';
 import type { UserDocument } from '@/types';
 
@@ -258,9 +262,17 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
     }
 
     let replyText = result.reply;
-    // Enrich non-mutation open questions with live Gemini if API key is configured, passing FULL app telemetry
-    if (result.changes.length === 0 && !result.references?.length) {
-      const aiReply = await askGeminiWorkoutCoach(trimmed, live.llmSummary);
+    // Use live Gemini Flash-Lite with full live app telemetry & multi-turn history for conversational questions
+    // while keeping instant deterministic app mutations, quick logs, and telemetry reference pills intact.
+    if (result.changes.length === 0 && !result.logActions) {
+      const history = messages
+        .filter((m) => m.id !== 'omni-welcome')
+        .slice(-8)
+        .map((m) => ({
+          role: m.role === 'user' ? ('user' as const) : ('model' as const),
+          text: m.text,
+        }));
+      const aiReply = await askGeminiWorkoutCoach(trimmed, live.llmSummary, history);
       if (aiReply) {
         replyText = aiReply;
       }
@@ -424,9 +436,11 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
 
       {/* LOWER DEEP DARK SECTION (#121212 — clean flat horizontal split matching DASHBOARD & STRATEGY) */}
       <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-5 pb-48 space-y-4">
-        <div className="flex items-center justify-between px-0.5">
+        <div className="flex items-center justify-between px-0.5 gap-2">
           <h2 className="text-[19px] font-bold text-white">Coach Assistant</h2>
-          <span className="text-[11.5px] text-[#9E9E9E]">Ask or customize anything</span>
+          <span className="text-[11px] font-mono-telemetry text-[#9E9E9E] truncate">
+            {isGeminiConfigured ? GEMINI_MODEL : 'Ask or customize anything'}
+          </span>
         </div>
 
         <div className="space-y-3">

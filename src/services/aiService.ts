@@ -6,9 +6,79 @@ import {
 } from '@/data/starterFoods';
 import { createMealEntryFromFood } from '@/services/foodService';
 
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY as string | undefined;
+const GEMINI_API_KEY = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim();
 
-export const isGeminiConfigured = Boolean(GEMINI_API_KEY && GEMINI_API_KEY.trim().length > 10);
+export const GEMINI_MODEL =
+  (import.meta.env.VITE_GEMINI_MODEL as string | undefined)?.trim() || 'gemini-3.5-flash-lite';
+
+export const isGeminiConfigured = Boolean(GEMINI_API_KEY && GEMINI_API_KEY.length > 10);
+
+const GEMINI_MODEL_FALLBACKS = Array.from(
+  new Set([GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'])
+);
+
+type GeminiHost = 'studio' | 'vertex';
+let cachedWorkingHost: GeminiHost | null = null;
+let cachedWorkingModel: string | null = null;
+
+function buildGeminiUrl(host: GeminiHost, model: string, apiKey: string): string {
+  const key = encodeURIComponent(apiKey);
+  if (host === 'vertex') {
+    return `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${key}`;
+  }
+  return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+}
+
+async function callGeminiGenerateContent(
+  payload: Record<string, unknown>,
+  timeoutMs = 12000
+): Promise<string | null> {
+  if (!isGeminiConfigured || !GEMINI_API_KEY) return null;
+
+  const hosts: GeminiHost[] = cachedWorkingHost
+    ? [cachedWorkingHost, cachedWorkingHost === 'studio' ? 'vertex' : 'studio']
+    : ['studio', 'vertex'];
+
+  const models = cachedWorkingModel
+    ? [cachedWorkingModel, ...GEMINI_MODEL_FALLBACKS.filter((m) => m !== cachedWorkingModel)]
+    : GEMINI_MODEL_FALLBACKS;
+
+  for (const host of hosts) {
+    let authRejected = false;
+    for (const model of models) {
+      try {
+        const res = await fetch(buildGeminiUrl(host, model, GEMINI_API_KEY), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(timeoutMs),
+          body: JSON.stringify(payload),
+        });
+
+        if (res.ok) {
+          const json = (await res.json()) as {
+            candidates?: { content?: { parts?: { text?: string }[] } }[];
+          };
+          const text = json.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || '')
+            .join('')
+            .trim();
+          if (text) {
+            cachedWorkingHost = host;
+            cachedWorkingModel = model;
+            return text;
+          }
+        } else if (res.status === 401 || res.status === 403) {
+          authRejected = true;
+          break;
+        }
+      } catch {
+        // Try next fallback model/host cleanly
+      }
+    }
+    if (!authRejected && cachedWorkingHost === host) break;
+  }
+  return null;
+}
 
 /**
  * Compresses any uploaded meal photo or nutrition label image client-side
@@ -146,35 +216,27 @@ export async function parseNaturalLanguageMeal(
   const guardrailHit = strictNoMeatFishEggs && violatesLactoVegetarianConstraint(text);
 
   // Live Gemini API call when configured
-  if (isGeminiConfigured && GEMINI_API_KEY) {
+  if (isGeminiConfigured) {
     try {
       const systemNote = strictNoMeatFishEggs
         ? 'Strictly enforce a lacto-vegetarian diet: dairy is allowed, NEVER output meat, poultry, fish/seafood, or eggs. If mentioned, substitute with paneer, tofu, or Greek yogurt and explain in note.'
         : 'Parse accurately.';
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
+      const rawText = await callGeminiGenerateContent(
         {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(8000),
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  {
-                    text: `${systemNote}\nParse this meal into JSON array [{"name": string, "grams": number, "caloriesPer100g": number, "proteinPer100g": number, "carbsPer100g": number, "fatPer100g": number}]. Return ONLY valid JSON.\nMeal: "${text}"`,
-                  },
-                ],
-              },
-            ],
-          }),
-        }
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: `${systemNote}\nParse this meal into JSON array [{"name": string, "grams": number, "caloriesPer100g": number, "proteinPer100g": number, "carbsPer100g": number, "fatPer100g": number}]. Return ONLY valid JSON.\nMeal: "${text}"`,
+                },
+              ],
+            },
+          ],
+        },
+        10000
       );
-      if (res.ok) {
-        const json = (await res.json()) as {
-          candidates?: { content?: { parts?: { text?: string }[] } }[];
-        };
-        const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (rawText) {
         const cleaned = rawText.replace(/```json|```/g, '').trim();
         const arr = JSON.parse(cleaned) as {
           name: string;
@@ -297,7 +359,7 @@ export async function analyzeFoodPhoto(
 }> {
   const compressed = await compressImageToJpeg1024(file);
 
-  if (isGeminiConfigured && GEMINI_API_KEY) {
+  if (isGeminiConfigured) {
     try {
       const prompt =
         mode === 'nutrition_label'
@@ -308,32 +370,23 @@ export async function analyzeFoodPhoto(
                 : ''
             } Estimate the meal components in this photo and return ONLY JSON array [{"name": string, "grams": number, "caloriesPer100g": number, "proteinPer100g": number, "carbsPer100g": number, "fatPer100g": number}].`;
 
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
+      const rawText = await callGeminiGenerateContent(
         {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(10000),
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: prompt },
-                  { inline_data: { mime_type: 'image/jpeg', data: compressed.base64Data } },
-                ],
-              },
-            ],
-          }),
-        }
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: 'image/jpeg', data: compressed.base64Data } },
+              ],
+            },
+          ],
+        },
+        14000
       );
 
-      if (res.ok) {
-        const json = (await res.json()) as {
-          candidates?: { content?: { parts?: { text?: string }[] } }[];
-        };
-        const raw = (json.candidates?.[0]?.content?.parts?.[0]?.text || '')
-          .replace(/```json|```/g, '')
-          .trim();
+      if (rawText) {
+        const raw = rawText.replace(/```json|```/g, '').trim();
         const arr = JSON.parse(raw) as {
           name: string;
           grams: number;
@@ -424,42 +477,60 @@ export async function parseRecipeIngredients(
   return { ingredients, guardrailNotice };
 }
 
+export interface CoachHistoryTurn {
+  role: 'user' | 'model';
+  text: string;
+}
+
 /**
- * Optional Gemini enhancement for the Workout Coach Bot (falls back seamlessly to rule-based engine).
+ * Live Gemini Flash-Lite coaching assistant (falls back seamlessly to deterministic engine when offline).
+ * Supports multi-turn conversation history and full live app telemetry context.
  */
 export async function askGeminiWorkoutCoach(
   prompt: string,
-  contextSummary: string
+  contextSummary: string,
+  history: CoachHistoryTurn[] = []
 ): Promise<string | null> {
-  if (!isGeminiConfigured || !GEMINI_API_KEY) return null;
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(8000),
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  text: `You are Obsidian OS's adherence-neutral Strength & Hypertrophy Coach Bot. Be concise, evidence-based, and never guilt the user. Context: ${contextSummary}\nUser Question: ${prompt}`,
-                },
-              ],
-            },
-          ],
-        }),
-      }
-    );
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
-    };
-    return json.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
-  } catch {
-    return null;
-  }
+  if (!isGeminiConfigured) return null;
+
+  const systemInstruction = [
+    'You are Obsidian Coach, an adherence-neutral nutrition, expenditure, 84-micronutrient, and strength/hypertrophy coach inside Obsidian Macro OS.',
+    'Style rules: be concise, smart, practical, and warm. Never shame or guilt the user about calories, missed days, or weight fluctuations. Write clean plain text for a mobile chat bubble — avoid markdown bold asterisks (**), markdown headings (#), or code fences.',
+    'Respect dietary guardrails strictly: if the user context shows lacto-vegetarian / no meat, fish, or eggs, NEVER suggest meat, poultry, fish, seafood, or eggs (dairy and plant proteins like paneer, Greek yogurt, skyr, whey, tofu, lentils, and tempeh are great).',
+    'Ground every answer in the user’s live app telemetry below when relevant.',
+    `LIVE APP TELEMETRY:\n${contextSummary}`,
+  ].join('\n\n');
+
+  const recentTurns = history
+    .slice(-8)
+    .filter((t) => t.text.trim().length > 0)
+    .map((t) => ({
+      role: t.role,
+      parts: [{ text: t.text }],
+    }));
+
+  const rawReply = await callGeminiGenerateContent(
+    {
+      systemInstruction: {
+        parts: [{ text: systemInstruction }],
+      },
+      contents: [
+        ...recentTurns,
+        {
+          role: 'user',
+          parts: [{ text: prompt }],
+        },
+      ],
+      generationConfig: {
+        maxOutputTokens: 420,
+      },
+    },
+    12000
+  );
+
+  if (!rawReply) return null;
+  // Strip any accidental markdown bold markers so mobile chat bubbles stay spotless
+  return rawReply.replace(/\*\*/g, '').trim();
 }
 
 export { STARTER_FOODS };
