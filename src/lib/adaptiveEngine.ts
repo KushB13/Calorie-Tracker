@@ -1,0 +1,316 @@
+import type {
+  BiometricEntry,
+  DailyLog,
+  MacroTargets,
+  UserDocument,
+  WeeklyCheckIn,
+} from '@/types';
+import { addDaysToLocalKey, diffLocalDateKeys, getLocalDateWindow } from '@/utils/date';
+import { kgToLbs } from '@/utils/units';
+import { getCalorieSafetyFloor, MAX_SAFE_DEFICIT_KCAL } from '@/lib/onboardingEngine';
+
+export const EMA_ALPHA = 0.13;
+
+export interface EmaPoint {
+  date: string;
+  scaleWeightKg?: number;
+  emaTrendWeightKg: number;
+}
+
+/**
+ * Computes Exponential Moving Average (alpha = 0.13) trend weight across sorted biometric dates.
+ * Gracefully handles missing/zero weigh-in days without producing NaN or jumps.
+ */
+export function computeEmaWeightSeries(
+  biometrics: Record<string, BiometricEntry>,
+  endDateKey?: string,
+  windowDays = 30
+): EmaPoint[] {
+  const datedEntries = Object.values(biometrics)
+    .filter((b) => typeof b.scaleWeightKg === 'number' && Number.isFinite(b.scaleWeightKg) && b.scaleWeightKg > 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  if (datedEntries.length === 0) return [];
+
+  const firstDate = datedEntries[0].date;
+  const lastEntryDate = datedEntries[datedEntries.length - 1].date;
+  const finalDate = endDateKey && endDateKey > lastEntryDate ? endDateKey : lastEntryDate;
+
+  const totalSpan = Math.max(1, diffLocalDateKeys(firstDate, finalDate) + 1);
+  const fullSeries: EmaPoint[] = [];
+
+  let currentEma = datedEntries[0].scaleWeightKg!;
+  for (let i = 0; i < totalSpan; i++) {
+    const key = addDaysToLocalKey(firstDate, i);
+    const scale = biometrics[key]?.scaleWeightKg;
+    if (typeof scale === 'number' && Number.isFinite(scale) && scale > 0) {
+      currentEma = i === 0 ? scale : EMA_ALPHA * scale + (1 - EMA_ALPHA) * currentEma;
+    }
+    fullSeries.push({
+      date: key,
+      scaleWeightKg: typeof scale === 'number' && scale > 0 ? scale : undefined,
+      emaTrendWeightKg: Math.round(currentEma * 100) / 100,
+    });
+  }
+
+  if (windowDays > 0 && fullSeries.length > windowDays) {
+    return fullSeries.slice(fullSeries.length - windowDays);
+  }
+  return fullSeries;
+}
+
+export interface AdaptiveTDEEResult {
+  estimatedTDEE: number;
+  rawCalculatedTDEE: number | null;
+  deltaTrendWeightLbs: number;
+  avgLoggedCalories: number;
+  loggedDaysCount: number;
+  weighInDaysCount: number;
+  confidenceScore: number; // 0..100
+  stepModifierKcal: number;
+  usedFallbackHold: boolean;
+}
+
+/**
+ * Computes rolling 7-to-14-day true adaptive TDEE:
+ *   TDEE = avgLoggedCalories - ((deltaTrendWeightLbs * 3500) / days)
+ *
+ * Gracefully handles zero or missing weight-trend days / partial logging weeks
+ * without NaN, Infinity, or punitive penalties (adherence-neutral).
+ */
+export function computeAdaptiveTDEE(params: {
+  userDoc: UserDocument;
+  dailyLogs: Record<string, DailyLog>;
+  biometrics: Record<string, BiometricEntry>;
+  endDateKey: string;
+  lookbackDays?: number;
+}): AdaptiveTDEEResult {
+  const { userDoc, dailyLogs, biometrics, endDateKey, lookbackDays = 14 } = params;
+  const dateKeys = getLocalDateWindow(endDateKey, lookbackDays);
+
+  // Collect valid logged nutrition days (ignore zero/unlogged days adherence-neutrally)
+  const loggedCalories: number[] = [];
+  const stepCounts: number[] = [];
+  for (const key of dateKeys) {
+    const log = dailyLogs[key];
+    if (log && log.dailyTotals.calories > 0) {
+      loggedCalories.push(log.dailyTotals.calories);
+    }
+    if (log && log.steps > 0) {
+      stepCounts.push(log.steps);
+    }
+  }
+
+  const emaSeries = computeEmaWeightSeries(biometrics, endDateKey, lookbackDays + 14);
+  const windowEma = emaSeries.filter((p) => p.date >= dateKeys[0] && p.date <= endDateKey);
+  const weighInDaysCount = windowEma.filter((p) => typeof p.scaleWeightKg === 'number').length;
+
+  const avgLoggedCalories =
+    loggedCalories.length > 0
+      ? Math.round(loggedCalories.reduce((a, b) => a + b, 0) / loggedCalories.length)
+      : 0;
+
+  // Step-informed expenditure modifier (gentle, bounded ±120 kcal)
+  let stepModifierKcal = 0;
+  if (userDoc.expenditureModifiers.stepInformed && stepCounts.length >= 3) {
+    const avgSteps = stepCounts.reduce((a, b) => a + b, 0) / stepCounts.length;
+    const stepDelta = avgSteps - userDoc.expenditureModifiers.baselineSteps;
+    stepModifierKcal = Math.max(-120, Math.min(120, Math.round((stepDelta / 1000) * 32)));
+  }
+
+  // Graceful hold when insufficient weigh-ins or logged days exist (zero / missing weight-trend days)
+  if (weighInDaysCount < 2 || loggedCalories.length < 3 || windowEma.length < 2) {
+    const confidenceScore = Math.min(
+      55,
+      Math.round((loggedCalories.length / 7) * 30 + (weighInDaysCount / 4) * 25)
+    );
+    return {
+      estimatedTDEE: Math.round(userDoc.currentTDEE + stepModifierKcal * 0.25),
+      rawCalculatedTDEE: null,
+      deltaTrendWeightLbs: 0,
+      avgLoggedCalories,
+      loggedDaysCount: loggedCalories.length,
+      weighInDaysCount,
+      confidenceScore,
+      stepModifierKcal,
+      usedFallbackHold: true,
+    };
+  }
+
+  const startPoint = windowEma[0];
+  const endPoint = windowEma[windowEma.length - 1];
+  const actualDays = Math.max(1, diffLocalDateKeys(startPoint.date, endPoint.date));
+  const deltaTrendWeightLbs =
+    Math.round((kgToLbs(endPoint.emaTrendWeightKg) - kgToLbs(startPoint.emaTrendWeightKg)) * 100) /
+    100;
+
+  // Core energy-balance TDEE equation
+  const rawCalculatedTDEE = Math.round(
+    avgLoggedCalories - (deltaTrendWeightLbs * 3500) / actualDays
+  );
+
+  // Dampen weekly shift smoothly (max ±150 kcal/check-in) and blend with prior TDEE by confidence
+  const confidenceScore = Math.min(
+    100,
+    Math.round(
+      Math.min(1, loggedCalories.length / Math.min(10, lookbackDays)) * 55 +
+        Math.min(1, weighInDaysCount / Math.min(7, lookbackDays)) * 45
+    )
+  );
+  const blendWeight = Math.min(0.45, (confidenceScore / 100) * 0.45);
+  const blended = userDoc.currentTDEE * (1 - blendWeight) + (rawCalculatedTDEE + stepModifierKcal * 0.2) * blendWeight;
+  const clampedDelta = Math.max(-150, Math.min(150, Math.round(blended - userDoc.currentTDEE)));
+  const estimatedTDEE = Math.max(1200, userDoc.currentTDEE + clampedDelta);
+
+  return {
+    estimatedTDEE,
+    rawCalculatedTDEE,
+    deltaTrendWeightLbs,
+    avgLoggedCalories,
+    loggedDaysCount: loggedCalories.length,
+    weighInDaysCount,
+    confidenceScore,
+    stepModifierKcal,
+    usedFallbackHold: false,
+  };
+}
+
+/**
+ * Generates an adherence-neutral Weekly Coach Check-In proposal with strict calorie-deficit safety floors.
+ */
+export function generateWeeklyCheckIn(params: {
+  userDoc: UserDocument;
+  dailyLogs: Record<string, DailyLog>;
+  biometrics: Record<string, BiometricEntry>;
+  dateKey: string;
+}): WeeklyCheckIn {
+  const { userDoc, dailyLogs, biometrics, dateKey } = params;
+  const adaptive = computeAdaptiveTDEE({
+    userDoc,
+    dailyLogs,
+    biometrics,
+    endDateKey: dateKey,
+    lookbackDays: 14,
+  });
+
+  const previousTDEE = userDoc.currentTDEE;
+  const newTDEE = adaptive.estimatedTDEE;
+  const tdeeDelta = newTDEE - previousTDEE;
+
+  // Recompute target calories from newTDEE while honoring safety floors
+  const safetyFloorKcal = getCalorieSafetyFloor(
+    userDoc.profile.sex,
+    userDoc.activePlan.bmrKcal
+  );
+
+  let targetCalories = userDoc.macroTargets.calories + tdeeDelta;
+  if (userDoc.activePlan.goal === 'fat_loss') {
+    const maxDeficitTarget = newTDEE - MAX_SAFE_DEFICIT_KCAL;
+    targetCalories = Math.max(maxDeficitTarget, targetCalories);
+  }
+
+  let safetyFloorClamped = false;
+  if (targetCalories < safetyFloorKcal) {
+    targetCalories = safetyFloorKcal;
+    safetyFloorClamped = true;
+  }
+
+  const deltaCalories = Math.round(targetCalories - userDoc.macroTargets.calories);
+  const proteinG = userDoc.macroTargets.proteinG;
+  const fatG = Math.max(
+    40,
+    Math.round(userDoc.macroTargets.fatG + (deltaCalories * 0.25) / 9)
+  );
+  const carbsG = Math.max(
+    50,
+    Math.round((targetCalories - proteinG * 4 - fatG * 9) / 4)
+  );
+
+  const cycling = userDoc.activePlan.calorieCyclingEnabled;
+  const trainingDayCalories = cycling
+    ? targetCalories + userDoc.activePlan.trainingDayDeltaKcal
+    : targetCalories;
+  const restDayCalories = cycling
+    ? Math.max(safetyFloorKcal, targetCalories + userDoc.activePlan.restDayDeltaKcal)
+    : targetCalories;
+
+  const newMacroTargets: MacroTargets = {
+    calories: Math.round(targetCalories),
+    proteinG,
+    carbsG,
+    fatG,
+    trainingDayCalories,
+    restDayCalories,
+    trainingDayCarbsG: Math.max(50, carbsG + Math.round((trainingDayCalories - targetCalories) / 4)),
+    restDayCarbsG: Math.max(40, carbsG + Math.round((restDayCalories - targetCalories) / 4)),
+    safetyFloorApplied: safetyFloorClamped,
+    safetyFloorKcal,
+  };
+
+  let rationale: string;
+  if (adaptive.usedFallbackHold) {
+    rationale =
+      'Holding targets steady while additional weigh-ins and intake days accumulate—partial logging weeks are always handled neutrally with zero penalty.';
+  } else if (safetyFloorClamped) {
+    rationale = `Expenditure updated by ${tdeeDelta >= 0 ? '+' : ''}${tdeeDelta} kcal, and your daily intake target is protected at the ${safetyFloorKcal} kcal safety floor.`;
+  } else if (deltaCalories === 0) {
+    rationale = `Your rolling 14-day energy balance tracks tightly with your ${previousTDEE.toLocaleString()} kcal expenditure. Targets hold steady.`;
+  } else {
+    rationale = `Based on ${adaptive.loggedDaysCount} logged days and a ${adaptive.deltaTrendWeightLbs >= 0 ? '+' : ''}${adaptive.deltaTrendWeightLbs} lb EMA weight trend, your adaptive TDEE shifted by ${tdeeDelta >= 0 ? '+' : ''}${tdeeDelta} kcal.`;
+  }
+
+  return {
+    date: dateKey,
+    previousTDEE,
+    newTDEE,
+    deltaCalories,
+    previousMacroTargets: userDoc.macroTargets,
+    newMacroTargets,
+    confidenceScore: adaptive.confidenceScore,
+    loggedDaysCount: adaptive.loggedDaysCount,
+    weighInDaysCount: adaptive.weighInDaysCount,
+    safetyFloorClamped,
+    rationale,
+    status: 'pending',
+    updatedAt: Date.now(),
+  };
+}
+
+/**
+ * Resolves the active calorie/macro target for a specific date (training day vs rest day cycling).
+ */
+export function getTargetMacrosForDate(
+  userDoc: UserDocument,
+  isTrainingDay: boolean
+): { calories: number; proteinG: number; carbsG: number; fatG: number; modeLabel: string } {
+  const mt = userDoc.macroTargets;
+  if (userDoc.activePlan.calorieCyclingEnabled) {
+    if (isTrainingDay) {
+      const kcal = mt.trainingDayCalories ?? mt.calories;
+      const delta = kcal - mt.calories;
+      return {
+        calories: kcal,
+        proteinG: mt.proteinG,
+        carbsG: mt.trainingDayCarbsG ?? mt.carbsG,
+        fatG: mt.fatG,
+        modeLabel: `Training Day • ${delta >= 0 ? '+' : ''}${delta} kcal Cycling`,
+      };
+    }
+    const kcal = mt.restDayCalories ?? mt.calories;
+    const delta = kcal - mt.calories;
+    return {
+      calories: kcal,
+      proteinG: mt.proteinG,
+      carbsG: mt.restDayCarbsG ?? mt.carbsG,
+      fatG: mt.fatG,
+      modeLabel: `Rest / Recovery Day • ${delta >= 0 ? '+' : ''}${delta} kcal Cycling`,
+    };
+  }
+  return {
+    calories: mt.calories,
+    proteinG: mt.proteinG,
+    carbsG: mt.carbsG,
+    fatG: mt.fatG,
+    modeLabel: isTrainingDay ? 'Training Day • Steady Target' : 'Recovery Day • Steady Target',
+  };
+}
