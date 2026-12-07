@@ -1,0 +1,146 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    color-scheme: dark;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  * {
+    border-color: var(--border-hairline);
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--border-focus);
+  }
+}
+
+/* Mandatory Tabular Numerals for Zero-Jitter Telemetry */
+.tabular-telemetry {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.font-mono-telemetry {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Typography Role Helpers */
+.type-hero {
+  font-size: clamp(1.85rem, 3vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--text-hero);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.type-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.type-micro-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-micro);
+}
+
+.type-row-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-row);
+}
+
+.type-subtext {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Frosted Glass Surface */
+.obsidian-glass {
+  background: var(--bg-glass);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+/* Elevated Matte Card */
+.obsidian-card {
+  background-color: var(--bg-surface-1);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-highlight);
+}
+
+/* Subtle Cyan Action Glow */
+.cyan-action-glow {
+  box-shadow:
+    0 0 0 1px rgba(0, 210, 255, 0.35),
+    0 0 22px rgba(0, 210, 255, 0.32),
+    0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+/* Custom Dark Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Safe area padding for mobile bottom sheets & tab bars */
+.pb-safe {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalFadeScale {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 0.26s var(--ease-telemetry) both;
+}
+
+.animate-modal-pop {
+  animation: modalFadeScale 0.2s var(--ease-telemetry) both;
+}

@@ -1,0 +1,794 @@
+import { create } from 'zustand';
+import type {
+  BiometricEntry,
+  CardioEntry,
+  CoachMessage,
+  CustomRecipe,
+  DailyLog,
+  DailyTotals,
+  ExerciseDefinition,
+  FoodItem,
+  GymProfile,
+  MealEntry,
+  MicronutrientMap,
+  NavTab,
+  ProgramMode,
+  QuickAddEntry,
+  ShortcutsConfig,
+  SyncStatus,
+  UnitSystem,
+  UserDocument,
+  WeeklyCheckIn,
+  WorkoutSession,
+} from '@/types';
+import { toLocalDateKey } from '@/utils/date';
+import {
+  clearDemoSnapshot,
+  createMutationId,
+  deleteRemoteWorkout,
+  loadDemoSnapshot,
+  saveDemoSnapshot,
+  syncBiometric,
+  syncCheckIn,
+  syncCustomFood,
+  syncCustomRecipe,
+  syncDailyLog,
+  syncUserDocument,
+  syncWorkout,
+  type PersistedWorkspaceSnapshot,
+} from '@/services/firestoreSync';
+
+export type AuthMode = 'initializing' | 'unauthenticated' | 'demo' | 'firebase';
+
+export function computeDailyTotalsAndMicros(
+  meals: MealEntry[],
+  quickAdds: QuickAddEntry[],
+  dayQuickEstimateKcal?: number
+): { dailyTotals: DailyTotals; dailyMicronutrients: MicronutrientMap } {
+  const micros: MicronutrientMap = {};
+  let calories = 0;
+  let proteinG = 0;
+  let carbsG = 0;
+  let fatG = 0;
+
+  for (const m of meals) {
+    calories += m.calories;
+    proteinG += m.proteinG;
+    carbsG += m.carbsG;
+    fatG += m.fatG;
+    for (const [k, v] of Object.entries(m.micronutrients || {})) {
+      if (Number.isFinite(v) && v > 0) {
+        micros[k] = (micros[k] || 0) + v;
+      }
+    }
+  }
+
+  for (const qa of quickAdds) {
+    calories += qa.calories;
+    proteinG += qa.proteinG;
+    carbsG += qa.carbsG;
+    fatG += qa.fatG;
+  }
+
+  if (typeof dayQuickEstimateKcal === 'number' && dayQuickEstimateKcal > 0) {
+    calories = dayQuickEstimateKcal;
+  }
+
+  return {
+    dailyTotals: {
+      calories: Math.round(calories),
+      proteinG: Math.round(proteinG * 10) / 10,
+      carbsG: Math.round(carbsG * 10) / 10,
+      fatG: Math.round(fatG * 10) / 10,
+      fiberG: Math.round((micros.dietary_fiber || 0) * 10) / 10,
+    },
+    dailyMicronutrients: micros,
+  };
+}
+
+export function createEmptyDailyLog(date: string): DailyLog {
+  return {
+    date,
+    meals: [],
+    quickAdds: [],
+    waterMl: 0,
+    steps: 0,
+    cardioSessions: [],
+    dailyTotals: { calories: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 },
+    dailyMicronutrients: {},
+    updatedAt: Date.now(),
+  };
+}
+
+export interface AppState {
+  // Auth & Navigation
+  authMode: AuthMode;
+  authUid: string | null;
+  authEmail: string;
+  authDisplayName: string;
+  syncStatus: SyncStatus;
+  activeTab: NavTab;
+  selectedDate: string;
+  quickDockOpen: boolean;
+  quickDockInitialAction: string | null;
+
+  // Domain Data
+  userDoc: UserDocument | null;
+  dailyLogs: Record<string, DailyLog>;
+  biometrics: Record<string, BiometricEntry>;
+  workouts: Record<string, WorkoutSession>;
+  checkIns: Record<string, WeeklyCheckIn>;
+  customFoods: Record<string, FoodItem>;
+  customRecipes: Record<string, CustomRecipe>;
+  customExercises: Record<string, ExerciseDefinition>;
+
+  // Live Active Workout & Coach Bot State
+  activeWorkout: WorkoutSession | null;
+  restTimerSeconds: number;
+  restTimerTarget: number;
+  restTimerRunning: boolean;
+  coachMessages: CoachMessage[];
+
+  // UI Helpers
+  setActiveTab: (tab: NavTab) => void;
+  setSelectedDate: (dateKey: string) => void;
+  openQuickDock: (initialAction?: string | null) => void;
+  closeQuickDock: () => void;
+
+  // Auth / Hydration (Read-only from snapshots — NEVER triggers Firestore write loops)
+  setAuthSession: (params: {
+    authMode: AuthMode;
+    uid: string | null;
+    email?: string;
+    displayName?: string;
+    syncStatus?: SyncStatus;
+  }) => void;
+  setSyncStatus: (status: SyncStatus) => void;
+  hydrateUserDoc: (userDoc: UserDocument | null) => void;
+  hydrateDailyLogs: (dailyLogs: Record<string, DailyLog>) => void;
+  hydrateBiometrics: (biometrics: Record<string, BiometricEntry>) => void;
+  hydrateWorkouts: (workouts: Record<string, WorkoutSession>) => void;
+  hydrateCheckIns: (checkIns: Record<string, WeeklyCheckIn>) => void;
+  hydrateCustomFoods: (customFoods: Record<string, FoodItem>) => void;
+  hydrateCustomRecipes: (customRecipes: Record<string, CustomRecipe>) => void;
+  hydrateFullDemoWorkspace: (snapshot: PersistedWorkspaceSnapshot) => void;
+  resetWorkspaceOnSignOut: () => void;
+
+  // User-Initiated Local-First Mutations (Optimistic + Sync)
+  saveUserDocument: (userDoc: UserDocument) => void;
+  updateProgramMode: (mode: ProgramMode) => void;
+  updateUnitSystem: (unitSystem: UnitSystem) => void;
+  updateShortcutsConfig: (shortcuts: ShortcutsConfig) => void;
+  toggleCycleTracking: (enabled: boolean) => void;
+  setActiveGymProfile: (profileId: string) => void;
+  upsertGymProfile: (profile: GymProfile) => void;
+  addMealEntry: (dateKey: string, meal: MealEntry) => void;
+  removeMealEntry: (dateKey: string, mealId: string) => void;
+  copyOrMoveMeals: (
+    fromDate: string,
+    toDate: string,
+    mealIds: string[],
+    mode: 'copy' | 'move'
+  ) => void;
+  addQuickAddEntry: (dateKey: string, entry: QuickAddEntry) => void;
+  removeQuickAddEntry: (dateKey: string, entryId: string) => void;
+  setDayQuickEstimate: (dateKey: string, kcal: number | undefined) => void;
+  updateWaterMl: (dateKey: string, deltaMl: number) => void;
+  updateSteps: (dateKey: string, steps: number) => void;
+  addCardioSession: (dateKey: string, cardio: CardioEntry) => void;
+  removeCardioSession: (dateKey: string, cardioId: string) => void;
+  setCyclePhaseTag: (
+    dateKey: string,
+    tag?: 'menstrual' | 'follicular' | 'ovulatory' | 'luteal'
+  ) => void;
+  saveBiometricEntry: (entry: BiometricEntry) => void;
+  saveCheckIn: (checkIn: WeeklyCheckIn, applyTargets?: boolean) => void;
+  saveCustomFood: (food: FoodItem) => void;
+  saveCustomRecipe: (recipe: CustomRecipe) => void;
+  saveCustomExercise: (exercise: ExerciseDefinition) => void;
+
+  // Workout Session Actions
+  startWorkoutSession: (session: WorkoutSession) => void;
+  updateActiveWorkout: (updater: (session: WorkoutSession) => WorkoutSession) => void;
+  finishActiveWorkout: () => WorkoutSession | null;
+  discardActiveWorkout: () => void;
+  saveCompletedWorkout: (workout: WorkoutSession) => void;
+  deleteWorkout: (workoutId: string) => void;
+  startRestTimer: (seconds: number) => void;
+  tickRestTimer: () => void;
+  stopRestTimer: () => void;
+  appendCoachMessage: (msg: CoachMessage) => void;
+  clearCoachMessages: () => void;
+}
+
+function persistIfDemo(state: AppState) {
+  if (state.authMode !== 'demo') return;
+  saveDemoSnapshot({
+    userDoc: state.userDoc,
+    dailyLogs: state.dailyLogs,
+    biometrics: state.biometrics,
+    workouts: state.workouts,
+    checkIns: state.checkIns,
+    customFoods: state.customFoods,
+    customRecipes: state.customRecipes,
+    customExercises: state.customExercises,
+  });
+}
+
+export const useAppStore = create<AppState>((set, get) => ({
+  authMode: 'initializing',
+  authUid: null,
+  authEmail: '',
+  authDisplayName: 'Athlete',
+  syncStatus: 'demo_local',
+  activeTab: 'hub',
+  selectedDate: toLocalDateKey(),
+  quickDockOpen: false,
+  quickDockInitialAction: null,
+
+  userDoc: null,
+  dailyLogs: {},
+  biometrics: {},
+  workouts: {},
+  checkIns: {},
+  customFoods: {},
+  customRecipes: {},
+  customExercises: {},
+
+  activeWorkout: null,
+  restTimerSeconds: 0,
+  restTimerTarget: 90,
+  restTimerRunning: false,
+  coachMessages: [
+    {
+      id: 'welcome-coach',
+      role: 'coach',
+      content:
+        'Ready when you are. Ask me to adapt today’s split, calculate progressive overload targets, swap an exercise for available equipment or joint comfort, or explain your weekly muscle volume.',
+      timestamp: Date.now(),
+    },
+  ],
+
+  setActiveTab: (tab) => set({ activeTab: tab }),
+  setSelectedDate: (dateKey) => set({ selectedDate: dateKey }),
+  openQuickDock: (initialAction = null) =>
+    set({ quickDockOpen: true, quickDockInitialAction: initialAction }),
+  closeQuickDock: () => set({ quickDockOpen: false, quickDockInitialAction: null }),
+
+  setAuthSession: ({ authMode, uid, email, displayName, syncStatus }) =>
+    set((s) => ({
+      authMode,
+      authUid: uid,
+      authEmail: email ?? s.authEmail,
+      authDisplayName: displayName ?? s.authDisplayName,
+      syncStatus: syncStatus ?? s.syncStatus,
+    })),
+
+  setSyncStatus: (syncStatus) => set({ syncStatus }),
+
+  // Read-only hydration paths (called by Firestore onSnapshot — never write back)
+  hydrateUserDoc: (userDoc) => set({ userDoc }),
+  hydrateDailyLogs: (dailyLogs) => set({ dailyLogs }),
+  hydrateBiometrics: (biometrics) => set({ biometrics }),
+  hydrateWorkouts: (workouts) => set({ workouts }),
+  hydrateCheckIns: (checkIns) => set({ checkIns }),
+  hydrateCustomFoods: (customFoods) => set({ customFoods }),
+  hydrateCustomRecipes: (customRecipes) => set({ customRecipes }),
+
+  hydrateFullDemoWorkspace: (snapshot) => {
+    set({
+      userDoc: snapshot.userDoc,
+      dailyLogs: snapshot.dailyLogs || {},
+      biometrics: snapshot.biometrics || {},
+      workouts: snapshot.workouts || {},
+      checkIns: snapshot.checkIns || {},
+      customFoods: snapshot.customFoods || {},
+      customRecipes: snapshot.customRecipes || {},
+      customExercises: snapshot.customExercises || {},
+    });
+    saveDemoSnapshot(snapshot);
+  },
+
+  resetWorkspaceOnSignOut: () =>
+    set({
+      authMode: 'unauthenticated',
+      authUid: null,
+      authEmail: '',
+      authDisplayName: 'Athlete',
+      syncStatus: 'demo_local',
+      userDoc: null,
+      dailyLogs: {},
+      biometrics: {},
+      workouts: {},
+      checkIns: {},
+      customFoods: {},
+      customRecipes: {},
+      customExercises: {},
+      activeWorkout: null,
+      restTimerRunning: false,
+      restTimerSeconds: 0,
+      activeTab: 'hub',
+    }),
+
+  // User-Initiated Mutations (Optimistic Local Update + Async Sync)
+  saveUserDocument: (userDoc) => {
+    const stamped: UserDocument = {
+      ...userDoc,
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set({ userDoc: stamped });
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncUserDocument(state.authUid, stamped);
+    }
+  },
+
+  updateProgramMode: (mode) => {
+    const current = get().userDoc;
+    if (!current) return;
+    get().saveUserDocument({ ...current, programMode: mode });
+  },
+
+  updateUnitSystem: (unitSystem) => {
+    const current = get().userDoc;
+    if (!current) return;
+    get().saveUserDocument({
+      ...current,
+      profile: { ...current.profile, unitSystem },
+    });
+  },
+
+  updateShortcutsConfig: (shortcutsConfig) => {
+    const current = get().userDoc;
+    if (!current) return;
+    get().saveUserDocument({ ...current, shortcutsConfig });
+  },
+
+  toggleCycleTracking: (cycleTrackingEnabled) => {
+    const current = get().userDoc;
+    if (!current) return;
+    get().saveUserDocument({ ...current, cycleTrackingEnabled });
+  },
+
+  setActiveGymProfile: (activeGymProfileId) => {
+    const current = get().userDoc;
+    if (!current) return;
+    get().saveUserDocument({ ...current, activeGymProfileId });
+  },
+
+  upsertGymProfile: (profile) => {
+    const current = get().userDoc;
+    if (!current) return;
+    const exists = current.gymProfiles.some((g) => g.id === profile.id);
+    const gymProfiles = exists
+      ? current.gymProfiles.map((g) => (g.id === profile.id ? profile : g))
+      : [...current.gymProfiles, profile];
+    get().saveUserDocument({ ...current, gymProfiles });
+  },
+
+  addMealEntry: (dateKey, meal) => {
+    const existing = get().dailyLogs[dateKey] || createEmptyDailyLog(dateKey);
+    const meals = [...existing.meals, meal];
+    const { dailyTotals, dailyMicronutrients } = computeDailyTotalsAndMicros(
+      meals,
+      existing.quickAdds,
+      existing.dayQuickEstimateKcal
+    );
+    const nextLog: DailyLog = {
+      ...existing,
+      meals,
+      dailyTotals,
+      dailyMicronutrients,
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncDailyLog(state.authUid, nextLog);
+    }
+  },
+
+  removeMealEntry: (dateKey, mealId) => {
+    const existing = get().dailyLogs[dateKey];
+    if (!existing) return;
+    const meals = existing.meals.filter((m) => m.id !== mealId);
+    const { dailyTotals, dailyMicronutrients } = computeDailyTotalsAndMicros(
+      meals,
+      existing.quickAdds,
+      existing.dayQuickEstimateKcal
+    );
+    const nextLog: DailyLog = {
+      ...existing,
+      meals,
+      dailyTotals,
+      dailyMicronutrients,
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncDailyLog(state.authUid, nextLog);
+    }
+  },
+
+  copyOrMoveMeals: (fromDate, toDate, mealIds, mode) => {
+    if (mealIds.length === 0) return;
+    const idSet = new Set(mealIds);
+    const sourceLog = get().dailyLogs[fromDate];
+    if (!sourceLog) return;
+    const selectedMeals = sourceLog.meals.filter((m) => idSet.has(m.id));
+    if (selectedMeals.length === 0) return;
+
+    const targetLog = get().dailyLogs[toDate] || createEmptyDailyLog(toDate);
+    const clonedMeals: MealEntry[] = selectedMeals.map((m) => ({
+      ...m,
+      id: `meal_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      timestamp: Date.now(),
+    }));
+
+    const nextTargetMeals = [...targetLog.meals, ...clonedMeals];
+    const targetCalc = computeDailyTotalsAndMicros(
+      nextTargetMeals,
+      targetLog.quickAdds,
+      targetLog.dayQuickEstimateKcal
+    );
+    const updatedTarget: DailyLog = {
+      ...targetLog,
+      meals: nextTargetMeals,
+      dailyTotals: targetCalc.dailyTotals,
+      dailyMicronutrients: targetCalc.dailyMicronutrients,
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+
+    const nextLogs = { ...get().dailyLogs, [toDate]: updatedTarget };
+    let updatedSource: DailyLog | null = null;
+    if (mode === 'move' && fromDate !== toDate) {
+      const remaining = sourceLog.meals.filter((m) => !idSet.has(m.id));
+      const srcCalc = computeDailyTotalsAndMicros(
+        remaining,
+        sourceLog.quickAdds,
+        sourceLog.dayQuickEstimateKcal
+      );
+      updatedSource = {
+        ...sourceLog,
+        meals: remaining,
+        dailyTotals: srcCalc.dailyTotals,
+        dailyMicronutrients: srcCalc.dailyMicronutrients,
+        updatedAt: Date.now(),
+        clientMutationId: createMutationId(),
+      };
+      nextLogs[fromDate] = updatedSource;
+    }
+
+    set({ dailyLogs: nextLogs });
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncDailyLog(state.authUid, updatedTarget);
+      if (updatedSource) void syncDailyLog(state.authUid, updatedSource);
+    }
+  },
+
+  addQuickAddEntry: (dateKey, entry) => {
+    const existing = get().dailyLogs[dateKey] || createEmptyDailyLog(dateKey);
+    const quickAdds = [...existing.quickAdds, entry];
+    const { dailyTotals, dailyMicronutrients } = computeDailyTotalsAndMicros(
+      existing.meals,
+      quickAdds,
+      existing.dayQuickEstimateKcal
+    );
+    const nextLog: DailyLog = {
+      ...existing,
+      quickAdds,
+      dailyTotals,
+      dailyMicronutrients,
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncDailyLog(state.authUid, nextLog);
+    }
+  },
+
+  removeQuickAddEntry: (dateKey, entryId) => {
+    const existing = get().dailyLogs[dateKey];
+    if (!existing) return;
+    const quickAdds = existing.quickAdds.filter((q) => q.id !== entryId);
+    const { dailyTotals, dailyMicronutrients } = computeDailyTotalsAndMicros(
+      existing.meals,
+      quickAdds,
+      existing.dayQuickEstimateKcal
+    );
+    const nextLog: DailyLog = {
+      ...existing,
+      quickAdds,
+      dailyTotals,
+      dailyMicronutrients,
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncDailyLog(state.authUid, nextLog);
+    }
+  },
+
+  setDayQuickEstimate: (dateKey, kcal) => {
+    const existing = get().dailyLogs[dateKey] || createEmptyDailyLog(dateKey);
+    const { dailyTotals, dailyMicronutrients } = computeDailyTotalsAndMicros(
+      existing.meals,
+      existing.quickAdds,
+      kcal
+    );
+    const nextLog: DailyLog = {
+      ...existing,
+      dayQuickEstimateKcal: kcal,
+      dailyTotals,
+      dailyMicronutrients,
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncDailyLog(state.authUid, nextLog);
+    }
+  },
+
+  updateWaterMl: (dateKey, deltaMl) => {
+    const existing = get().dailyLogs[dateKey] || createEmptyDailyLog(dateKey);
+    const nextLog: DailyLog = {
+      ...existing,
+      waterMl: Math.max(0, existing.waterMl + deltaMl),
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncDailyLog(state.authUid, nextLog);
+    }
+  },
+
+  updateSteps: (dateKey, steps) => {
+    const existing = get().dailyLogs[dateKey] || createEmptyDailyLog(dateKey);
+    const nextLog: DailyLog = {
+      ...existing,
+      steps: Math.max(0, Math.round(steps)),
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncDailyLog(state.authUid, nextLog);
+    }
+  },
+
+  addCardioSession: (dateKey, cardio) => {
+    const existing = get().dailyLogs[dateKey] || createEmptyDailyLog(dateKey);
+    const nextLog: DailyLog = {
+      ...existing,
+      cardioSessions: [...existing.cardioSessions, cardio],
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncDailyLog(state.authUid, nextLog);
+    }
+  },
+
+  removeCardioSession: (dateKey, cardioId) => {
+    const existing = get().dailyLogs[dateKey];
+    if (!existing) return;
+    const nextLog: DailyLog = {
+      ...existing,
+      cardioSessions: existing.cardioSessions.filter((c) => c.id !== cardioId),
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncDailyLog(state.authUid, nextLog);
+    }
+  },
+
+  setCyclePhaseTag: (dateKey, cyclePhaseTag) => {
+    const existing = get().dailyLogs[dateKey] || createEmptyDailyLog(dateKey);
+    const nextLog: DailyLog = {
+      ...existing,
+      cyclePhaseTag,
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncDailyLog(state.authUid, nextLog);
+    }
+  },
+
+  saveBiometricEntry: (entry) => {
+    const stamped: BiometricEntry = {
+      ...entry,
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ biometrics: { ...s.biometrics, [entry.date]: stamped } }));
+    const state = get();
+    if (stamped.scaleWeightKg && state.userDoc) {
+      get().saveUserDocument({
+        ...state.userDoc,
+        profile: { ...state.userDoc.profile, currentWeightKg: stamped.scaleWeightKg },
+      });
+    } else {
+      persistIfDemo(state);
+    }
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncBiometric(state.authUid, stamped);
+    }
+  },
+
+  saveCheckIn: (checkIn, applyTargets = false) => {
+    const stamped: WeeklyCheckIn = {
+      ...checkIn,
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ checkIns: { ...s.checkIns, [checkIn.date]: stamped } }));
+    const state = get();
+    if (applyTargets && state.userDoc) {
+      get().saveUserDocument({
+        ...state.userDoc,
+        currentTDEE: stamped.newTDEE,
+        macroTargets: stamped.newMacroTargets,
+      });
+    } else {
+      persistIfDemo(state);
+    }
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncCheckIn(state.authUid, stamped);
+    }
+  },
+
+  saveCustomFood: (food) => {
+    set((s) => ({ customFoods: { ...s.customFoods, [food.id]: food } }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncCustomFood(state.authUid, food);
+    }
+  },
+
+  saveCustomRecipe: (recipe) => {
+    set((s) => ({ customRecipes: { ...s.customRecipes, [recipe.id]: recipe } }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncCustomRecipe(state.authUid, recipe);
+    }
+  },
+
+  saveCustomExercise: (exercise) => {
+    set((s) => ({ customExercises: { ...s.customExercises, [exercise.id]: exercise } }));
+    persistIfDemo(get());
+  },
+
+  startWorkoutSession: (session) => set({ activeWorkout: session }),
+
+  updateActiveWorkout: (updater) =>
+    set((s) => ({
+      activeWorkout: s.activeWorkout ? updater(s.activeWorkout) : null,
+    })),
+
+  finishActiveWorkout: () => {
+    const active = get().activeWorkout;
+    if (!active) return null;
+    const completedAt = Date.now();
+    const durationMinutes = Math.max(
+      1,
+      Math.round((completedAt - active.startedAt) / 60_000)
+    );
+    const finished: WorkoutSession = {
+      ...active,
+      completedAt,
+      durationMinutes,
+      updatedAt: completedAt,
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({
+      activeWorkout: null,
+      restTimerRunning: false,
+      restTimerSeconds: 0,
+      workouts: { ...s.workouts, [finished.id]: finished },
+    }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncWorkout(state.authUid, finished);
+    }
+    return finished;
+  },
+
+  discardActiveWorkout: () =>
+    set({ activeWorkout: null, restTimerRunning: false, restTimerSeconds: 0 }),
+
+  saveCompletedWorkout: (workout) => {
+    const stamped: WorkoutSession = {
+      ...workout,
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ workouts: { ...s.workouts, [stamped.id]: stamped } }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncWorkout(state.authUid, stamped);
+    }
+  },
+
+  deleteWorkout: (workoutId) => {
+    set((s) => {
+      const next = { ...s.workouts };
+      delete next[workoutId];
+      return { workouts: next };
+    });
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void deleteRemoteWorkout(state.authUid, workoutId);
+    }
+  },
+
+  startRestTimer: (seconds) =>
+    set({ restTimerSeconds: seconds, restTimerTarget: seconds, restTimerRunning: true }),
+
+  tickRestTimer: () =>
+    set((s) => {
+      if (!s.restTimerRunning) return s;
+      if (s.restTimerSeconds <= 1) {
+        return { restTimerSeconds: 0, restTimerRunning: false };
+      }
+      return { restTimerSeconds: s.restTimerSeconds - 1 };
+    }),
+
+  stopRestTimer: () => set({ restTimerRunning: false, restTimerSeconds: 0 }),
+
+  appendCoachMessage: (msg) =>
+    set((s) => ({ coachMessages: [...s.coachMessages, msg] })),
+
+  clearCoachMessages: () =>
+    set({
+      coachMessages: [
+        {
+          id: 'reset-coach',
+          role: 'coach',
+          content: 'Coach context cleared. Ask about progressive overload, swaps, or volume anytime.',
+          timestamp: Date.now(),
+        },
+      ],
+    }),
+}));
+
+export { loadDemoSnapshot, clearDemoSnapshot };

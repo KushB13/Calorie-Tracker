@@ -1,0 +1,20 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Deny all access by default outside explicitly scoped user trees
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Strict per-user ownership on user root document and every subcollection:
+    // dailyLogs, biometrics, workouts, checkIns, customFoods, customRecipes
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      match /{document=**} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+  }
+}

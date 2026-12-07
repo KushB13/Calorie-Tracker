@@ -1,0 +1,50 @@
+/* ============================================================================
+ * OBSIDIAN & TELEMETRY DESIGN SYSTEM TOKENS
+ * Low-Glare OLED Dark Architecture + Adherence-Neutral Telemetry Palette
+ * ============================================================================ */
+
+:root {
+  /* Surface Elevation & Border Tokens */
+  --bg-canvas: #050507;
+  --bg-surface-1: #0E1014;
+  --bg-surface-2: #161920;
+  --bg-surface-3: #1F232D;
+  --bg-glass: rgba(14, 16, 20, 0.82);
+  --border-hairline: rgba(255, 255, 255, 0.07);
+  --border-focus: rgba(0, 210, 255, 0.45);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+
+  /* Text Hierarchy */
+  --text-hero: #F9FAFB;
+  --text-primary: #F3F4F6;
+  --text-row: #E5E7EB;
+  --text-secondary: #8E95A2;
+  --text-micro: #6B7280;
+
+  /* Semantic Nutrition Colors */
+  --color-calories: #00D2FF;
+  --color-protein: #10B981;
+  --color-carbs: #F59E0B;
+  --color-fat: #F43F5E;
+
+  /* Semantic Fitness & Telemetry Colors */
+  --color-strength: #818CF8;
+  --color-expenditure: #A78BFA;
+  --color-cardio: #14B8A6;
+  --color-pr: #FBBF24;
+
+  /* Adherence-Neutral Overflow Palette (Never red/shame) */
+  --color-overflow-bg: #334155;
+  --color-overflow-accent: #475569;
+  --color-overflow-text: #94A3B8;
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Radii & Motion */
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --radius-pill: 9999px;
+  --ease-telemetry: cubic-bezier(0.22, 1, 0.36, 1);
+}

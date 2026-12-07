@@ -1,0 +1,399 @@
+// ============================================================================
+// OBSIDIAN OS — CORE DOMAIN TYPES & FIRESTORE SCHEMA
+// ============================================================================
+
+export type UnitSystem = 'imperial' | 'metric';
+export type BiologicalSex = 'male' | 'female';
+export type ProgramMode = 'coached' | 'collaborative' | 'manual';
+export type PrimaryGoal = 'fat_loss' | 'body_recomp' | 'muscle_gain' | 'maintenance' | 'athletic';
+export type TrainingMode = 'strength_hypertrophy' | 'sports_endurance' | 'hybrid' | 'none';
+export type DietaryPattern = 'vegetarian_dairy' | 'vegan' | 'pescatarian' | 'omnivore' | 'custom';
+export type NavTab = 'hub' | 'nutrition' | 'fitness' | 'analytics' | 'profile';
+export type SyncStatus = 'synced' | 'offline_cached' | 'syncing' | 'demo_local';
+
+export type NutrientCategory =
+  | 'vitamins'
+  | 'minerals'
+  | 'amino_acids'
+  | 'fatty_acids'
+  | 'carbs_bioactives';
+
+export type NutrientUnit = 'mcg' | 'mg' | 'g' | 'kcal';
+
+export interface MicronutrientDefinition {
+  key: string;
+  name: string;
+  shortName: string;
+  category: NutrientCategory;
+  unit: NutrientUnit;
+  driMale: number;
+  driFemale: number;
+  upperLimit?: number;
+  /** Optional g per kg body weight scaling (e.g., essential amino acids) */
+  perKgBodyWeight?: number;
+  usdaNutrientIds?: number[];
+  description: string;
+}
+
+export type MicronutrientMap = Record<string, number>;
+
+export interface MacroTargets {
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  trainingDayCalories?: number;
+  restDayCalories?: number;
+  trainingDayCarbsG?: number;
+  restDayCarbsG?: number;
+  safetyFloorApplied?: boolean;
+  safetyFloorKcal?: number;
+}
+
+export interface ExpenditureModifiers {
+  stepInformed: boolean;
+  goalBased: boolean;
+  baselineSteps: number;
+}
+
+export interface GymProfile {
+  id: string;
+  name: string;
+  description: string;
+  equipment: EquipmentId[];
+}
+
+export type EquipmentId =
+  | 'commercial_gym'
+  | 'barbell_rack'
+  | 'dumbbells'
+  | 'adjustable_bench'
+  | 'cables_machines'
+  | 'pullup_bar'
+  | 'weighted_vest'
+  | 'kettlebell'
+  | 'resistance_bands'
+  | 'treadmill'
+  | 'stationary_bike'
+  | 'bodyweight';
+
+export interface SplitDayPlan {
+  id: string;
+  name: string;
+  focus: string;
+  dayOfWeek?: number; // 0 = Sun ... 6 = Sat
+  targetExerciseIds: string[];
+  estimatedMinutes: number;
+}
+
+export interface ActivePlan {
+  goal: PrimaryGoal;
+  bmrFormula: 'katch_mcardle' | 'mifflin_st_jeor';
+  bmrKcal: number;
+  initialTDEE: number;
+  weeklyRatePctBW: number;
+  calorieCyclingEnabled: boolean;
+  trainingDayDeltaKcal: number;
+  restDayDeltaKcal: number;
+  splitName: string;
+  splitDays: SplitDayPlan[];
+  checkInDay: string;
+  dietBreakCadenceWeeks?: number;
+  safetyNote?: string;
+}
+
+export interface ShortcutsConfig {
+  showBarcode: boolean;
+  showAiPhoto: boolean;
+  showAiText: boolean;
+  showQuickAdd: boolean;
+  showWorkout: boolean;
+  showCardio: boolean;
+  showWeight: boolean;
+}
+
+export interface UserProfile {
+  displayName: string;
+  email: string;
+  photoURL?: string;
+  sex: BiologicalSex;
+  age: number;
+  heightCm: number;
+  startingWeightKg: number;
+  currentWeightKg: number;
+  goalWeightKg?: number;
+  bodyFatPct?: number;
+  unitSystem: UnitSystem;
+  dietaryPattern: DietaryPattern;
+  strictNoMeatFishEggs: boolean;
+  allergies: string[];
+  trainingMode: TrainingMode;
+  weeklyLiftingDays: number;
+  dailyStepBracket: '<4k' | '4k-7k' | '7k-10k' | '10k+';
+}
+
+export interface UserDocument {
+  uid: string;
+  profile: UserProfile;
+  onboardingAnswers: Record<string, unknown>;
+  onboardingCompleted: boolean;
+  programMode: ProgramMode;
+  activePlan: ActivePlan;
+  currentTDEE: number;
+  expenditureModifiers: ExpenditureModifiers;
+  macroTargets: MacroTargets;
+  priorityMicronutrients: string[];
+  gymProfiles: GymProfile[];
+  activeGymProfileId: string;
+  cycleTrackingEnabled: boolean;
+  shortcutsConfig: ShortcutsConfig;
+  updatedAt: number;
+  clientMutationId?: string;
+}
+
+// ----------------------------------------------------------------------------
+// NUTRITION LOGS, FOODS & RECIPES
+// ----------------------------------------------------------------------------
+
+export type FoodDietaryTag = 'lacto_vegetarian' | 'vegan' | 'dairy' | 'gluten_free' | 'high_protein' | 'whole_food' | 'fortified';
+
+export interface FoodItem {
+  id: string;
+  name: string;
+  brand?: string;
+  source: 'starter' | 'usda_foundation' | 'usda_sr_legacy' | 'usda_branded' | 'open_food_facts' | 'custom' | 'recipe' | 'ai_estimate';
+  barcode?: string;
+  servingSizeG: number;
+  servingLabel: string;
+  caloriesPer100g: number;
+  proteinPer100g: number;
+  carbsPer100g: number;
+  fatPer100g: number;
+  micronutrientsPer100g: MicronutrientMap;
+  dietaryTags: FoodDietaryTag[];
+  containsMeatFishOrEggs?: boolean;
+  category?: string;
+}
+
+export interface MealEntry {
+  id: string;
+  foodId: string;
+  name: string;
+  brand?: string;
+  mealSlot: 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'peri_workout';
+  loggedHour: number; // 0-23
+  timestamp: number;
+  servings: number;
+  grams: number;
+  servingLabel: string;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  micronutrients: MicronutrientMap;
+  recipeId?: string;
+  source: FoodItem['source'];
+}
+
+export interface QuickAddEntry {
+  id: string;
+  label: string;
+  timestamp: number;
+  loggedHour: number;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+}
+
+export interface CardioEntry {
+  id: string;
+  modality: 'incline_walk' | 'indoor_cycling' | 'running' | 'rowing' | 'elliptical' | 'pickup_sports' | 'hiit' | 'yoga_mobility';
+  label: string;
+  durationMinutes: number;
+  intensity: 'low' | 'moderate' | 'vigorous';
+  metValue: number;
+  estimatedCaloriesBurned: number;
+  timestamp: number;
+  notes?: string;
+}
+
+export interface DailyTotals {
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  fiberG: number;
+}
+
+export interface DailyLog {
+  date: string; // Local YYYY-MM-DD
+  meals: MealEntry[];
+  quickAdds: QuickAddEntry[];
+  dayQuickEstimateKcal?: number;
+  waterMl: number;
+  steps: number;
+  cardioSessions: CardioEntry[];
+  cyclePhaseTag?: 'menstrual' | 'follicular' | 'ovulatory' | 'luteal';
+  dailyTotals: DailyTotals;
+  dailyMicronutrients: MicronutrientMap;
+  updatedAt: number;
+  clientMutationId?: string;
+}
+
+export interface RecipeIngredient {
+  foodId: string;
+  name: string;
+  grams: number;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  micronutrients: MicronutrientMap;
+}
+
+export interface CustomRecipe {
+  id: string;
+  name: string;
+  servings: number;
+  ingredients: RecipeIngredient[];
+  totalGrams: number;
+  caloriesPerServing: number;
+  proteinPerServing: number;
+  carbsPerServing: number;
+  fatPerServing: number;
+  micronutrientsPerServing: MicronutrientMap;
+  createdAt: number;
+}
+
+// ----------------------------------------------------------------------------
+// BIOMETRICS & CHECK-INS
+// ----------------------------------------------------------------------------
+
+export interface BiometricEntry {
+  date: string; // Local YYYY-MM-DD
+  scaleWeightKg?: number;
+  emaTrendWeightKg?: number;
+  bodyFatPct?: number;
+  measurements: Record<string, number>; // waistCm, chestCm, hipsCm, armCm, thighCm, neckCm
+  progressPhotoRef?: string; // Data URL or storage path
+  notes?: string;
+  updatedAt: number;
+  clientMutationId?: string;
+}
+
+export interface WeeklyCheckIn {
+  date: string; // Local YYYY-MM-DD
+  previousTDEE: number;
+  newTDEE: number;
+  deltaCalories: number;
+  previousMacroTargets: MacroTargets;
+  newMacroTargets: MacroTargets;
+  confidenceScore: number; // 0..100
+  loggedDaysCount: number;
+  weighInDaysCount: number;
+  safetyFloorClamped: boolean;
+  rationale: string;
+  status: 'pending' | 'accepted' | 'held';
+  updatedAt: number;
+  clientMutationId?: string;
+}
+
+// ----------------------------------------------------------------------------
+// FITNESS, EXERCISES, WORKOUTS & COACH BOT
+// ----------------------------------------------------------------------------
+
+export type MovementPattern = 'push' | 'pull' | 'squat' | 'hinge' | 'carry' | 'core';
+
+export type MuscleGroup =
+  | 'chest'
+  | 'back'
+  | 'quads'
+  | 'hamstrings'
+  | 'glutes'
+  | 'shoulders'
+  | 'biceps'
+  | 'triceps'
+  | 'calves'
+  | 'core'
+  | 'forearms';
+
+export type SetType = 'warmup' | 'working' | 'drop' | 'superset' | 'myoreps' | 'partial';
+
+export interface ExerciseDefinition {
+  id: string;
+  name: string;
+  primaryMuscle: MuscleGroup;
+  secondaryMuscles: MuscleGroup[];
+  movementPattern: MovementPattern;
+  equipment: EquipmentId[];
+  isCompound: boolean;
+  defaultRepRange: [number, number];
+  defaultRestSeconds: number;
+  swapIds?: string[];
+  isCustom?: boolean;
+  cues?: string;
+}
+
+export interface WorkoutSet {
+  id: string;
+  setNumber: number;
+  weightKg: number;
+  reps: number;
+  rir?: number; // 0..5
+  rpe?: number; // 5..10
+  setType: SetType;
+  completed: boolean;
+  completedAt?: number;
+  supersetGroup?: string;
+}
+
+export interface LoggedExercise {
+  id: string;
+  exerciseId: string;
+  name: string;
+  primaryMuscle: MuscleGroup;
+  secondaryMuscles: MuscleGroup[];
+  targetRepRange: [number, number];
+  restSeconds: number;
+  sets: WorkoutSet[];
+  notes?: string;
+}
+
+export interface PRBadge {
+  exerciseId: string;
+  exerciseName: string;
+  type: 'e1rm' | 'volume' | 'rep';
+  value: number;
+  previousValue: number;
+  label: string;
+}
+
+export interface WorkoutSession {
+  id: string;
+  date: string; // Local YYYY-MM-DD
+  gymProfileId: string;
+  splitDayName: string;
+  startedAt: number;
+  completedAt?: number;
+  durationMinutes: number;
+  exercises: LoggedExercise[];
+  totalVolumeKg: number;
+  hardSetsCount: number;
+  prsHit: PRBadge[];
+  notes?: string;
+  updatedAt: number;
+  clientMutationId?: string;
+}
+
+export interface CoachMessage {
+  id: string;
+  role: 'coach' | 'user';
+  content: string;
+  timestamp: number;
+  suggestedAction?: {
+    type: 'swap_exercise' | 'apply_overload' | 'add_warmup' | 'generate_workout';
+    label: string;
+    payload: Record<string, unknown>;
+  };
+}
