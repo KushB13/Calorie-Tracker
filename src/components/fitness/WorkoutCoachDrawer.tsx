@@ -3,7 +3,11 @@ import { ArrowRightLeft, Bot, Send, Sparkles } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { useAppStore } from '@/store/useAppStore';
 import { buildRuleBasedCoachReply, type MuscleVolumeLandmark } from '@/lib/fitnessEngine';
-import { askGeminiWorkoutCoach } from '@/services/aiService';
+import {
+  askGeminiWorkoutCoach,
+  GEMINI_MODEL,
+  isGeminiConfigured,
+} from '@/services/aiService';
 import type { EquipmentId, ExerciseDefinition } from '@/types';
 
 export interface WorkoutCoachDrawerProps {
@@ -38,8 +42,13 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
 
   const sendPrompt = async (promptText: string) => {
     const trimmed = promptText.trim();
-    if (!trimmed) return;
+    if (!trimmed || thinking) return;
     setInput('');
+
+    const history = coachMessages.slice(-8).map((m) => ({
+      role: m.role === 'user' ? ('user' as const) : ('model' as const),
+      text: m.content,
+    }));
 
     appendCoachMessage({
       id: `u_${Date.now()}`,
@@ -58,11 +67,34 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
       customExercises: Object.values(customExercises),
     });
 
-    // Optional live Gemini enrichment when VITE_GEMINI_API_KEY is configured
-    const aiText = await askGeminiWorkoutCoach(
-      trimmed,
-      `Goal: ${userDoc.activePlan.goal}, Active workout: ${activeWorkout?.splitDayName || 'None'}, Equipment: ${gymEquipment.join(', ')}`
-    );
+    const activeExerciseSummary = activeWorkout
+      ? activeWorkout.exercises
+          .map((ex) => {
+            const done = ex.sets.filter((s) => s.completed).length;
+            return `${ex.name} (${done}/${ex.sets.length} sets done, target ${ex.targetRepRange[0]}-${ex.targetRepRange[1]} reps)`;
+          })
+          .join('; ')
+      : 'No active session started yet';
+
+    const volumeSummary = weeklyVolume
+      .map((v) => `${v.label}: ${v.completedSets} sets (MEV ${v.mev}, MAV ${v.mav}, MRV ${v.mrv})`)
+      .join('; ');
+
+    const workoutContext = [
+      `Athlete: ${userDoc.profile.displayName} (${userDoc.profile.age}y, goal: ${userDoc.activePlan.goal}, split: ${userDoc.activePlan.splitName}, units: ${userDoc.profile.unitSystem})`,
+      `Daily Targets: ${userDoc.macroTargets.calories} kcal (${userDoc.macroTargets.proteinG}P / ${userDoc.macroTargets.carbsG}C / ${userDoc.macroTargets.fatG}F), Diet: ${userDoc.profile.strictNoMeatFishEggs ? 'Strict lacto-vegetarian (dairy OK, zero meat/fish/eggs)' : userDoc.profile.dietaryPattern}`,
+      `Active Workout: ${activeWorkout?.splitDayName || 'None'} — Exercises: ${activeExerciseSummary}`,
+      `Available Gym Equipment: ${gymEquipment.join(', ')}`,
+      `7-Day Volume Landmarks: ${volumeSummary}`,
+      localReply.suggestedSwap
+        ? `Recommended Equipment Swap Ready: ${localReply.suggestedSwap.toExercise.name}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    // Live Gemini Flash-Lite coaching with full workout telemetry & multi-turn memory
+    const aiText = await askGeminiWorkoutCoach(trimmed, workoutContext, history);
 
     appendCoachMessage({
       id: `c_${Date.now()}`,
@@ -87,8 +119,12 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
     <BottomSheetModal
       open={open}
       onClose={onClose}
-      title="Workout Coach Bot"
-      subtitle="Rule-based progressive overload + AI assistant • Solo override anytime"
+      title="Workout Coach"
+      subtitle={
+        isGeminiConfigured
+          ? `Powered by ${GEMINI_MODEL} • Live workout & MEV/MAV telemetry`
+          : 'Progressive overload + smart swaps • Solo override anytime'
+      }
       maxWidthClass="md:max-w-xl"
     >
       <div className="flex flex-col gap-3">
