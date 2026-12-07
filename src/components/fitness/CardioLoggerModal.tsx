@@ -53,7 +53,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
     >
       <div className="space-y-4">
         {/* Daily Steps Updater */}
-        <div className="p-4 rounded-2xl bg-[#242424] border border-[#333333] space-y-3">
+        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
           <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
             <Footprints className="w-4 h-4 text-[#50B87F]" />
             <span>Daily Step Count</span>
@@ -82,7 +82,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
         </div>
 
         {/* Dedicated Cardio Session Logger */}
-        <div className="p-4 rounded-2xl bg-[#242424] border border-[#333333] space-y-3">
+        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
           <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
             <HeartPulse className="w-4 h-4 text-[#5B9DF9]" />
             <span>Log Cardio Session</span>

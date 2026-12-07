@@ -1,4 +1,5 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
+import { getAnalytics, isSupported as isAnalyticsSupported, type Analytics } from 'firebase/analytics';
 import {
   getAuth,
   GoogleAuthProvider,
@@ -20,6 +21,7 @@ const firebaseConfig = {
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined,
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined,
   appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID as string | undefined,
 };
 
 export const isFirebaseConfigured = Boolean(
@@ -32,6 +34,9 @@ export const isFirebaseConfigured = Boolean(
 let appInstance: FirebaseApp | null = null;
 let authInstance: Auth | null = null;
 let dbInstance: Firestore | null = null;
+let googleProviderInstance: GoogleAuthProvider | null = null;
+let analyticsInstance: Analytics | null = null;
+let analyticsInitStarted = false;
 let persistenceMode: 'indexeddb' | 'memory' | 'demo_local' = isFirebaseConfigured
   ? 'indexeddb'
   : 'demo_local';
@@ -41,6 +46,7 @@ export function getFirebaseServices(): {
   auth: Auth | null;
   db: Firestore | null;
   googleProvider: GoogleAuthProvider | null;
+  analytics: Analytics | null;
   isConfigured: boolean;
   persistenceMode: 'indexeddb' | 'memory' | 'demo_local';
 } {
@@ -50,6 +56,7 @@ export function getFirebaseServices(): {
       auth: null,
       db: null,
       googleProvider: null,
+      analytics: null,
       isConfigured: false,
       persistenceMode: 'demo_local',
     };
@@ -66,9 +73,12 @@ export function getFirebaseServices(): {
             storageBucket: firebaseConfig.storageBucket,
             messagingSenderId: firebaseConfig.messagingSenderId,
             appId: firebaseConfig.appId!,
+            measurementId: firebaseConfig.measurementId,
           });
 
     authInstance = getAuth(appInstance);
+    googleProviderInstance = new GoogleAuthProvider();
+    googleProviderInstance.setCustomParameters({ prompt: 'select_account' });
 
     try {
       dbInstance = initializeFirestore(appInstance, {
@@ -87,13 +97,27 @@ export function getFirebaseServices(): {
         persistenceMode = 'memory';
       }
     }
+
+    if (!analyticsInitStarted && firebaseConfig.measurementId && typeof window !== 'undefined') {
+      analyticsInitStarted = true;
+      void isAnalyticsSupported()
+        .then((supported) => {
+          if (supported && appInstance) {
+            analyticsInstance = getAnalytics(appInstance);
+          }
+        })
+        .catch(() => {
+          // Analytics blocked or unavailable in browser context — safe to ignore
+        });
+    }
   }
 
   return {
     app: appInstance,
     auth: authInstance,
     db: dbInstance,
-    googleProvider: new GoogleAuthProvider(),
+    googleProvider: googleProviderInstance,
+    analytics: analyticsInstance,
     isConfigured: true,
     persistenceMode,
   };

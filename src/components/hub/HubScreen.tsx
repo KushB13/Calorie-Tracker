@@ -584,7 +584,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       </div>
 
       {/* LOWER DEEP DARK SECTION (#121212): Carousel Dots + Insights & Analytics + Activity Feed */}
-      <div className="flex-1 bg-[#121212] px-4 pt-3 pb-6 space-y-5">
+      <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-3 pb-6 space-y-5">
         {/* 3 Carousel Page Indicator Dots (Screenshot 29) */}
         <div className="flex items-center justify-center gap-2">
           {([0, 1, 2] as const).map((p) => (
@@ -619,7 +619,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             <button
               type="button"
               onClick={onOpenAnalytics}
-              className="p-3.5 rounded-2xl bg-[#1E1E1E] hover:bg-[#252525] border border-[#2C2C2C] text-left flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
+              className="p-3.5 rounded-2xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2E2E2E] text-left flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
             >
               <div>
                 <div className="text-[15.5px] font-medium text-white">Expenditure</div>
@@ -639,7 +639,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             <button
               type="button"
               onClick={onOpenAnalytics}
-              className="p-3.5 rounded-2xl bg-[#1E1E1E] hover:bg-[#252525] border border-[#2C2C2C] text-left flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
+              className="p-3.5 rounded-2xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2E2E2E] text-left flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
             >
               <div>
                 <div className="text-[15.5px] font-medium text-white">Weight Trend</div>
@@ -663,7 +663,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('fitness')}
-              className="p-3.5 rounded-2xl bg-[#1E1E1E] hover:bg-[#252525] border border-[#2C2C2C] text-left flex flex-col justify-between gap-2 cursor-pointer transition-colors"
+              className="p-3.5 rounded-2xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2E2E2E] text-left flex flex-col justify-between gap-2 cursor-pointer transition-colors"
             >
               <div>
                 <div className="text-[15px] font-medium text-white">Strength Split</div>
@@ -683,7 +683,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('nutrition')}
-              className="p-3.5 rounded-2xl bg-[#1E1E1E] hover:bg-[#252525] border border-[#2C2C2C] text-left flex flex-col justify-between gap-2 cursor-pointer transition-colors"
+              className="p-3.5 rounded-2xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2E2E2E] text-left flex flex-col justify-between gap-2 cursor-pointer transition-colors"
             >
               <div>
                 <div className="text-[15px] font-medium text-white">84 Micros</div>
@@ -714,7 +714,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             const sessionVolumeKg = todayWorkouts.reduce((acc, w) => acc + w.totalVolumeKg, 0);
 
             return (
-              <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-3">
+              <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-9 h-9 rounded-xl bg-[#262626] border border-[#343434] flex items-center justify-center shrink-0">
@@ -780,7 +780,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           })()}
 
           {/* Interactive 14-Day Energy Balance Widget (Targets vs Expenditure) */}
-          <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-3">
+          <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
                 <div className="text-[15.5px] font-semibold text-white">Energy Balance</div>
@@ -859,7 +859,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             </button>
           </div>
 
-          <div className="rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] divide-y divide-[#2A2A2A]">
+          <div className="rounded-2xl bg-[#222222] border border-[#2E2E2E] divide-y divide-[#2E2E2E]">
             {timelineEvents.length === 0 ? (
               <div className="p-6 text-center text-[13px] text-[#8E8E8E]">
                 No entries logged for {formatShortDate(selectedDate)} yet.

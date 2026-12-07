@@ -177,12 +177,12 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
       </div>
 
       {/* Lower Deep Dark Timeline / 84 Micros Body (#121212) */}
-      <div className="flex-1 bg-[#121212] px-4 pt-4 pb-6 space-y-3">
+      <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-4 pb-6 space-y-3">
         {subView === 'log' ? (
           <>
             {/* Multi-select Copy/Move Toolbar */}
             {selectedMealIds.length > 0 && (
-              <div className="p-3 rounded-2xl bg-[#1E1E1E] border border-white/40 flex flex-wrap items-center justify-between gap-2">
+              <div className="p-3 rounded-2xl bg-[#222222] border border-white/40 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[12px] font-semibold text-white">
                   {selectedMealIds.length} selected
                 </span>
@@ -212,7 +212,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
             )}
 
             {todayLog?.dayQuickEstimateKcal && (
-              <div className="p-3 rounded-xl bg-[#1E1E1E] border border-[#2E2E2E] flex items-center justify-between text-[12px]">
+              <div className="p-3 rounded-xl bg-[#222222] border border-[#2E2E2E] flex items-center justify-between text-[12px]">
                 <span className="text-[#BDBDBD]">
                   Day Quick Estimate:{' '}
                   <strong className="font-mono-telemetry text-white">
@@ -233,7 +233,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
             )}
 
             {groupedMeals.length === 0 && (todayLog?.quickAdds.length || 0) === 0 ? (
-              <div className="p-8 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] text-center space-y-3">
+              <div className="p-8 rounded-2xl bg-[#222222] border border-[#2E2E2E] text-center space-y-3">
                 <p className="text-[13px] text-[#9E9E9E]">
                   No foods logged for {formatShortDate(selectedDate)} yet.
                 </p>
@@ -255,7 +255,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                   return (
                     <div
                       key={groupLabel}
-                      className="rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] overflow-hidden"
+                      className="rounded-2xl bg-[#222222] border border-[#2E2E2E] overflow-hidden"
                     >
                       <div className="px-3.5 py-2.5 bg-[#242424] flex items-center justify-between">
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9E9E9E]">
@@ -314,7 +314,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                 })}
 
                 {(todayLog?.quickAdds.length || 0) > 0 && (
-                  <div className="rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] overflow-hidden">
+                  <div className="rounded-2xl bg-[#222222] border border-[#2E2E2E] overflow-hidden">
                     <div className="px-3.5 py-2.5 bg-[#242424] text-[11px] font-semibold uppercase tracking-wider text-[#9E9E9E]">
                       Quick-Add Entries
                     </div>

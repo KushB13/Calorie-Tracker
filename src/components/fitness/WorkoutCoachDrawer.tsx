@@ -99,7 +99,7 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
               key={qp}
               type="button"
               onClick={() => void sendPrompt(qp)}
-              className="px-2.5 py-1.5 rounded-xl bg-[#242424] hover:bg-[#2B2B2B] border border-[#343434] text-[11px] text-[#E5E5E5] inline-flex items-center gap-1 cursor-pointer transition-colors"
+              className="px-3 py-1.5 rounded-full bg-[#222222] hover:bg-[#2B2B2B] border border-[#343434] text-[11px] text-[#E5E5E5] inline-flex items-center gap-1 cursor-pointer transition-colors"
             >
               <Sparkles className="w-3 h-3 text-[#A882F6]" />
               <span>{qp}</span>
@@ -114,13 +114,13 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
               key={msg.id}
               className={`p-3 rounded-2xl text-[13px] leading-relaxed whitespace-pre-line ${
                 msg.role === 'user'
-                  ? 'ml-8 bg-[#163360] border border-[#5B9DF9]/35 text-white'
-                  : 'mr-4 bg-[#242424] border border-[#333333] text-[#E5E5E5]'
+                  ? 'ml-8 bg-[#2B2B2B] border border-[#444444] text-white'
+                  : 'mr-4 bg-[#222222] border border-[#2E2E2E] text-[#F5F5F5]'
               }`}
             >
               <div className="flex items-center gap-1.5 text-[10px] font-mono-telemetry uppercase text-[#9E9E9E] mb-1">
-                {msg.role === 'coach' && <Bot className="w-3 h-3 text-[#A882F6]" />}
-                <span>{msg.role === 'coach' ? 'Obsidian Coach Bot' : 'You'}</span>
+                {msg.role === 'coach' && <Bot className="w-3 h-3 text-white" />}
+                <span>{msg.role === 'coach' ? 'Obsidian Coach' : 'You'}</span>
               </div>
               <div>{msg.content}</div>
               {msg.suggestedAction?.type === 'swap_exercise' && onApplySwap && (
@@ -162,12 +162,12 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
             placeholder="Ask about overload, swaps, warm-ups, or recovery..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            className="flex-1 h-10 px-3.5 rounded-xl bg-[#242424] border border-[#333333] text-[13px] text-white placeholder:text-[#7A7A7A]"
+            className="flex-1 h-11 px-4 rounded-full bg-[#2B2B2B] border border-[#363636] text-[13px] text-white placeholder:text-[#8A8A8A]"
           />
           <button
             type="submit"
             disabled={thinking}
-            className="h-10 px-4 mf-btn-white text-[13px] inline-flex items-center gap-1 cursor-pointer"
+            className="w-11 h-11 rounded-full mf-btn-white inline-flex items-center justify-center shrink-0 cursor-pointer"
           >
             <Send className="w-4 h-4" />
           </button>

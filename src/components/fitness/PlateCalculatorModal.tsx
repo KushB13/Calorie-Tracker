@@ -54,7 +54,7 @@ export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
         </div>
 
         {/* Visual Barbell Sleeve Preview */}
-        <div className="p-4 rounded-2xl bg-[#242424] border border-[#333333]">
+        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E]">
           <div className="type-micro-label mb-3 text-center">PLATES PER SIDE</div>
           <div className="flex items-center justify-center gap-1 min-h-[84px]">
             <div className="w-10 h-3 rounded-l bg-[#525252]" />

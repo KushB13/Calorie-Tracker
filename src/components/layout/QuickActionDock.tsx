@@ -107,7 +107,7 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => trigger(item.id)}
-                className="p-3 rounded-xl bg-[#242424] hover:bg-[#2E2E2E] border border-[#323232] text-left flex items-center gap-2.5 transition-colors cursor-pointer"
+                className="p-3 rounded-xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2E2E2E] text-left flex items-center gap-2.5 transition-colors cursor-pointer"
               >
                 <div
                   className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
@@ -137,7 +137,7 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => trigger(item.id)}
-                  className="p-3 rounded-xl bg-[#242424] hover:bg-[#2E2E2E] border border-[#323232] text-left flex items-center gap-2.5 transition-colors cursor-pointer"
+                  className="p-3 rounded-xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2E2E2E] text-left flex items-center gap-2.5 transition-colors cursor-pointer"
                 >
                   <div
                     className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"

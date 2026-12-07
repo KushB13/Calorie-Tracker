@@ -423,7 +423,7 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
       </div>
 
       {/* LOWER DEEP DARK SECTION (#121212 — clean flat horizontal split matching DASHBOARD & STRATEGY) */}
-      <div className="flex-1 bg-[#121212] px-4 pt-5 pb-48 space-y-4">
+      <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-5 pb-48 space-y-4">
         <div className="flex items-center justify-between px-0.5">
           <h2 className="text-[19px] font-bold text-white">Coach Assistant</h2>
           <span className="text-[11.5px] text-[#9E9E9E]">Ask or customize anything</span>

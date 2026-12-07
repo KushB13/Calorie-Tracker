@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AuthGate } from '@/components/AuthGate';
 import { OnboardingWizard } from '@/components/onboarding/OnboardingWizard';
 import { AppShell } from '@/components/layout/AppShell';
@@ -13,22 +13,19 @@ import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
 import { CoachChatScreen } from '@/components/coach/CoachChatScreen';
 import { WeighInModal } from '@/components/profile/WeighInModal';
 import { useAppStore } from '@/store/useAppStore';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
-import { toLocalDateKey } from '@/utils/date';
+import { diffLocalDateKeys, toLocalDateKey } from '@/utils/date';
 
 export const App: React.FC = () => {
   const authUid = useAppStore((s) => s.authUid);
   const authDisplayName = useAppStore((s) => s.authDisplayName);
   const authEmail = useAppStore((s) => s.authEmail);
   const userDoc = useAppStore((s) => s.userDoc);
+  const checkIns = useAppStore((s) => s.checkIns);
   const activeTab = useAppStore((s) => s.activeTab);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const quickDockOpen = useAppStore((s) => s.quickDockOpen);
   const closeQuickDock = useAppStore((s) => s.closeQuickDock);
-  const setAuthSession = useAppStore((s) => s.setAuthSession);
-  const hydrateFullDemoWorkspace = useAppStore((s) => s.hydrateFullDemoWorkspace);
   const saveUserDocument = useAppStore((s) => s.saveUserDocument);
-  const setSelectedDate = useAppStore((s) => s.setSelectedDate);
 
   const [weighInOpen, setWeighInOpen] = useState(false);
   const [nutritionLoggerTab, setNutritionLoggerTab] = useState<LoggerTab | null>(null);
@@ -36,24 +33,18 @@ export const App: React.FC = () => {
     null
   );
   const [rerunningOnboarding, setRerunningOnboarding] = useState(false);
-  // Dedicated drill-in sub-views ("< Weight Trend", "< Profile & Preferences", "< AI Coach")
+  // Dedicated drill-in sub-views ("< Weight Trend", "< Profile", "< AI Coach")
   const [drillInView, setDrillInView] = useState<'none' | 'weight_trend' | 'profile' | 'coach'>(
     'none'
   );
 
-  const handleLaunchDemoSandbox = (startWithOnboarding = false) => {
-    setAuthSession({
-      authMode: 'demo',
-      uid: 'demo-obsidian-user',
-      email: 'demo@obsidian-os.local',
-      displayName: 'Kush (Demo)',
-      syncStatus: 'demo_local',
-    });
-    setSelectedDate(toLocalDateKey());
-    if (!startWithOnboarding) {
-      hydrateFullDemoWorkspace(build14DayDemoSnapshot());
-    }
-  };
+  const checkInDue = useMemo(() => {
+    const todayKey = toLocalDateKey();
+    const dates = Object.keys(checkIns).sort();
+    const latest = dates[dates.length - 1];
+    if (!latest) return true;
+    return diffLocalDateKeys(latest, todayKey) >= 7;
+  }, [checkIns]);
 
   const handleQuickAction = (action: QuickActionType) => {
     setDrillInView('none');
@@ -97,12 +88,11 @@ export const App: React.FC = () => {
 
   return (
     <AuthGate
-      onLaunchDemoSandbox={handleLaunchDemoSandbox}
       renderOnboarding={() => (
         <OnboardingWizard
-          uid={authUid || 'demo-obsidian-user'}
+          uid={authUid || ''}
           displayName={authDisplayName || 'Athlete'}
-          email={authEmail || 'athlete@obsidian-os.local'}
+          email={authEmail || ''}
           initialAnswers={userDoc?.onboardingAnswers}
           onComplete={(doc) => saveUserDocument(doc)}
         />
@@ -110,7 +100,7 @@ export const App: React.FC = () => {
       renderApp={() =>
         rerunningOnboarding ? (
           <OnboardingWizard
-            uid={userDoc?.uid || authUid || 'demo-obsidian-user'}
+            uid={userDoc?.uid || authUid || ''}
             displayName={userDoc?.profile.displayName || authDisplayName}
             email={userDoc?.profile.email || authEmail}
             initialAnswers={userDoc?.onboardingAnswers}
@@ -125,6 +115,7 @@ export const App: React.FC = () => {
             onQuickAction={handleQuickAction}
             onOpenCoachChat={() => setDrillInView('coach')}
             hideSearchPillBar={drillInView !== 'none'}
+            showStrategyBadge={checkInDue}
           >
             {drillInView === 'weight_trend' ? (
               <AnalyticsScreen onBack={() => setDrillInView('none')} />

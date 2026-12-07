@@ -228,8 +228,8 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
         </div>
       </div>
 
-      {/* Lower Deep Matte Stage (#121212) — matches Dashboard & Strategy */}
-      <div className="flex-1 bg-[#121212] rounded-t-[26px] px-4 pt-5 pb-6 space-y-4 border-t border-white/[0.04]">
+      {/* Lower Deep Matte Stage (#121212) — flat two-tone split matching Dashboard & Strategy */}
+      <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-5 pb-6 space-y-4">
         {/* Active Workout Logger OR Split Launcher */}
         {activeWorkout ? (
           <ActiveWorkoutLogger

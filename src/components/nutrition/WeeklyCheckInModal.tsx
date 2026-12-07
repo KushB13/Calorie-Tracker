@@ -37,7 +37,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
       subtitle={`Adherence-Neutral Review • ${proposal.date}`}
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#242424] border border-[#323232]">
+        <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#222222] border border-[#2E2E2E]">
           <MacroRing
             value={proposal.confidenceScore}
             target={100}
@@ -57,7 +57,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <div className="p-3 rounded-xl bg-[#242424] border border-[#323232]">
+          <div className="p-3 rounded-xl bg-[#222222] border border-[#2E2E2E]">
             <div className="text-[10.5px] uppercase text-[#9E9E9E] mb-1">Expenditure</div>
             <div className="flex items-center gap-1.5 font-mono-telemetry">
               <span className="text-[13px] text-[#9E9E9E]">{proposal.previousTDEE}</span>
@@ -65,7 +65,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
               <span className="text-[16px] font-bold text-[#E87E5D]">{proposal.newTDEE}</span>
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-[#242424] border border-[#323232]">
+          <div className="p-3 rounded-xl bg-[#222222] border border-[#2E2E2E]">
             <div className="text-[10.5px] uppercase text-[#9E9E9E] mb-1">Daily Target</div>
             <div className="flex items-center gap-1.5 font-mono-telemetry">
               <span className="text-[16px] font-bold text-[#5B9DF9]">

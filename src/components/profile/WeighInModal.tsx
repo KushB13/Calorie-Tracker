@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
-import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
+import { HorizontalRulerDial } from '@/components/ui/HorizontalRulerDial';
 import { useAppStore } from '@/store/useAppStore';
 import { computeEmaWeightSeries } from '@/lib/adaptiveEngine';
 import {
@@ -8,6 +8,7 @@ import {
   displayWeightValue,
   IN_TO_CM,
   parseWeightInputToKg,
+  roundCanonicalKg,
   weightUnitLabel,
 } from '@/utils/units';
 
@@ -26,9 +27,8 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
   const existing = biometrics[selectedDate];
   const fallbackKg = existing?.scaleWeightKg || userDoc?.profile.currentWeightKg || 78;
 
-  const [weightDisp, setWeightDisp] = useState<number>(() =>
-    displayWeightValue(fallbackKg, unitSystem, 1)
-  );
+  // Canonical metric kg state (zero rounding drift on unit toggles)
+  const [weightKg, setWeightKg] = useState<number>(() => roundCanonicalKg(fallbackKg));
   const [bodyFatPct, setBodyFatPct] = useState<string>(
     existing?.bodyFatPct ? String(existing.bodyFatPct) : ''
   );
@@ -52,9 +52,35 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
   );
   const [notes, setNotes] = useState(existing?.notes || '');
 
+  useEffect(() => {
+    if (!open) return;
+    const entry = biometrics[selectedDate];
+    setWeightKg(roundCanonicalKg(entry?.scaleWeightKg || userDoc?.profile.currentWeightKg || 78));
+    setBodyFatPct(entry?.bodyFatPct ? String(entry.bodyFatPct) : '');
+    setWaistDisp(
+      entry?.measurements?.waistCm
+        ? (
+            unitSystem === 'imperial'
+              ? entry.measurements.waistCm * CM_TO_IN
+              : entry.measurements.waistCm
+          ).toFixed(1)
+        : ''
+    );
+    setArmDisp(
+      entry?.measurements?.armCm
+        ? (
+            unitSystem === 'imperial'
+              ? entry.measurements.armCm * CM_TO_IN
+              : entry.measurements.armCm
+          ).toFixed(1)
+        : ''
+    );
+    setNotes(entry?.notes || '');
+  }, [open, selectedDate, biometrics, userDoc?.profile.currentWeightKg, unitSystem]);
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const scaleWeightKg = Math.round(parseWeightInputToKg(weightDisp, unitSystem) * 100) / 100;
+    const scaleWeightKg = roundCanonicalKg(weightKg);
     const measurements: Record<string, number> = { ...(existing?.measurements || {}) };
     if (waistDisp && !Number.isNaN(parseFloat(waistDisp))) {
       measurements.waistCm =
@@ -93,24 +119,26 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
     onClose();
   };
 
+  const wtDisp = displayWeightValue(weightKg, unitSystem, 1);
+
   return (
     <BottomSheetModal
       open={open}
       onClose={onClose}
-      title="Log Scale Weight & Measurements"
-      subtitle={`Date: ${selectedDate} • Updates EMA Trend Weight (α = 0.13)`}
+      title="Log Weigh-In"
+      subtitle={`${selectedDate} • Updates EMA Trend Weight (α = 0.13)`}
     >
       <form onSubmit={handleSave} className="space-y-4">
-        <div className="flex justify-center py-2">
-          <NumericKeypadStepper
+        <div className="p-3 rounded-2xl bg-[#222222] border border-[#2E2E2E]">
+          <HorizontalRulerDial
             label={`SCALE WEIGHT (${weightUnitLabel(unitSystem).toUpperCase()})`}
-            value={weightDisp}
-            onChange={setWeightDisp}
-            step={unitSystem === 'imperial' ? 0.2 : 0.1}
-            min={30}
-            max={500}
+            value={wtDisp}
+            onChange={(val) => setWeightKg(parseWeightInputToKg(val, unitSystem))}
+            min={unitSystem === 'imperial' ? 40 : 18}
+            max={unitSystem === 'imperial' ? 450 : 205}
+            step={unitSystem === 'imperial' ? 0.5 : 0.2}
             unit={weightUnitLabel(unitSystem)}
-            decimals={1}
+            accentColor="#65C486"
           />
         </div>
 
@@ -123,7 +151,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
               placeholder="Optional"
               value={bodyFatPct}
               onChange={(e) => setBodyFatPct(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#242424] border border-[#333333] font-mono-telemetry text-[13px] text-white"
+              className="w-full h-10 px-3 rounded-xl bg-[#222222] border border-[#343434] font-mono-telemetry text-[13px] text-white placeholder:text-[#7A7A7A]"
             />
           </div>
           <div>
@@ -136,7 +164,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
               placeholder="Optional"
               value={waistDisp}
               onChange={(e) => setWaistDisp(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#242424] border border-[#333333] font-mono-telemetry text-[13px] text-white"
+              className="w-full h-10 px-3 rounded-xl bg-[#222222] border border-[#343434] font-mono-telemetry text-[13px] text-white placeholder:text-[#7A7A7A]"
             />
           </div>
           <div>
@@ -149,7 +177,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
               placeholder="Optional"
               value={armDisp}
               onChange={(e) => setArmDisp(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#242424] border border-[#333333] font-mono-telemetry text-[13px] text-white"
+              className="w-full h-10 px-3 rounded-xl bg-[#222222] border border-[#343434] font-mono-telemetry text-[13px] text-white placeholder:text-[#7A7A7A]"
             />
           </div>
         </div>
@@ -158,18 +186,18 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
           <label className="type-micro-label block mb-1">NOTES</label>
           <input
             type="text"
-            placeholder="Morning fasted, post-high-carb day, etc."
+            placeholder="Morning fasted, post-training day, etc."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="w-full h-10 px-3 rounded-xl bg-[#242424] border border-[#333333] text-[13px] text-white"
+            className="w-full h-10 px-3 rounded-xl bg-[#222222] border border-[#343434] text-[13px] text-white placeholder:text-[#7A7A7A]"
           />
         </div>
 
         <button
           type="submit"
-          className="w-full h-11 mf-btn-white text-[14px] cursor-pointer"
+          className="w-full h-12 mf-btn-white text-[14.5px] cursor-pointer"
         >
-          Save Biometric Entry
+          Save Weigh-In
         </button>
       </form>
     </BottomSheetModal>

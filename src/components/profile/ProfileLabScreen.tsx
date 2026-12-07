@@ -5,7 +5,6 @@ import {
   Check,
   ChevronLeft,
   Cloud,
-  Database,
   Download,
   Dumbbell,
   LogOut,
@@ -22,11 +21,10 @@ import {
 import { useAppStore } from '@/store/useAppStore';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { performSignOut } from '@/components/AuthGate';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { reconcileSafeMacroTargets } from '@/lib/adaptiveEngine';
 import { buildSplitDays } from '@/lib/onboardingEngine';
 import { MICRONUTRIENTS } from '@/data/micronutrients';
 import { compressImageToJpeg1024 } from '@/services/aiService';
-import { isFirebaseConfigured } from '@/lib/firebase';
 import {
   displayWeightValue,
   formatHeight,
@@ -92,7 +90,6 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
   onOpenCoachChat,
 }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
-  const authMode = useAppStore((s) => s.authMode);
   const syncStatus = useAppStore((s) => s.syncStatus);
   const dailyLogs = useAppStore((s) => s.dailyLogs);
   const biometrics = useAppStore((s) => s.biometrics);
@@ -110,10 +107,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
   const toggleCycleTracking = useAppStore((s) => s.toggleCycleTracking);
   const setActiveGymProfile = useAppStore((s) => s.setActiveGymProfile);
   const saveBiometricEntry = useAppStore((s) => s.saveBiometricEntry);
-  const hydrateFullDemoWorkspace = useAppStore((s) => s.hydrateFullDemoWorkspace);
 
   const [section, setSection] = useState<ProfileSection>('goals');
-  const [seedNotice, setSeedNotice] = useState<string | null>(null);
   const [savedToast, setSavedToast] = useState<string | null>(null);
   const [allergyDraft, setAllergyDraft] = useState('');
 
@@ -151,30 +146,42 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
 
   const handleSaveIdentityAndMacros = (e: React.FormEvent) => {
     e.preventDefault();
-    const floor = userDoc.profile.sex === 'female' ? 1200 : 1500;
-    const nextP = Math.max(40, Math.min(350, parseInt(protDraft, 10) || userDoc.macroTargets.proteinG));
-    const nextC = Math.max(20, Math.min(700, parseInt(carbDraft, 10) || userDoc.macroTargets.carbsG));
-    const nextF = Math.max(25, Math.min(220, parseInt(fatDraft, 10) || userDoc.macroTargets.fatG));
-    const parsedCal = parseInt(calDraft, 10) || nextP * 4 + nextC * 4 + nextF * 9;
-    const nextCal = Math.max(floor, Math.min(6500, parsedCal));
     const nextAge = Math.max(5, Math.min(110, parseInt(ageDraft, 10) || userDoc.profile.age));
     const parsedGoalWt = parseFloat(goalWeightDraft);
+    const nextP = parseInt(protDraft, 10) || userDoc.macroTargets.proteinG;
+    const nextC = parseInt(carbDraft, 10) || userDoc.macroTargets.carbsG;
+    const nextF = parseInt(fatDraft, 10) || userDoc.macroTargets.fatG;
+    const parsedCal = parseInt(calDraft, 10) || nextP * 4 + nextC * 4 + nextF * 9;
+
+    const previewDoc = {
+      ...userDoc,
+      profile: { ...userDoc.profile, age: nextAge },
+    };
+    const { macroTargets, floorCapped, safetyFloorKcal } = reconcileSafeMacroTargets(previewDoc, {
+      calories: parsedCal,
+      proteinG: nextP,
+      carbsG: nextC,
+      fatG: nextF,
+    });
+
+    setCalDraft(String(macroTargets.calories));
+    setProtDraft(String(macroTargets.proteinG));
+    setCarbDraft(String(macroTargets.carbsG));
+    setFatDraft(String(macroTargets.fatG));
 
     patchUserDoc(
       (d) => {
         d.profile.displayName = nameDraft.trim() || d.profile.displayName;
         d.profile.age = nextAge;
-        if (!Number.isNaN(parsedGoalWt) && parsedGoalWt > 30) {
-          d.profile.goalWeightKg =
-            Math.round(parseWeightInputToKg(parsedGoalWt, unitSystem) * 10) / 10;
+        if (!Number.isNaN(parsedGoalWt) && parsedGoalWt > 20) {
+          d.profile.goalWeightKg = parseWeightInputToKg(parsedGoalWt, unitSystem);
         }
-        d.macroTargets.calories = nextCal;
-        d.macroTargets.proteinG = nextP;
-        d.macroTargets.carbsG = nextC;
-        d.macroTargets.fatG = nextF;
+        d.macroTargets = macroTargets;
         return d;
       },
-      'Goals & macro targets saved'
+      floorCapped
+        ? `Saved (protected at ${safetyFloorKcal} kcal floor)`
+        : 'Goals & macro targets saved'
     );
   };
 
@@ -246,18 +253,6 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
     );
   };
 
-  const handleSeed14DayDemo = () => {
-    const snap = build14DayDemoSnapshot(
-      userDoc.uid,
-      userDoc.profile.displayName,
-      userDoc.profile.email
-    );
-    hydrateFullDemoWorkspace(snap);
-    setSeedNotice(
-      'Seeded 14 days of lacto-vegetarian meals, scale weigh-ins, EMA trend, PR workouts, and weekly check-ins.'
-    );
-  };
-
   const handleExportJson = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
@@ -309,24 +304,37 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
     { key: 'showWeight', label: 'Weigh-In' },
   ];
 
+  const syncLabel =
+    syncStatus === 'synced'
+      ? 'Cloud Synced'
+      : syncStatus === 'syncing'
+        ? 'Syncing...'
+        : 'Offline Cached';
+  const syncColor =
+    syncStatus === 'synced'
+      ? '#50B87F'
+      : syncStatus === 'syncing'
+        ? '#5B9DF9'
+        : '#A882F6';
+
   return (
     <div className="min-h-dvh flex flex-col bg-[#121212]">
-      {/* Sticky Top Header (#1B1B1B) */}
-      <header className="sticky top-0 z-20 bg-[#1B1B1B] border-b border-[#2A2A2A] px-4 h-14 flex items-center justify-between">
+      {/* Sticky Top Header (#1B1B1B — matches DASHBOARD, STRATEGY, AI COACH) */}
+      <header className="sticky top-0 z-20 bg-[#1B1B1B]/95 backdrop-blur-md border-b border-[#262626] px-4 h-16 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="w-9 h-9 flex items-center justify-start text-white cursor-pointer"
+          className="w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#363636] flex items-center justify-center text-white cursor-pointer transition-colors"
         >
-          <ChevronLeft className="w-6 h-6" />
+          <ChevronLeft className="w-5 h-5" />
         </button>
-        <h1 className="mf-display-title text-[16px]">PROFILE &amp; PREFERENCES</h1>
+        <h1 className="mf-display-title text-[20px]">PROFILE</h1>
         <button
           type="button"
           onClick={() => void performSignOut()}
           aria-label="Sign Out"
-          className="w-9 h-9 flex items-center justify-end text-[#9E9E9E] hover:text-white cursor-pointer"
+          className="w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#363636] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer transition-colors"
         >
           <LogOut className="w-4 h-4" />
         </button>
@@ -334,7 +342,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
 
       {/* Saved Confirmation Toast */}
       {savedToast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-full bg-[#50B87F] text-[#121212] text-[12px] font-semibold shadow-xl inline-flex items-center gap-1.5">
+        <div className="fixed top-18 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-full bg-[#50B87F] text-[#121212] text-[12px] font-semibold shadow-xl inline-flex items-center gap-1.5">
           <Check className="w-3.5 h-3.5 stroke-[2.5]" />
           <span>{savedToast}</span>
         </div>
@@ -359,15 +367,9 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#262626] border border-[#343434] text-[10.5px] font-mono-telemetry text-white shrink-0">
-            {authMode === 'firebase' ? (
-              <Cloud className="w-3 h-3 text-[#50B87F]" />
-            ) : (
-              <Database className="w-3 h-3 text-[#A882F6]" />
-            )}
-            <span>
-              {authMode === 'firebase' ? syncStatus : isFirebaseConfigured ? 'Demo' : 'Local'}
-            </span>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#222222] border border-[#2E2E2E] text-[10.5px] font-mono-telemetry text-white shrink-0">
+            <Cloud className="w-3 h-3" style={{ color: syncColor }} />
+            <span>{syncLabel}</span>
           </div>
         </div>
 
@@ -376,10 +378,10 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
           <button
             type="button"
             onClick={onOpenCoachChat}
-            className="w-full p-3 rounded-2xl bg-[#242424] hover:bg-[#2C2C2C] border border-[#363636] flex items-center justify-between gap-3 text-left cursor-pointer transition-colors"
+            className="w-full p-3 rounded-2xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2E2E2E] flex items-center justify-between gap-3 text-left cursor-pointer transition-colors"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-full bg-[#A882F6]/15 flex items-center justify-center text-[#A882F6] shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#2B2B2B] border border-[#343434] flex items-center justify-center text-[#A882F6] shrink-0">
                 <Bot className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -418,7 +420,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         {section === 'goals' && (
           <>
             {/* Primary Goal Selector */}
-            <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-3">
+            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
               <div className="flex items-center gap-2 text-[14px] font-semibold text-white">
                 <Target className="w-4 h-4 text-[#5B9DF9]" />
                 <span>Primary Goal</span>
@@ -529,7 +531,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
             {/* Direct Identity, Goal Weight & Macro Editor */}
             <form
               onSubmit={handleSaveIdentityAndMacros}
-              className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-3.5"
+              className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3.5"
             >
               <div className="flex items-center gap-2 text-[14px] font-semibold text-white">
                 <User className="w-4 h-4 text-[#A882F6]" />
@@ -628,7 +630,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         {section === 'preferences' && (
           <>
             {/* Units & Cycle Tracking */}
-            <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-4">
+            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-4">
               <div className="flex items-center gap-2 text-[14px] font-semibold text-white">
                 <Sliders className="w-4 h-4 text-[#5B9DF9]" />
                 <span>Units &amp; App Preferences</span>
@@ -697,7 +699,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
             </div>
 
             {/* Dietary Guardrails & Allergies */}
-            <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-3.5">
+            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3.5">
               <div className="flex items-center gap-2 text-[14px] font-semibold text-white">
                 <ShieldCheck className="w-4 h-4 text-[#50B87F]" />
                 <span>Dietary Guardrails &amp; Exclusions</span>
@@ -802,7 +804,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
             </div>
 
             {/* Pinned Priority Micronutrients */}
-            <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-2.5">
+            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="text-[14px] font-semibold text-white">Pinned Micronutrients</div>
                 <span className="text-[11px] font-mono-telemetry text-[#5B9DF9]">
@@ -842,7 +844,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         {/* ================================================================= */}
         {section === 'training' && (
           <>
-            <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-3">
+            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
               <div className="flex items-center gap-2 text-[14px] font-semibold text-white">
                 <Dumbbell className="w-4 h-4 text-[#A882F6]" />
                 <span>Training Split &amp; Step Target</span>
@@ -918,7 +920,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
             </div>
 
             {/* Gym Profiles */}
-            <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-2.5">
+            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-2.5">
               <div className="text-[14px] font-semibold text-white">Gym Profiles</div>
               {userDoc.gymProfiles.map((g) => (
                 <button
@@ -947,11 +949,11 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         )}
 
         {/* ================================================================= */}
-        {/* TAB 4: MEASUREMENTS, PHOTOS, DEMO SEED & EXPORT                   */}
+        {/* TAB 4: MEASUREMENTS, PHOTOS, ACCOUNT & EXPORT                     */}
         {/* ================================================================= */}
         {section === 'data' && (
           <>
-            <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-3">
+            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
               <div className="flex items-center justify-between">
                 <div className="text-[14px] font-semibold text-white">Measurements &amp; Photos</div>
                 <div className="flex items-center gap-1.5">
@@ -1005,21 +1007,19 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
               )}
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-2.5">
-              <div className="text-[14px] font-semibold text-white">Setup &amp; Telemetry Lab</div>
-              <button
-                type="button"
-                onClick={handleSeed14DayDemo}
-                className="w-full h-11 mf-btn-white text-[13.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Seed 14-Day Telemetry Demo</span>
-              </button>
+            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-[14px] font-semibold text-white">Account &amp; Setup</div>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1B1B1B] border border-[#2E2E2E] text-[10.5px] font-mono-telemetry text-white">
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: syncColor }} />
+                  {syncLabel}
+                </span>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={onRerunOnboarding}
-                  className="h-10 rounded-xl bg-[#2A2A2A] hover:bg-[#343434] text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="h-10 rounded-xl bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Re-Run Setup</span>
@@ -1027,17 +1027,20 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 <button
                   type="button"
                   onClick={handleExportJson}
-                  className="h-10 rounded-xl bg-[#2A2A2A] hover:bg-[#343434] text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="h-10 rounded-xl bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Export JSON</span>
                 </button>
               </div>
-              {seedNotice && (
-                <div className="p-3 rounded-xl bg-[#163360] text-[12px] text-white">
-                  {seedNotice}
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => void performSignOut()}
+                className="w-full h-10 rounded-xl bg-[#1B1B1B] hover:bg-[#2B2B2B] border border-[#343434] text-[#D4D4D4] hover:text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out of Account</span>
+              </button>
             </div>
           </>
         )}

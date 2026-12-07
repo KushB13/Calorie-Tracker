@@ -58,9 +58,11 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
 
         {/* Header */}
         {(title || headerRight) && (
-          <div className="flex items-start justify-between gap-3 px-4 pt-2 pb-3 border-b border-[#2C2C2C] shrink-0">
+          <div className="flex items-start justify-between gap-3 px-4 pt-2.5 pb-3 border-b border-[#2E2E2E] shrink-0">
             <div className="min-w-0">
-              {title && <h2 className="text-[16px] font-semibold text-white truncate">{title}</h2>}
+              {title && (
+                <h2 className="mf-display-title text-[15px] leading-snug truncate">{title}</h2>
+              )}
               {subtitle && <p className="text-[12px] text-[#9E9E9E] mt-0.5 truncate">{subtitle}</p>}
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -69,7 +71,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#383838] flex items-center justify-center text-[#D4D4D4] hover:text-white transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

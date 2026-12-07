@@ -150,7 +150,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
       </div>
 
       {/* Lower Deep Dark Section (#121212) — "In Progress" */}
-      <div className="flex-1 bg-[#121212] px-4 pt-5 pb-6 space-y-5">
+      <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-5 pb-6 space-y-5">
         <div className="flex items-center justify-between px-1">
           <h2 className="text-[19px] font-bold text-white">In Progress</h2>
           <button
@@ -163,7 +163,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
         </div>
 
         {/* Coached Program Card with 7-Day Stacked Macro Columns */}
-        <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-4">
+        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="text-[18px] font-semibold text-white">{modeTitle}</div>
@@ -187,7 +187,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
         </div>
 
         {/* Program Mode Switcher (Coached / Collaborative / Manual) + Direct Drag Macro Adjuster */}
-        <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-3.5">
+        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3.5">
           <div className="flex items-center justify-between">
             <div className="text-[14px] font-semibold text-white">Program Style</div>
             <span className="text-[11px] text-[#9E9E9E]">
@@ -281,7 +281,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
 
         {/* Recent Check-In Snapshots */}
         {recentCheckIns.length > 0 && (
-          <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-2.5">
+          <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-2.5">
             <div className="text-[14px] font-semibold text-white">Check-In History</div>
             {recentCheckIns.map((ci) => (
               <div
