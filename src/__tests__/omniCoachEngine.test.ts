@@ -39,4 +39,41 @@ describe('omniCoachEngine', () => {
     expect(res.logActions?.waterDeltaMl).toBe(500);
     expect(res.logActions?.quickAdd?.calories).toBe(320);
   });
+
+  it('references live Food Log, 84 Micronutrients, Weight Trend/TDEE, and Workouts in chat', () => {
+    const snap = build14DayDemoSnapshot();
+    const dates = Object.keys(snap.dailyLogs).sort();
+    const latestDate = dates[dates.length - 1];
+    const ctx = {
+      selectedDate: latestDate,
+      dailyLogs: snap.dailyLogs,
+      biometrics: snap.biometrics,
+      workouts: snap.workouts,
+      activeWorkout: null,
+      checkIns: snap.checkIns,
+      customFoods: snap.customFoods,
+      customRecipes: snap.customRecipes,
+      customExercises: snap.customExercises,
+    };
+
+    const foodRes = executeOmniCoachCommand('What did I eat today?', snap.userDoc!, ctx);
+    expect(foodRes.reply).toContain('Food Log');
+    expect(foodRes.references?.length).toBeGreaterThanOrEqual(4);
+
+    const microRes = executeOmniCoachCommand('What micronutrients am I low on?', snap.userDoc!, ctx);
+    expect(microRes.reply).toContain('84-micronutrient');
+    expect(microRes.references?.[0].label).toBe('84 Micros');
+
+    const trendRes = executeOmniCoachCommand('How is my weight trend and TDEE?', snap.userDoc!, ctx);
+    expect(trendRes.reply).toContain('EMA Trend Weight');
+    expect(trendRes.reply).toContain('Adaptive TDEE');
+
+    const fitRes = executeOmniCoachCommand('Which muscles need more sets?', snap.userDoc!, ctx);
+    expect(fitRes.reply).toContain('Weekly Volume');
+    expect(fitRes.references?.[0].label).toBe('Hard Sets');
+
+    const summaryRes = executeOmniCoachCommand('How am I doing today?', snap.userDoc!, ctx);
+    expect(summaryRes.reply).toContain('Full Live Snapshot');
+    expect(summaryRes.references?.length).toBe(4);
+  });
 });

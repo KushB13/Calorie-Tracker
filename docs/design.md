@@ -46,16 +46,16 @@ Defined canonically in `src/styles/tokens.css`:
 
 ---
 
-## 3. Typography & Crisp Display Headers
+## 3. Typography & Wide Extended Display Headers
 
-- **Display / Screen Header Stack:** `'Plus Jakarta Sans', 'Inter', system-ui, sans-serif` — Clean, bold (`800`), uppercase athletic styling (`0.04em` tracking) for `DASHBOARD`, `STRATEGY`, `LET'S GET STARTED`, `CHECK IN`, `FITNESS`, `FOOD LOG`, `AI COACH`, and `PROFILE & PREFERENCES`.
+- **Display / Screen Header Stack:** `'Unbounded', 'Inter', system-ui, sans-serif` — MacroFactor's signature wide extended geometric uppercase styling (`600`, `0.02em` tracking) shared identically across `DASHBOARD`, `FOOD LOG`, `FITNESS`, `STRATEGY`, `AI COACH`, `PROFILE`, `LET'S GET STARTED`, and `CHECK IN`.
 - **UI Body Font Stack:** `'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif`
 - **Tabular Telemetry Stack:** `'JetBrains Mono', 'SF Mono', ui-monospace, monospace`
 - **Mandatory Tabular Numerals:** Every calorie count, macro gram, scale/trend weight, ruler tick, rep/set, rest timer, and micronutrient percentage enforces `font-variant-numeric: tabular-nums lining-nums`.
 
 | Role | Font / Size | Weight | Color |
 |---|---|---|---|
-| **Screen Display Header** | `Plus Jakarta Sans`, `21px`, uppercase, `0.04em` | `800` | `#FFFFFF` |
+| **Screen Display Header** | `Unbounded`, `21px`, uppercase, `0.02em` | `600` | `#FFFFFF` |
 | **Onboarding Question Heading** | `Inter`, `24px`, `-0.02em`, `1.22` lh | `700` | `#FFFFFF` |
 | **Section Heading** | `Inter`, `19px`, `-0.015em` | `700` | `#FFFFFF` |
 | **Hero Metric** | `Inter`, `30px–34px`, `-0.025em` | `700` | `#FFFFFF` |
