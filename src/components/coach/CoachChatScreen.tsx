@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   RotateCcw,
   Send,
-  SlidersHorizontal,
   Sparkles,
   User,
 } from 'lucide-react';
@@ -237,54 +236,62 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
     CUSTOMIZE_CATEGORIES.find((c) => c.id === activeCategory) || CUSTOMIZE_CATEGORIES[0];
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#121212]">
-      {/* Sticky MacroFactor Header (#1B1B1B) */}
-      <header className="sticky top-0 z-20 bg-[#1B1B1B] border-b border-[#2A2A2A] px-4 py-3.5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {onBack && (
+    <div className="min-h-dvh flex flex-col bg-[#1B1B1B]">
+      {/* Upper Matte Charcoal Stage (#1B1B1B — matches DASHBOARD, FITNESS & STRATEGY) */}
+      <div className="bg-[#1B1B1B] px-4 pt-5 pb-4 space-y-3.5">
+        <header className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label="Back"
+                className="w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-white cursor-pointer shrink-0 transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            )}
+            <div className="min-w-0">
+              <h1 className="mf-display-title text-[20px] truncate">AI COACH</h1>
+              <p className="text-[12px] text-[#9E9E9E] truncate">
+                Customize anything live • Instant undo
+              </p>
+            </div>
+          </div>
+
+          {onOpenProfile && (
             <button
               type="button"
-              onClick={onBack}
-              aria-label="Back"
-              className="w-8 h-8 rounded-full bg-[#262626] hover:bg-[#323232] flex items-center justify-center text-white cursor-pointer shrink-0"
+              onClick={onOpenProfile}
+              aria-label="Open Profile & Preferences"
+              className="w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#3A3A3A] flex items-center justify-center text-white font-semibold text-[13px] cursor-pointer shrink-0 transition-colors"
             >
-              <ArrowLeft className="w-4 h-4" />
+              {(userDoc.profile.displayName || 'A').charAt(0).toUpperCase()}
             </button>
           )}
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-[#A882F6] shrink-0" />
-              <h1 className="mf-display-title text-[17px] truncate">AI COACH</h1>
-            </div>
-            <p className="text-[11px] text-[#9E9E9E] truncate">
-              Customize anything • Live app control
-            </p>
+        </header>
+
+        {/* Live Telemetry Summary Card (#222222 — exact design.md --bg-surface-1) */}
+        <div className="p-3 rounded-2xl bg-[#222222] border border-[#2E2E2E] flex items-center justify-between gap-2 text-[11.5px] font-mono-telemetry">
+          <div className="flex items-center gap-3 overflow-x-auto no-scrollbar">
+            <span className="text-[#5B9DF9] font-semibold shrink-0">
+              {userDoc.macroTargets.calories} kcal
+            </span>
+            <span className="text-[#F5805B] shrink-0">{userDoc.macroTargets.proteinG}P</span>
+            <span className="text-[#50B87F] shrink-0">{userDoc.macroTargets.carbsG}C</span>
+            <span className="text-[#F8D053] shrink-0">{userDoc.macroTargets.fatG}F</span>
           </div>
+          <span className="text-[#9E9E9E] text-[11px] truncate max-w-[110px]">
+            {userDoc.activePlan.splitName}
+          </span>
         </div>
-
-        {onOpenProfile && (
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            className="h-8 px-3 rounded-full bg-[#262626] hover:bg-[#323232] border border-[#343434] text-[11.5px] font-medium text-white inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#5B9DF9]" />
-            <span>Profile</span>
-          </button>
-        )}
-      </header>
-
-      {/* Live Target Status Strip */}
-      <div className="bg-[#181818] border-b border-[#262626] px-4 py-2 flex items-center justify-between text-[11px] font-mono-telemetry overflow-x-auto no-scrollbar gap-3">
-        <span className="text-[#5B9DF9] shrink-0">{userDoc.macroTargets.calories} kcal</span>
-        <span className="text-[#F5805B] shrink-0">{userDoc.macroTargets.proteinG}P</span>
-        <span className="text-[#50B87F] shrink-0">{userDoc.macroTargets.carbsG}C</span>
-        <span className="text-[#F8D053] shrink-0">{userDoc.macroTargets.fatG}F</span>
-        <span className="text-[#A882F6] truncate">{userDoc.activePlan.splitName}</span>
       </div>
 
-      {/* Chat Stream */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-3 pb-44">
+      {/* Lower Deep Matte Stage (#121212 — matches DASHBOARD, FITNESS & STRATEGY) */}
+      <div
+        ref={scrollRef}
+        className="flex-1 bg-[#121212] rounded-t-[26px] border-t border-white/[0.04] overflow-y-auto px-4 pt-5 pb-48 space-y-3"
+      >
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -293,19 +300,19 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
             <div
               className={`max-w-[90%] rounded-2xl px-3.5 py-3 text-[13px] leading-relaxed whitespace-pre-line ${
                 msg.role === 'user'
-                  ? 'bg-[#163360] border border-[#5B9DF9]/35 text-white rounded-br-md'
-                  : 'bg-[#1E1E1E] border border-[#2E2E2E] text-[#EAEAEA] rounded-bl-md'
+                  ? 'bg-[#2B2B2B] border border-[#444444] text-white rounded-br-md'
+                  : 'bg-[#222222] border border-[#2E2E2E] text-[#F5F5F5] rounded-bl-md'
               }`}
             >
               <div className="flex items-center gap-1.5 text-[10px] font-mono-telemetry uppercase text-[#9E9E9E] mb-1">
                 {msg.role === 'assistant' ? (
                   <>
-                    <Bot className="w-3 h-3 text-[#A882F6]" />
-                    <span>Omni-Coach</span>
+                    <Bot className="w-3 h-3 text-white" />
+                    <span>Obsidian Coach</span>
                   </>
                 ) : (
                   <>
-                    <User className="w-3 h-3 text-[#5B9DF9]" />
+                    <User className="w-3 h-3 text-[#BDBDBD]" />
                     <span>You</span>
                   </>
                 )}
@@ -315,7 +322,7 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
 
               {/* Applied Live Diff Cards */}
               {msg.changes && msg.changes.length > 0 && (
-                <div className="mt-2.5 pt-2.5 border-t border-[#303030] space-y-1.5">
+                <div className="mt-2.5 pt-2.5 border-t border-[#2E2E2E] space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#50B87F]">
                       <CheckCircle2 className="w-3.5 h-3.5" />
@@ -325,7 +332,7 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
                       <button
                         type="button"
                         onClick={() => handleUndo(msg.id, msg.undoSnapshot!)}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2B2B2B] hover:bg-[#363636] text-[10.5px] text-[#D4D4D4] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white text-[#121212] text-[10.5px] font-semibold cursor-pointer"
                       >
                         <RotateCcw className="w-3 h-3" />
                         Undo
@@ -335,7 +342,7 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
                   {msg.changes.map((c, idx) => (
                     <div
                       key={idx}
-                      className={`px-2.5 py-1.5 rounded-xl bg-[#262626] border border-[#343434] flex items-center justify-between gap-2 text-[11.5px] ${
+                      className={`px-2.5 py-1.5 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] flex items-center justify-between gap-2 text-[11.5px] ${
                         msg.undone ? 'opacity-50 line-through' : ''
                       }`}
                     >
@@ -354,15 +361,15 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
         ))}
 
         {thinking && (
-          <div className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-[#1E1E1E] border border-[#2E2E2E] text-[12px] font-mono-telemetry text-[#A882F6] animate-pulse">
-            <Sparkles className="w-3.5 h-3.5" />
+          <div className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-[#222222] border border-[#2E2E2E] text-[12px] font-mono-telemetry text-[#BDBDBD] animate-pulse">
+            <Sparkles className="w-3.5 h-3.5 text-white" />
             <span>Applying customization...</span>
           </div>
         )}
       </div>
 
-      {/* Pinned Bottom Quick-Customize Chips + Input Composer */}
-      <div className="fixed bottom-[66px] left-1/2 -translate-x-1/2 w-full max-w-[430px] z-25 bg-[#161616]/95 backdrop-blur-lg border-t border-[#282828] px-3 pt-2.5 pb-3 space-y-2">
+      {/* Pinned Bottom Quick-Customize Chips + Input Composer (#1B1B1B matte) */}
+      <div className="fixed bottom-[66px] left-1/2 -translate-x-1/2 w-full max-w-[430px] z-25 bg-[#1B1B1B]/95 backdrop-blur-lg border-t border-[#2E2E2E] px-3.5 pt-2.5 pb-3 space-y-2">
         {/* Category Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {CUSTOMIZE_CATEGORIES.map((cat) => (
@@ -370,10 +377,10 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
               key={cat.id}
               type="button"
               onClick={() => setActiveCategory(cat.id)}
-              className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
+              className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
                 activeCategory === cat.id
                   ? 'bg-white text-[#121212]'
-                  : 'bg-[#262626] text-[#9E9E9E] hover:text-white'
+                  : 'bg-[#2B2B2B] text-[#9E9E9E] hover:text-white'
               }`}
             >
               {cat.label}
@@ -388,7 +395,7 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
               key={p}
               type="button"
               onClick={() => void handleSend(p)}
-              className="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#242424] hover:bg-[#2F2F2F] border border-[#343434] text-[11px] text-[#E5E5E5] cursor-pointer transition-colors"
+              className="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#343434] text-[11px] text-[#E5E5E5] cursor-pointer transition-colors"
             >
               {p}
             </button>
@@ -408,7 +415,7 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Customize anything (macros, goal, split, log...)"
-            className="flex-1 h-11 px-3.5 rounded-full bg-[#242424] border border-[#353535] text-[13px] text-white placeholder:text-[#7A7A7A]"
+            className="flex-1 h-11 px-4 rounded-full bg-[#2B2B2B] border border-[#363636] text-[13px] text-white placeholder:text-[#8E8E8E]"
           />
           <button
             type="submit"

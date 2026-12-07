@@ -191,4 +191,56 @@ describe('onboardingEngine — MacroFactor + Extended Branching DAG & Guardrails
     );
     expect(doc.profile.strictNoMeatFishEggs).toBe(true);
   });
+
+  it('supports all ages (youth <18 and seniors 60+) with age-specific safety guardrails & micronutrients', () => {
+    const teenDoc = buildUserDocumentFromOnboarding('u4', 'Alex', 'alex@test.com', {
+      sex: 'male',
+      age: 14,
+      heightCm: 162,
+      currentWeightKg: 54,
+      primaryGoal: 'fat_loss',
+      fatLossRatePct: 1.0,
+      trainingMode: 'strength_hypertrophy',
+      weeklyLiftingDays: 3,
+    });
+    expect(teenDoc.profile.age).toBe(14);
+    expect(teenDoc.activePlan.weeklyRatePctBW).toBeLessThanOrEqual(0.35);
+    expect(teenDoc.priorityMicronutrients).toEqual(
+      expect.arrayContaining(['calcium', 'vitamin_d', 'iron'])
+    );
+    expect(teenDoc.activePlan.safetyNote).toContain('Youth growth guardrail');
+
+    const seniorDoc = buildUserDocumentFromOnboarding('u5', 'Raj', 'raj@test.com', {
+      sex: 'male',
+      age: 72,
+      heightCm: 174,
+      currentWeightKg: 76,
+      primaryGoal: 'maintenance',
+      proteinPreference: 'low',
+    });
+    expect(seniorDoc.profile.age).toBe(72);
+    expect(seniorDoc.macroTargets.proteinG).toBeGreaterThanOrEqual(103);
+    expect(seniorDoc.priorityMicronutrients).toEqual(
+      expect.arrayContaining(['vitamin_d', 'calcium', 'vitamin_b12'])
+    );
+    expect(seniorDoc.activePlan.safetyNote).toContain('Healthy-aging calibration');
+  });
+
+  it('factors sleep, stress, lifting experience, and joint considerations into the compiled plan', () => {
+    const doc = buildUserDocumentFromOnboarding('u6', 'Priya', 'priya@test.com', {
+      sex: 'female',
+      age: 30,
+      heightCm: 165,
+      currentWeightKg: 62,
+      primaryGoal: 'fat_loss',
+      fatLossRatePct: 1.0,
+      sleepHours: '<6h',
+      stressLevel: 'very_high',
+      liftingExperience: 'advanced',
+      jointConsiderations: ['knees', 'shoulders'],
+    });
+    expect(doc.activePlan.weeklyRatePctBW).toBeLessThanOrEqual(0.65);
+    expect(doc.activePlan.safetyNote).toContain('Recovery-aware pacing');
+    expect(doc.activePlan.safetyNote).toContain('Joint-friendly progression');
+  });
 });

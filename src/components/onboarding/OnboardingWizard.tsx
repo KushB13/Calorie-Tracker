@@ -684,23 +684,36 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           </div>
         )}
 
-        {/* 4. DOB 3-COLUMN SCROLL WHEEL (Screenshot 01) */}
+        {/* 4. DOB 3-COLUMN SCROLL WHEEL — Supports ALL ages (5–110) with exact month lengths */}
         {currentNode.inputType === 'dob_wheel' && (() => {
+          const nowYear = new Date().getFullYear();
+          const maxYear = nowYear - 5;
+          const minYear = nowYear - 110;
           const [yStr, mStr, dStr] = String(currentVal || '1999-06-15').split('-');
-          const year = Number(yStr) || 1999;
-          const month = Number(mStr) || 6;
-          const day = Number(dStr) || 15;
+          const year = Math.max(minYear, Math.min(maxYear, Number(yStr) || 1999));
+          const month = Math.max(1, Math.min(12, Number(mStr) || 6));
+          const maxDaysInMonth = new Date(year, month, 0).getDate();
+          const day = Math.max(1, Math.min(maxDaysInMonth, Number(dStr) || 15));
 
           const updateDob = (ny: number, nm: number, nd: number) => {
-            const safeDay = Math.min(28, Math.max(1, nd));
+            const monthMax = new Date(ny, nm, 0).getDate();
+            const safeDay = Math.min(monthMax, Math.max(1, nd));
             setAnswer(
               currentNode.id,
               `${ny}-${String(nm).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`
             );
           };
 
+          const computedAge = (() => {
+            const now = new Date();
+            let a = now.getFullYear() - year;
+            const md = now.getMonth() + 1 - month;
+            if (md < 0 || (md === 0 && now.getDate() < day)) a--;
+            return Math.max(5, Math.min(110, a));
+          })();
+
           return (
-            <div className="py-8">
+            <div className="py-8 space-y-4">
               <div className="relative rounded-xl border-y border-[#363636] py-3 px-2 grid grid-cols-3 gap-2 text-center">
                 <select
                   aria-label="Birth Month"
@@ -720,7 +733,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   onChange={(e) => updateDob(year, month, Number(e.target.value))}
                   className="bg-[#222222] text-white text-[18px] font-semibold font-mono-telemetry rounded-lg py-2.5 px-2 text-center cursor-pointer"
                 >
-                  {Array.from({ length: 31 }).map((_, idx) => (
+                  {Array.from({ length: maxDaysInMonth }).map((_, idx) => (
                     <option key={idx + 1} value={idx + 1}>
                       {idx + 1}
                     </option>
@@ -732,8 +745,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   onChange={(e) => updateDob(Number(e.target.value), month, day)}
                   className="bg-[#222222] text-white text-[18px] font-semibold font-mono-telemetry rounded-lg py-2.5 px-2 text-center cursor-pointer"
                 >
-                  {Array.from({ length: 75 }).map((_, idx) => {
-                    const y = 2010 - idx;
+                  {Array.from({ length: maxYear - minYear + 1 }).map((_, idx) => {
+                    const y = maxYear - idx;
                     return (
                       <option key={y} value={y}>
                         {y}
@@ -741,6 +754,18 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     );
                   })}
                 </select>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#222222] border border-[#2E2E2E] flex items-center justify-between text-[12.5px]">
+                <span className="text-[#9E9E9E]">Calculated Age</span>
+                <span className="font-mono-telemetry font-semibold text-white">
+                  {computedAge} years
+                  {computedAge < 18
+                    ? ' • Youth growth-safe mode'
+                    : computedAge >= 60
+                      ? ' • Healthy-aging protein floor'
+                      : ''}
+                </span>
               </div>
             </div>
           );

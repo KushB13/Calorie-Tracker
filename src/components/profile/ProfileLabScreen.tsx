@@ -157,7 +157,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
     const nextF = Math.max(25, Math.min(220, parseInt(fatDraft, 10) || userDoc.macroTargets.fatG));
     const parsedCal = parseInt(calDraft, 10) || nextP * 4 + nextC * 4 + nextF * 9;
     const nextCal = Math.max(floor, Math.min(6500, parsedCal));
-    const nextAge = Math.max(15, Math.min(95, parseInt(ageDraft, 10) || userDoc.profile.age));
+    const nextAge = Math.max(5, Math.min(110, parseInt(ageDraft, 10) || userDoc.profile.age));
     const parsedGoalWt = parseFloat(goalWeightDraft);
 
     patchUserDoc(

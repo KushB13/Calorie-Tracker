@@ -62,8 +62,16 @@ export const SAFETY_CALORIE_FLOOR_MALE = 1500;
 export const SAFETY_CALORIE_FLOOR_FEMALE = 1200;
 export const MAX_SAFE_DEFICIT_KCAL = 1000;
 
-export function getCalorieSafetyFloor(sex: BiologicalSex, bmrKcal: number): number {
+export function getCalorieSafetyFloor(
+  sex: BiologicalSex,
+  bmrKcal: number,
+  age?: number
+): number {
   const absoluteMin = sex === 'female' ? SAFETY_CALORIE_FLOOR_FEMALE : SAFETY_CALORIE_FLOOR_MALE;
+  // Youth/teens (<18) require a growth-preserving floor (>= 1.05 * BMR)
+  if (typeof age === 'number' && age < 18) {
+    return Math.max(absoluteMin, Math.round(bmrKcal * 1.05));
+  }
   return Math.max(absoluteMin, Math.round(bmrKcal * 0.95));
 }
 
@@ -81,7 +89,7 @@ export function ageFromBirthDate(birthDateIso?: string): number {
   let age = now.getFullYear() - y;
   const mDiff = now.getMonth() + 1 - m;
   if (mDiff < 0 || (mDiff === 0 && now.getDate() < d)) age--;
-  return Math.max(16, Math.min(90, age));
+  return Math.max(5, Math.min(110, age));
 }
 
 /**
@@ -1268,10 +1276,12 @@ export function buildUserDocumentFromOnboarding(
   const sex = (answers.sex as BiologicalSex) || 'male';
   const age =
     typeof answers.age === 'number'
-      ? Math.max(16, Math.min(90, answers.age))
+      ? Math.max(5, Math.min(110, answers.age))
       : ageFromBirthDate(answers.birthDate as string | undefined);
-  const heightCm = Math.max(130, Math.min(230, Number(answers.heightCm) || 175));
-  const currentWeightKg = Math.max(38, Math.min(220, Number(answers.currentWeightKg) || 78));
+  const isYouth = age < 18;
+  const isSenior = age >= 60;
+  const heightCm = Math.max(90, Math.min(230, Number(answers.heightCm) || 175));
+  const currentWeightKg = Math.max(20, Math.min(250, Number(answers.currentWeightKg) || 78));
   const bodyFatPct =
     answers.bodyFatEstimate && answers.bodyFatEstimate !== 'unknown'
       ? Number(answers.bodyFatEstimate)
@@ -1313,28 +1323,58 @@ export function buildUserDocumentFromOnboarding(
   const trendAdj =
     answers.weightTrend30d === 'gaining' ? -70 : answers.weightTrend30d === 'losing' ? 70 : 0;
 
+  // Experience, sleep & stress calibration from extended questionnaire nodes
+  const liftingExp = String(answers.liftingExperience || 'intermediate');
+  const cardioExp = String(answers.cardioExperience || 'beginner');
+  const sleepHours = String(answers.sleepHours || '7-8h');
+  const stressLevel = String(answers.stressLevel || 'moderate');
+  const experienceBonus =
+    (liftingExp === 'advanced' ? 45 : liftingExp === 'intermediate' ? 20 : 0) +
+    (cardioExp === 'advanced' ? 35 : cardioExp === 'intermediate' ? 15 : 0);
+  // Growth-energy allowance for growing youth/teens (<18)
+  const youthGrowthBonus = isYouth ? 120 : 0;
+
   const initialTDEE = Math.round(
     bmrKcal * stepMultiplierMap[dailyStepBracket] +
       Math.max(exerciseBonus, cardioBonus) +
+      experienceBonus +
+      youthGrowthBonus +
       weightHistoryAdj +
       trendAdj
   );
 
-  const baseSafetyFloor = getCalorieSafetyFloor(sex, bmrKcal);
+  const baseSafetyFloor = getCalorieSafetyFloor(sex, bmrKcal, age);
   const safetyFloorKcal =
     answers.calorieFloorPreference === 'conservative' ? baseSafetyFloor + 200 : baseSafetyFloor;
 
   let weeklyRatePctBW = 0;
   let targetCalories = initialTDEE;
-  let safetyNote: string | undefined;
+  const safetyNotes: string[] = [];
   let safetyFloorApplied = false;
 
   if (primaryGoal === 'fat_loss') {
     const requestedRate = Number(answers.fatLossRatePct) || 0.6;
     const lowBF = isLowBodyFat(sex, bodyFatPct);
-    weeklyRatePctBW = lowBF ? Math.min(0.5, requestedRate) : Math.min(1.0, Math.max(0.25, requestedRate));
+    let maxAllowedRate = lowBF ? 0.5 : 1.0;
+
+    if (isYouth) {
+      maxAllowedRate = Math.min(maxAllowedRate, 0.35);
+      safetyNotes.push(
+        `Youth growth guardrail (age ${age}): gentle pace cap (≤0.35% BW/wk) and growth-preserving calorie floor active.`
+      );
+    }
+    if (sleepHours === '<6h' || stressLevel === 'high' || stressLevel === 'very_high') {
+      maxAllowedRate = Math.min(maxAllowedRate, 0.65);
+      safetyNotes.push(
+        'Recovery-aware pacing applied for low sleep / elevated daily stress to protect lean tissue and adherence.'
+      );
+    }
+
+    weeklyRatePctBW = Math.min(maxAllowedRate, Math.max(0.2, requestedRate));
     if (lowBF && requestedRate > 0.5) {
-      safetyNote = 'Low body-fat safety cap limited loss pace to 0.5% BW/week to protect lean tissue.';
+      safetyNotes.push(
+        'Low body-fat safety cap limited loss pace to 0.5% BW/week to protect lean tissue.'
+      );
     }
     const weeklyLossLbs = kgToLbs(currentWeightKg) * (weeklyRatePctBW / 100);
     const rawDeficit = Math.min(MAX_SAFE_DEFICIT_KCAL, Math.round((weeklyLossLbs * 3500) / 7));
@@ -1342,7 +1382,9 @@ export function buildUserDocumentFromOnboarding(
     if (uncappedTarget < safetyFloorKcal) {
       targetCalories = safetyFloorKcal;
       safetyFloorApplied = true;
-      safetyNote = `Calorie safety floor applied (${safetyFloorKcal} kcal/day minimum) to prevent overly aggressive deficits.`;
+      safetyNotes.push(
+        `Calorie safety floor applied (${safetyFloorKcal} kcal/day minimum) to prevent overly aggressive deficits.`
+      );
     } else {
       targetCalories = uncappedTarget;
     }
@@ -1350,8 +1392,13 @@ export function buildUserDocumentFromOnboarding(
     weeklyRatePctBW = Math.min(0.4, Math.max(0.15, Number(answers.leanGainRatePct) || 0.25));
     const weeklyGainLbs = kgToLbs(currentWeightKg) * (weeklyRatePctBW / 100);
     targetCalories = initialTDEE + Math.round((weeklyGainLbs * 3500) / 7);
+    if (isYouth) {
+      safetyNotes.push(
+        `Youth growth-supportive surplus calibrated for age ${age} with bone- and muscle-building micronutrient focus.`
+      );
+    }
   } else if (primaryGoal === 'body_recomp') {
-    targetCalories = initialTDEE - 50;
+    targetCalories = isYouth ? initialTDEE : initialTDEE - 50;
   } else if (primaryGoal === 'athletic') {
     targetCalories = answers.athleticSeasonPhase === 'in_season' ? initialTDEE + 100 : initialTDEE + 175;
   } else {
@@ -1380,7 +1427,29 @@ export function buildUserDocumentFromOnboarding(
   } else {
     proteinG = Math.round(weightLbs * 0.94);
   }
+  // Older adults (60+): account for anabolic resistance to preserve lean mass & bone density
+  if (isSenior) {
+    const seniorFloor = Math.round(Math.max(leanLbs * 0.96, currentWeightKg * 1.35));
+    if (proteinG < seniorFloor) {
+      proteinG = seniorFloor;
+    }
+    safetyNotes.push(
+      `Healthy-aging calibration (age ${age}): muscle-preserving protein floor and Vitamin D / Calcium / B12 priority active.`
+    );
+  }
   proteinG = Math.min(proteinG, Math.round((targetCalories * 0.42) / 4));
+
+  // Joint considerations & sleep/stress recovery note
+  const joints = Array.isArray(answers.jointConsiderations)
+    ? (answers.jointConsiderations as string[]).filter((j) => j !== 'none')
+    : [];
+  if (joints.length > 0) {
+    safetyNotes.push(
+      `Joint-friendly progression noted for: ${joints.join(', ')} (use Smart Swap in Fitness anytime).`
+    );
+  }
+
+  const safetyNote = safetyNotes.length > 0 ? safetyNotes.join(' ') : undefined;
 
   const remainingAfterProtein = Math.max(300, targetCalories - proteinG * 4);
   const fatShare =
@@ -1449,9 +1518,15 @@ export function buildUserDocumentFromOnboarding(
   const preferredSplit = String(answers.preferredSplit || 'upper_lower');
   const splitDays = buildInitialSplitDays(trainingMode, preferredSplit, weeklyLiftingDays);
 
-  const priorityMicronutrients = Array.isArray(answers.priorityMicronutrients)
+  const basePriorityMicros = Array.isArray(answers.priorityMicronutrients)
     ? (answers.priorityMicronutrients as string[])
     : ['vitamin_b12', 'iron', 'zinc', 'calcium', 'total_omega3'];
+  const ageAutoMicros = isSenior
+    ? ['vitamin_d', 'calcium', 'vitamin_b12']
+    : isYouth
+      ? ['calcium', 'vitamin_d', 'iron']
+      : [];
+  const priorityMicronutrients = Array.from(new Set([...basePriorityMicros, ...ageAutoMicros]));
 
   const baselineStepsMap: Record<typeof dailyStepBracket, number> = {
     '<4k': 4000,

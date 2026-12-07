@@ -46,16 +46,16 @@ Defined canonically in `src/styles/tokens.css`:
 
 ---
 
-## 3. Typography & Wide Extended Display Headers
+## 3. Typography & Crisp Display Headers
 
-- **Display / Screen Header Stack:** `'Unbounded', 'Inter', system-ui, sans-serif` — Wide extended geometric uppercase styling matching MacroFactor's signature `DASHBOARD`, `STRATEGY`, `LET'S GET STARTED`, `CHECK IN`, `FITNESS`, and `FOOD LOG` titles.
+- **Display / Screen Header Stack:** `'Plus Jakarta Sans', 'Inter', system-ui, sans-serif` — Clean, bold (`800`), uppercase athletic styling (`0.04em` tracking) for `DASHBOARD`, `STRATEGY`, `LET'S GET STARTED`, `CHECK IN`, `FITNESS`, `FOOD LOG`, `AI COACH`, and `PROFILE & PREFERENCES`.
 - **UI Body Font Stack:** `'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif`
 - **Tabular Telemetry Stack:** `'JetBrains Mono', 'SF Mono', ui-monospace, monospace`
 - **Mandatory Tabular Numerals:** Every calorie count, macro gram, scale/trend weight, ruler tick, rep/set, rest timer, and micronutrient percentage enforces `font-variant-numeric: tabular-nums lining-nums`.
 
 | Role | Font / Size | Weight | Color |
 |---|---|---|---|
-| **Screen Display Header** | `Unbounded`, `22px`, uppercase, `0.02em` | `600` | `#FFFFFF` |
+| **Screen Display Header** | `Plus Jakarta Sans`, `21px`, uppercase, `0.04em` | `800` | `#FFFFFF` |
 | **Onboarding Question Heading** | `Inter`, `24px`, `-0.02em`, `1.22` lh | `700` | `#FFFFFF` |
 | **Section Heading** | `Inter`, `19px`, `-0.015em` | `700` | `#FFFFFF` |
 | **Hero Metric** | `Inter`, `30px–34px`, `-0.025em` | `700` | `#FFFFFF` |
@@ -82,9 +82,9 @@ Defined canonically in `src/styles/tokens.css`:
 | **Raw Scale Weight** | `#5C3F99` | `--color-scale-raw` | Muted deep-violet raw scale line layered beneath EMA trend |
 | **Expenditure Curve** | `#E87E5D` | `--color-expenditure` | Coral-orange expenditure line with hollow nodes & shaded confidence band |
 | **Weight Ruler Needle** | `#65C486` | `--color-ruler-green` | Center needle on the horizontal weight dial (switches to `#A882F6` on target trend weight) |
-| **Strength & Volume** | `#818CF8` | `--color-strength` | Strength workouts, Coach Bot highlights, MEV/MAV hard sets |
-| **Cardio / NEAT** | `#14B8A6` | `--color-cardio` | Daily step counts & MET cardio sessions |
-| **Personal Records** | `#FBBF24` | `--color-pr` | Gold e1RM / Volume / Rep PR badges |
+| **Strength & Volume** | `#A882F6` | `--color-strength` | Strength workouts, Coach highlights, MEV/MAV hard sets |
+| **Cardio / NEAT** | `#50B87F` | `--color-cardio` | Daily step counts & MET cardio sessions |
+| **Personal Records** | `#F8D053` | `--color-pr` | Gold e1RM / Volume / Rep PR badges |
 
 ### Contextual Banners
 | Banner | Hex | Usage |
@@ -110,7 +110,7 @@ Defined canonically in `src/styles/tokens.css`:
 
 ### Persistent Bottom Search & AI Pill Bar (Pinned directly above Bottom Nav on primary tabs)
 - Left (`flex-1`): Rounded full-pill `#2A2A2A` bar containing `🔍 Search for a food` + right-aligned Barcode icon (`[|||]`). Tapping opens the MacroFactor Food Logger sheet directly to Search or Barcode Scan.
-- Right (`44×44px`): Circular `#2A2A2A` button with crisp white AI Sparkles (`✨`) opening AI Text / Meal Photo / Label logging.
+- Right (`44×44px`): Circular `#2A2A2A` button with crisp white AI Sparkles (`✨`) opening the full-screen **AI Coach & Customizer** chat.
 
 ### 5-Slot Bottom Navigation Bar (`#121212`, `1px solid #262626` top border)
 1. **`Dashboard`** (4-square grid icon) — Weekly Nutrition Matrix, Swipeable Fitness & Micronutrient Pulse pages, Insights & Analytics mini-cards (`Expenditure`, `Weight Trend`, `Training`, `84 Micronutrients`) with `See All`.
@@ -119,17 +119,19 @@ Defined canonically in `src/styles/tokens.css`:
 4. **`Fitness`** (Dumbbell icon) — Active Workout Logger, Gym Profiles, 126+ Exercise Library, Coach Bot Drawer, MEV/MAV/MRV Volume Landmarks, and Cardio/NEAT.
 5. **`Strategy`** (3-circle triangle icon with sky-blue `!` notification badge when a check-in is ready) — Giant pure-white `CHECK IN` circle (`it's time`), Coached/Collaborative/Manual 7-day stacked macro columns, and Goal/Program controls.
 
-*(Top-right circular `#2B2B2B` sliders/settings button on `Dashboard` & `Strategy` opens **Profile & Lab**; tapping `See All` or any Insights card opens full **Weight Trend / Analytics** with MacroFactor's `< Back` top header.)*
+*(Top-right `AI Coach` pill and circular Profile avatar on `Dashboard` open **AI Coach** and **Profile & Preferences**; tapping `See All` or any Insights card opens full **Weight Trend / Analytics** with MacroFactor's `< Back` top header.)*
 
 ---
 
 ## 7. Screen-by-Screen Visual Blueprint
 
-- **`DASHBOARD`:** Wide display title + top-right settings circle → 7-day Weekly Nutrition Matrix + `Consumed | Remaining` toggle + carousel dots (Page 1: Nutrition, Page 2: Today's Workout & Steps, Page 3: Priority 84-Micros) → `Insights & Analytics` (`See All`) 2-column mini-cards (`Expenditure` coral line, `Weight Trend` purple line) → Unified Chronological Activity Feed.
-- **`FOOD LOG`:** Wide display title + `Food Log | 84 Micros` white-pill toggle + macro progress strip → hourly grouped meal timeline with multi-select copy/move + Quick-Edit Day Estimate + complete 5-category 84-Micronutrient accordion (`14 + 16 + 19 + 23 + 12 = 84`).
+- **`DASHBOARD`:** Display title + top-right `AI Coach` pill & Profile avatar → 7-day Weekly Nutrition Matrix + `Consumed | Remaining` toggle + carousel dots → `Insights & Analytics` (`See All`) 2-column mini-cards (`Expenditure` coral line, `Weight Trend` purple line) → Unified Chronological Activity Feed.
+- **`FOOD LOG`:** Display title + `Food Log | 84 Micros` white-pill toggle + macro progress strip → hourly grouped meal timeline with multi-select copy/move + Quick-Edit Day Estimate + complete 5-category 84-Micronutrient accordion (`14 + 16 + 19 + 23 + 12 = 84`).
 - **`FOOD LOGGER SHEET`:** Floating top pill bar (`×`, `7 PM`, circular-border `635 / 2310` kcal pill) → underlined tabs (`Scan | Search | AI | Quick Add | Recipes`) → `Favorites` icon strip → `Latest / Search Results` list with circular `+` buttons → bottom pinned search bar + white **`Log Foods`** button.
-- **`STRATEGY`:** Wide display title + `⋮` circle → centered `176×176px` pure-white **`CHECK IN`** circle (`it's time`) → `In Progress` dark `#222222` card with 7-day stacked blue/coral/yellow/green macro columns → Program Mode switcher (`Coached | Collaborative | Manual`).
-- **`FITNESS`:** Wide display title + Coach Bot & Cardio pills → Gym Profile chips → Scheduled Split Launcher / Active Workout Logger (RIR/RPE, set tags, Rest Timer, Plate Calculator, Smart Warm-ups, Gold PR Badges) → Weekly MEV/MAV/MRV Volume Landmarks.
+- **`STRATEGY`:** Display title + `⋮` circle → centered `184×184px` pure-white **`CHECK IN`** circle (`it's time`) → `In Progress` dark `#222222` card with 7-day stacked blue/coral/yellow/green macro columns → Program Mode switcher (`Coached | Collaborative | Manual`).
+- **`FITNESS`:** Full-bleed `#1B1B1B` header stage (`FITNESS` + `Coach` & `Cardio` pills + Active Gym Profile pill strip) over rounded `#121212` lower stage → Scheduled Split Launcher / Active Workout Logger (RIR/RPE, set tags, Rest Timer, Plate Calculator, Smart Warm-ups, Gold PR Badges) → Weekly MEV/MAV/MRV Volume Landmarks.
+- **`AI COACH`:** Exact two-tone `#1B1B1B` upper header stage (display title `AI COACH`, `<` back button, top-right Profile avatar, live `#222222` target summary card with semantic `#5B9DF9`/`#F5805B`/`#50B87F`/`#F8D053` readouts) over rounded `#121212` lower chat stage → strictly monochrome `#222222` coach cards & `#2B2B2B` user cards with `1px solid #343434` / `1.5px solid #444444` outlines (zero off-palette colored chat bubbles), `#2B2B2B` Applied Live diff rows with 1-tap `Undo`, and a pinned `#1B1B1B` composer with white-pill category switcher & pure-white send button.
+- **`PROFILE & PREFERENCES`:** `#1B1B1B` upper identity stage (Avatar, Name, Biometrics, AI Coach banner, `Goals | Prefs | Training | Data` white-pill `SegmentedControl`) over `#121212` lower stage with `#222222` editable cards for Primary Goal, Coaching Mode, 7-day Check-In grid, Calorie Cycling, inline Macro/Goal Weight editor, Dietary Guardrails & Allergies, Pinned Micronutrients, Training Splits, Gym Profiles, Quick-Capture Shortcuts, Measurements & Photos, Demo Seeder, and JSON Export.
 - **`WEIGHT TREND / ANALYTICS`:** `< Weight Trend` header → `Average` & `Difference` hero metrics → purple hollow-node Trend Weight curve over raw Scale Weight line → `1W | 1M | 3M | 6M | 1Y | All` white-pill range bar → Legend card → Expenditure vs. Volume, Epley e1RM Strength Curves, and 84-Micronutrient DRI Coverage.
 
 ---
