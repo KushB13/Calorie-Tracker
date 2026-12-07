@@ -82,3 +82,57 @@ export function formatHourLabel(hour: number): string {
   if (h === 12) return '12 PM';
   return `${h - 12} PM`;
 }
+
+/**
+ * Exact Gregorian leap-year check.
+ */
+export function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+/**
+ * Exact calendar days in a 1-indexed month (1 = Jan ... 12 = Dec), handling Feb 29 vs Feb 28.
+ */
+export function getDaysInMonth(year: number, month: number): number {
+  const m = Math.max(1, Math.min(12, Math.floor(month)));
+  if (m === 2) return isLeapYear(year) ? 29 : 28;
+  if (m === 4 || m === 6 || m === 9 || m === 11) return 30;
+  return 31;
+}
+
+/**
+ * Clamps a (year, month, day) DOB tuple strictly within [minAge, maxAge] years of `referenceDate`
+ * and clamps `day` to the valid days of that (year, month) (e.g., Feb 29 -> Feb 28 on non-leap years).
+ */
+export function clampDobDate(
+  year: number,
+  month: number,
+  day: number,
+  minAge = 5,
+  maxAge = 110,
+  referenceDate: Date = new Date()
+): { year: number; month: number; day: number; iso: string; age: number } {
+  const refYear = referenceDate.getFullYear();
+  const maxYear = refYear - minAge;
+  const minYear = refYear - maxAge;
+  const clampedYear = Math.max(minYear, Math.min(maxYear, Math.floor(year)));
+  const clampedMonth = Math.max(1, Math.min(12, Math.floor(month)));
+  const maxDay = getDaysInMonth(clampedYear, clampedMonth);
+  const clampedDay = Math.max(1, Math.min(maxDay, Math.floor(day)));
+
+  let age = refYear - clampedYear;
+  const mDiff = referenceDate.getMonth() + 1 - clampedMonth;
+  if (mDiff < 0 || (mDiff === 0 && referenceDate.getDate() < clampedDay)) {
+    age--;
+  }
+  const boundedAge = Math.max(minAge, Math.min(maxAge, age));
+
+  const iso = `${clampedYear}-${String(clampedMonth).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+  return {
+    year: clampedYear,
+    month: clampedMonth,
+    day: clampedDay,
+    iso,
+    age: boundedAge,
+  };
+}

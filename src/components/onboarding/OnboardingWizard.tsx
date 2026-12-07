@@ -1,30 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  Activity,
-  AlertCircle,
-  ArrowDown,
-  ArrowUp,
-  Calendar,
-  Check,
-  ChevronLeft,
-  Clock,
-  Droplets,
-  Dumbbell,
-  Footprints,
-  Heart,
-  HelpCircle,
-  Info,
-  Leaf,
-  Minus,
-  Moon,
-  MoreHorizontal,
-  Scale,
-  Sliders,
-  Sofa,
-  Star,
-  Utensils,
-  X,
-} from 'lucide-react';
+import { Check, ChevronLeft, Heart, Info, MoreHorizontal } from 'lucide-react';
 import {
   buildUserDocumentFromOnboarding,
   getVisibleOnboardingNodes,
@@ -35,7 +10,11 @@ import {
 } from '@/lib/onboardingEngine';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { HorizontalRulerDial } from '@/components/ui/HorizontalRulerDial';
+import { ScrollWheelPicker } from '@/components/ui/ScrollWheelPicker';
+import { ObsidianLogo } from '@/components/ui/ObsidianLogo';
+import { ObsidianOptionIcon } from '@/components/ui/ObsidianIcons';
 import { BlueprintSummary } from '@/components/onboarding/BlueprintSummary';
+import { clampDobDate, getDaysInMonth } from '@/utils/date';
 import {
   cmToFeetInches,
   displayWeightValue,
@@ -61,117 +40,8 @@ const STAGE_TITLES: Record<OnboardingStage, string> = {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** Renders clean MacroFactor-style crisp white monochrome left icon for radio option cards */
-function renderOptionIcon(icon?: string) {
-  const cls = 'w-6 h-6 text-white shrink-0';
-  switch (icon) {
-    case 'female':
-      return <span className="text-[24px] leading-none text-white w-6 text-center">♀</span>;
-    case 'male':
-      return <span className="text-[24px] leading-none text-white w-6 text-center">♂</span>;
-    case 'check':
-      return <Check className={cls} />;
-    case 'x':
-      return <X className={cls} />;
-    case 'help':
-      return <HelpCircle className={cls} />;
-    case 'down':
-      return <ArrowDown className={cls} />;
-    case 'up':
-      return <ArrowUp className={cls} />;
-    case 'minus':
-      return <Minus className={cls} />;
-    case 'couch':
-      return <Sofa className={cls} />;
-    case 'footprints':
-      return <Footprints className={cls} />;
-    case 'active':
-      return <Activity className={cls} />;
-    case 'cal0':
-    case 'cal1':
-    case 'cal2':
-    case 'cal3':
-      return <Calendar className={cls} />;
-    case 'sig0':
-    case 'sig1':
-    case 'sig2':
-    case 'sig3': {
-      const bars = Number(icon.slice(3));
-      return (
-        <div className="w-7 h-7 rounded-full bg-white flex items-end justify-center gap-[2px] pb-1.5 shrink-0">
-          {[1, 2, 3].map((b) => (
-            <span
-              key={b}
-              className="w-[3px] rounded-full"
-              style={{
-                height: b === 1 ? 5 : b === 2 ? 9 : 13,
-                backgroundColor: b <= bars ? '#121212' : 'transparent',
-              }}
-            />
-          ))}
-        </div>
-      );
-    }
-    case 'scale_minus':
-    case 'scale_eq':
-    case 'scale_plus':
-      return <Scale className={cls} />;
-    case 'recomp':
-    case 'athletic':
-      return <Activity className={cls} />;
-    case 'dumbbell':
-      return <Dumbbell className={cls} />;
-    case 'runner':
-      return <Footprints className={cls} />;
-    case 'checks':
-      return <Check className={cls} />;
-    case 'leaf':
-      return <Leaf className={cls} />;
-    case 'star':
-      return <Star className={cls} />;
-    case 'alert':
-      return <AlertCircle className={cls} />;
-    case 'moon':
-      return <Moon className={cls} />;
-    case 'droplet':
-      return <Droplets className={cls} />;
-    case 'clock':
-      return <Clock className={cls} />;
-    case 'bars_even':
-      return (
-        <div className="w-6 flex flex-col gap-1 shrink-0" aria-hidden="true">
-          <span className="h-[2.5px] w-full bg-white rounded-full" />
-          <span className="h-[2.5px] w-full bg-white rounded-full" />
-          <span className="h-[2.5px] w-full bg-white rounded-full" />
-        </div>
-      );
-    case 'bars_wave':
-      return (
-        <div className="w-6 flex flex-col gap-1 shrink-0" aria-hidden="true">
-          <span className="h-[2.5px] w-4 bg-white rounded-full" />
-          <span className="h-[2.5px] w-6 bg-white rounded-full" />
-          <span className="h-[2.5px] w-5 bg-white rounded-full" />
-        </div>
-      );
-    case 'sliders':
-      return <Sliders className={cls} />;
-    case 'balance':
-    case 'bowl':
-    case 'plate':
-    case 'avocado':
-    case 'peanut':
-    case 'prot_med':
-    case 'prot_high':
-    case 'prot_max':
-      return <Utensils className={cls} />;
-    default:
-      return null;
-  }
-}
-
-/** Visual 9-level anatomical torso SVG matching Screenshot 13 */
+/** Visual 9-level anatomical torso SVG matching MacroFactor Screenshot 13 */
 const BodyFatTorsoIllustration: React.FC<{ levelIndex: number }> = ({ levelIndex }) => {
-  // Progressively widen waist/soften abs definition across the 9 tiles (0 = 3-4%, 8 = 40%+)
   const waistWidth = 34 + levelIndex * 3.1;
   const xLeft = 50 - waistWidth / 2;
   const xRight = 50 + waistWidth / 2;
@@ -180,17 +50,14 @@ const BodyFatTorsoIllustration: React.FC<{ levelIndex: number }> = ({ levelIndex
 
   return (
     <svg viewBox="0 0 100 95" className="w-full h-24" aria-hidden="true">
-      {/* Arms */}
       <path
-        d={`M 22 10 L 8 78 L 19 80 L 29 30 Z M 78 10 L 92 78 L 81 80 L 71 30 Z`}
+        d="M 22 10 L 8 78 L 19 80 L 29 30 Z M 78 10 L 92 78 L 81 80 L 71 30 Z"
         fill="#9B9B9B"
       />
-      {/* Torso */}
       <path
         d={`M 24 8 Q 50 4 76 8 L ${Math.min(86, xRight + 6)} 44 Q ${xRight + 2} 70 ${xRight} 92 L ${xLeft} 92 Q ${xLeft - 2} 70 ${Math.max(14, xLeft - 6)} 44 Z`}
         fill="#A4A4A4"
       />
-      {/* Pecs */}
       <path
         d="M 32 30 Q 41 34 48 30 M 52 30 Q 59 34 68 30"
         stroke="#525252"
@@ -198,7 +65,6 @@ const BodyFatTorsoIllustration: React.FC<{ levelIndex: number }> = ({ levelIndex
         fill="none"
         strokeLinecap="round"
       />
-      {/* Abs Definition */}
       {showSixPack && (
         <g stroke="#555555" strokeWidth="1.5" fill="none" strokeLinecap="round">
           <line x1="50" y1="34" x2="50" y2="70" />
@@ -238,7 +104,6 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const [answers, setAnswers] = useState<OnboardingAnswers>(() =>
     hydrateVisibleDefaults(initialAnswers || { unitSystem: 'imperial' })
   );
-  // Show MacroFactor's "LET'S GET STARTED" 3-step interstitial before each stage
   const [stageIntro, setStageIntro] = useState<OnboardingStage | null>('basics');
   const [showGoalSummary, setShowGoalSummary] = useState(false);
   const [showBlueprint, setShowBlueprint] = useState(false);
@@ -261,7 +126,44 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     [uid, displayName, email, answers]
   );
 
-  // Final Screen: "Your macro program is ready" (Screenshots 24 & 26)
+  // Precomputed wheel options for Height (canonical cm 90..230; imperial inches 36..90)
+  const metricHeightOptions = useMemo(
+    () =>
+      Array.from({ length: 141 }, (_, idx) => {
+        const cm = 90 + idx;
+        return { value: cm, label: `${cm} cm` };
+      }),
+    []
+  );
+
+  const imperialHeightOptions = useMemo(
+    () =>
+      Array.from({ length: 55 }, (_, idx) => {
+        const totalIn = 36 + idx;
+        return {
+          value: totalIn,
+          label: `${Math.floor(totalIn / 12)} ft ${totalIn % 12} in`,
+        };
+      }),
+    []
+  );
+
+  const monthOptions = useMemo(
+    () => MONTHS.map((label, idx) => ({ value: idx + 1, label })),
+    []
+  );
+
+  const yearOptions = useMemo(() => {
+    const nowYear = new Date().getFullYear();
+    const maxYear = nowYear - 5;
+    const minYear = nowYear - 110;
+    return Array.from({ length: maxYear - minYear + 1 }, (_, idx) => {
+      const y = maxYear - idx;
+      return { value: y, label: String(y) };
+    });
+  }, []);
+
+  // Final Screen: "Your macro program is ready"
   if (showBlueprint) {
     return (
       <BlueprintSummary
@@ -272,7 +174,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     );
   }
 
-  // Stage Interstitial Splash: "LET'S GET STARTED" (Screenshots 03 & 16)
+  // Stage Interstitial Splash: "LET'S GET STARTED"
   if (stageIntro) {
     const activeNum = stageIntro === 'basics' ? 1 : stageIntro === 'goal' ? 2 : 3;
     const stages = [
@@ -323,16 +225,19 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           </button>
         </header>
 
-        <main className="flex-1 px-6 pt-6">
-          <h1 className="mf-display-title text-[26px] leading-[1.15] tracking-[0.02em]">
+        <main className="flex-1 px-6 pt-5">
+          <div className="mb-4">
+            <ObsidianLogo size={48} />
+          </div>
+          <h1 className="mf-display-title text-[25px] leading-[1.16] tracking-[0.02em]">
             LET&apos;S GET
             <br />
             STARTED
           </h1>
-          <p className="text-[16px] text-[#D0D0D0] mt-3">Your personalized program awaits</p>
+          <p className="text-[15px] text-[#C8C8C8] mt-2.5">Your personalized program awaits</p>
 
           {/* 3-Step Vertical Timeline */}
-          <div className="relative mt-10 pl-12 space-y-8">
+          <div className="relative mt-9 pl-12 space-y-8">
             <div className="absolute left-[17px] top-4 bottom-4 w-[2px] bg-[#3A3A3A]" />
             {activeNum > 1 && (
               <div
@@ -350,7 +255,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     className={`absolute -left-12 top-0 w-9 h-9 rounded-full flex items-center justify-center text-[15px] font-semibold ${
                       completed || isCurrent
                         ? 'bg-white text-[#121212]'
-                        : 'bg-[#363636] text-[#B0B0B0]'
+                        : 'bg-[#2B2B2B] border border-[#3E3E3E] text-[#9E9E9E]'
                     }`}
                   >
                     {completed ? <Check className="w-4 h-4 stroke-[2.8]" /> : st.num}
@@ -384,7 +289,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     );
   }
 
-  // Goal Summary Screen (MacroFactor Screenshot 14)
+  // Goal Summary Screen
   if (showGoalSummary) {
     const goalLabelMap: Record<string, string> = {
       fat_loss: 'Lose Weight',
@@ -408,34 +313,33 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             <button
               type="button"
               onClick={() => setShowGoalSummary(false)}
+              aria-label="Back"
               className="w-8 h-8 flex items-center justify-start text-white cursor-pointer"
             >
               <ChevronLeft className="w-6 h-6" />
             </button>
-            <span className="text-[16px] font-medium">Set New Goal</span>
+            <span className="text-[16px] font-semibold">Set New Goal</span>
             <div className="w-8" />
           </div>
           <div className="mx-4 h-[3px] rounded-full bg-white" />
         </header>
 
         <main className="flex-1 px-5 pt-6 space-y-4">
-          <h1 className="text-[24px] font-bold">Goal summary</h1>
+          <h1 className="text-[24px] font-bold tracking-[-0.02em]">Goal summary</h1>
 
-          {/* Deep Purple Goal Header Card (#33274D) */}
-          <div className="p-4 rounded-xl bg-[#33274D] flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-[#33274D] flex items-center justify-between">
             <span className="text-[17px] font-semibold text-white">
               {goalLabelMap[blueprint.activePlan.goal]}
             </span>
-            <span className="text-[17px] font-mono-telemetry text-white">
+            <span className="text-[17px] font-bold font-mono-telemetry text-white">
               {goalDisp} {uLbl}
             </span>
           </div>
 
-          {/* Target Range Card */}
-          <div className="rounded-xl bg-[#222222] border border-[#2F2F2F] overflow-hidden">
-            <div className="px-4 py-3 bg-[#292929] flex items-center justify-between">
-              <span className="text-[16px] font-semibold text-white">Target Range</span>
-              <span className="text-[15px] font-mono-telemetry text-[#E5E5E5]">
+          <div className="rounded-2xl bg-[#222222] border border-[#2E2E2E] overflow-hidden">
+            <div className="px-4 py-3 bg-[#2B2B2B] flex items-center justify-between">
+              <span className="text-[15.5px] font-semibold text-white">Target Range</span>
+              <span className="text-[15px] font-mono-telemetry font-semibold text-white">
                 {(goalDisp - 1.5).toFixed(1)} – {(goalDisp + 1.5).toFixed(1)} {uLbl}
               </span>
             </div>
@@ -445,11 +349,10 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             </p>
           </div>
 
-          {/* Initial Approach Card */}
-          <div className="rounded-xl bg-[#222222] border border-[#2F2F2F] overflow-hidden">
-            <div className="px-4 py-3 bg-[#292929] flex items-center justify-between">
-              <span className="text-[16px] font-semibold text-white">Initial Approach</span>
-              <span className="text-[15px] text-[#E5E5E5]">
+          <div className="rounded-2xl bg-[#222222] border border-[#2E2E2E] overflow-hidden">
+            <div className="px-4 py-3 bg-[#2B2B2B] flex items-center justify-between">
+              <span className="text-[15.5px] font-semibold text-white">Initial Approach</span>
+              <span className="text-[14.5px] font-semibold text-[#5B9DF9]">
                 {blueprint.activePlan.goal === 'fat_loss'
                   ? `-${blueprint.activePlan.weeklyRatePctBW}% BW/wk`
                   : blueprint.activePlan.goal === 'muscle_gain'
@@ -484,7 +387,6 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
   if (!currentNode) return null;
 
-  // Stage-specific progress bar (matching MacroFactor's per-stage white bar!)
   const stageNodes = visibleNodes.filter((n) => n.stage === currentNode.stage);
   const idxInStage = Math.max(0, stageNodes.findIndex((n) => n.id === currentNode.id));
   const stageProgressPct = Math.round(((idxInStage + 1) / Math.max(1, stageNodes.length)) * 100);
@@ -502,7 +404,6 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     }
     const nextNode = visibleNodes[nextIdx];
     setStepIdx(nextIdx);
-    // Show Stage Interstitial / Goal Summary cleanly when transitioning between stages
     if (currentNode.stage === 'basics' && nextNode.stage === 'goal') {
       setStageIntro('goal');
     } else if (currentNode.stage === 'goal' && nextNode.stage === 'program') {
@@ -531,10 +432,10 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
-          <span className="text-[16px] font-medium text-white">
+          <span className="text-[16px] font-semibold text-white">
             {STAGE_TITLES[currentNode.stage]}
           </span>
-          <span className="text-[11px] font-mono-telemetry text-[#7A7A7A] w-10 text-right">
+          <span className="text-[11.5px] font-mono-telemetry text-[#9E9E9E] w-12 text-right">
             {safeIdx + 1}/{visibleNodes.length}
           </span>
         </div>
@@ -548,10 +449,10 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
       {/* Main Question Body */}
       <main className="flex-1 px-5 pt-6 pb-28 space-y-5 overflow-y-auto">
-        {/* Dynamic Maintenance Purple Range Banner (Screenshot 19) */}
+        {/* Dynamic Maintenance Purple Range Banner */}
         {currentNode.id === 'targetTrendWeightKg' && (
           <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-[#33274D]">
+            <div className="p-4 rounded-2xl bg-[#33274D]">
               <div className="text-[20px] font-bold font-mono-telemetry text-white">
                 {blueprint.activePlan.initialTDEE - 75} – {blueprint.activePlan.initialTDEE + 75} kcal
               </div>
@@ -563,7 +464,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               <h2 className="text-[19px] font-bold text-white mb-2">
                 What is dynamic maintenance?
               </h2>
-              <div className="p-4 rounded-xl bg-[#242424] border border-[#323232] text-[13.5px] text-[#C8C8C8] leading-relaxed">
+              <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] text-[13.5px] text-[#C8C8C8] leading-relaxed">
                 {currentNode.subtitle(answers)}
               </div>
             </div>
@@ -581,12 +482,12 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           )}
         </div>
 
-        {/* 1. HEALTH SYNC CARD (Screenshot 05) */}
+        {/* 1. HEALTH SYNC CARD */}
         {currentNode.inputType === 'health_sync' && (
-          <div className="p-5 rounded-2xl border-2 border-white bg-[#1B1B1B] space-y-4">
+          <div className="p-5 rounded-2xl border-2 border-white bg-[#222222] space-y-4">
             <div className="flex items-center justify-between">
               <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center">
-                <Heart className="w-7 h-7 text-[#FF2D55] fill-[#FF2D55]" />
+                <Heart className="w-7 h-7 text-[#F5805B] fill-[#F5805B]" />
               </div>
               <button
                 type="button"
@@ -594,7 +495,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 aria-checked={Boolean(currentVal)}
                 onClick={() => setAnswer(currentNode.id, !currentVal)}
                 className={`w-14 h-8 rounded-full p-1 transition-colors cursor-pointer flex items-center ${
-                  currentVal ? 'bg-white justify-end' : 'bg-[#2E2E2E] border border-[#555555] justify-start'
+                  currentVal
+                    ? 'bg-white justify-end'
+                    : 'bg-[#2E2E2E] border border-[#555555] justify-start'
                 }`}
               >
                 <span
@@ -603,7 +506,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               </button>
             </div>
             <div>
-              <div className="text-[17px] font-semibold text-white">Health</div>
+              <div className="text-[17px] font-bold text-white">Health</div>
               <p className="text-[14px] text-[#BDBDBD] mt-1 leading-relaxed">
                 Sync your steps, weight, calories, macros, and micronutrients with Apple Health /
                 Health Connect
@@ -612,7 +515,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           </div>
         )}
 
-        {/* 2. RADIO SINGLE SELECT CARDS (Screenshots 02, 07, 08, 11, 12, 15, 17, 18, 20, 22, 23, 25, 28) */}
+        {/* 2. RADIO SINGLE SELECT CARDS (Duotone MacroFactor SVG badges + crisp design.md borders) */}
         {currentNode.inputType === 'single_select' && (
           <div className="space-y-3">
             {options.map((opt) => {
@@ -622,16 +525,16 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   key={opt.value}
                   type="button"
                   onClick={() => setAnswer(currentNode.id, opt.value)}
-                  className={`w-full text-left px-4 py-4 rounded-[14px] transition-all cursor-pointer flex items-center justify-between gap-3.5 ${
+                  className={`w-full text-left px-4 py-3.5 rounded-[14px] transition-all cursor-pointer flex items-center justify-between gap-3.5 ${
                     selected
-                      ? 'bg-[#1B1B1B] border-2 border-white'
-                      : 'bg-[#1B1B1B] border-[1.5px] border-[#424242] hover:border-[#666666]'
+                      ? 'bg-[#222222] border-2 border-white'
+                      : 'bg-[#1B1B1B] border-[1.5px] border-[#444444] hover:border-[#666666] hover:bg-[#202020]'
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    {renderOptionIcon(opt.icon)}
+                    <ObsidianOptionIcon name={opt.icon} selected={selected} />
                     <div className="min-w-0">
-                      <div className="text-[16px] font-medium text-white leading-snug">
+                      <div className="text-[15.5px] font-semibold text-white leading-snug">
                         {opt.label}
                       </div>
                       {opt.description && (
@@ -655,9 +558,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           </div>
         )}
 
-        {/* 3. MULTI-SELECT CHIPS (Equipment & Priority Micronutrients) */}
+        {/* 3. MULTI-SELECT CHIPS (Equipment, Allergies, Joints, Supplements, Priority Micronutrients) */}
         {currentNode.inputType === 'multi_select' && (
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {options.map((opt) => {
               const arr = Array.isArray(currentVal) ? (currentVal as string[]) : [];
               const selected = arr.includes(opt.value);
@@ -670,115 +573,98 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   key={opt.value}
                   type="button"
                   onClick={toggle}
-                  className={`px-3.5 py-2.5 rounded-xl border text-[13.5px] font-medium transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                  className={`px-3.5 py-3 rounded-[14px] text-left text-[13.5px] transition-all cursor-pointer flex items-center justify-between gap-2 ${
                     selected
-                      ? 'bg-white text-[#121212] border-white font-semibold'
-                      : 'bg-[#222222] border-[#424242] text-[#D4D4D4] hover:border-[#666666]'
+                      ? 'bg-[#222222] text-white border-2 border-white font-semibold'
+                      : 'bg-[#1B1B1B] border-[1.5px] border-[#444444] text-[#D4D4D4] hover:border-[#666666]'
                   }`}
                 >
-                  {selected && <Check className="w-3.5 h-3.5 stroke-[2.8]" />}
-                  <span>{opt.label}</span>
+                  <span className="leading-snug">{opt.label}</span>
+                  <span
+                    className={`w-5 h-5 rounded-full shrink-0 flex items-center justify-center ${
+                      selected ? 'bg-white text-[#121212]' : 'border border-[#666666]'
+                    }`}
+                  >
+                    {selected && <Check className="w-3 h-3 stroke-[3]" />}
+                  </span>
                 </button>
               );
             })}
           </div>
         )}
 
-        {/* 4. DOB 3-COLUMN SCROLL WHEEL — Supports ALL ages (5–110) with exact month lengths */}
+        {/* 4. DOB 3-COLUMN GESTURE-ISOLATED DRUM WHEEL (All ages 5–110 + dynamic leap-year day clamping) */}
         {currentNode.inputType === 'dob_wheel' && (() => {
-          const nowYear = new Date().getFullYear();
-          const maxYear = nowYear - 5;
-          const minYear = nowYear - 110;
           const [yStr, mStr, dStr] = String(currentVal || '1999-06-15').split('-');
-          const year = Math.max(minYear, Math.min(maxYear, Number(yStr) || 1999));
-          const month = Math.max(1, Math.min(12, Number(mStr) || 6));
-          const maxDaysInMonth = new Date(year, month, 0).getDate();
-          const day = Math.max(1, Math.min(maxDaysInMonth, Number(dStr) || 15));
+          const clamped = clampDobDate(
+            Number(yStr) || 1999,
+            Number(mStr) || 6,
+            Number(dStr) || 15
+          );
+          const maxDays = getDaysInMonth(clamped.year, clamped.month);
+          const dayOptions = Array.from({ length: maxDays }, (_, idx) => ({
+            value: idx + 1,
+            label: String(idx + 1),
+          }));
 
           const updateDob = (ny: number, nm: number, nd: number) => {
-            const monthMax = new Date(ny, nm, 0).getDate();
-            const safeDay = Math.min(monthMax, Math.max(1, nd));
-            setAnswer(
-              currentNode.id,
-              `${ny}-${String(nm).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`
-            );
+            const nextDob = clampDobDate(ny, nm, nd);
+            setAnswer(currentNode.id, nextDob.iso);
           };
 
-          const computedAge = (() => {
-            const now = new Date();
-            let a = now.getFullYear() - year;
-            const md = now.getMonth() + 1 - month;
-            if (md < 0 || (md === 0 && now.getDate() < day)) a--;
-            return Math.max(5, Math.min(110, a));
-          })();
-
           return (
-            <div className="py-8 space-y-4">
-              <div className="relative rounded-xl border-y border-[#363636] py-3 px-2 grid grid-cols-3 gap-2 text-center">
-                <select
-                  aria-label="Birth Month"
-                  value={month}
-                  onChange={(e) => updateDob(year, Number(e.target.value), day)}
-                  className="bg-[#222222] text-white text-[18px] font-semibold rounded-lg py-2.5 px-2 text-center cursor-pointer"
-                >
-                  {MONTHS.map((m, idx) => (
-                    <option key={m} value={idx + 1}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Birth Day"
-                  value={day}
-                  onChange={(e) => updateDob(year, month, Number(e.target.value))}
-                  className="bg-[#222222] text-white text-[18px] font-semibold font-mono-telemetry rounded-lg py-2.5 px-2 text-center cursor-pointer"
-                >
-                  {Array.from({ length: maxDaysInMonth }).map((_, idx) => (
-                    <option key={idx + 1} value={idx + 1}>
-                      {idx + 1}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Birth Year"
-                  value={year}
-                  onChange={(e) => updateDob(Number(e.target.value), month, day)}
-                  className="bg-[#222222] text-white text-[18px] font-semibold font-mono-telemetry rounded-lg py-2.5 px-2 text-center cursor-pointer"
-                >
-                  {Array.from({ length: maxYear - minYear + 1 }).map((_, idx) => {
-                    const y = maxYear - idx;
-                    return (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    );
-                  })}
-                </select>
+            <div className="py-4 space-y-4">
+              <div className="grid grid-cols-3 gap-2">
+                <ScrollWheelPicker<number>
+                  ariaLabel="Birth Month"
+                  options={monthOptions}
+                  value={clamped.month}
+                  onChange={(m) => updateDob(clamped.year, m, clamped.day)}
+                  compact
+                />
+                <ScrollWheelPicker<number>
+                  ariaLabel="Birth Day"
+                  options={dayOptions}
+                  value={clamped.day}
+                  onChange={(d) => updateDob(clamped.year, clamped.month, d)}
+                  compact
+                />
+                <ScrollWheelPicker<number>
+                  ariaLabel="Birth Year"
+                  options={yearOptions}
+                  value={clamped.year}
+                  onChange={(y) => updateDob(y, clamped.month, clamped.day)}
+                  compact
+                />
               </div>
 
-              <div className="p-3 rounded-xl bg-[#222222] border border-[#2E2E2E] flex items-center justify-between text-[12.5px]">
+              <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2E2E2E] flex items-center justify-between text-[13px]">
                 <span className="text-[#9E9E9E]">Calculated Age</span>
                 <span className="font-mono-telemetry font-semibold text-white">
-                  {computedAge} years
-                  {computedAge < 18
+                  {clamped.age} years
+                  {clamped.age < 18
                     ? ' • Youth growth-safe mode'
-                    : computedAge >= 60
+                    : clamped.age >= 60
                       ? ' • Healthy-aging protein floor'
                       : ''}
                 </span>
               </div>
+              <p className="text-center text-[11px] text-[#7A7A7A]">
+                Drag wheels up/down or tap adjacent values
+              </p>
             </div>
           );
         })()}
 
-        {/* 5. HEIGHT WHEEL PICKER + UNIT TOGGLE (Screenshots 06 & 10) */}
+        {/* 5. HEIGHT GESTURE-ISOLATED VERTICAL DRUM WHEEL (Canonical cm storage — zero rounding drift) */}
         {currentNode.inputType === 'height_wheel' && (() => {
-          const cmVal = Math.round(Number(currentVal) || 175);
-          const { feet, inches } = cmToFeetInches(cmVal);
-          const totalIn = feet * 12 + inches;
+          const canonicalCm = Number(currentVal) || 175;
+          const roundedCm = Math.max(90, Math.min(230, Math.round(canonicalCm)));
+          const { feet, inches } = cmToFeetInches(canonicalCm);
+          const totalIn = Math.max(36, Math.min(90, feet * 12 + inches));
 
           return (
-            <div className="space-y-8 pt-2">
+            <div className="space-y-6 pt-2">
               <div className="flex justify-center">
                 <SegmentedControl<UnitSystem>
                   value={unitSystem}
@@ -790,63 +676,35 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 />
               </div>
 
-              <div className="space-y-1 text-center select-none">
-                {[-2, -1, 0, 1, 2].map((offset) => {
-                  const isCenter = offset === 0;
-                  const label =
-                    unitSystem === 'metric'
-                      ? `${cmVal + offset} cm`
-                      : (() => {
-                          const targetIn = totalIn + offset;
-                          return `${Math.floor(targetIn / 12)} ft ${targetIn % 12} in`;
-                        })();
-                  return (
-                    <button
-                      key={offset}
-                      type="button"
-                      onClick={() => {
-                        if (unitSystem === 'metric') {
-                          setAnswer(currentNode.id, Math.min(225, Math.max(130, cmVal + offset)));
-                        } else {
-                          const targetIn = Math.min(88, Math.max(50, totalIn + offset));
-                          setAnswer(
-                            currentNode.id,
-                            feetInchesToCm(Math.floor(targetIn / 12), targetIn % 12)
-                          );
-                        }
-                      }}
-                      className={`w-full py-2.5 transition-all cursor-pointer font-mono-telemetry ${
-                        isCenter
-                          ? 'text-[20px] font-semibold text-white border-y border-[#3A3A3A] bg-[#222222]/50'
-                          : Math.abs(offset) === 1
-                            ? 'text-[17px] text-[#7A7A7A]'
-                            : 'text-[15px] text-[#4C4C4C]'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
+              {unitSystem === 'metric' ? (
+                <ScrollWheelPicker<number>
+                  ariaLabel="Height in centimeters"
+                  options={metricHeightOptions}
+                  value={roundedCm}
+                  onChange={(nextCm) => setAnswer(currentNode.id, nextCm)}
+                />
+              ) : (
+                <ScrollWheelPicker<number>
+                  ariaLabel="Height in feet and inches"
+                  options={imperialHeightOptions}
+                  value={totalIn}
+                  onChange={(nextIn) =>
+                    setAnswer(currentNode.id, feetInchesToCm(Math.floor(nextIn / 12), nextIn % 12))
+                  }
+                />
+              )}
 
-              <input
-                type="range"
-                min={130}
-                max={220}
-                step={1}
-                value={cmVal}
-                onChange={(e) => setAnswer(currentNode.id, Number(e.target.value))}
-                aria-label="Height slider"
-                className="w-full accent-white cursor-pointer"
-              />
+              <p className="text-center text-[11px] text-[#7A7A7A]">
+                Drag wheel up/down or tap to adjust
+              </p>
             </div>
           );
         })()}
 
-        {/* 6. HORIZONTAL WEIGHT RULER DIAL + POUNDS/KILOGRAMS TOGGLE (Screenshots 04, 09, 19) */}
+        {/* 6. HORIZONTAL WEIGHT RULER DIAL (Direct Hold-and-Swipe, Canonical kg — zero rounding drift) */}
         {currentNode.inputType === 'weight_ruler' && (() => {
-          const kgVal = Number(currentVal) || 75;
-          const dispVal = displayWeightValue(kgVal, unitSystem, 1);
+          const canonicalKg = Number(currentVal) || 75;
+          const dispVal = displayWeightValue(canonicalKg, unitSystem, 1);
           const isPurple = currentNode.stage === 'goal';
           return (
             <div className="space-y-4 pt-2">
@@ -866,10 +724,10 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               <HorizontalRulerDial
                 value={dispVal}
                 onChange={(nextDisp) =>
-                  setAnswer(currentNode.id, Math.round(parseWeightInputToKg(nextDisp, unitSystem) * 10) / 10)
+                  setAnswer(currentNode.id, parseWeightInputToKg(nextDisp, unitSystem))
                 }
-                min={unitSystem === 'imperial' ? 80 : 36}
-                max={unitSystem === 'imperial' ? 400 : 185}
+                min={unitSystem === 'imperial' ? 45 : 20}
+                max={unitSystem === 'imperial' ? 450 : 205}
                 step={unitSystem === 'imperial' ? 0.5 : 0.2}
                 unit={unitSystem === 'imperial' ? 'lb' : 'kg'}
                 accentColor={isPurple ? '#A882F6' : '#65C486'}
@@ -878,7 +736,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           );
         })()}
 
-        {/* 7. 3x3 VISUAL BODY FAT TORSO GRID (Screenshot 13) */}
+        {/* 7. 3x3 VISUAL BODY FAT TORSO GRID (#222222 matte surfaces per docs/design.md) */}
         {currentNode.inputType === 'body_fat_grid' && (
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-2.5">
@@ -889,16 +747,18 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     key={opt.value}
                     type="button"
                     onClick={() => setAnswer(currentNode.id, opt.value)}
-                    className={`relative rounded-xl overflow-hidden bg-[#141414] pt-2 pb-1 transition-all cursor-pointer flex flex-col items-center ${
-                      selected ? 'border-2 border-white' : 'border-[1.5px] border-[#3E3E3E] hover:border-[#666666]'
+                    className={`relative rounded-xl overflow-hidden bg-[#222222] pt-2 pb-1.5 transition-all cursor-pointer flex flex-col items-center ${
+                      selected
+                        ? 'border-2 border-white'
+                        : 'border-[1.5px] border-[#3E3E3E] hover:border-[#666666]'
                     }`}
                   >
                     <BodyFatTorsoIllustration levelIndex={idx} />
                     <span
-                      className={`-mt-4 mb-1 px-2.5 py-0.5 rounded-lg text-[12px] font-mono-telemetry font-semibold border ${
+                      className={`-mt-4 mb-0.5 px-2.5 py-0.5 rounded-lg text-[12px] font-mono-telemetry font-semibold border ${
                         selected
                           ? 'bg-white text-[#121212] border-white'
-                          : 'bg-[#1F1F1F] text-white border-[#444444]'
+                          : 'bg-[#1B1B1B] text-white border-[#444444]'
                       }`}
                     >
                       {opt.label}
@@ -910,10 +770,10 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             <button
               type="button"
               onClick={() => setAnswer(currentNode.id, 'unknown')}
-              className={`w-full py-3 rounded-xl border text-[13px] font-medium cursor-pointer ${
+              className={`w-full py-3.5 rounded-[14px] border text-[13.5px] font-semibold cursor-pointer transition-colors ${
                 currentVal === 'unknown'
-                  ? 'border-2 border-white bg-[#242424] text-white'
-                  : 'border-[#3E3E3E] bg-[#1B1B1B] text-[#9E9E9E]'
+                  ? 'border-2 border-white bg-[#222222] text-white'
+                  : 'border-[1.5px] border-[#444444] bg-[#1B1B1B] text-[#B5B5B5] hover:border-[#666666]'
               }`}
             >
               I don&apos;t know (Use Mifflin-St Jeor equation)
@@ -921,25 +781,27 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           </div>
         )}
 
-        {/* 8. SLIDER */}
+        {/* 8. NUMERIC RULER DIAL (Replaces all white range sliders with gesture-isolated HorizontalRulerDial) */}
         {currentNode.inputType === 'slider' && (() => {
-          const val = Number(currentVal) || currentNode.min || 0;
+          const val = Number(currentVal) ?? currentNode.min ?? 0;
+          const unitStr = currentNode.unit ? currentNode.unit(answers) : '';
+          const accent =
+            currentNode.stage === 'goal'
+              ? '#A882F6'
+              : currentNode.domain === 'cardio_neat'
+                ? '#50B87F'
+                : '#5B9DF9';
+
           return (
-            <div className="py-6 space-y-5">
-              <div className="text-center">
-                <span className="text-[32px] font-bold font-mono-telemetry text-white">{val}</span>
-                <span className="text-[15px] text-[#9E9E9E] ml-1.5">
-                  {currentNode.unit ? currentNode.unit(answers) : ''}
-                </span>
-              </div>
-              <input
-                type="range"
+            <div className="pt-2">
+              <HorizontalRulerDial
+                value={val}
+                onChange={(nextVal) => setAnswer(currentNode.id, nextVal)}
                 min={currentNode.min ?? 0}
                 max={currentNode.max ?? 100}
                 step={currentNode.step ?? 1}
-                value={val}
-                onChange={(e) => setAnswer(currentNode.id, parseFloat(e.target.value))}
-                className="w-full accent-white cursor-pointer"
+                unit={unitStr}
+                accentColor={accent}
               />
             </div>
           );
@@ -949,8 +811,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         {currentNode.inputType === 'toggle' && (
           <div className="space-y-3">
             {[
-              { val: true, label: 'Yes, Enable' },
-              { val: false, label: 'No, Not Right Now' },
+              { val: true, label: 'Yes, Enable', icon: 'check' },
+              { val: false, label: 'No, Not Right Now', icon: 'x' },
             ].map((opt) => {
               const selected = Boolean(currentVal) === opt.val;
               return (
@@ -958,13 +820,16 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   key={String(opt.val)}
                   type="button"
                   onClick={() => setAnswer(currentNode.id, opt.val)}
-                  className={`w-full px-4 py-4 rounded-[14px] flex items-center justify-between cursor-pointer ${
+                  className={`w-full px-4 py-3.5 rounded-[14px] flex items-center justify-between cursor-pointer transition-all ${
                     selected
-                      ? 'border-2 border-white bg-[#1B1B1B]'
-                      : 'border-[1.5px] border-[#424242] bg-[#1B1B1B]'
+                      ? 'border-2 border-white bg-[#222222]'
+                      : 'border-[1.5px] border-[#444444] bg-[#1B1B1B] hover:border-[#666666]'
                   }`}
                 >
-                  <span className="text-[16px] font-medium text-white">{opt.label}</span>
+                  <div className="flex items-center gap-3.5">
+                    <ObsidianOptionIcon name={opt.icon} selected={selected} />
+                    <span className="text-[15.5px] font-semibold text-white">{opt.label}</span>
+                  </div>
                   <div
                     className={`w-6 h-6 rounded-full flex items-center justify-center ${
                       selected ? 'bg-white' : 'border-2 border-[#666666]'
@@ -978,23 +843,23 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           </div>
         )}
 
-        {/* Deep Navy Info Callout Box (#163360, Screenshot 07) */}
+        {/* Deep Navy Info Callout Box (#163360) */}
         {infoBox && (
-          <div className="p-4 rounded-xl bg-[#163360] text-white text-[13.5px] leading-relaxed flex items-start gap-3">
+          <div className="p-4 rounded-2xl bg-[#163360] text-white text-[13.5px] leading-relaxed flex items-start gap-3">
             <Info className="w-5 h-5 shrink-0 mt-0.5 text-white" />
-            <span>{infoBox}</span>
+            <p>{infoBox}</p>
           </div>
         )}
       </main>
 
-      {/* Fixed Bottom Pure-White "Next" CTA */}
-      <div className="sticky bottom-0 left-0 right-0 px-5 pt-3 pb-6 bg-gradient-to-t from-[#1B1B1B] via-[#1B1B1B] to-transparent">
+      {/* Pinned Full-Width Pure-White "Next" Button */}
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-gradient-to-t from-[#1B1B1B] via-[#1B1B1B] to-transparent px-5 pt-4 pb-6 z-20">
         <button
           type="button"
           onClick={handleNext}
           className="w-full h-[54px] mf-btn-white text-[16px] cursor-pointer"
         >
-          {safeIdx + 1 >= visibleNodes.length ? 'Review Program' : 'Next'}
+          {safeIdx === visibleNodes.length - 1 ? 'Review Program' : 'Next'}
         </button>
       </div>
     </div>

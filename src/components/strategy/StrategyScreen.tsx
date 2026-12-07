@@ -3,8 +3,9 @@ import { MoreVertical, ShieldCheck } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { MacroColumnsGrid } from '@/components/ui/MacroColumnsGrid';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { HorizontalRulerDial } from '@/components/ui/HorizontalRulerDial';
 import { WeeklyCheckInModal } from '@/components/nutrition/WeeklyCheckInModal';
-import { computeAdaptiveTDEE } from '@/lib/adaptiveEngine';
+import { computeAdaptiveTDEE, reconcileSafeMacroTargets } from '@/lib/adaptiveEngine';
 import { formatShortDate } from '@/utils/date';
 import type { ProgramMode } from '@/types';
 
@@ -13,11 +14,14 @@ export interface StrategyScreenProps {
   onOpenAnalytics: () => void;
 }
 
+type TuneChannel = 'calories' | 'proteinG' | 'fatG' | 'carbsG';
+
 /**
  * Exact MacroFactor STRATEGY screen (Screenshot 21):
  * - Wide extended display "STRATEGY" header + circular ⋮ button
  * - Hero centered pure-white circular "CHECK IN / it's time" button
  * - "In Progress" dark section with Coached Program card & 7-day stacked blue/coral/yellow/green macro columns
+ * - Direct gesture-isolated HorizontalRulerDial macro adjusters in Collaborative & Manual modes
  */
 export const StrategyScreen: React.FC<StrategyScreenProps> = ({
   onOpenProfile,
@@ -32,6 +36,8 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
   const saveUserDocument = useAppStore((s) => s.saveUserDocument);
 
   const [checkInOpen, setCheckInOpen] = useState(false);
+  const [activeChannel, setActiveChannel] = useState<TuneChannel>('calories');
+  const [floorNotice, setFloorNotice] = useState<string | null>(null);
 
   const adaptive = useMemo(
     () =>
@@ -52,20 +58,65 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
         ? 'Collaborative Program'
         : 'Manual Program';
 
-  const updateManualMacro = (field: 'calories' | 'proteinG' | 'carbsG' | 'fatG', val: number) => {
-    const next = { ...userDoc.macroTargets, [field]: Math.max(0, Math.round(val)) };
-    if (field !== 'calories') {
-      next.calories = Math.max(
-        next.safetyFloorKcal || 1200,
-        next.proteinG * 4 + next.carbsG * 4 + next.fatG * 9
-      );
-    }
-    saveUserDocument({ ...userDoc, macroTargets: next });
+  const handleTuneMacro = (field: TuneChannel, val: number) => {
+    const { macroTargets, floorCapped, safetyFloorKcal } = reconcileSafeMacroTargets(userDoc, {
+      [field]: val,
+    });
+    setFloorNotice(
+      floorCapped
+        ? `Physiological safety floor active: minimum ${safetyFloorKcal} kcal/day preserved.`
+        : null
+    );
+    saveUserDocument({ ...userDoc, macroTargets });
   };
 
   const recentCheckIns = Object.values(checkIns)
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 4);
+
+  const tuneMeta: Record<
+    TuneChannel,
+    { label: string; unit: string; min: number; max: number; step: number; color: string; val: number }
+  > = {
+    calories: {
+      label: 'Daily Calories',
+      unit: 'kcal',
+      min: userDoc.macroTargets.safetyFloorKcal || 1200,
+      max: 5000,
+      step: 10,
+      color: '#5B9DF9',
+      val: userDoc.macroTargets.calories,
+    },
+    proteinG: {
+      label: 'Protein Target',
+      unit: 'g',
+      min: Math.max(50, Math.round(userDoc.profile.currentWeightKg * 1.1)),
+      max: 320,
+      step: 2,
+      color: '#F5805B',
+      val: userDoc.macroTargets.proteinG,
+    },
+    fatG: {
+      label: 'Fat Target',
+      unit: 'g',
+      min: 30,
+      max: 180,
+      step: 2,
+      color: '#F8D053',
+      val: userDoc.macroTargets.fatG,
+    },
+    carbsG: {
+      label: 'Carbs Target',
+      unit: 'g',
+      min: 20,
+      max: 650,
+      step: 5,
+      color: '#50B87F',
+      val: userDoc.macroTargets.carbsG,
+    },
+  };
+
+  const activeTune = tuneMeta[activeChannel];
 
   return (
     <div className="min-h-dvh flex flex-col">
@@ -135,9 +186,16 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
           />
         </div>
 
-        {/* Program Mode Switcher (Coached / Collaborative / Manual) */}
-        <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-3">
-          <div className="text-[14px] font-semibold text-white">Program Style</div>
+        {/* Program Mode Switcher (Coached / Collaborative / Manual) + Direct Drag Macro Adjuster */}
+        <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-3.5">
+          <div className="flex items-center justify-between">
+            <div className="text-[14px] font-semibold text-white">Program Style</div>
+            <span className="text-[11px] text-[#9E9E9E]">
+              {userDoc.programMode === 'coached'
+                ? 'Auto weekly check-ins'
+                : 'Swipe rulers to tune live'}
+            </span>
+          </div>
           <SegmentedControl<ProgramMode>
             fullWidth
             size="sm"
@@ -151,25 +209,63 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
           />
 
           {(userDoc.programMode === 'collaborative' || userDoc.programMode === 'manual') && (
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              {[
-                { k: 'proteinG' as const, label: 'Protein (g)', val: userDoc.macroTargets.proteinG },
-                { k: 'fatG' as const, label: 'Fat (g)', val: userDoc.macroTargets.fatG },
-                { k: 'carbsG' as const, label: 'Carbs (g)', val: userDoc.macroTargets.carbsG },
-                { k: 'calories' as const, label: 'Calories', val: userDoc.macroTargets.calories },
-              ].map((f) => (
-                <div key={f.k} className="p-2.5 rounded-xl bg-[#262626] border border-[#343434]">
-                  <label className="text-[10px] uppercase text-[#9E9E9E] block mb-1">
-                    {f.label}
-                  </label>
-                  <input
-                    type="number"
-                    value={f.val}
-                    onChange={(e) => updateManualMacro(f.k, Number(e.target.value))}
-                    className="w-full h-8 px-2 rounded-lg bg-[#161616] font-mono-telemetry text-[13px] text-white"
-                  />
+            <div className="space-y-3 pt-1">
+              {/* 4 Macro Channel Selector Pills */}
+              <div className="grid grid-cols-4 gap-1.5">
+                {(
+                  [
+                    { id: 'calories', short: 'Kcal', val: userDoc.macroTargets.calories, color: '#5B9DF9' },
+                    { id: 'proteinG', short: 'Pro', val: `${userDoc.macroTargets.proteinG}g`, color: '#F5805B' },
+                    { id: 'fatG', short: 'Fat', val: `${userDoc.macroTargets.fatG}g`, color: '#F8D053' },
+                    { id: 'carbsG', short: 'Carb', val: `${userDoc.macroTargets.carbsG}g`, color: '#50B87F' },
+                  ] as const
+                ).map((ch) => {
+                  const selected = activeChannel === ch.id;
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => setActiveChannel(ch.id)}
+                      className={`p-2 rounded-xl border text-center cursor-pointer transition-all ${
+                        selected
+                          ? 'bg-[#262626] border-2 border-white'
+                          : 'bg-[#181818] border-[#323232] hover:border-[#4A4A4A]'
+                      }`}
+                    >
+                      <div className="text-[10px] uppercase tracking-wider text-[#9E9E9E]">
+                        {ch.short}
+                      </div>
+                      <div
+                        className="text-[13px] font-bold font-mono-telemetry mt-0.5"
+                        style={{ color: ch.color }}
+                      >
+                        {ch.val}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Gesture-Isolated Direct Hold-and-Swipe Ruler (Zero White Range Bar) */}
+              <div className="p-3 rounded-2xl bg-[#181818] border border-[#2C2C2C]">
+                <HorizontalRulerDial
+                  compact
+                  label={activeTune.label}
+                  value={activeTune.val}
+                  onChange={(nextVal) => handleTuneMacro(activeChannel, nextVal)}
+                  min={activeTune.min}
+                  max={activeTune.max}
+                  step={activeTune.step}
+                  unit={activeTune.unit}
+                  accentColor={activeTune.color}
+                />
+              </div>
+
+              {floorNotice && (
+                <div className="p-2.5 rounded-xl bg-[#163360] text-[11.5px] text-white">
+                  {floorNotice}
                 </div>
-              ))}
+              )}
             </div>
           )}
 

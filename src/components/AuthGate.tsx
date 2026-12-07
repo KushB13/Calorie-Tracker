@@ -7,7 +7,8 @@ import {
   signOut,
   updateProfile,
 } from 'firebase/auth';
-import { Activity, Cloud, Lock, Mail, Sparkles } from 'lucide-react';
+import { Cloud, Lock, Mail, Sparkles } from 'lucide-react';
+import { ObsidianLogo } from '@/components/ui/ObsidianLogo';
 import { getFirebaseServices, isFirebaseConfigured } from '@/lib/firebase';
 import { loadDemoSnapshot, subscribeToUserWorkspace } from '@/services/firestoreSync';
 import { useAppStore } from '@/store/useAppStore';
@@ -173,8 +174,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   if (authMode === 'initializing' || !workspaceReady) {
     return (
       <div className="mf-mobile-shell flex flex-col items-center justify-center p-6 bg-[#1B1B1B]">
-        <div className="w-12 h-12 rounded-2xl bg-[#242424] border border-[#363636] flex items-center justify-center mb-4 animate-pulse">
-          <Activity className="w-6 h-6 text-white" />
+        <div className="mb-4 animate-pulse">
+          <ObsidianLogo size={54} />
         </div>
         <div className="mf-display-title text-[12px] text-[#9E9E9E]">SYNCING</div>
       </div>
@@ -185,19 +186,21 @@ export const AuthGate: React.FC<AuthGateProps> = ({
     return (
       <div className="mf-mobile-shell flex flex-col justify-between bg-[#1B1B1B] px-5 py-8 text-white">
         {/* Top Brand Hero */}
-        <div className="space-y-4 pt-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#262626] border border-[#363636]">
-            <span className="w-2 h-2 rounded-full bg-[#5B9DF9]" />
-            <span className="text-[11px] font-medium text-[#D4D4D4]">
-              Adaptive Nutrition • Strength • 84 Micros
-            </span>
+        <div className="space-y-4 pt-3">
+          <div className="flex items-center gap-3.5">
+            <ObsidianLogo size={56} />
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#242424] border border-[#343434]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#5B9DF9]" />
+                <span className="text-[10.5px] font-medium text-[#D4D4D4]">
+                  Nutrition • Strength • 84 Micros
+                </span>
+              </div>
+              <h1 className="mf-display-title text-[22px] leading-[1.12]">
+                OBSIDIAN
+              </h1>
+            </div>
           </div>
-
-          <h1 className="mf-display-title text-[26px] leading-[1.16]">
-            OBSIDIAN
-            <br />
-            MACRO OS
-          </h1>
 
           <p className="text-[14px] text-[#B5B5B5] leading-relaxed">
             Adherence-neutral expenditure coaching, precision strength logging, and complete

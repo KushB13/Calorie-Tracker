@@ -10,6 +10,10 @@ import {
 import { useAppStore } from '@/store/useAppStore';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import {
+  InteractiveTelemetryChart,
+  type TelemetryDataPoint,
+} from '@/components/ui/InteractiveTelemetryChart';
+import {
   computeAdaptiveTDEE,
   computeEmaWeightSeries,
   getTargetMacrosForDate,
@@ -90,7 +94,7 @@ const MiniInsightSparkline: React.FC<{
  * - Wide extended display "DASHBOARD" header + circular sliders/settings button
  * - 7-day x 4-row vertical bar "Weekly Nutrition" matrix with crisp white selected-day box
  * - Centered pure-white pill "Consumed | Remaining" switcher + 3-page carousel dots
- * - Lower dark "Insights & Analytics" ("See All") 2-column mini-chart cards + Activity Feed
+ * - Lower dark "Insights & Analytics" ("See All") 2-column mini-chart cards + Energy Balance + Activity Feed
  */
 export const HubScreen: React.FC<HubScreenProps> = ({
   onQuickAction,
@@ -108,6 +112,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
 
   const [displayMode, setDisplayMode] = useState<'consumed' | 'remaining'>('consumed');
   const [heroPage, setHeroPage] = useState<0 | 1 | 2>(0);
+  const [energyMode, setEnergyMode] = useState<'targets' | 'expenditure'>('targets');
 
   const unitSystem = userDoc.profile.unitSystem;
   const todayKey = toLocalDateKey();
@@ -159,6 +164,62 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       ),
     [adaptive.estimatedTDEE, weekKeys]
   );
+
+  const energyBalance = useMemo(() => {
+    const window14 = getLocalDateWindow(selectedDate, 14);
+    const workoutDateSet = new Set(Object.values(workouts).map((w) => w.date));
+    let loggedDays = 0;
+    let intakeSum = 0;
+    let baselineSum = 0;
+
+    const points: TelemetryDataPoint[] = window14.map((d) => {
+      const log = dailyLogs[d];
+      const consumed = log
+        ? typeof log.dayQuickEstimateKcal === 'number'
+          ? log.dayQuickEstimateKcal
+          : log.dailyTotals.calories
+        : 0;
+      const dayIsTraining =
+        workoutDateSet.has(d) ||
+        userDoc.activePlan.splitDays.some((s) => s.dayOfWeek === getDayOfWeekIndex(d));
+      const dayBaseline =
+        energyMode === 'targets'
+          ? getTargetMacrosForDate(userDoc, dayIsTraining).calories
+          : adaptive.estimatedTDEE;
+
+      if (consumed > 0) {
+        loggedDays += 1;
+        intakeSum += consumed;
+        baselineSum += dayBaseline;
+      }
+
+      return {
+        date: d,
+        label: formatShortDate(d),
+        primary: consumed > 0 ? Math.round(consumed) : null,
+        secondary: Math.round(dayBaseline),
+      };
+    });
+
+    const avgIntake = loggedDays > 0 ? Math.round(intakeSum / loggedDays) : 0;
+    const avgBaseline =
+      loggedDays > 0
+        ? Math.round(baselineSum / loggedDays)
+        : energyMode === 'targets'
+          ? targets.calories
+          : adaptive.estimatedTDEE;
+    const avgDelta = loggedDays > 0 ? avgIntake - avgBaseline : 0;
+
+    return { points, loggedDays, avgIntake, avgBaseline, avgDelta };
+  }, [
+    selectedDate,
+    dailyLogs,
+    workouts,
+    userDoc,
+    energyMode,
+    adaptive.estimatedTDEE,
+    targets.calories,
+  ]);
 
   // Micronutrients & Weekly Volume
   const microReport = useMemo(
@@ -636,6 +697,150 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                 <ChevronRight className="w-4 h-4 text-[#8E8E8E]" />
               </div>
             </button>
+          </div>
+
+          {/* Post-Workout Fueling Status Card (visible whenever a workout is logged today) */}
+          {todayWorkouts.length > 0 && (() => {
+            const proteinPct = Math.min(
+              100,
+              Math.round((totals.proteinG / Math.max(1, targets.proteinG)) * 100)
+            );
+            const carbsPct = Math.min(
+              100,
+              Math.round((totals.carbsG / Math.max(1, targets.carbsG)) * 100)
+            );
+            const proteinLeft = Math.max(0, Math.round(targets.proteinG - totals.proteinG));
+            const carbsLeft = Math.max(0, Math.round(targets.carbsG - totals.carbsG));
+            const sessionVolumeKg = todayWorkouts.reduce((acc, w) => acc + w.totalVolumeKg, 0);
+
+            return (
+              <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-[#262626] border border-[#343434] flex items-center justify-center shrink-0">
+                      <Dumbbell className="w-4 h-4 text-[#A882F6]" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-semibold text-white truncate">
+                        Post-Workout Fueling Status
+                      </div>
+                      <div className="text-[11.5px] text-[#9E9E9E] truncate">
+                        {todayWorkouts[0].splitDayName} • {formatVolume(sessionVolumeKg, unitSystem)} lifted
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onQuickAction('search_usda')}
+                    className="px-3 py-1.5 rounded-full bg-white text-[#121212] text-[11.5px] font-semibold shrink-0 cursor-pointer hover:bg-[#EAEAEA] transition-colors"
+                  >
+                    + Refuel
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11.5px]">
+                      <span className="font-medium text-[#E5E5E5]">Protein</span>
+                      <span className="font-mono-telemetry text-[#F5805B]">
+                        {Math.round(totals.proteinG)}/{targets.proteinG}g
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[#2B2B2B] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#F5805B] transition-all duration-300"
+                        style={{ width: `${proteinPct}%` }}
+                      />
+                    </div>
+                    <div className="text-[10.5px] text-[#8E8E8E]">
+                      {proteinLeft > 0 ? `${proteinLeft}g left for MPS` : 'Protein target met'}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11.5px]">
+                      <span className="font-medium text-[#E5E5E5]">Glycogen Carbs</span>
+                      <span className="font-mono-telemetry text-[#50B87F]">
+                        {Math.round(totals.carbsG)}/{targets.carbsG}g
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[#2B2B2B] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#50B87F] transition-all duration-300"
+                        style={{ width: `${carbsPct}%` }}
+                      />
+                    </div>
+                    <div className="text-[10.5px] text-[#8E8E8E]">
+                      {carbsLeft > 0 ? `${carbsLeft}g left for refill` : 'Glycogen target met'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Interactive 14-Day Energy Balance Widget (Targets vs Expenditure) */}
+          <div className="p-4 rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <div className="text-[15.5px] font-semibold text-white">Energy Balance</div>
+                <div className="text-[11.5px] text-[#9E9E9E]">
+                  14-Day Intake vs. {energyMode === 'targets' ? 'Daily Target' : 'Expenditure'}
+                </div>
+              </div>
+              <SegmentedControl
+                size="sm"
+                value={energyMode}
+                onChange={setEnergyMode}
+                options={[
+                  { value: 'targets', label: 'Targets' },
+                  { value: 'expenditure', label: 'Expenditure' },
+                ]}
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div className="px-2.5 py-2 rounded-xl bg-[#242424] border border-[#2F2F2F]">
+                <div className="text-[10px] uppercase tracking-wider text-[#8E8E8E]">Avg Intake</div>
+                <div className="text-[14px] font-bold font-mono-telemetry text-[#5B9DF9]">
+                  {energyBalance.avgIntake > 0 ? `${energyBalance.avgIntake}` : '—'}{' '}
+                  <span className="text-[10px] font-normal text-[#8E8E8E]">kcal</span>
+                </div>
+              </div>
+              <div className="px-2.5 py-2 rounded-xl bg-[#242424] border border-[#2F2F2F]">
+                <div className="text-[10px] uppercase tracking-wider text-[#8E8E8E]">
+                  {energyMode === 'targets' ? 'Avg Target' : 'Est. TDEE'}
+                </div>
+                <div className="text-[14px] font-bold font-mono-telemetry text-[#F5805B]">
+                  {energyBalance.avgBaseline}{' '}
+                  <span className="text-[10px] font-normal text-[#8E8E8E]">kcal</span>
+                </div>
+              </div>
+              <div className="px-2.5 py-2 rounded-xl bg-[#242424] border border-[#2F2F2F]">
+                <div className="text-[10px] uppercase tracking-wider text-[#8E8E8E]">Net Delta</div>
+                <div className="text-[14px] font-bold font-mono-telemetry text-white">
+                  {energyBalance.loggedDays > 0
+                    ? `${energyBalance.avgDelta > 0 ? '+' : ''}${energyBalance.avgDelta}`
+                    : '—'}{' '}
+                  <span className="text-[10px] font-normal text-[#8E8E8E]">kcal</span>
+                </div>
+              </div>
+            </div>
+
+            <InteractiveTelemetryChart
+              data={energyBalance.points}
+              height={154}
+              mode="line"
+              primaryColor="#5B9DF9"
+              secondaryColor="#F5805B"
+              primaryLabel="Intake"
+              secondaryLabel={energyMode === 'targets' ? 'Target' : 'TDEE'}
+              unit=" kcal"
+              secondaryAsLine
+              hollowNodes
+              yAxisRight
+              emptyMessage="Log meals to track your 14-day energy balance."
+            />
           </div>
         </div>
 

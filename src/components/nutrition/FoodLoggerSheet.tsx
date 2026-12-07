@@ -7,6 +7,7 @@ import {
   FileText,
   Flame,
   Plus,
+  PlusCircle,
   Rocket,
   Search,
   Sparkles,
@@ -38,6 +39,7 @@ export type LoggerTab =
   | 'ai_text'
   | 'ai_photo'
   | 'recipe'
+  | 'custom'
   | 'quick_add';
 
 export interface FoodLoggerSheetProps {
@@ -57,7 +59,7 @@ const FAVORITE_STARTER_IDS = [
 /**
  * Exact MacroFactor Food Logger Sheet (Screenshot 27):
  * - Floating top pill bar: circular X, time pill (7 PM), blue-progress calorie pill (635 / 2310)
- * - Underlined horizontal tab bar: Scan | Search | AI | Quick Add | Recipes
+ * - Underlined horizontal tab bar: Scan | Search | AI | Quick Add | Recipes | Custom | Photo
  * - Favorites horizontal icon strip + Latest list with circular '+' buttons
  * - Bottom pinned search bar + pure-white "Log Foods" CTA
  */
@@ -101,16 +103,21 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [photoItems, setPhotoItems] = useState<ParsedMealItem[]>([]);
   const [photoSummary, setPhotoSummary] = useState<string | null>(null);
 
-  // Recipe & Custom
+  // Recipe & Custom Food Builder
   const [recipeName, setRecipeName] = useState('');
   const [recipeServings, setRecipeServings] = useState(2);
   const [recipeText, setRecipeText] = useState('');
   const [recipeIngredients, setRecipeIngredients] = useState<RecipeIngredient[]>([]);
   const [customFoodName, setCustomFoodName] = useState('');
+  const [customBrand, setCustomBrand] = useState('');
+  const [customServingG, setCustomServingG] = useState(100);
+  const [customServingLabel, setCustomServingLabel] = useState('1 serving (100g)');
   const [customKcal, setCustomKcal] = useState(180);
   const [customP, setCustomP] = useState(14);
   const [customC, setCustomC] = useState(18);
   const [customF, setCustomF] = useState(6);
+  const [customFiber, setCustomFiber] = useState(3);
+  const [customLactoVeg, setCustomLactoVeg] = useState(true);
 
   // Quick Add
   const [qaLabel, setQaLabel] = useState('Quick-Add Meal');
@@ -275,27 +282,36 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     }
   };
 
-  const handleCreateCustomFood = (e: React.FormEvent) => {
+  const handleCreateCustomFood = (e: React.FormEvent, logImmediately = true) => {
     e.preventDefault();
     if (!customFoodName.trim()) return;
+    const safeServingG = Math.max(1, Math.round(customServingG || 100));
+    const per100Factor = 100 / safeServingG;
+    const round1 = (n: number) => Math.round(Math.max(0, n) * per100Factor * 10) / 10;
+    const fiberPer100 = round1(customFiber);
+
     const food: FoodItem = {
       id: `custom_${Date.now()}`,
       name: customFoodName.trim(),
+      brand: customBrand.trim() || undefined,
       source: 'custom',
-      servingSizeG: 100,
-      servingLabel: '100g',
-      caloriesPer100g: customKcal,
-      proteinPer100g: customP,
-      carbsPer100g: customC,
-      fatPer100g: customF,
-      micronutrientsPer100g: {},
-      dietaryTags: ['lacto_vegetarian'],
-      containsMeatFishOrEggs: false,
+      servingSizeG: safeServingG,
+      servingLabel: customServingLabel.trim() || `${safeServingG}g`,
+      caloriesPer100g: Math.round(Math.max(0, customKcal) * per100Factor),
+      proteinPer100g: round1(customP),
+      carbsPer100g: round1(customC),
+      fatPer100g: round1(customF),
+      micronutrientsPer100g: fiberPer100 > 0 ? { dietary_fiber: fiberPer100 } : {},
+      dietaryTags: customLactoVeg ? ['lacto_vegetarian'] : [],
+      containsMeatFishOrEggs: !customLactoVeg,
     };
     saveCustomFood(food);
-    quickLogFood(food, 100);
     setCustomFoodName('');
-    onClose();
+    setCustomBrand('');
+    if (logImmediately) {
+      quickLogFood(food, safeServingG);
+      onClose();
+    }
   };
 
   const tabs: { id: LoggerTab; label: string; icon: React.ElementType }[] = [
@@ -304,6 +320,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     { id: 'ai_text', label: 'AI', icon: Sparkles },
     { id: 'quick_add', label: 'Quick Add', icon: Rocket },
     { id: 'recipe', label: 'Recipes', icon: BookOpen },
+    { id: 'custom', label: 'Custom', icon: PlusCircle },
     { id: 'ai_photo', label: 'Photo', icon: Camera },
   ];
 
@@ -757,45 +774,198 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         </div>
                       )}
                     </div>
+                  </div>
+                )}
 
+                {tab === 'custom' && (
+                  <div className="space-y-4">
                     <form
-                      onSubmit={handleCreateCustomFood}
-                      className="p-3.5 rounded-2xl bg-[#222222] border border-[#323232] space-y-2.5"
+                      onSubmit={(e) => handleCreateCustomFood(e, true)}
+                      className="p-4 rounded-2xl bg-[#222222] border border-[#323232] space-y-3"
                     >
-                      <div className="text-[13px] font-semibold text-white">
-                        Create Custom Food (per 100g)
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-[14.5px] font-semibold text-white">
+                            Custom Food Builder
+                          </div>
+                          <div className="text-[11.5px] text-[#9E9E9E]">
+                            Enter nutrition per serving — auto-normalized for accurate gram scaling.
+                          </div>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full bg-[#2B2B2B] text-[10.5px] font-mono-telemetry text-[#5B9DF9] shrink-0">
+                          {customServingG}g
+                        </span>
                       </div>
-                      <input
-                        type="text"
-                        placeholder="Food Name"
-                        value={customFoodName}
-                        onChange={(e) => setCustomFoodName(e.target.value)}
-                        className="w-full h-9 px-3 rounded-xl bg-[#181818] border border-[#333333] text-[13px] text-white"
-                      />
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {[
-                          { l: 'KCAL', v: customKcal, s: setCustomKcal },
-                          { l: 'PRO', v: customP, s: setCustomP },
-                          { l: 'CARB', v: customC, s: setCustomC },
-                          { l: 'FAT', v: customF, s: setCustomF },
-                        ].map((f) => (
+
+                      <div className="space-y-2">
+                        <input
+                          type="text"
+                          required
+                          placeholder="Food Name (e.g., Homemade Paneer Bhurji)"
+                          value={customFoodName}
+                          onChange={(e) => setCustomFoodName(e.target.value)}
+                          className="w-full h-10 px-3 rounded-xl bg-[#181818] border border-[#333333] text-[13px] text-white placeholder:text-[#7A7A7A]"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Brand / Source (optional)"
+                          value={customBrand}
+                          onChange={(e) => setCustomBrand(e.target.value)}
+                          className="w-full h-9 px-3 rounded-xl bg-[#181818] border border-[#333333] text-[12.5px] text-white placeholder:text-[#7A7A7A]"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <label className="text-[10.5px] font-semibold uppercase tracking-wider text-[#9E9E9E]">
+                            Serving Size (g)
+                          </label>
                           <input
-                            key={f.l}
                             type="number"
-                            aria-label={f.l}
-                            value={f.v}
-                            onChange={(e) => f.s(Number(e.target.value))}
-                            className="h-9 px-2 rounded-lg bg-[#181818] border border-[#333333] font-mono-telemetry text-[12px] text-white text-center"
+                            min={1}
+                            max={2000}
+                            value={customServingG}
+                            onChange={(e) => {
+                              const nextG = Math.max(1, Number(e.target.value) || 1);
+                              setCustomServingG(nextG);
+                              setCustomServingLabel(`1 serving (${nextG}g)`);
+                            }}
+                            className="w-full h-9 px-3 rounded-xl bg-[#181818] border border-[#333333] font-mono-telemetry text-[13px] text-white"
                           />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10.5px] font-semibold uppercase tracking-wider text-[#9E9E9E]">
+                            Serving Label
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. 1 bowl (150g)"
+                            value={customServingLabel}
+                            onChange={(e) => setCustomServingLabel(e.target.value)}
+                            className="w-full h-9 px-3 rounded-xl bg-[#181818] border border-[#333333] text-[12.5px] text-white"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-5 gap-1.5">
+                        {[
+                          { l: 'KCAL', color: '#5B9DF9', v: customKcal, s: setCustomKcal },
+                          { l: 'PRO', color: '#F5805B', v: customP, s: setCustomP },
+                          { l: 'CARB', color: '#50B87F', v: customC, s: setCustomC },
+                          { l: 'FAT', color: '#F8D053', v: customF, s: setCustomF },
+                          { l: 'FIBER', color: '#A882F6', v: customFiber, s: setCustomFiber },
+                        ].map((f) => (
+                          <div key={f.l} className="space-y-1 text-center">
+                            <label
+                              className="block text-[9.5px] font-semibold uppercase tracking-wider"
+                              style={{ color: f.color }}
+                            >
+                              {f.l}
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              step="any"
+                              aria-label={f.l}
+                              value={f.v}
+                              onChange={(e) => f.s(Math.max(0, Number(e.target.value) || 0))}
+                              className="w-full h-9 px-1 rounded-lg bg-[#181818] border border-[#333333] font-mono-telemetry text-[12px] text-white text-center"
+                            />
+                          </div>
                         ))}
                       </div>
-                      <button
-                        type="submit"
-                        className="w-full h-9 mf-btn-white text-[12.5px] cursor-pointer"
-                      >
-                        Save &amp; Log 100g
-                      </button>
+
+                      <label className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#1A1A1A] border border-[#2F2F2F] cursor-pointer">
+                        <div>
+                          <div className="text-[12.5px] font-medium text-white">
+                            Lacto-Vegetarian Compliant
+                          </div>
+                          <div className="text-[10.5px] text-[#8E8E8E]">
+                            Dairy allowed • zero meat, fish, or eggs
+                          </div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={customLactoVeg}
+                          onChange={(e) => setCustomLactoVeg(e.target.checked)}
+                          className="w-4 h-4 accent-white rounded cursor-pointer"
+                        />
+                      </label>
+
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={(e) => handleCreateCustomFood(e, false)}
+                          disabled={!customFoodName.trim()}
+                          className="h-10 rounded-full bg-[#323232] hover:bg-[#3E3E3E] disabled:opacity-40 text-white text-[12.5px] font-semibold cursor-pointer transition-colors"
+                        >
+                          Save to Library
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={!customFoodName.trim()}
+                          className="h-10 mf-btn-white disabled:opacity-40 text-[12.5px] cursor-pointer"
+                        >
+                          Save &amp; Log
+                        </button>
+                      </div>
                     </form>
+
+                    {Object.values(customFoods).length > 0 && (
+                      <div className="space-y-2">
+                        <div className="text-[12px] font-semibold text-[#9E9E9E] uppercase tracking-wider px-0.5">
+                          Your Custom Foods ({Object.values(customFoods).length})
+                        </div>
+                        <div className="space-y-1.5">
+                          {Object.values(customFoods).map((food) => {
+                            const servingMult = food.servingSizeG / 100;
+                            const servKcal = Math.round(food.caloriesPer100g * servingMult);
+                            const servP = Math.round(food.proteinPer100g * servingMult);
+                            const servC = Math.round(food.carbsPer100g * servingMult);
+                            const servF = Math.round(food.fatPer100g * servingMult);
+                            return (
+                              <div
+                                key={food.id}
+                                className="px-3.5 py-2.5 rounded-xl bg-[#242424] border border-[#303030] flex items-center justify-between gap-2.5"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedFood(food);
+                                    setGrams(food.servingSizeG);
+                                  }}
+                                  className="min-w-0 flex-1 text-left cursor-pointer"
+                                >
+                                  <div className="text-[13.5px] font-medium text-white truncate">
+                                    {food.name}
+                                    {food.brand ? (
+                                      <span className="text-[11.5px] text-[#8E8E8E]">
+                                        {' '}
+                                        • {food.brand}
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                  <div className="text-[11px] font-mono-telemetry text-[#9E9E9E]">
+                                    {food.servingLabel} • {servKcal} kcal •{' '}
+                                    <span className="text-[#F5805B]">{servP}P</span>{' '}
+                                    <span className="text-[#50B87F]">{servC}C</span>{' '}
+                                    <span className="text-[#F8D053]">{servF}F</span>
+                                  </div>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => quickLogFood(food, food.servingSizeG)}
+                                  aria-label={`Log ${food.name}`}
+                                  className="w-8 h-8 rounded-full bg-[#323232] hover:bg-white hover:text-[#121212] text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                                >
+                                  <Plus className="w-4 h-4" />
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 

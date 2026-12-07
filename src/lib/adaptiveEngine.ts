@@ -314,3 +314,85 @@ export function getTargetMacrosForDate(
     modeLabel: isTrainingDay ? 'Training Day • Steady Target' : 'Recovery Day • Steady Target',
   };
 }
+
+/**
+ * Reconciles user-tuned Collaborative or Manual macro targets while strictly enforcing
+ * physiological calorie floors (sex, BMR, and youth <18 growth protection) and safe macro bounds.
+ */
+export function reconcileSafeMacroTargets(
+  userDoc: UserDocument,
+  patch: Partial<Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'>>
+): { macroTargets: MacroTargets; floorCapped: boolean; safetyFloorKcal: number } {
+  const safetyFloorKcal = Math.max(
+    userDoc.macroTargets.safetyFloorKcal || 0,
+    getCalorieSafetyFloor(
+      userDoc.profile.sex,
+      userDoc.activePlan.bmrKcal,
+      userDoc.profile.age
+    )
+  );
+  const maxCalories = 6500;
+  const minProtein = Math.max(50, Math.round(userDoc.profile.currentWeightKg * 1.1));
+  const minFat = 30;
+  const minCarbs = 20;
+
+  let proteinG = Math.max(minProtein, Math.min(350, Math.round(patch.proteinG ?? userDoc.macroTargets.proteinG)));
+  let fatG = Math.max(minFat, Math.min(220, Math.round(patch.fatG ?? userDoc.macroTargets.fatG)));
+  let carbsG = Math.max(minCarbs, Math.min(750, Math.round(patch.carbsG ?? userDoc.macroTargets.carbsG)));
+
+  let floorCapped = false;
+  let calories: number;
+
+  if (typeof patch.calories === 'number') {
+    const requested = Math.round(patch.calories);
+    if (requested < safetyFloorKcal) {
+      calories = safetyFloorKcal;
+      floorCapped = true;
+    } else {
+      calories = Math.min(maxCalories, requested);
+    }
+    // Reconcile carbs cleanly to match the chosen calorie target without violating fat/protein floors
+    const remForCarbs = calories - proteinG * 4 - fatG * 9;
+    if (remForCarbs >= minCarbs * 4) {
+      carbsG = Math.round(remForCarbs / 4);
+    } else {
+      carbsG = minCarbs;
+      const remForFat = Math.max(minFat * 9, calories - proteinG * 4 - carbsG * 4);
+      fatG = Math.max(minFat, Math.round(remForFat / 9));
+      calories = Math.max(safetyFloorKcal, proteinG * 4 + carbsG * 4 + fatG * 9);
+    }
+  } else {
+    const sumKcal = proteinG * 4 + carbsG * 4 + fatG * 9;
+    if (sumKcal < safetyFloorKcal) {
+      calories = safetyFloorKcal;
+      floorCapped = true;
+      carbsG = Math.max(minCarbs, Math.round((safetyFloorKcal - proteinG * 4 - fatG * 9) / 4));
+    } else {
+      calories = Math.min(maxCalories, sumKcal);
+    }
+  }
+
+  const cycling = userDoc.activePlan.calorieCyclingEnabled;
+  const trainDelta = cycling ? userDoc.activePlan.trainingDayDeltaKcal : 0;
+  const restDelta = cycling ? userDoc.activePlan.restDayDeltaKcal : 0;
+  const trainingDayCalories = cycling ? calories + trainDelta : calories;
+  const restDayCalories = cycling ? Math.max(safetyFloorKcal, calories + restDelta) : calories;
+
+  return {
+    macroTargets: {
+      ...userDoc.macroTargets,
+      calories,
+      proteinG,
+      carbsG,
+      fatG,
+      trainingDayCalories,
+      restDayCalories,
+      trainingDayCarbsG: Math.max(minCarbs, carbsG + Math.round((trainingDayCalories - calories) / 4)),
+      restDayCarbsG: Math.max(minCarbs, carbsG + Math.round((restDayCalories - calories) / 4)),
+      safetyFloorKcal,
+      safetyFloorApplied: floorCapped || userDoc.macroTargets.safetyFloorApplied,
+    },
+    floorCapped,
+    safetyFloorKcal,
+  };
+}
