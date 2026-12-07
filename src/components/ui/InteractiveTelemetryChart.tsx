@@ -23,15 +23,15 @@ export interface InteractiveTelemetryChartProps {
   secondaryUnit?: string;
   mode?: 'line' | 'bar' | 'combo';
   showScatterDots?: boolean;
+  hollowNodes?: boolean;
+  secondaryAsLine?: boolean;
+  yAxisRight?: boolean;
   showConfidenceBand?: boolean;
   referenceLine?: number;
   referenceLabel?: string;
   emptyMessage?: string;
 }
 
-/**
- * Generates a smooth monotone-like cubic Bezier SVG path through valid points.
- */
 function buildSmoothPath(points: { x: number; y: number }[]): string {
   if (points.length === 0) return '';
   if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
@@ -51,22 +51,25 @@ function buildSmoothPath(points: { x: number; y: number }[]): string {
 }
 
 /**
- * Custom responsive SVG telemetry chart with cubic-bezier trend curves,
- * raw scatter dots, shaded confidence bands, and pointer/touch scrubbing crosshair.
+ * MacroFactor-authentic responsive SVG telemetry chart featuring hollow dark-centered nodes,
+ * optional raw-scale secondary spline, right-aligned Y-axis ticks, and scrub crosshair.
  */
 export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps> = ({
   data,
-  height = 210,
-  primaryColor = '#A78BFA',
-  secondaryColor = '#00D2FF',
-  barColor = '#818CF8',
+  height = 200,
+  primaryColor = '#A882F6',
+  secondaryColor = '#5C3F99',
+  barColor = '#5B9DF9',
   primaryLabel = 'Trend',
-  secondaryLabel = 'Raw',
+  secondaryLabel = 'Scale',
   barLabel = 'Volume',
   unit = '',
   secondaryUnit,
   mode = 'line',
-  showScatterDots = true,
+  showScatterDots = false,
+  hollowNodes = true,
+  secondaryAsLine = false,
+  yAxisRight = true,
   showConfidenceBand = false,
   referenceLine,
   referenceLabel,
@@ -75,8 +78,10 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
-  const width = 640;
-  const pad = { top: 20, right: 18, bottom: 28, left: 48 };
+  const width = 400;
+  const pad = yAxisRight
+    ? { top: 18, right: 44, bottom: 26, left: 12 }
+    : { top: 18, right: 14, bottom: 26, left: 46 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -95,25 +100,21 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
     }
 
     const effectiveVals = mode === 'bar' ? barValues : values;
-    if (effectiveVals.length === 0) {
-      return null;
-    }
+    if (effectiveVals.length === 0) return null;
 
     let minVal = Math.min(...effectiveVals);
     let maxVal = Math.max(...effectiveVals);
-    if (mode === 'bar') {
-      minVal = Math.min(0, minVal);
-    }
-    const span = maxVal - minVal || Math.max(1, Math.abs(maxVal) * 0.1 || 10);
-    const yMin = mode === 'bar' ? Math.min(0, minVal) : minVal - span * 0.14;
-    const yMax = maxVal + span * 0.14;
+    if (mode === 'bar') minVal = Math.min(0, minVal);
 
+    const span = maxVal - minVal || Math.max(1, Math.abs(maxVal) * 0.08 || 5);
+    const yMin = mode === 'bar' ? Math.min(0, minVal) : minVal - span * 0.16;
+    const yMax = maxVal + span * 0.16;
     const barMax = barValues.length > 0 ? Math.max(...barValues, 1) * 1.15 : 1;
 
     const xAt = (idx: number) =>
       data.length <= 1 ? pad.left + plotW / 2 : pad.left + (idx / (data.length - 1)) * plotW;
     const yAt = (v: number) => pad.top + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
-    const yBarAt = (v: number) => pad.top + plotH - (v / barMax) * (plotH * 0.65);
+    const yBarAt = (v: number) => pad.top + plotH - (v / barMax) * (plotH * 0.62);
 
     const primaryPts = data
       .map((d, idx) =>
@@ -131,7 +132,6 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
       )
       .filter((p): p is { idx: number; x: number; y: number; val: number } => p !== null);
 
-    // Confidence band polygon
     let bandPath = '';
     if (showConfidenceBand) {
       const upper: string[] = [];
@@ -148,20 +148,19 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
       }
     }
 
-    const ticks = [0, 0.33, 0.66, 1].map((t) => {
+    const ticks = [0, 0.5, 1].map((t) => {
       const val = yMin + (yMax - yMin) * t;
       return { val, y: yAt(val) };
     });
 
     return {
-      yMin,
-      yMax,
       xAt,
       yAt,
       yBarAt,
       primaryPts,
       secondaryPts,
       primaryPath: buildSmoothPath(primaryPts),
+      secondaryPath: buildSmoothPath(secondaryPts),
       bandPath,
       ticks,
     };
@@ -170,7 +169,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
   if (!computed || data.length === 0) {
     return (
       <div
-        className="flex items-center justify-center rounded-xl bg-[#161920]/60 border border-white/[0.05] text-center px-4"
+        className="flex items-center justify-center rounded-xl bg-[#181818] border border-[#2C2C2C] text-center px-4"
         style={{ height }}
       >
         <span className="type-subtext">{emptyMessage}</span>
@@ -184,39 +183,40 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
     const rect = svg.getBoundingClientRect();
     const relX = ((clientX - rect.left) / rect.width) * width;
     const ratio = Math.max(0, Math.min(1, (relX - pad.left) / plotW));
-    const idx = Math.round(ratio * (data.length - 1));
-    setActiveIndex(idx);
+    setActiveIndex(Math.round(ratio * (data.length - 1)));
   };
 
   const activePoint = activeIndex !== null ? data[activeIndex] : null;
   const activeX = activeIndex !== null ? computed.xAt(activeIndex) : 0;
-  const barWidth = Math.max(4, Math.min(18, (plotW / Math.max(1, data.length)) * 0.56));
+  const barWidth = Math.max(5, Math.min(14, (plotW / Math.max(1, data.length)) * 0.52));
+
+  // Show nodes sparsely if > 24 points so hollow MacroFactor circles stay crisp
+  const nodeStep = computed.primaryPts.length > 26 ? Math.ceil(computed.primaryPts.length / 22) : 1;
 
   return (
     <div className="relative w-full select-none">
-      {/* Live Floating Scrub Readout Pill */}
       {activePoint && (
         <div
-          className="pointer-events-none absolute -top-2 z-10 px-2.5 py-1.5 rounded-lg obsidian-glass border border-white/10 shadow-lg flex items-center gap-3 text-[11px] tabular-telemetry whitespace-nowrap"
+          className="pointer-events-none absolute -top-2 z-10 px-2.5 py-1.5 rounded-lg bg-[#262626]/95 border border-[#444444] shadow-lg flex items-center gap-2.5 text-[11px] tabular-telemetry whitespace-nowrap"
           style={{
-            left: `clamp(8px, calc(${(activeX / width) * 100}% - 72px), calc(100% - 176px))`,
+            left: `clamp(6px, calc(${(activeX / width) * 100}% - 68px), calc(100% - 172px))`,
           }}
         >
-          <span className="font-mono-telemetry text-[#8E95A2]">{activePoint.label}</span>
+          <span className="font-mono-telemetry text-[#9E9E9E]">{activePoint.label}</span>
           {typeof activePoint.primary === 'number' && (
             <span className="font-semibold" style={{ color: primaryColor }}>
-              {primaryLabel}: {activePoint.primary.toLocaleString(undefined, { maximumFractionDigits: 1 })}
+              {activePoint.primary.toLocaleString(undefined, { maximumFractionDigits: 1 })}
               {unit}
             </span>
           )}
           {typeof activePoint.secondary === 'number' && (
-            <span className="font-semibold" style={{ color: secondaryColor }}>
+            <span className="font-medium text-[#BDBDBD]">
               {secondaryLabel}:{' '}
               {activePoint.secondary.toLocaleString(undefined, { maximumFractionDigits: 1 })}
               {secondaryUnit ?? unit}
             </span>
           )}
-          {typeof activePoint.barValue === 'number' && (
+          {typeof activePoint.barValue === 'number' && activePoint.barValue > 0 && (
             <span className="font-semibold" style={{ color: barColor }}>
               {barLabel}: {Math.round(activePoint.barValue).toLocaleString()}
               {secondaryUnit ?? unit}
@@ -239,15 +239,8 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
         }}
         onTouchEnd={() => setActiveIndex(null)}
         role="img"
-        aria-label={`${primaryLabel} telemetry chart`}
+        aria-label={`${primaryLabel} chart`}
       >
-        <defs>
-          <linearGradient id={`grad-${primaryLabel.replace(/\W/g, '')}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={primaryColor} stopOpacity="0.22" />
-            <stop offset="100%" stopColor={primaryColor} stopOpacity="0.0" />
-          </linearGradient>
-        </defs>
-
         {/* Horizontal Gridlines & Y Labels */}
         {computed.ticks.map((t, i) => (
           <g key={i}>
@@ -256,14 +249,14 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
               x2={width - pad.right}
               y1={t.y}
               y2={t.y}
-              stroke="rgba(255,255,255,0.06)"
-              strokeDasharray="3 4"
+              stroke="#2E2E2E"
+              strokeDasharray="2 3"
             />
             <text
-              x={pad.left - 8}
+              x={yAxisRight ? width - pad.right + 7 : pad.left - 8}
               y={t.y + 3.5}
-              textAnchor="end"
-              fill="#6B7280"
+              textAnchor={yAxisRight ? 'start' : 'end'}
+              fill="#8E8E8E"
               fontSize="10"
               fontFamily="var(--font-mono)"
             >
@@ -286,17 +279,17 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
               x2={width - pad.right}
               y1={computed.yAt(referenceLine)}
               y2={computed.yAt(referenceLine)}
-              stroke="#00D2FF"
-              strokeOpacity="0.45"
-              strokeDasharray="5 5"
+              stroke="#5B9DF9"
+              strokeOpacity="0.5"
+              strokeDasharray="4 4"
             />
             {referenceLabel && (
               <text
                 x={width - pad.right - 2}
-                y={computed.yAt(referenceLine) - 5}
+                y={computed.yAt(referenceLine) - 4}
                 textAnchor="end"
-                fill="#00D2FF"
-                fontSize="10"
+                fill="#5B9DF9"
+                fontSize="9.5"
                 fontFamily="var(--font-mono)"
               >
                 {referenceLabel}
@@ -307,10 +300,10 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
 
         {/* Shaded Confidence Band */}
         {computed.bandPath && (
-          <path d={computed.bandPath} fill={primaryColor} fillOpacity="0.12" stroke="none" />
+          <path d={computed.bandPath} fill={primaryColor} fillOpacity="0.16" stroke="none" />
         )}
 
-        {/* Bar Series (for bar or combo modes) */}
+        {/* Bar Series */}
         {(mode === 'bar' || mode === 'combo') &&
           data.map((d, idx) => {
             if (typeof d.barValue !== 'number' || d.barValue <= 0) return null;
@@ -327,73 +320,82 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
                 height={h}
                 rx={3}
                 fill={barColor}
-                fillOpacity={isActive ? 0.9 : mode === 'combo' ? 0.35 : 0.72}
+                fillOpacity={isActive ? 0.95 : mode === 'combo' ? 0.42 : 0.85}
               />
             );
           })}
 
-        {/* Area Fill Under Primary Trend Curve */}
-        {mode !== 'bar' && computed.primaryPts.length >= 2 && (
+        {/* Secondary Raw Scale Line (MacroFactor deep purple #5C3F99 curve behind Trend Weight) */}
+        {mode !== 'bar' && secondaryAsLine && computed.secondaryPath && (
           <path
-            d={`${computed.primaryPath} L ${computed.primaryPts[computed.primaryPts.length - 1].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} L ${computed.primaryPts[0].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} Z`}
-            fill={`url(#grad-${primaryLabel.replace(/\W/g, '')})`}
+            d={computed.secondaryPath}
+            fill="none"
+            stroke={secondaryColor}
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeOpacity="0.85"
           />
         )}
 
-        {/* Primary Cubic-Bezier Trend Line */}
+        {/* Primary Trend Curve */}
         {mode !== 'bar' && computed.primaryPath && (
           <path
             d={computed.primaryPath}
             fill="none"
             stroke={primaryColor}
-            strokeWidth="2.5"
+            strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         )}
 
-        {/* Secondary Raw Scatter Dots */}
+        {/* MacroFactor Hollow Dark-Centered Circle Nodes */}
+        {mode !== 'bar' &&
+          hollowNodes &&
+          computed.primaryPts.map((pt, idx) =>
+            idx % nodeStep === 0 || idx === computed.primaryPts.length - 1 ? (
+              <circle
+                key={`node-${pt.idx}`}
+                cx={pt.x}
+                cy={pt.y}
+                r={activeIndex === pt.idx ? 4.5 : 3.2}
+                fill="#1B1B1B"
+                stroke={primaryColor}
+                strokeWidth="2"
+              />
+            ) : null
+          )}
+
+        {/* Optional Secondary Scatter Dots */}
         {mode !== 'bar' &&
           showScatterDots &&
+          !secondaryAsLine &&
           computed.secondaryPts.map((pt) => (
             <circle
               key={`dot-${pt.idx}`}
               cx={pt.x}
               cy={pt.y}
-              r={activeIndex === pt.idx ? 4.5 : 2.8}
+              r={activeIndex === pt.idx ? 4 : 2.5}
               fill={secondaryColor}
-              fillOpacity={activeIndex === pt.idx ? 1 : 0.7}
-              stroke="#0E1014"
-              strokeWidth="1.2"
+              fillOpacity={0.85}
             />
           ))}
 
-        {/* Vertical Scrub Crosshair */}
+        {/* Scrub Crosshair */}
         {activeIndex !== null && (
-          <g>
-            <line
-              x1={activeX}
-              x2={activeX}
-              y1={pad.top}
-              y2={pad.top + plotH}
-              stroke="rgba(255,255,255,0.28)"
-              strokeDasharray="2 3"
-            />
-            {typeof data[activeIndex]?.primary === 'number' && (
-              <circle
-                cx={activeX}
-                cy={computed.yAt(data[activeIndex].primary!)}
-                r={5}
-                fill={primaryColor}
-                stroke="#050507"
-                strokeWidth={2}
-              />
-            )}
-          </g>
+          <line
+            x1={activeX}
+            x2={activeX}
+            y1={pad.top}
+            y2={pad.top + plotH}
+            stroke="rgba(255,255,255,0.3)"
+            strokeDasharray="2 3"
+          />
         )}
 
-        {/* X Axis Date Labels (First, Middle, Last) */}
-        {[0, Math.floor((data.length - 1) / 2), data.length - 1]
+        {/* X Axis Date Labels */}
+        {[0, Math.floor((data.length - 1) / 3), Math.floor(((data.length - 1) * 2) / 3), data.length - 1]
           .filter((v, i, arr) => arr.indexOf(v) === i && data[v])
           .map((idx) => (
             <text
@@ -401,9 +403,9 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
               x={computed.xAt(idx)}
               y={height - 6}
               textAnchor={idx === 0 ? 'start' : idx === data.length - 1 ? 'end' : 'middle'}
-              fill="#6B7280"
+              fill="#8E8E8E"
               fontSize="10"
-              fontFamily="var(--font-mono)"
+              fontFamily="var(--font-sans)"
             >
               {data[idx].label}
             </text>

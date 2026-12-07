@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALL_ONBOARDING_NODES,
+  ageFromBirthDate,
   buildUserDocumentFromOnboarding,
   calculateBMR,
   getVisibleOnboardingNodes,
@@ -9,9 +10,34 @@ import {
   SAFETY_CALORIE_FLOOR_MALE,
 } from '@/lib/onboardingEngine';
 
-describe('onboardingEngine — Dynamic Branching DAG & Guardrails', () => {
-  it('defines 30+ branching question nodes', () => {
+describe('onboardingEngine — MacroFactor + Extended Branching DAG & Guardrails', () => {
+  it('defines 30+ branching question nodes including all MacroFactor questionnaire screens', () => {
     expect(ALL_ONBOARDING_NODES.length).toBeGreaterThanOrEqual(30);
+    const ids = ALL_ONBOARDING_NODES.map((n) => n.id);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'healthSyncEnabled',
+        'sex',
+        'birthDate',
+        'heightCm',
+        'currentWeightKg',
+        'weighedMoreHistory',
+        'weightTrend30d',
+        'bodyFatEstimate',
+        'dailyStepBracket',
+        'exerciseFrequency',
+        'liftingExperience',
+        'cardioExperience',
+        'primaryGoal',
+        'targetTrendWeightKg',
+        'trainingMode',
+        'carbFatRatio',
+        'proteinPreference',
+        'calorieFloorPreference',
+        'calorieCycling',
+      ])
+    );
+    expect(ageFromBirthDate('1996-06-15')).toBeGreaterThanOrEqual(28);
   });
 
   it('switches BMR from Katch-McArdle to Mifflin-St Jeor when body fat is unknown', () => {
@@ -51,6 +77,7 @@ describe('onboardingEngine — Dynamic Branching DAG & Guardrails', () => {
 
     const maintIds = getVisibleOnboardingNodes({ primaryGoal: 'maintenance' }).map((n) => n.id);
     expect(maintIds).toContain('maintenanceStyle');
+    expect(maintIds).toContain('targetTrendWeightKg');
     expect(maintIds).not.toContain('goalWeightKg');
     expect(maintIds).not.toContain('fatLossRatePct');
 
@@ -68,20 +95,19 @@ describe('onboardingEngine — Dynamic Branching DAG & Guardrails', () => {
   });
 
   it('prunes stale branch values cleanly on back-navigation (pruneHiddenAnswers)', () => {
-    // User initially filled out Fat Loss + Strength Training + Female cycle tracking
     const initialState = {
-      sex: 'male', // changed back from female -> male
-      cycleTrackingEnabled: true, // should be pruned
-      primaryGoal: 'maintenance', // changed back from fat_loss -> maintenance
-      goalWeightKg: 70, // should be pruned
-      fatLossRatePct: 0.8, // should be pruned
-      dietBreakCadenceWeeks: '6', // should be pruned
-      trainingMode: 'none', // changed back from strength_hypertrophy -> none
-      weeklyLiftingDays: 4, // should be pruned
-      preferredSplit: 'upper_lower', // should be pruned
-      equipmentList: ['commercial_gym'], // should be pruned
-      typicalRir: '2', // should be pruned
-      calorieCycling: true, // should be pruned
+      sex: 'male',
+      cycleTrackingEnabled: true,
+      primaryGoal: 'maintenance',
+      goalWeightKg: 70,
+      fatLossRatePct: 0.8,
+      dietBreakCadenceWeeks: '6',
+      trainingMode: 'none',
+      weeklyLiftingDays: 4,
+      preferredSplit: 'upper_lower',
+      equipmentList: ['commercial_gym'],
+      typicalRir: '2',
+      calorieCycling: 'shift',
       dailyStepBracket: '7k-10k',
     };
 
@@ -95,47 +121,43 @@ describe('onboardingEngine — Dynamic Branching DAG & Guardrails', () => {
     expect(pruned.equipmentList).toBeUndefined();
     expect(pruned.typicalRir).toBeUndefined();
     expect(pruned.calorieCycling).toBeUndefined();
-    // Still-visible answers remain intact
     expect(pruned.dailyStepBracket).toBe('7k-10k');
     expect(pruned.primaryGoal).toBe('maintenance');
 
-    // Also verifies expanded NEAT node appears when trainingMode === 'none'
     const visibleIds = getVisibleOnboardingNodes(pruned).map((n) => n.id);
     expect(visibleIds).toContain('neatGranularFocus');
     expect(visibleIds).not.toContain('preferredSplit');
   });
 
   it('enforces calorie-deficit safety floors and low-BF fat-loss rate caps', () => {
-    // Small female requesting aggressive 1.0% BW/wk fat loss at low activity
     const femaleDoc = buildUserDocumentFromOnboarding('u1', 'Maya', 'maya@test.com', {
       sex: 'female',
       age: 28,
       heightCm: 158,
       currentWeightKg: 52,
-      bodyFatEstimate: '18', // <= 20% low-BF threshold for female
+      bodyFatEstimate: '18',
       primaryGoal: 'fat_loss',
       fatLossRatePct: 1.0,
       trainingMode: 'none',
       dailyStepBracket: '<4k',
-      weeklyCardioMinutes: 0,
+      exerciseFrequency: '0',
     });
 
     expect(femaleDoc.activePlan.weeklyRatePctBW).toBeLessThanOrEqual(0.5);
     expect(femaleDoc.macroTargets.calories).toBeGreaterThanOrEqual(SAFETY_CALORIE_FLOOR_FEMALE);
     expect(femaleDoc.activePlan.safetyNote).toBeTruthy();
 
-    // Small male requesting aggressive deficit
     const maleDoc = buildUserDocumentFromOnboarding('u2', 'Dev', 'dev@test.com', {
       sex: 'male',
       age: 35,
       heightCm: 165,
       currentWeightKg: 60,
-      bodyFatEstimate: '11', // <= 12% low-BF threshold for male
+      bodyFatEstimate: '10',
       primaryGoal: 'fat_loss',
       fatLossRatePct: 1.0,
       trainingMode: 'none',
       dailyStepBracket: '<4k',
-      weeklyCardioMinutes: 0,
+      exerciseFrequency: '0',
     });
     expect(maleDoc.activePlan.weeklyRatePctBW).toBeLessThanOrEqual(0.5);
     expect(maleDoc.macroTargets.calories).toBeGreaterThanOrEqual(SAFETY_CALORIE_FLOOR_MALE);

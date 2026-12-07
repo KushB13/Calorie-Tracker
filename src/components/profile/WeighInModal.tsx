@@ -167,7 +167,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
 
         <button
           type="submit"
-          className="w-full h-11 rounded-xl bg-[#00D2FF] hover:bg-[#1AD9FF] text-[#050507] font-semibold text-[14px] cursor-pointer"
+          className="w-full h-11 mf-btn-white text-[14px] cursor-pointer"
         >
           Save Biometric Entry
         </button>

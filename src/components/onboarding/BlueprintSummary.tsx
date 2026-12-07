@@ -1,17 +1,8 @@
 import React from 'react';
-import {
-  Activity,
-  ArrowLeft,
-  CheckCircle2,
-  Dumbbell,
-  Flame,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
+import { ChevronLeft, ShieldCheck } from 'lucide-react';
 import type { UserDocument } from '@/types';
-import { TelemetryCard } from '@/components/ui/TelemetryCard';
-import { MICRONUTRIENT_BY_KEY } from '@/data/micronutrients';
-import { formatHeight, formatWeight } from '@/utils/units';
+import { MacroColumnsGrid } from '@/components/ui/MacroColumnsGrid';
+import { kgToLbs } from '@/utils/units';
 
 export interface BlueprintSummaryProps {
   blueprint: UserDocument;
@@ -19,181 +10,187 @@ export interface BlueprintSummaryProps {
   onConfirm: () => void;
 }
 
+/**
+ * Exact MacroFactor "Your macro program is ready" summary screen (Screenshots 24 & 26):
+ * 7-day stacked colored macro columns (blue kcal pill, coral P, yellow F, mint C)
+ * followed by the numbered "How was your program designed?" vertical timeline & white "Done" CTA.
+ */
 export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
   blueprint,
   onBack,
   onConfirm,
 }) => {
-  const { profile, activePlan, macroTargets, priorityMicronutrients, programMode } = blueprint;
+  const { profile, activePlan, macroTargets } = blueprint;
+  const weightLbs = Math.max(1, kgToLbs(profile.currentWeightKg));
+  const proteinPerLb = (macroTargets.proteinG / weightLbs).toFixed(2);
+
+  const dietLabelMap: Record<string, string> = {
+    balanced: 'Balanced',
+    higher_carb: 'Low-fat',
+    higher_fat: 'Low-carb',
+    keto: 'Keto',
+  };
+  const dietName = dietLabelMap[String(blueprint.onboardingAnswers.carbFatRatio || 'balanced')] || 'Balanced';
+
+  const goalPhraseMap: Record<string, string> = {
+    fat_loss: 'losing weight steadily',
+    maintenance: 'maintaining your starting weight',
+    muscle_gain: 'gaining lean muscle',
+    body_recomp: 'recomposition (muscle gain + fat loss)',
+    athletic: 'peak athletic performance',
+  };
 
   return (
-    <div className="min-h-dvh bg-[#050507] px-4 py-6 sm:py-10 flex justify-center">
-      <div className="w-full max-w-3xl space-y-5">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0E1014] border border-white/[0.08] mb-2">
-              <Sparkles className="w-3.5 h-3.5 text-[#00D2FF]" />
-              <span className="type-micro-label text-[#00D2FF]">
-                UNIFIED NUTRITION & STRENGTH BLUEPRINT
-              </span>
-            </div>
-            <h1 className="text-[24px] sm:text-[28px] font-bold tracking-tight text-[#F9FAFB]">
-              Your Obsidian Telemetry Plan is Ready
-            </h1>
-            <p className="type-subtext mt-1">
-              Calibrated from {Object.keys(blueprint.onboardingAnswers).length} responses •{' '}
-              {activePlan.bmrFormula === 'katch_mcardle' ? 'Katch-McArdle' : 'Mifflin-St Jeor'} BMR •{' '}
-              <span className="capitalize">{programMode}</span> mode
-            </p>
-          </div>
+    <div className="mf-mobile-shell flex flex-col bg-[#1B1B1B] text-white">
+      {/* Sticky Top Header */}
+      <header className="sticky top-0 z-20 bg-[#1B1B1B]/95 backdrop-blur-md">
+        <div className="flex items-center justify-between px-4 h-12">
           <button
             type="button"
             onClick={onBack}
-            className="self-start inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#161920] hover:bg-[#1F232D] border border-white/[0.07] text-[12px] text-[#E5E7EB] cursor-pointer"
+            aria-label="Back"
+            className="w-8 h-8 flex items-center justify-start text-white cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Adjust Answers
+            <ChevronLeft className="w-6 h-6" />
           </button>
+          <span className="text-[16px] font-medium text-white">Set New Program</span>
+          <div className="w-8" />
+        </div>
+        {/* 100% Full White Progress Bar */}
+        <div className="mx-4 h-[3px] rounded-full bg-white" />
+      </header>
+
+      {/* Scrollable Body */}
+      <main className="flex-1 px-5 pt-6 pb-28 space-y-7">
+        <div>
+          <h1 className="text-[24px] font-bold tracking-tight text-white mb-5">
+            Your macro program is ready
+          </h1>
+
+          {/* 7-Day Stacked Colored Macro Columns */}
+          <MacroColumnsGrid
+            macroTargets={macroTargets}
+            calorieCyclingEnabled={activePlan.calorieCyclingEnabled}
+            splitDays={activePlan.splitDays}
+          />
         </div>
 
-        {/* Safety / Dietary Guardrail Notice */}
+        {/* Guardrails Note */}
         {(activePlan.safetyNote || profile.strictNoMeatFishEggs) && (
-          <div className="p-3.5 rounded-2xl bg-[#0E1014] border border-[#10B981]/25 flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 text-[#10B981] shrink-0 mt-0.5" />
-            <div className="space-y-1 text-[12px] text-[#E5E7EB]">
+          <div className="p-3.5 rounded-xl bg-[#163360] text-white text-[13px] leading-relaxed flex items-start gap-3">
+            <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5 text-white" />
+            <div className="space-y-1">
               {activePlan.safetyNote && <p>{activePlan.safetyNote}</p>}
               {profile.strictNoMeatFishEggs && (
-                <p className="text-[#8E95A2]">
-                  Dietary guardrail active: Lacto-vegetarian / plant-based filtering enabled (dairy
-                  {profile.dietaryPattern === 'vegan' ? ' excluded' : ' allowed'}; zero meat, fish,
-                  or eggs across food search & AI meal parsers).
+                <p className="text-white/90">
+                  Lacto-vegetarian guardrail active: dairy allowed; zero meat, fish, or eggs across
+                  food search & AI meal parsers.
                 </p>
               )}
             </div>
           </div>
         )}
 
-        {/* Dual Blueprint Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Nutrition Targets */}
-          <TelemetryCard microLabel="NUTRITION ENGINE" title="Daily Energy & Macro Targets">
-            <div className="flex items-baseline justify-between mb-4">
-              <div>
-                <div className="type-hero text-[#00D2FF]">
-                  {macroTargets.calories.toLocaleString()}
-                  <span className="text-[14px] font-medium text-[#8E95A2] ml-1.5">kcal/day</span>
-                </div>
-                <div className="type-subtext mt-1 tabular-telemetry">
-                  Initial TDEE: {activePlan.initialTDEE.toLocaleString()} kcal • BMR:{' '}
-                  {activePlan.bmrKcal.toLocaleString()} kcal
-                </div>
+        {/* "How was your program designed?" Vertical Numbered Timeline (Screenshots 24 & 26) */}
+        <div className="space-y-5">
+          <h2 className="text-[18px] font-medium text-white">How was your program designed?</h2>
+
+          <div className="relative pl-12 space-y-6">
+            {/* Vertical Line */}
+            <div className="absolute left-[15px] top-3 bottom-3 w-[1.5px] bg-[#3E3E3E]" />
+
+            {/* Step 1: Estimated Expenditure */}
+            <div className="relative">
+              <div className="absolute -left-12 top-0 w-8 h-8 rounded-full bg-white text-[#121212] text-[14px] font-semibold flex items-center justify-center">
+                1
               </div>
-              <Flame className="w-6 h-6 text-[#00D2FF]/80" />
+              <div className="text-[16px] font-medium text-white">Estimated Expenditure</div>
+              <div className="text-[16px] font-semibold font-mono-telemetry text-[#5B9DF9] mt-0.5">
+                {activePlan.initialTDEE.toLocaleString()} kcal
+              </div>
+              <p className="text-[13.5px] text-[#C8C8C8] leading-relaxed mt-1.5">
+                As you log meals and weigh-ins, your estimated energy expenditure will be
+                continuously refined. Based on your onboarding data (
+                {activePlan.bmrFormula === 'katch_mcardle' ? 'Katch-McArdle' : 'Mifflin-St Jeor'}),
+                we determined your daily expenditure is approximately{' '}
+                {activePlan.initialTDEE.toLocaleString()} kcal.
+              </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 mb-4">
-              {[
-                { label: 'Protein', val: `${macroTargets.proteinG}g`, color: '#10B981' },
-                { label: 'Carbs', val: `${macroTargets.carbsG}g`, color: '#F59E0B' },
-                { label: 'Fat', val: `${macroTargets.fatG}g`, color: '#F43F5E' },
-              ].map((m) => (
-                <div
-                  key={m.label}
-                  className="p-2.5 rounded-xl bg-[#161920] border border-white/[0.06] text-center"
-                >
-                  <div className="type-micro-label mb-1">{m.label}</div>
-                  <div
-                    className="text-[17px] font-bold font-mono-telemetry"
-                    style={{ color: m.color }}
-                  >
-                    {m.val}
-                  </div>
-                </div>
-              ))}
+            {/* Step 2: Average Target */}
+            <div className="relative">
+              <div className="absolute -left-12 top-0 w-8 h-8 rounded-full bg-white text-[#121212] text-[14px] font-semibold flex items-center justify-center">
+                2
+              </div>
+              <div className="text-[16px] font-medium text-white">Average Target</div>
+              <div className="text-[16px] font-semibold font-mono-telemetry text-[#50B87F] mt-0.5">
+                {macroTargets.calories.toLocaleString()} kcal
+              </div>
+              <p className="text-[13.5px] text-[#C8C8C8] leading-relaxed mt-1.5">
+                Your goal is {goalPhraseMap[activePlan.goal] || 'steady progression'}, so your daily
+                average Calorie target is {macroTargets.calories.toLocaleString()} kcal
+                {activePlan.calorieCyclingEnabled
+                  ? ` (${macroTargets.trainingDayCalories} kcal on training days, ${macroTargets.restDayCalories} kcal on rest days)`
+                  : ''}
+                .
+              </p>
             </div>
 
-            {activePlan.calorieCyclingEnabled && (
-              <div className="p-3 rounded-xl bg-[#161920] border border-white/[0.06] text-[12px] flex items-center justify-between tabular-telemetry">
-                <span className="text-[#8E95A2]">Calorie Cycling</span>
-                <span className="font-mono-telemetry text-[#F3F4F6]">
-                  Train {macroTargets.trainingDayCalories} • Rest {macroTargets.restDayCalories}
-                </span>
+            {/* Step 3: Target Protein */}
+            <div className="relative">
+              <div className="absolute -left-12 top-0 w-8 h-8 rounded-full bg-white text-[#121212] text-[14px] font-semibold flex items-center justify-center">
+                3
               </div>
-            )}
-          </TelemetryCard>
-
-          {/* Strength & Movement Blueprint */}
-          <TelemetryCard microLabel="FITNESS & NEAT ENGINE" title={activePlan.splitName}>
-            <div className="flex items-center justify-between mb-3">
-              <div className="type-subtext tabular-telemetry">
-                {formatWeight(profile.currentWeightKg, profile.unitSystem)} •{' '}
-                {formatHeight(profile.heightCm, profile.unitSystem)} • Steps:{' '}
-                {profile.dailyStepBracket}
+              <div className="text-[16px] font-medium text-white">Target Protein</div>
+              <div className="text-[16px] font-semibold font-mono-telemetry text-[#F5805B] mt-0.5">
+                {proteinPerLb} g/lb ({macroTargets.proteinG}g/day)
               </div>
-              <Dumbbell className="w-5 h-5 text-[#818CF8]" />
+              <p className="text-[13.5px] text-[#C8C8C8] leading-relaxed mt-1.5">
+                Given your goal and training profile, consuming {proteinPerLb} g/lb of body weight
+                in protein supports muscle retention, hypertrophy, and satiety.
+              </p>
             </div>
 
-            {activePlan.splitDays.length > 0 ? (
-              <div className="space-y-2">
-                {activePlan.splitDays.map((day) => (
-                  <div
-                    key={day.id}
-                    className="p-2.5 rounded-xl bg-[#161920] border border-white/[0.05] flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="type-row-title truncate">{day.name}</div>
-                      <div className="text-[11px] text-[#8E95A2] truncate">{day.focus}</div>
-                    </div>
-                    <span className="text-[11px] font-mono-telemetry text-[#818CF8] shrink-0">
-                      ~{day.estimatedMinutes}m
-                    </span>
-                  </div>
-                ))}
+            {/* Step 4: Diet Type & Training Split */}
+            <div className="relative">
+              <div className="absolute -left-12 top-0 w-8 h-8 rounded-full bg-white text-[#121212] text-[14px] font-semibold flex items-center justify-center">
+                4
               </div>
-            ) : (
-              <div className="p-3.5 rounded-xl bg-[#161920] border border-white/[0.05] text-[12px] text-[#8E95A2]">
-                Structured lifting is disabled—your Hub highlights daily NEAT steps, cardio
-                expenditure, and adaptive nutrition coaching.
+              <div className="text-[16px] font-medium text-white">Diet Type & Training Split</div>
+              <div className="text-[16px] font-semibold text-[#F8D053] mt-0.5">
+                {dietName} • {activePlan.splitName}
               </div>
-            )}
-          </TelemetryCard>
+              <p className="text-[13.5px] text-[#C8C8C8] leading-relaxed mt-1.5">
+                We distributed your remaining Calorie budget between carbs ({macroTargets.carbsG}g)
+                and fat ({macroTargets.fatG}g) in accordance with the {dietName} diet, paired with{' '}
+                {activePlan.splitDays.length > 0
+                  ? `${activePlan.splitDays.length} weekly split workouts`
+                  : 'daily NEAT & step telemetry'}{' '}
+                and full 84-micronutrient tracking.
+              </p>
+            </div>
+          </div>
         </div>
 
-        {/* Priority Micronutrients */}
-        <TelemetryCard
-          microLabel="84-MICRONUTRIENT TELEMETRY"
-          title="Pinned Priority Micronutrients"
-          rightSlot={
-            <span className="text-[11px] font-mono-telemetry text-[#10B981]">
-              All 84 tracked daily
-            </span>
-          }
-        >
-          <div className="flex flex-wrap gap-2">
-            {priorityMicronutrients.map((key) => {
-              const def = MICRONUTRIENT_BY_KEY[key];
-              return (
-                <span
-                  key={key}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#161920] border border-white/[0.07] text-[12px] text-[#E5E7EB]"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
-                  <span>{def?.name || key}</span>
-                </span>
-              );
-            })}
-          </div>
-        </TelemetryCard>
+        {/* What's Next */}
+        <div className="space-y-1.5 pt-2">
+          <h3 className="text-[20px] font-semibold text-white">What's Next</h3>
+          <p className="text-[13.5px] text-[#BDBDBD] leading-relaxed">
+            We'll monitor your Calorie intake and changes in body weight to refine and improve your
+            estimated expenditure each {activePlan.checkInDay}—completely adherence-neutral, never
+            punitive.
+          </p>
+        </div>
+      </main>
 
-        {/* Confirm CTA */}
+      {/* Fixed Bottom Pure-White "Done" CTA */}
+      <div className="sticky bottom-0 left-0 right-0 px-5 pt-3 pb-6 bg-gradient-to-t from-[#1B1B1B] via-[#1B1B1B] to-transparent">
         <button
           type="button"
           onClick={onConfirm}
-          className="w-full h-12 rounded-2xl bg-[#00D2FF] hover:bg-[#1AD9FF] text-[#050507] font-semibold text-[15px] flex items-center justify-center gap-2 transition-all cyan-action-glow cursor-pointer"
+          className="w-full h-[54px] mf-btn-white text-[16px] cursor-pointer"
         >
-          <Activity className="w-4 h-4" />
-          <span>Save Blueprint & Launch Central Command Hub</span>
+          Done
         </button>
       </div>
     </div>

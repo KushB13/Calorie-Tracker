@@ -4,7 +4,7 @@
 @layer base {
   html,
   body {
-    background-color: var(--bg-canvas);
+    background-color: var(--bg-outer-web);
     color: var(--text-primary);
     font-family: var(--font-sans);
     color-scheme: dark;
@@ -25,6 +25,34 @@
   }
 }
 
+/* Mobile-First Centered App Container (Identical on Mobile & Web) */
+.mf-mobile-shell {
+  width: 100%;
+  max-width: 430px;
+  min-height: 100dvh;
+  margin-left: auto;
+  margin-right: auto;
+  background-color: var(--bg-canvas);
+  position: relative;
+}
+
+@media (min-width: 480px) {
+  .mf-mobile-shell {
+    border-left: 1px solid #262626;
+    border-right: 1px solid #262626;
+    box-shadow: 0 0 80px rgba(0, 0, 0, 0.85);
+  }
+}
+
+/* MacroFactor Wide Extended Display Header ("DASHBOARD", "STRATEGY", "LET'S GET STARTED") */
+.mf-display-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+}
+
 /* Mandatory Tabular Numerals for Zero-Jitter Telemetry */
 .tabular-telemetry {
   font-variant-numeric: tabular-nums lining-nums;
@@ -37,16 +65,16 @@
 
 /* Typography Role Helpers */
 .type-hero {
-  font-size: clamp(1.85rem, 3vw, 2.25rem);
+  font-size: 30px;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
   line-height: 1.1;
   color: var(--text-hero);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
 .type-card-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--text-primary);
@@ -55,7 +83,7 @@
 .type-micro-label {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-micro);
 }
@@ -71,14 +99,14 @@
   color: var(--text-secondary);
 }
 
-/* Frosted Glass Surface */
+/* Frosted Matte Bar Surface */
 .obsidian-glass {
   background: var(--bg-glass);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
 
-/* Elevated Matte Card */
+/* Elevated Matte MacroFactor Card */
 .obsidian-card {
   background-color: var(--bg-surface-1);
   border: 1px solid var(--border-hairline);
@@ -86,28 +114,39 @@
   box-shadow: var(--card-highlight);
 }
 
-/* Subtle Cyan Action Glow */
-.cyan-action-glow {
-  box-shadow:
-    0 0 0 1px rgba(0, 210, 255, 0.35),
-    0 0 22px rgba(0, 210, 255, 0.32),
-    0 8px 20px rgba(0, 0, 0, 0.45);
+/* MacroFactor Pure White Primary Button */
+.mf-btn-white {
+  background-color: #FFFFFF;
+  color: #121212;
+  font-weight: 600;
+  border-radius: 12px;
+  transition: opacity 150ms ease, transform 120ms ease;
+}
+.mf-btn-white:hover {
+  opacity: 0.92;
+}
+.mf-btn-white:active {
+  transform: scale(0.985);
+}
+.mf-btn-white:disabled {
+  background-color: #2A2A2A;
+  color: #6E6E6E;
+  opacity: 1;
+  transform: none;
+  cursor: not-allowed;
 }
 
 /* Custom Dark Scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
 }
 
 .no-scrollbar {
@@ -118,9 +157,8 @@
   display: none;
 }
 
-/* Safe area padding for mobile bottom sheets & tab bars */
 .pb-safe {
-  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
 }
 
 @keyframes sheetSlideUp {
@@ -134,21 +172,6 @@
   }
 }
 
-@keyframes modalFadeScale {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
 .animate-sheet-up {
-  animation: sheetSlideUp 0.26s var(--ease-telemetry) both;
-}
-
-.animate-modal-pop {
-  animation: modalFadeScale 0.2s var(--ease-telemetry) both;
+  animation: sheetSlideUp 0.24s var(--ease-telemetry) both;
 }

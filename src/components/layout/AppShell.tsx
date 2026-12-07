@@ -1,33 +1,64 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import {
-  Activity,
-  BarChart3,
-  ChevronLeft,
-  ChevronRight,
+  Apple,
+  Barcode,
   Dumbbell,
-  LayoutDashboard,
+  LayoutGrid,
   Plus,
+  Search,
+  Sparkles,
   Timer,
-  User,
-  Utensils,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
-import { TopTelemetryStrip } from '@/components/layout/TopTelemetryStrip';
 import type { NavTab } from '@/types';
+import type { QuickActionType } from '@/components/layout/QuickActionDock';
 
 export interface AppShellProps {
   children: React.ReactNode;
+  onQuickAction: (action: QuickActionType) => void;
+  showStrategyBadge?: boolean;
 }
 
-const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: React.ElementType }[] = [
-  { id: 'hub', label: 'Command Hub', shortLabel: 'Hub', icon: LayoutDashboard },
-  { id: 'nutrition', label: 'Nutrition & Micros', shortLabel: 'Nutrition', icon: Utensils },
-  { id: 'fitness', label: 'Fitness & Strength', shortLabel: 'Fitness', icon: Dumbbell },
-  { id: 'analytics', label: 'Analytics', shortLabel: 'Analytics', icon: BarChart3 },
-  { id: 'profile', label: 'Profile & Lab', shortLabel: 'Profile', icon: User },
-];
+/** MacroFactor 3-dot Strategy icon (Screenshots 21, 29, 30) */
+const StrategyNodesIcon: React.FC<{ active: boolean }> = ({ active }) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <circle
+      cx="12"
+      cy="6.5"
+      r="2.6"
+      fill={active ? '#FFFFFF' : 'none'}
+      stroke={active ? '#FFFFFF' : '#8E8E8E'}
+      strokeWidth="1.9"
+    />
+    <circle
+      cx="7"
+      cy="16.5"
+      r="2.6"
+      fill={active ? '#FFFFFF' : 'none'}
+      stroke={active ? '#FFFFFF' : '#8E8E8E'}
+      strokeWidth="1.9"
+    />
+    <circle
+      cx="17"
+      cy="16.5"
+      r="2.6"
+      fill={active ? '#FFFFFF' : 'none'}
+      stroke={active ? '#FFFFFF' : '#8E8E8E'}
+      strokeWidth="1.9"
+    />
+  </svg>
+);
 
-export const AppShell: React.FC<AppShellProps> = ({ children }) => {
+/**
+ * Mobile-First MacroFactor AppShell (identical on Mobile and centered 430px Web frame):
+ * - Floating persistent "Search for a food [Barcode]" pill + circular "✨ AI" button
+ * - Exact 5-slot bottom navigation bar: Dashboard | Food Log | [White +] | Fitness | Strategy
+ */
+export const AppShell: React.FC<AppShellProps> = ({
+  children,
+  onQuickAction,
+  showStrategyBadge = true,
+}) => {
   const activeTab = useAppStore((s) => s.activeTab);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const openQuickDock = useAppStore((s) => s.openQuickDock);
@@ -35,16 +66,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const restTimerSeconds = useAppStore((s) => s.restTimerSeconds);
   const tickRestTimer = useAppStore((s) => s.tickRestTimer);
   const stopRestTimer = useAppStore((s) => s.stopRestTimer);
-  const activeWorkout = useAppStore((s) => s.activeWorkout);
 
-  const [railCollapsed, setRailCollapsed] = useState(false);
-
-  // Global 1-second interval for active rest timer
   useEffect(() => {
     if (!restTimerRunning) return;
-    const id = window.setInterval(() => {
-      tickRestTimer();
-    }, 1000);
+    const id = window.setInterval(() => tickRestTimer(), 1000);
     return () => window.clearInterval(id);
   }, [restTimerRunning, tickRestTimer]);
 
@@ -54,179 +79,178 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     return `${m}:${String(s).padStart(2, '0')}`;
   };
 
+  // Show the MacroFactor floating search + AI bar on primary views (Dashboard, Food Log, Strategy)
+  const showSearchPillBar =
+    activeTab === 'hub' || activeTab === 'nutrition' || activeTab === 'analytics';
+
+  const isStrategyTab = activeTab === 'analytics'; // Mapped cleanly: 'hub'=Dashboard, 'nutrition'=Food Log, 'fitness'=Fitness, 'analytics'=Strategy/Insights, 'profile'=Profile
+
+  const navClick = (tab: NavTab) => setActiveTab(tab);
+
   return (
-    <div className="min-h-dvh bg-[#050507] text-[#F3F4F6] flex">
-      {/* Desktop Collapsible Left Rail (>= 1024px) */}
-      <aside
-        className={`hidden lg:flex flex-col sticky top-0 h-dvh shrink-0 bg-[#0A0C10] border-r border-white/[0.07] transition-all duration-200 ${
-          railCollapsed ? 'w-[76px]' : 'w-[244px]'
-        }`}
-      >
-        <div className="h-16 px-4 flex items-center justify-between border-b border-white/[0.06]">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#00D2FF]/15 border border-[#00D2FF]/35 flex items-center justify-center shrink-0">
-              <Activity className="w-5 h-5 text-[#00D2FF]" />
-            </div>
-            {!railCollapsed && (
-              <div className="min-w-0">
-                <div className="text-[14px] font-bold tracking-tight text-[#F9FAFB] truncate">
-                  OBSIDIAN OS
-                </div>
-                <div className="text-[10px] font-mono-telemetry text-[#6B7280] uppercase">
-                  Telemetry v1.0
-                </div>
-              </div>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setRailCollapsed((c) => !c)}
-            aria-label={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="w-7 h-7 rounded-lg bg-[#161920] hover:bg-[#1F232D] flex items-center justify-center text-[#8E95A2] hover:text-white cursor-pointer"
-          >
-            {railCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-          </button>
-        </div>
-
-        {/* Desktop Quick Capture CTA */}
-        <div className="p-3">
-          <button
-            type="button"
-            onClick={() => openQuickDock(null)}
-            className={`w-full h-11 rounded-xl bg-[#00D2FF] hover:bg-[#1AD9FF] text-[#050507] font-semibold text-[13px] flex items-center justify-center gap-2 transition-all cyan-action-glow cursor-pointer`}
-          >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            {!railCollapsed && <span>Quick Capture</span>}
-          </button>
-        </div>
-
-        {/* Nav Links */}
-        <nav className="flex-1 px-2.5 space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const active = activeTab === item.id;
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`w-full h-11 px-3 rounded-xl flex items-center gap-3 text-[13px] font-medium transition-all cursor-pointer ${
-                  active
-                    ? 'bg-[#1F232D] text-[#F9FAFB] border border-white/[0.08]'
-                    : 'text-[#8E95A2] hover:text-[#E5E7EB] hover:bg-[#161920]/70 border border-transparent'
-                } ${railCollapsed ? 'justify-center px-0' : ''}`}
-              >
-                <Icon
-                  className="w-[18px] h-[18px] shrink-0"
-                  style={{ color: active ? '#00D2FF' : undefined }}
-                />
-                {!railCollapsed && <span className="truncate">{item.label}</span>}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Live Workout / Rest Timer Banner in Rail */}
-        {(activeWorkout || restTimerRunning) && !railCollapsed && (
-          <div className="p-3 m-3 rounded-xl bg-[#161920] border border-[#818CF8]/40 space-y-2">
-            <div className="flex items-center justify-between text-[11px] font-mono-telemetry text-[#818CF8]">
-              <span>LIVE SESSION</span>
-              {restTimerRunning && <span>REST {formatTimer(restTimerSeconds)}</span>}
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveTab('fitness')}
-              className="w-full py-1.5 rounded-lg bg-[#818CF8]/20 hover:bg-[#818CF8]/30 text-[#E5E7EB] text-[12px] font-medium cursor-pointer"
-            >
-              Return to Workout
-            </button>
-          </div>
-        )}
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <TopTelemetryStrip />
-
-        {/* Floating Rest Timer Pill on Mobile */}
-        {restTimerRunning && (
-          <div className="fixed right-4 bottom-24 lg:bottom-6 z-40 obsidian-glass border border-[#818CF8]/50 rounded-full px-3.5 py-2 shadow-xl flex items-center gap-2.5">
-            <Timer className="w-4 h-4 text-[#818CF8]" />
-            <span className="font-mono-telemetry text-[13px] font-semibold text-[#F9FAFB]">
+    <div className="mf-mobile-shell flex flex-col bg-[#1B1B1B] text-[#F5F5F5]">
+      {/* Live Rest Timer Pill (Floating top-right inside frame when active) */}
+      {restTimerRunning && (
+        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-40 w-full max-w-[400px] px-3 pointer-events-none flex justify-end">
+          <div className="pointer-events-auto bg-[#262626]/95 border border-[#444444] rounded-full px-3.5 py-1.5 shadow-xl flex items-center gap-2">
+            <Timer className="w-3.5 h-3.5 text-[#50B87F]" />
+            <span className="font-mono-telemetry text-[12px] font-semibold text-white">
               {formatTimer(restTimerSeconds)}
             </span>
             <button
               type="button"
               onClick={stopRestTimer}
-              className="text-[11px] text-[#8E95A2] hover:text-white cursor-pointer"
+              className="text-[11px] text-[#9E9E9E] hover:text-white cursor-pointer"
             >
               Skip
             </button>
           </div>
-        )}
+        </div>
+      )}
 
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 pt-4 pb-28 lg:pb-10">
-          {children}
-        </main>
-      </div>
+      {/* Main Scrollable Screen Content */}
+      <main className={`flex-1 w-full ${showSearchPillBar ? 'pb-[148px]' : 'pb-[92px]'}`}>
+        {children}
+      </main>
 
-      {/* Mobile Frosted-Glass Bottom Tab Bar (< 1024px) */}
-      <nav
-        aria-label="Primary Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 obsidian-glass border-t border-white/[0.08] pb-safe"
-      >
-        <div className="max-w-lg mx-auto px-1.5 pt-1.5 pb-1 grid grid-cols-6 items-center">
-          {/* Left 3 tabs: Hub, Nutrition, Fitness */}
-          {NAV_ITEMS.slice(0, 3).map((item) => {
-            const active = activeTab === item.id;
-            const Icon = item.icon;
-            return (
+      {/* Fixed Bottom Dock (Anchored cleanly to the 430px mobile shell on both Mobile & Web) */}
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30">
+        {/* MacroFactor Floating "Search for a food [Barcode]" + "✨ AI" Pill Bar */}
+        {showSearchPillBar && (
+          <div className="px-3.5 pb-2.5 pt-2 bg-gradient-to-t from-[#121212] via-[#121212]/90 to-transparent flex items-center gap-2.5">
+            <div className="flex-1 h-[44px] rounded-full bg-[#2A2A2A] border border-[#363636] px-4 flex items-center justify-between gap-2">
               <button
-                key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id)}
-                className="flex flex-col items-center justify-center py-1.5 min-h-[48px] gap-1 cursor-pointer"
+                onClick={() => onQuickAction('search_usda')}
+                className="flex-1 flex items-center gap-2.5 text-left text-[#9E9E9E] hover:text-white cursor-pointer"
               >
-                <Icon className={`w-5 h-5 ${active ? 'text-[#00D2FF]' : 'text-[#6B7280]'}`} />
-                <span className={`text-[10px] font-medium ${active ? 'text-[#F9FAFB]' : 'text-[#6B7280]'}`}>
-                  {item.shortLabel}
-                </span>
+                <Search className="w-4 h-4 text-[#D4D4D4] shrink-0" />
+                <span className="text-[14px]">Search for a food</span>
               </button>
-            );
-          })}
+              <button
+                type="button"
+                onClick={() => onQuickAction('scan_barcode')}
+                aria-label="Scan barcode"
+                className="p-1 text-[#D4D4D4] hover:text-white cursor-pointer"
+              >
+                <Barcode className="w-5 h-5" />
+              </button>
+            </div>
 
-          {/* Dedicated Prominent Glowing Cyan '+' Quick Action Slot */}
-          <div className="flex items-center justify-center">
             <button
               type="button"
-              onClick={() => openQuickDock(null)}
-              aria-label="Open Quick Capture Dock"
-              className="w-11 h-11 rounded-full bg-[#00D2FF] text-[#050507] flex items-center justify-center cyan-action-glow active:scale-95 transition-transform cursor-pointer"
+              onClick={() => onQuickAction('ai_text_log')}
+              aria-label="AI food logger"
+              className="w-[44px] h-[44px] rounded-full bg-[#2A2A2A] hover:bg-[#343434] border border-[#363636] flex items-center justify-center text-white shrink-0 cursor-pointer"
             >
-              <Plus className="w-6 h-6 stroke-[2.6]" />
+              <Sparkles className="w-5 h-5" />
             </button>
           </div>
+        )}
 
-          {/* Right 2 tabs: Analytics, Profile */}
-          {NAV_ITEMS.slice(3, 5).map((item) => {
-            const active = activeTab === item.id;
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className="flex flex-col items-center justify-center py-1.5 min-h-[48px] gap-1 cursor-pointer"
+        {/* Exact MacroFactor 5-Slot Bottom Navigation Bar */}
+        <nav
+          aria-label="Primary Navigation"
+          className="bg-[#121212]/95 backdrop-blur-lg border-t border-[#262626] pb-safe"
+        >
+          <div className="px-2 pt-2 pb-1.5 grid grid-cols-5 items-center">
+            {/* Slot 1: Dashboard */}
+            <button
+              type="button"
+              onClick={() => navClick('hub')}
+              className="flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
+            >
+              <LayoutGrid
+                className={`w-[21px] h-[21px] ${
+                  activeTab === 'hub' ? 'text-white fill-white/15' : 'text-[#8E8E8E]'
+                }`}
+              />
+              <span
+                className={`text-[10.5px] font-medium ${
+                  activeTab === 'hub' ? 'text-white' : 'text-[#8E8E8E]'
+                }`}
               >
-                <Icon className={`w-5 h-5 ${active ? 'text-[#00D2FF]' : 'text-[#6B7280]'}`} />
-                <span className={`text-[10px] font-medium ${active ? 'text-[#F9FAFB]' : 'text-[#6B7280]'}`}>
-                  {item.shortLabel}
-                </span>
+                Dashboard
+              </span>
+            </button>
+
+            {/* Slot 2: Food Log */}
+            <button
+              type="button"
+              onClick={() => navClick('nutrition')}
+              className="flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
+            >
+              <Apple
+                className={`w-[21px] h-[21px] ${
+                  activeTab === 'nutrition' ? 'text-white' : 'text-[#8E8E8E]'
+                }`}
+              />
+              <span
+                className={`text-[10.5px] font-medium ${
+                  activeTab === 'nutrition' ? 'text-white' : 'text-[#8E8E8E]'
+                }`}
+              >
+                Food Log
+              </span>
+            </button>
+
+            {/* Slot 3: Center Pure-White Circular '+' Button */}
+            <div className="flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() => openQuickDock(null)}
+                aria-label="Open Quick Capture Dock"
+                className="w-[46px] h-[46px] rounded-full bg-white text-[#121212] flex items-center justify-center shadow-lg active:scale-95 transition-transform cursor-pointer"
+              >
+                <Plus className="w-6 h-6 stroke-[2.4]" />
               </button>
-            );
-          })}
-        </div>
-      </nav>
+            </div>
+
+            {/* Slot 4: Fitness */}
+            <button
+              type="button"
+              onClick={() => navClick('fitness')}
+              className="flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
+            >
+              <Dumbbell
+                className={`w-[21px] h-[21px] ${
+                  activeTab === 'fitness' ? 'text-white' : 'text-[#8E8E8E]'
+                }`}
+              />
+              <span
+                className={`text-[10.5px] font-medium ${
+                  activeTab === 'fitness' ? 'text-white' : 'text-[#8E8E8E]'
+                }`}
+              >
+                Fitness
+              </span>
+            </button>
+
+            {/* Slot 5: Strategy (with blue '!' badge just like Screenshots 29 & 30) */}
+            <button
+              type="button"
+              onClick={() => navClick('analytics')}
+              className="relative flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
+            >
+              <div className="relative">
+                <StrategyNodesIcon active={isStrategyTab} />
+                {showStrategyBadge && (
+                  <span className="absolute -top-1 -right-2 w-4 h-4 rounded-full bg-[#5B9DF9] text-[#111111] text-[10px] font-bold flex items-center justify-center">
+                    !
+                  </span>
+                )}
+              </div>
+              <span
+                className={`text-[10.5px] font-medium ${
+                  isStrategyTab ? 'text-white' : 'text-[#8E8E8E]'
+                }`}
+              >
+                Strategy
+              </span>
+            </button>
+          </div>
+        </nav>
+      </div>
     </div>
   );
 };

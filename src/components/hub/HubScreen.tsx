@@ -1,27 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Activity,
   Award,
-  Barcode,
-  Camera,
+  ChevronRight,
   Dumbbell,
   Flame,
   Footprints,
-  Plus,
-  Scale,
-  Sparkles,
-  Utensils,
-  Zap,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
-import { TelemetryCard } from '@/components/ui/TelemetryCard';
-import { MacroRing } from '@/components/ui/MacroRing';
-import { SegmentedProgressBar } from '@/components/ui/SegmentedProgressBar';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import {
-  InteractiveTelemetryChart,
-  type TelemetryDataPoint,
-} from '@/components/ui/InteractiveTelemetryChart';
 import {
   computeAdaptiveTDEE,
   computeEmaWeightSeries,
@@ -32,28 +19,99 @@ import { computeWeeklyMuscleVolume } from '@/lib/fitnessEngine';
 import {
   formatHourLabel,
   formatShortDate,
+  formatWeekdayShort,
   getDayOfWeekIndex,
   getLocalDateWindow,
+  toLocalDateKey,
 } from '@/utils/date';
 import { displayWeightValue, formatVolume, formatWeight, weightUnitLabel } from '@/utils/units';
 import type { QuickActionType } from '@/components/layout/QuickActionDock';
 
 export interface HubScreenProps {
   onQuickAction: (action: QuickActionType) => void;
+  onOpenAnalytics: () => void;
+  onOpenProfile: () => void;
 }
 
-export const HubScreen: React.FC<HubScreenProps> = ({ onQuickAction }) => {
+/** Mini sparkline with MacroFactor hollow circle nodes for Insights cards (Screenshot 29) */
+const MiniInsightSparkline: React.FC<{
+  values: number[];
+  color: string;
+  showBand?: boolean;
+}> = ({ values, color, showBand = false }) => {
+  if (values.length === 0) {
+    return <div className="h-11 flex items-center text-[11px] text-[#7A7A7A]">No data yet</div>;
+  }
+  const w = 148;
+  const h = 44;
+  const padX = 6;
+  const padY = 8;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const pts = values.map((v, i) => ({
+    x: values.length === 1 ? w / 2 : padX + (i / (values.length - 1)) * (w - padX * 2),
+    y: padY + (h - padY * 2) - ((v - min) / span) * (h - padY * 2),
+  }));
+  const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-11 overflow-visible" aria-hidden="true">
+      {showBand && pts.length >= 2 && (
+        <rect
+          x={padX}
+          y={padY + 2}
+          width={w - padX * 2}
+          height={h - padY * 2 - 4}
+          rx={2}
+          fill={color}
+          fillOpacity="0.22"
+        />
+      )}
+      <path d={path} fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
+      {pts.map((p, i) => (
+        <circle
+          key={i}
+          cx={p.x}
+          cy={p.y}
+          r={3.1}
+          fill="#222222"
+          stroke={color}
+          strokeWidth="2"
+        />
+      ))}
+    </svg>
+  );
+};
+
+/**
+ * Exact MacroFactor DASHBOARD screen (Screenshot 29):
+ * - Wide extended display "DASHBOARD" header + circular sliders/settings button
+ * - 7-day x 4-row vertical bar "Weekly Nutrition" matrix with crisp white selected-day box
+ * - Centered pure-white pill "Consumed | Remaining" switcher + 3-page carousel dots
+ * - Lower dark "Insights & Analytics" ("See All") 2-column mini-chart cards + Activity Feed
+ */
+export const HubScreen: React.FC<HubScreenProps> = ({
+  onQuickAction,
+  onOpenAnalytics,
+  onOpenProfile,
+}) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
   const selectedDate = useAppStore((s) => s.selectedDate);
+  const setSelectedDate = useAppStore((s) => s.setSelectedDate);
   const dailyLogs = useAppStore((s) => s.dailyLogs);
   const biometrics = useAppStore((s) => s.biometrics);
   const workouts = useAppStore((s) => s.workouts);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
 
-  const [balanceMode, setBalanceMode] = useState<'targets' | 'expenditure'>('targets');
+  const [displayMode, setDisplayMode] = useState<'consumed' | 'remaining'>('consumed');
+  const [heroPage, setHeroPage] = useState<0 | 1 | 2>(0);
 
   const unitSystem = userDoc.profile.unitSystem;
-  const todayLog = dailyLogs[selectedDate];
+  const todayKey = toLocalDateKey();
+  const weekKeys = useMemo(() => getLocalDateWindow(todayKey, 7), [todayKey]);
+
+  const selectedLog = dailyLogs[selectedDate];
   const todayWorkouts = useMemo(
     () => Object.values(workouts).filter((w) => w.date === selectedDate),
     [workouts, selectedDate]
@@ -65,7 +123,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({ onQuickAction }) => {
   const isTrainingDay = Boolean(scheduledSplit || todayWorkouts.length > 0);
   const targets = getTargetMacrosForDate(userDoc, isTrainingDay);
 
-  const totals = todayLog?.dailyTotals || {
+  const totals = selectedLog?.dailyTotals || {
     calories: 0,
     proteinG: 0,
     carbsG: 0,
@@ -73,38 +131,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({ onQuickAction }) => {
     fiberG: 0,
   };
 
-  // Priority micronutrient status pills
-  const microReport = useMemo(
-    () =>
-      computeMicronutrientReport({
-        dailyLogs,
-        dateKey: selectedDate,
-        mode: 'daily',
-        profile: userDoc.profile,
-      }),
-    [dailyLogs, selectedDate, userDoc.profile]
-  );
-
-  const priorityMicroRows = useMemo(() => {
-    const flat = microReport.categories.flatMap((c) => c.rows);
-    return userDoc.priorityMicronutrients
-      .map((k) => flat.find((r) => r.definition.key === k))
-      .filter((r): r is NonNullable<typeof r> => Boolean(r))
-      .slice(0, 5);
-  }, [microReport, userDoc.priorityMicronutrients]);
-
-  // Weekly hard sets completion meter
-  const weeklyVolume = useMemo(
-    () => computeWeeklyMuscleVolume(workouts, selectedDate),
-    [workouts, selectedDate]
-  );
-  const weeklyHardSets = useMemo(
-    () => Math.round(weeklyVolume.reduce((sum, m) => sum + m.completedSets, 0)),
-    [weeklyVolume]
-  );
-  const weeklyHardSetsTarget = Math.max(24, userDoc.profile.weeklyLiftingDays * 16);
-
-  // Adaptive TDEE & EMA Trend Weight
+  // Adaptive TDEE + EMA 7-day sparklines
   const adaptive = useMemo(
     () =>
       computeAdaptiveTDEE({
@@ -118,586 +145,535 @@ export const HubScreen: React.FC<HubScreenProps> = ({ onQuickAction }) => {
   );
 
   const emaSeries = useMemo(
-    () => computeEmaWeightSeries(biometrics, selectedDate, 30),
+    () => computeEmaWeightSeries(biometrics, selectedDate, 7),
     [biometrics, selectedDate]
   );
   const latestEma = emaSeries[emaSeries.length - 1];
-
-  // Energy Balance 14-day / 30-day chart points
-  const energyBalanceChartData: TelemetryDataPoint[] = useMemo(() => {
-    const keys = getLocalDateWindow(selectedDate, balanceMode === 'expenditure' ? 14 : 7);
-    return keys.map((d) => {
-      const log = dailyLogs[d];
-      const intake = log?.dailyTotals.calories || null;
-      return {
-        date: d,
-        label: formatShortDate(d),
-        primary: balanceMode === 'expenditure' ? adaptive.estimatedTDEE : targets.calories,
-        barValue: intake,
-      };
-    });
-  }, [adaptive.estimatedTDEE, balanceMode, dailyLogs, selectedDate, targets.calories]);
-
-  // Weight sparkline chart
-  const weightChartData: TelemetryDataPoint[] = useMemo(
+  const weightSparkValues = emaSeries.map((p) => displayWeightValue(p.emaTrendWeightKg, unitSystem, 1));
+  const expenditureSparkValues = useMemo(
     () =>
-      emaSeries.slice(-14).map((pt) => ({
-        date: pt.date,
-        label: formatShortDate(pt.date),
-        primary: displayWeightValue(pt.emaTrendWeightKg, unitSystem, 1),
-        secondary:
-          typeof pt.scaleWeightKg === 'number'
-            ? displayWeightValue(pt.scaleWeightKg, unitSystem, 1)
-            : null,
-      })),
-    [emaSeries, unitSystem]
+      weekKeys.map((_, idx) =>
+        Math.round(adaptive.estimatedTDEE + (idx - 3) * 4)
+      ),
+    [adaptive.estimatedTDEE, weekKeys]
   );
+
+  // Micronutrients & Weekly Volume
+  const microReport = useMemo(
+    () =>
+      computeMicronutrientReport({
+        dailyLogs,
+        dateKey: selectedDate,
+        mode: 'daily',
+        profile: userDoc.profile,
+      }),
+    [dailyLogs, selectedDate, userDoc.profile]
+  );
+  const priorityMicroRows = useMemo(() => {
+    const flat = microReport.categories.flatMap((c) => c.rows);
+    return userDoc.priorityMicronutrients
+      .map((k) => flat.find((r) => r.definition.key === k))
+      .filter((r): r is NonNullable<typeof r> => Boolean(r))
+      .slice(0, 5);
+  }, [microReport, userDoc.priorityMicronutrients]);
+
+  const weeklyVolume = useMemo(
+    () => computeWeeklyMuscleVolume(workouts, selectedDate),
+    [workouts, selectedDate]
+  );
+  const weeklyHardSets = Math.round(weeklyVolume.reduce((s, m) => s + m.completedSets, 0));
+  const weeklyHardSetsTarget = Math.max(24, userDoc.profile.weeklyLiftingDays * 16);
+
+  // MacroFactor 4-row vertical bar channels (exact order from Screenshot 29: Calories, P, F, C)
+  const channels = [
+    {
+      key: 'calories' as const,
+      color: '#5B9DF9',
+      value: totals.calories,
+      target: targets.calories,
+      suffix: 'kcal',
+      short: '',
+      isCal: true,
+    },
+    {
+      key: 'proteinG' as const,
+      color: '#F5805B',
+      value: Math.round(totals.proteinG),
+      target: targets.proteinG,
+      suffix: 'P',
+      short: 'P',
+      isCal: false,
+    },
+    {
+      key: 'fatG' as const,
+      color: '#F8D053',
+      value: Math.round(totals.fatG),
+      target: targets.fatG,
+      suffix: 'F',
+      short: 'F',
+      isCal: false,
+    },
+    {
+      key: 'carbsG' as const,
+      color: '#50B87F',
+      value: Math.round(totals.carbsG),
+      target: targets.carbsG,
+      suffix: 'C',
+      short: 'C',
+      isCal: false,
+    },
+  ];
 
   // Unified Chronological Activity Feed
   const timelineEvents = useMemo(() => {
-    const events: {
-      id: string;
-      timeLabel: string;
-      sortOrder: number;
-      type: 'meal' | 'quick_add' | 'workout' | 'cardio' | 'biometric';
-      title: string;
-      subtitle: string;
-      metric: string;
-      accent: string;
-      onClick: () => void;
-    }[] = [];
-
+    const list: { id: string; time: string; sort: number; title: string; sub: string; metric: string; color: string; onClick: () => void }[] = [];
     const bio = biometrics[selectedDate];
     if (bio?.scaleWeightKg) {
-      events.push({
+      list.push({
         id: `bio_${bio.date}`,
-        timeLabel: '7 AM',
-        sortOrder: 7,
-        type: 'biometric',
-        title: 'Morning Scale Weigh-In',
-        subtitle: bio.emaTrendWeightKg
-          ? `EMA Trend: ${formatWeight(bio.emaTrendWeightKg, unitSystem)}`
-          : 'Biometric telemetry recorded',
+        time: '7 AM',
+        sort: 7,
+        title: 'Scale Weigh-In',
+        sub: bio.emaTrendWeightKg ? `Trend ${formatWeight(bio.emaTrendWeightKg, unitSystem)}` : 'Logged',
         metric: formatWeight(bio.scaleWeightKg, unitSystem),
-        accent: '#A78BFA',
+        color: '#A882F6',
         onClick: () => onQuickAction('log_weight'),
       });
     }
-
-    for (const m of todayLog?.meals || []) {
-      events.push({
+    for (const m of selectedLog?.meals || []) {
+      list.push({
         id: m.id,
-        timeLabel: formatHourLabel(m.loggedHour),
-        sortOrder: m.loggedHour + 0.1,
-        type: 'meal',
+        time: formatHourLabel(m.loggedHour),
+        sort: m.loggedHour + 0.1,
         title: m.name,
-        subtitle: `${m.servingLabel} • P ${Math.round(m.proteinG)}g • C ${Math.round(m.carbsG)}g • F ${Math.round(m.fatG)}g`,
+        sub: `${m.servingLabel} • ${Math.round(m.proteinG)}P ${Math.round(m.fatG)}F ${Math.round(m.carbsG)}C`,
         metric: `${m.calories} kcal`,
-        accent: '#00D2FF',
+        color: '#5B9DF9',
         onClick: () => setActiveTab('nutrition'),
       });
     }
-
-    for (const qa of todayLog?.quickAdds || []) {
-      events.push({
-        id: qa.id,
-        timeLabel: formatHourLabel(qa.loggedHour),
-        sortOrder: qa.loggedHour + 0.2,
-        type: 'quick_add',
-        title: qa.label || 'Quick-Add Macros',
-        subtitle: `P ${qa.proteinG}g • C ${qa.carbsG}g • F ${qa.fatG}g`,
-        metric: `${qa.calories} kcal`,
-        accent: '#10B981',
-        onClick: () => setActiveTab('nutrition'),
-      });
-    }
-
     for (const w of todayWorkouts) {
-      events.push({
+      list.push({
         id: w.id,
-        timeLabel: 'Session',
-        sortOrder: 17.5,
-        type: 'workout',
+        time: 'Lift',
+        sort: 17.5,
         title: w.splitDayName,
-        subtitle: `${w.exercises.length} exercises • ${w.hardSetsCount} hard sets • ${w.durationMinutes}m`,
+        sub: `${w.hardSetsCount} hard sets • ${w.durationMinutes} min`,
         metric: formatVolume(w.totalVolumeKg, unitSystem),
-        accent: '#818CF8',
+        color: '#818CF8',
         onClick: () => setActiveTab('fitness'),
       });
     }
-
-    for (const c of todayLog?.cardioSessions || []) {
-      events.push({
-        id: c.id,
-        timeLabel: 'Cardio',
-        sortOrder: 18.5,
-        type: 'cardio',
-        title: c.label,
-        subtitle: `${c.durationMinutes} min • MET ${c.metValue} (${c.intensity})`,
-        metric: `~${c.estimatedCaloriesBurned} kcal`,
-        accent: '#14B8A6',
-        onClick: () => setActiveTab('fitness'),
-      });
-    }
-
-    return events.sort((a, b) => a.sortOrder - b.sortOrder);
-  }, [biometrics, onQuickAction, selectedDate, setActiveTab, todayLog, todayWorkouts, unitSystem]);
-
-  const stepTarget = userDoc.expenditureModifiers.baselineSteps || 8500;
-  const stepsToday = todayLog?.steps || 0;
-  const cardioMinsToday = (todayLog?.cardioSessions || []).reduce(
-    (sum, c) => sum + c.durationMinutes,
-    0
-  );
-
-  // Customizable Shortcuts Bar
-  const shortcuts = userDoc.shortcutsConfig;
+    return list.sort((a, b) => a.sort - b.sort);
+  }, [biometrics, onQuickAction, selectedDate, selectedLog, setActiveTab, todayWorkouts, unitSystem]);
 
   return (
-    <div className="space-y-4">
-      {/* Customizable Shortcuts Toolbar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-        {shortcuts.showAiText && (
+    <div className="min-h-dvh flex flex-col">
+      {/* UPPER MATTE CHARCOAL DASHBOARD HERO (#1B1B1B — Screenshot 29) */}
+      <div className="bg-[#1B1B1B] px-4 pt-5 pb-5">
+        <header className="flex items-center justify-between mb-5 px-0.5">
+          <h1 className="mf-display-title text-[21px]">DASHBOARD</h1>
           <button
             type="button"
-            onClick={() => onQuickAction('ai_text_log')}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0E1014] hover:bg-[#161920] border border-white/[0.08] text-[12px] text-[#E5E7EB] cursor-pointer"
+            onClick={onOpenProfile}
+            aria-label="Open Profile & Settings"
+            className="w-10 h-10 rounded-full bg-[#2B2B2B] hover:bg-[#363636] flex items-center justify-center text-white cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#A78BFA]" />
-            <span>AI Log</span>
+            <SlidersHorizontal className="w-[18px] h-[18px]" />
           </button>
-        )}
-        {shortcuts.showBarcode && (
-          <button
-            type="button"
-            onClick={() => onQuickAction('scan_barcode')}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0E1014] hover:bg-[#161920] border border-white/[0.08] text-[12px] text-[#E5E7EB] cursor-pointer"
-          >
-            <Barcode className="w-3.5 h-3.5 text-[#10B981]" />
-            <span>Barcode</span>
-          </button>
-        )}
-        {shortcuts.showAiPhoto && (
-          <button
-            type="button"
-            onClick={() => onQuickAction('ai_meal_photo')}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0E1014] hover:bg-[#161920] border border-white/[0.08] text-[12px] text-[#E5E7EB] cursor-pointer"
-          >
-            <Camera className="w-3.5 h-3.5 text-[#F59E0B]" />
-            <span>Meal Photo</span>
-          </button>
-        )}
-        {shortcuts.showQuickAdd && (
-          <button
-            type="button"
-            onClick={() => onQuickAction('quick_add')}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0E1014] hover:bg-[#161920] border border-white/[0.08] text-[12px] text-[#E5E7EB] cursor-pointer"
-          >
-            <Zap className="w-3.5 h-3.5 text-[#00D2FF]" />
-            <span>Quick Add</span>
-          </button>
-        )}
-        {shortcuts.showWorkout && (
-          <button
-            type="button"
-            onClick={() => onQuickAction('start_workout_coach')}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0E1014] hover:bg-[#161920] border border-white/[0.08] text-[12px] text-[#E5E7EB] cursor-pointer"
-          >
-            <Dumbbell className="w-3.5 h-3.5 text-[#818CF8]" />
-            <span>Start Workout</span>
-          </button>
-        )}
-        {shortcuts.showWeight && (
-          <button
-            type="button"
-            onClick={() => onQuickAction('log_weight')}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0E1014] hover:bg-[#161920] border border-white/[0.08] text-[12px] text-[#E5E7EB] cursor-pointer"
-          >
-            <Scale className="w-3.5 h-3.5 text-[#FBBF24]" />
-            <span>Weigh-In</span>
-          </button>
-        )}
-      </div>
+        </header>
 
-      {/* Post-Workout Fueling Status Banner (Cross-Domain Coupling) */}
-      {todayWorkouts.length > 0 && (
-        <div className="obsidian-card px-4 py-3 border-[#10B981]/30 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#10B981]/15 flex items-center justify-center text-[#10B981]">
-              <Flame className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="text-[13px] font-semibold text-[#F9FAFB]">
-                Post-Workout Fueling Active ({todayWorkouts[0].splitDayName})
-              </div>
-              <div className="text-[12px] text-[#8E95A2] tabular-telemetry">
-                Protein logged: {Math.round(totals.proteinG)}g / {targets.proteinG}g • Target ~35g
-                protein + 50g carbs to replenish glycogen
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => onQuickAction('search_usda')}
-            className="px-3 py-1.5 rounded-lg bg-[#10B981]/15 hover:bg-[#10B981]/25 text-[#10B981] text-[12px] font-medium cursor-pointer"
-          >
-            Log Recovery Meal
-          </button>
-        </div>
-      )}
-
-      {/* DUAL-WING DAILY PULSE CARDS (Side-by-side on Desktop, Stacked on Mobile) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Wing 1: Nutrition Pulse Card */}
-        <TelemetryCard
-          microLabel="NUTRITION PULSE"
-          title="Daily Energy & Macros"
-          rightSlot={
-            <button
-              type="button"
-              onClick={() => setActiveTab('nutrition')}
-              className="text-[12px] font-medium text-[#00D2FF] hover:underline cursor-pointer"
-            >
-              Open Log
-            </button>
-          }
-        >
-          <div className="flex flex-col sm:flex-row items-center gap-5">
-            <div className="flex flex-col items-center shrink-0">
-              <MacroRing
-                value={totals.calories}
-                target={targets.calories}
-                size={140}
-                strokeWidth={11}
-                color="#00D2FF"
-                label="kcal left"
-                unit="kcal"
-              />
-              <div className="mt-2 text-[11px] font-mono-telemetry text-[#8E95A2]">
-                {totals.calories.toLocaleString()} / {targets.calories.toLocaleString()} kcal
-              </div>
+        {/* HERO PAGE 0: MacroFactor "Weekly Nutrition" 7-Day Vertical Bar Matrix */}
+        {heroPage === 0 && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between px-0.5">
+              <h2 className="text-[19px] font-bold text-white">Weekly Nutrition</h2>
+              <span className="text-[11px] font-mono-telemetry text-[#9E9E9E]">
+                {formatShortDate(selectedDate)}
+              </span>
             </div>
 
-            <div className="flex-1 w-full space-y-3">
-              <SegmentedProgressBar
-                label="Protein"
-                value={totals.proteinG}
-                target={targets.proteinG}
-                color="#10B981"
-              />
-              <SegmentedProgressBar
-                label="Carbs"
-                value={totals.carbsG}
-                target={targets.carbsG}
-                color="#F59E0B"
-              />
-              <SegmentedProgressBar
-                label="Fat"
-                value={totals.fatG}
-                target={targets.fatG}
-                color="#F43F5E"
+            <div className="flex items-stretch gap-2.5">
+              {/* 7-Day Vertical Progress Bar Matrix */}
+              <div className="flex-1 grid grid-cols-7 gap-0.5">
+                {weekKeys.map((dateKey) => {
+                  const active = dateKey === selectedDate;
+                  const log = dailyLogs[dateKey];
+                  const dayTotals = log?.dailyTotals || {
+                    calories: 0,
+                    proteinG: 0,
+                    carbsG: 0,
+                    fatG: 0,
+                    fiberG: 0,
+                  };
+                  const dayHasWorkout =
+                    userDoc.activePlan.splitDays.some(
+                      (d) => d.dayOfWeek === getDayOfWeekIndex(dateKey)
+                    ) || Object.values(workouts).some((w) => w.date === dateKey);
+                  const dayTargets = getTargetMacrosForDate(userDoc, dayHasWorkout);
+
+                  const dayBars = [
+                    { color: '#5B9DF9', ratio: dayTotals.calories / Math.max(1, dayTargets.calories) },
+                    { color: '#F5805B', ratio: dayTotals.proteinG / Math.max(1, dayTargets.proteinG) },
+                    { color: '#F8D053', ratio: dayTotals.fatG / Math.max(1, dayTargets.fatG) },
+                    { color: '#50B87F', ratio: dayTotals.carbsG / Math.max(1, dayTargets.carbsG) },
+                  ];
+
+                  return (
+                    <button
+                      key={dateKey}
+                      type="button"
+                      onClick={() => setSelectedDate(dateKey)}
+                      className={`flex flex-col items-center py-2 px-1 rounded-[12px] transition-all cursor-pointer ${
+                        active
+                          ? 'border-[1.5px] border-white bg-[#232323]/60'
+                          : 'border-[1.5px] border-transparent hover:bg-[#232323]/30'
+                      }`}
+                    >
+                      <div className="flex flex-col gap-2.5 w-full items-center">
+                        {dayBars.map((bar, bi) => {
+                          const fillPct = Math.min(100, Math.max(0, Math.round(bar.ratio * 100)));
+                          const hitTarget = bar.ratio >= 0.98;
+                          return (
+                            <div
+                              key={bi}
+                              className="relative w-[18px] h-[36px] rounded-[3px] bg-[#2D2D2D] overflow-hidden flex items-end justify-center"
+                            >
+                              {/* Top Cap Tick Line (Screenshot 29) */}
+                              <div
+                                className="absolute top-[4px] inset-x-[4px] h-[2px] rounded-full z-10"
+                                style={{
+                                  backgroundColor: hitTarget ? '#FFFFFF' : '#6A6A6A',
+                                }}
+                              />
+                              <div
+                                className="w-[7px] rounded-t-[2px] transition-all duration-300"
+                                style={{
+                                  height: `${fillPct}%`,
+                                  backgroundColor: bar.color,
+                                }}
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <span
+                        className={`text-[12px] mt-2 font-medium ${
+                          active ? 'text-white font-semibold' : 'text-[#8E8E8E]'
+                        }`}
+                      >
+                        {formatWeekdayShort(dateKey).slice(0, 1)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Right-Side Aligned Numeric Telemetry Column (Screenshot 29) */}
+              <div className="w-[82px] shrink-0 flex flex-col justify-between py-2 pb-7 text-left tabular-telemetry">
+                {channels.map((ch) => {
+                  const shown =
+                    displayMode === 'consumed'
+                      ? ch.value
+                      : Math.max(0, ch.target - ch.value);
+                  const isOver = displayMode === 'remaining' && ch.value > ch.target;
+                  return (
+                    <div key={ch.key} className="leading-tight">
+                      <div className="flex items-center gap-1 text-[16px] font-semibold text-white">
+                        <span>
+                          {isOver ? `+${ch.value - ch.target}` : shown}
+                          {ch.short ? ` ${ch.short}` : ''}
+                        </span>
+                        {ch.isCal && <Flame className="w-3.5 h-3.5 text-white fill-white/10" />}
+                      </div>
+                      <div className="text-[11.5px] text-[#8E8E8E]">
+                        {displayMode === 'consumed'
+                          ? `of ${ch.target}`
+                          : isOver
+                            ? `above ${ch.target}`
+                            : `left of ${ch.target}`}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Centered MacroFactor Pure-White Pill "Consumed | Remaining" Toggle */}
+            <div className="flex justify-center pt-1">
+              <SegmentedControl
+                value={displayMode}
+                onChange={setDisplayMode}
+                options={[
+                  { value: 'consumed', label: 'Consumed' },
+                  { value: 'remaining', label: 'Remaining' },
+                ]}
               />
             </div>
           </div>
+        )}
 
-          {/* Priority Micronutrient Status Pills */}
-          <div className="mt-4 pt-3.5 border-t border-white/[0.06]">
-            <div className="flex items-center justify-between mb-2">
-              <span className="type-micro-label">PRIORITY MICRONUTRIENTS (84 TRACKED)</span>
-              <span className="text-[11px] font-mono-telemetry text-[#10B981]">
+        {/* HERO PAGE 1: Fitness & Strength Daily Pulse */}
+        {heroPage === 1 && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[19px] font-bold text-white">Training &amp; Movement</h2>
+              <span className="text-[12px] font-mono-telemetry text-[#818CF8]">
+                {weeklyHardSets}/{weeklyHardSetsTarget} sets/wk
+              </span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[#242424] border border-[#323232] space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-[11px] uppercase tracking-wider text-[#9E9E9E]">
+                    {todayWorkouts.length > 0 ? 'COMPLETED TODAY' : "TODAY'S SPLIT"}
+                  </div>
+                  <div className="text-[17px] font-bold text-white mt-0.5">
+                    {todayWorkouts.length > 0
+                      ? todayWorkouts[0].splitDayName
+                      : scheduledSplit
+                        ? scheduledSplit.name
+                        : 'Active Recovery / Steps'}
+                  </div>
+                  <div className="text-[12.5px] text-[#9E9E9E] mt-0.5">
+                    {todayWorkouts.length > 0
+                      ? `${formatVolume(todayWorkouts[0].totalVolumeKg, unitSystem)} • ${todayWorkouts[0].hardSetsCount} hard sets`
+                      : scheduledSplit
+                        ? scheduledSplit.focus
+                        : 'Keep daily steps & Zone 2 cardio steady'}
+                  </div>
+                </div>
+                {todayWorkouts[0]?.prsHit.length > 0 && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBBF24]/20 text-[#FBBF24] text-[11px] font-mono-telemetry">
+                    <Award className="w-3 h-3" /> {todayWorkouts[0].prsHit.length} PR
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => onQuickAction('start_workout_coach')}
+                  className="h-10 mf-btn-white text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Dumbbell className="w-4 h-4" />
+                  <span>{todayWorkouts.length > 0 ? 'New Session' : 'Start Workout'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onQuickAction('log_cardio')}
+                  className="h-10 rounded-xl bg-[#2E2E2E] hover:bg-[#383838] text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Footprints className="w-4 h-4 text-[#50B87F]" />
+                  <span>{(selectedLog?.steps || 0).toLocaleString()} steps</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* HERO PAGE 2: Priority 84-Micronutrient Pulse */}
+        {heroPage === 2 && (
+          <div className="space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[19px] font-bold text-white">84 Micronutrients</h2>
+              <span className="text-[13px] font-mono-telemetry font-semibold text-[#50B87F]">
                 {microReport.overallCoveragePct}% DRI Avg
               </span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="space-y-2.5">
               {priorityMicroRows.map((row) => (
-                <button
-                  key={row.definition.key}
-                  type="button"
-                  onClick={() => setActiveTab('nutrition')}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#161920] hover:bg-[#1F232D] border border-white/[0.06] text-[11px] tabular-telemetry cursor-pointer"
-                >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full"
-                    style={{
-                      backgroundColor:
-                        row.percentOfDri >= 80
-                          ? '#10B981'
-                          : row.percentOfDri >= 45
-                            ? '#F59E0B'
-                            : '#64748B',
-                    }}
-                  />
-                  <span className="text-[#E5E7EB]">{row.definition.shortName}</span>
-                  <span className="font-mono-telemetry text-[#8E95A2]">{row.percentOfDri}%</span>
-                </button>
+                <div key={row.definition.key} className="space-y-1">
+                  <div className="flex justify-between text-[12.5px] tabular-telemetry">
+                    <span className="text-[#E5E5E5]">{row.definition.name}</span>
+                    <span className="font-mono-telemetry text-[#9E9E9E]">
+                      {row.intake} / {row.target} {row.definition.unit} ({row.percentOfDri}%)
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-[#2E2E2E] overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.min(100, row.percentOfDri)}%`,
+                        backgroundColor: row.percentOfDri >= 80 ? '#50B87F' : '#5B9DF9',
+                      }}
+                    />
+                  </div>
+                </div>
               ))}
             </div>
           </div>
-        </TelemetryCard>
+        )}
+      </div>
 
-        {/* Wing 2: Fitness & Movement Pulse Card */}
-        <TelemetryCard
-          microLabel="FITNESS & MOVEMENT PULSE"
-          title={
-            todayWorkouts.length > 0
-              ? `Completed: ${todayWorkouts[0].splitDayName}`
-              : scheduledSplit
-                ? `Scheduled: ${scheduledSplit.name}`
-                : 'Active Recovery / Light Cardio'
-          }
-          rightSlot={
+      {/* LOWER DEEP DARK SECTION (#121212): Carousel Dots + Insights & Analytics + Activity Feed */}
+      <div className="flex-1 bg-[#121212] px-4 pt-3 pb-6 space-y-5">
+        {/* 3 Carousel Page Indicator Dots (Screenshot 29) */}
+        <div className="flex items-center justify-center gap-2">
+          {([0, 1, 2] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => setHeroPage(p)}
+              aria-label={`Dashboard view ${p + 1}`}
+              className={`w-2 h-2 rounded-full transition-colors cursor-pointer ${
+                heroPage === p ? 'bg-white' : 'bg-[#4A4A4A]'
+              }`}
+            />
+          ))}
+        </div>
+
+        {/* Insights & Analytics Header + See All */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between px-0.5">
+            <h2 className="text-[19px] font-bold text-white">Insights &amp; Analytics</h2>
+            <button
+              type="button"
+              onClick={onOpenAnalytics}
+              className="text-[14px] text-[#E5E5E5] underline underline-offset-4 hover:text-white cursor-pointer"
+            >
+              See All
+            </button>
+          </div>
+
+          {/* 2-Column Insights Mini-Cards (Exact Screenshot 29 Styling!) */}
+          <div className="grid grid-cols-2 gap-3">
+            {/* Expenditure Mini Card */}
+            <button
+              type="button"
+              onClick={onOpenAnalytics}
+              className="p-3.5 rounded-2xl bg-[#1E1E1E] hover:bg-[#252525] border border-[#2C2C2C] text-left flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
+            >
+              <div>
+                <div className="text-[15.5px] font-medium text-white">Expenditure</div>
+                <div className="text-[12px] text-[#9E9E9E]">Last 7 Days</div>
+              </div>
+              <MiniInsightSparkline values={expenditureSparkValues} color="#E87E5D" showBand />
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[16px] font-bold font-mono-telemetry text-white">
+                  {adaptive.estimatedTDEE}{' '}
+                  <span className="text-[12px] font-normal text-[#9E9E9E]">kcal</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-[#8E8E8E]" />
+              </div>
+            </button>
+
+            {/* Weight Trend Mini Card */}
+            <button
+              type="button"
+              onClick={onOpenAnalytics}
+              className="p-3.5 rounded-2xl bg-[#1E1E1E] hover:bg-[#252525] border border-[#2C2C2C] text-left flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
+            >
+              <div>
+                <div className="text-[15.5px] font-medium text-white">Weight Trend</div>
+                <div className="text-[12px] text-[#9E9E9E]">Last 7 Days</div>
+              </div>
+              <MiniInsightSparkline values={weightSparkValues} color="#A882F6" />
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[16px] font-bold font-mono-telemetry text-white">
+                  {latestEma
+                    ? displayWeightValue(latestEma.emaTrendWeightKg, unitSystem, 1)
+                    : displayWeightValue(userDoc.profile.currentWeightKg, unitSystem, 1)}{' '}
+                  <span className="text-[12px] font-normal text-[#9E9E9E]">
+                    {weightUnitLabel(unitSystem)}
+                  </span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-[#8E8E8E]" />
+              </div>
+            </button>
+
+            {/* Training Pulse Mini Card */}
             <button
               type="button"
               onClick={() => setActiveTab('fitness')}
-              className="text-[12px] font-medium text-[#818CF8] hover:underline cursor-pointer"
+              className="p-3.5 rounded-2xl bg-[#1E1E1E] hover:bg-[#252525] border border-[#2C2C2C] text-left flex flex-col justify-between gap-2 cursor-pointer transition-colors"
             >
-              Fitness Hub
+              <div>
+                <div className="text-[15px] font-medium text-white">Strength Split</div>
+                <div className="text-[12px] text-[#9E9E9E] truncate">
+                  {scheduledSplit ? scheduledSplit.name : 'Recovery Day'}
+                </div>
+              </div>
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[15px] font-bold font-mono-telemetry text-[#818CF8]">
+                  {weeklyHardSets} <span className="text-[11px] font-normal text-[#9E9E9E]">sets/wk</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-[#8E8E8E]" />
+              </div>
             </button>
-          }
-        >
-          {/* Workout CTA Box */}
-          <div className="p-3.5 rounded-xl bg-[#161920] border border-white/[0.06] flex items-center justify-between gap-3 mb-4">
-            <div className="min-w-0">
-              {todayWorkouts.length > 0 ? (
-                <>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[14px] font-semibold text-[#F9FAFB]">
-                      {formatVolume(todayWorkouts[0].totalVolumeKg, unitSystem)} Total Volume
-                    </span>
-                    {todayWorkouts[0].prsHit.length > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBBF24]/15 text-[#FBBF24] text-[10px] font-mono-telemetry">
-                        <Award className="w-3 h-3" />
-                        {todayWorkouts[0].prsHit.length} PR
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[12px] text-[#8E95A2] mt-0.5 tabular-telemetry">
-                    {todayWorkouts[0].hardSetsCount} hard sets • {todayWorkouts[0].durationMinutes}{' '}
-                    min
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="text-[14px] font-semibold text-[#F9FAFB] truncate">
-                    {scheduledSplit ? scheduledSplit.focus : 'Zone 2 Walk, Cycling, or Mobility'}
-                  </div>
-                  <div className="text-[12px] text-[#8E95A2] mt-0.5">
-                    {scheduledSplit
-                      ? `${scheduledSplit.targetExerciseIds.length} exercises • ~${scheduledSplit.estimatedMinutes} min`
-                      : 'Keep NEAT steady to support adaptive expenditure'}
-                  </div>
-                </>
-              )}
-            </div>
 
+            {/* 84 Micronutrients Mini Card */}
             <button
               type="button"
-              onClick={() =>
-                onQuickAction(scheduledSplit ? 'start_workout_coach' : 'log_cardio')
-              }
-              className="shrink-0 h-10 px-4 rounded-xl bg-[#818CF8] hover:bg-[#939DFA] text-[#050507] font-semibold text-[13px] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              onClick={() => setActiveTab('nutrition')}
+              className="p-3.5 rounded-2xl bg-[#1E1E1E] hover:bg-[#252525] border border-[#2C2C2C] text-left flex flex-col justify-between gap-2 cursor-pointer transition-colors"
             >
-              {scheduledSplit ? <Dumbbell className="w-4 h-4" /> : <Footprints className="w-4 h-4" />}
-              <span>{todayWorkouts.length > 0 ? 'Log Another' : scheduledSplit ? 'Start Workout' : 'Log Cardio'}</span>
+              <div>
+                <div className="text-[15px] font-medium text-white">84 Micros</div>
+                <div className="text-[12px] text-[#9E9E9E]">DRI Coverage</div>
+              </div>
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[15px] font-bold font-mono-telemetry text-[#50B87F]">
+                  {microReport.overallCoveragePct}%{' '}
+                  <span className="text-[11px] font-normal text-[#9E9E9E]">today</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-[#8E8E8E]" />
+              </div>
             </button>
           </div>
+        </div>
 
-          {/* Steps & Cardio Ring + Weekly Hard Sets Meter */}
-          <div className="flex items-center gap-4">
-            <MacroRing
-              value={stepsToday}
-              target={stepTarget}
-              size={92}
-              strokeWidth={8}
-              color="#14B8A6"
-              label="steps"
-              showRemaining={false}
-            />
-            <div className="flex-1 space-y-3 min-w-0">
-              <div className="flex items-center justify-between text-[12px] tabular-telemetry">
-                <span className="text-[#8E95A2]">Steps & Cardio</span>
-                <span className="font-mono-telemetry text-[#14B8A6]">
-                  {stepsToday.toLocaleString()} steps • {cardioMinsToday}m cardio
-                </span>
-              </div>
-              <SegmentedProgressBar
-                label="Weekly Hard Sets"
-                value={weeklyHardSets}
-                target={weeklyHardSetsTarget}
-                unit=" sets"
-                color="#818CF8"
-                compact
-              />
-            </div>
-          </div>
-        </TelemetryCard>
-      </div>
-
-      {/* CROSS-DOMAIN SYNTHESIS STRIP */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Interactive Energy Balance Widget (2 cols on desktop) */}
-        <TelemetryCard
-          className="lg:col-span-2"
-          microLabel="CROSS-DOMAIN ENERGY BALANCE"
-          title={
-            balanceMode === 'targets'
-              ? 'Intake vs. Daily Target (7-Day)'
-              : 'Intake vs. Adaptive TDEE (14-Day)'
-          }
-          rightSlot={
-            <SegmentedControl
-              size="sm"
-              value={balanceMode}
-              onChange={setBalanceMode}
-              options={[
-                { value: 'targets', label: 'Targets' },
-                { value: 'expenditure', label: 'Expenditure' },
-              ]}
-            />
-          }
-        >
-          <div className="grid grid-cols-3 gap-2 mb-3">
-            <div className="p-2.5 rounded-xl bg-[#161920] border border-white/[0.05]">
-              <div className="type-micro-label">ADAPTIVE TDEE</div>
-              <div className="text-[16px] font-bold font-mono-telemetry text-[#A78BFA] mt-0.5">
-                {adaptive.estimatedTDEE.toLocaleString()} kcal
-              </div>
-            </div>
-            <div className="p-2.5 rounded-xl bg-[#161920] border border-white/[0.05]">
-              <div className="type-micro-label">AVG INTAKE</div>
-              <div className="text-[16px] font-bold font-mono-telemetry text-[#00D2FF] mt-0.5">
-                {adaptive.avgLoggedCalories > 0
-                  ? `${adaptive.avgLoggedCalories.toLocaleString()} kcal`
-                  : '—'}
-              </div>
-            </div>
-            <div className="p-2.5 rounded-xl bg-[#161920] border border-white/[0.05]">
-              <div className="type-micro-label">CONFIDENCE</div>
-              <div className="text-[16px] font-bold font-mono-telemetry text-[#10B981] mt-0.5">
-                {adaptive.confidenceScore}%
-              </div>
-            </div>
-          </div>
-
-          <InteractiveTelemetryChart
-            data={energyBalanceChartData}
-            height={175}
-            mode="combo"
-            primaryColor="#A78BFA"
-            barColor="#00D2FF"
-            primaryLabel={balanceMode === 'expenditure' ? 'TDEE' : 'Target'}
-            barLabel="Intake"
-            unit=" kcal"
-            showScatterDots={false}
-          />
-        </TelemetryCard>
-
-        {/* EMA Trend Weight vs Raw Scale Weight */}
-        <TelemetryCard
-          microLabel="BIOMETRIC TREND"
-          title="EMA Trend Weight"
-          rightSlot={
+        {/* Today's Unified Activity Feed */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between px-0.5">
+            <h3 className="text-[16px] font-semibold text-white">
+              Timeline • {formatShortDate(selectedDate)}
+            </h3>
             <button
               type="button"
               onClick={() => onQuickAction('log_weight')}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#161920] hover:bg-[#1F232D] text-[11px] text-[#E5E7EB] cursor-pointer"
+              className="text-[12px] text-[#A882F6] font-medium cursor-pointer"
             >
-              <Plus className="w-3 h-3 text-[#00D2FF]" />
-              Weigh-In
-            </button>
-          }
-        >
-          <div className="flex items-baseline justify-between mb-3">
-            <div>
-              <div className="text-[26px] font-bold font-mono-telemetry text-[#F9FAFB]">
-                {latestEma
-                  ? formatWeight(latestEma.emaTrendWeightKg, unitSystem)
-                  : formatWeight(userDoc.profile.currentWeightKg, unitSystem)}
-              </div>
-              <div className="type-subtext tabular-telemetry">
-                Scale:{' '}
-                {biometrics[selectedDate]?.scaleWeightKg
-                  ? formatWeight(biometrics[selectedDate].scaleWeightKg!, unitSystem)
-                  : latestEma?.scaleWeightKg
-                    ? formatWeight(latestEma.scaleWeightKg, unitSystem)
-                    : 'Not logged today'}
-              </div>
-            </div>
-            <span className="px-2 py-0.5 rounded-md bg-[#A78BFA]/15 text-[#A78BFA] text-[11px] font-mono-telemetry">
-              α = 0.13
-            </span>
-          </div>
-
-          <InteractiveTelemetryChart
-            data={weightChartData}
-            height={155}
-            mode="line"
-            primaryColor="#A78BFA"
-            secondaryColor="#00D2FF"
-            primaryLabel="EMA"
-            secondaryLabel="Scale"
-            unit={` ${weightUnitLabel(unitSystem)}`}
-            showScatterDots
-          />
-        </TelemetryCard>
-      </div>
-
-      {/* UNIFIED CHRONOLOGICAL ACTIVITY FEED */}
-      <TelemetryCard
-        microLabel="UNIFIED TELEMETRY TIMELINE"
-        title={`Activity Feed • ${formatShortDate(selectedDate)}`}
-        rightSlot={
-          <span className="text-[11px] font-mono-telemetry text-[#8E95A2]">
-            {timelineEvents.length} entries
-          </span>
-        }
-      >
-        {timelineEvents.length === 0 ? (
-          <div className="py-8 text-center space-y-2">
-            <Activity className="w-6 h-6 text-[#6B7280] mx-auto" />
-            <p className="type-subtext">
-              No meals, workouts, or weigh-ins logged for {formatShortDate(selectedDate)} yet.
-            </p>
-            <button
-              type="button"
-              onClick={() => onQuickAction('search_usda')}
-              className="mt-2 px-4 py-2 rounded-xl bg-[#161920] hover:bg-[#1F232D] border border-white/[0.08] text-[12px] font-medium text-[#00D2FF] cursor-pointer"
-            >
-              Log First Entry
+              + Weigh-In
             </button>
           </div>
-        ) : (
-          <div className="divide-y divide-white/[0.06]">
-            {timelineEvents.map((ev) => (
-              <button
-                key={ev.id}
-                type="button"
-                onClick={ev.onClick}
-                className="w-full py-2.5 px-1.5 -mx-1.5 rounded-lg hover:bg-[#161920]/70 transition-colors flex items-center justify-between gap-3 text-left cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-12 text-[11px] font-mono-telemetry text-[#6B7280] shrink-0">
-                    {ev.timeLabel}
-                  </span>
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: ev.accent }}
-                  />
-                  <div className="min-w-0">
-                    <div className="type-row-title truncate">{ev.title}</div>
-                    <div className="type-subtext truncate">{ev.subtitle}</div>
+
+          <div className="rounded-2xl bg-[#1E1E1E] border border-[#2C2C2C] divide-y divide-[#2A2A2A]">
+            {timelineEvents.length === 0 ? (
+              <div className="p-6 text-center text-[13px] text-[#8E8E8E]">
+                No entries logged for {formatShortDate(selectedDate)} yet.
+              </div>
+            ) : (
+              timelineEvents.slice(0, 8).map((ev) => (
+                <button
+                  key={ev.id}
+                  type="button"
+                  onClick={ev.onClick}
+                  className="w-full px-3.5 py-3 hover:bg-[#252525] transition-colors flex items-center justify-between gap-2.5 text-left cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-11 text-[11px] font-mono-telemetry text-[#8E8E8E] shrink-0">
+                      {ev.time}
+                    </span>
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: ev.color }}
+                    />
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-medium text-white truncate">{ev.title}</div>
+                      <div className="text-[11.5px] text-[#8E8E8E] truncate">{ev.sub}</div>
+                    </div>
                   </div>
-                </div>
-                <div className="text-[12px] font-mono-telemetry font-semibold text-[#F3F4F6] shrink-0 flex items-center gap-1.5">
-                  {ev.type === 'meal' && <Utensils className="w-3 h-3 text-[#00D2FF]" />}
-                  {ev.type === 'workout' && <Dumbbell className="w-3 h-3 text-[#818CF8]" />}
-                  <span>{ev.metric}</span>
-                </div>
-              </button>
-            ))}
+                  <span className="text-[12.5px] font-mono-telemetry font-semibold text-[#EFEFEF] shrink-0">
+                    {ev.metric}
+                  </span>
+                </button>
+              ))
+            )}
           </div>
-        )}
-      </TelemetryCard>
+        </div>
+      </div>
     </div>
   );
 };

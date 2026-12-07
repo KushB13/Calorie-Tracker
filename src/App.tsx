@@ -7,6 +7,7 @@ import { HubScreen } from '@/components/hub/HubScreen';
 import { NutritionScreen } from '@/components/nutrition/NutritionScreen';
 import type { LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
 import { FitnessScreen } from '@/components/fitness/FitnessScreen';
+import { StrategyScreen } from '@/components/strategy/StrategyScreen';
 import { AnalyticsScreen } from '@/components/analytics/AnalyticsScreen';
 import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
 import { WeighInModal } from '@/components/profile/WeighInModal';
@@ -34,6 +35,8 @@ export const App: React.FC = () => {
     null
   );
   const [rerunningOnboarding, setRerunningOnboarding] = useState(false);
+  // Dedicated drill-in sub-views (matching MacroFactor's "< Weight Trend" & "< Profile" drill-ins)
+  const [drillInView, setDrillInView] = useState<'none' | 'weight_trend' | 'profile'>('none');
 
   const handleLaunchDemoSandbox = (startWithOnboarding = false) => {
     setAuthSession({
@@ -50,6 +53,7 @@ export const App: React.FC = () => {
   };
 
   const handleQuickAction = (action: QuickActionType) => {
+    setDrillInView('none');
     if (action === 'log_weight') {
       setWeighInOpen(true);
       return;
@@ -83,6 +87,11 @@ export const App: React.FC = () => {
     setActiveTab('nutrition');
   };
 
+  // Clear drill-in whenever the user switches primary bottom tab
+  React.useEffect(() => {
+    setDrillInView('none');
+  }, [activeTab]);
+
   return (
     <AuthGate
       onLaunchDemoSandbox={handleLaunchDemoSandbox}
@@ -109,26 +118,58 @@ export const App: React.FC = () => {
             }}
           />
         ) : (
-          <AppShell>
-            {activeTab === 'hub' && <HubScreen onQuickAction={handleQuickAction} />}
-            {activeTab === 'nutrition' && (
-              <NutritionScreen
-                externalLoggerTab={nutritionLoggerTab}
-                onClearExternalLoggerTab={() => setNutritionLoggerTab(null)}
-              />
-            )}
-            {activeTab === 'fitness' && (
-              <FitnessScreen
-                externalTrigger={fitnessTrigger}
-                onClearExternalTrigger={() => setFitnessTrigger(null)}
-              />
-            )}
-            {activeTab === 'analytics' && <AnalyticsScreen />}
-            {activeTab === 'profile' && (
+          <AppShell onQuickAction={handleQuickAction}>
+            {drillInView === 'weight_trend' ? (
+              <AnalyticsScreen onBack={() => setDrillInView('none')} />
+            ) : drillInView === 'profile' ? (
               <ProfileLabScreen
-                onRerunOnboarding={() => setRerunningOnboarding(true)}
+                onBack={() => setDrillInView('none')}
+                onRerunOnboarding={() => {
+                  setDrillInView('none');
+                  setRerunningOnboarding(true);
+                }}
                 onOpenWeighIn={() => setWeighInOpen(true)}
               />
+            ) : (
+              <>
+                {activeTab === 'hub' && (
+                  <HubScreen
+                    onQuickAction={handleQuickAction}
+                    onOpenAnalytics={() => setDrillInView('weight_trend')}
+                    onOpenProfile={() => setDrillInView('profile')}
+                  />
+                )}
+                {activeTab === 'nutrition' && (
+                  <NutritionScreen
+                    externalLoggerTab={nutritionLoggerTab}
+                    onClearExternalLoggerTab={() => setNutritionLoggerTab(null)}
+                  />
+                )}
+                {activeTab === 'fitness' && (
+                  <div className="px-4 pt-5 pb-4">
+                    <header className="mb-4">
+                      <h1 className="mf-display-title text-[21px]">FITNESS</h1>
+                    </header>
+                    <FitnessScreen
+                      externalTrigger={fitnessTrigger}
+                      onClearExternalTrigger={() => setFitnessTrigger(null)}
+                    />
+                  </div>
+                )}
+                {activeTab === 'analytics' && (
+                  <StrategyScreen
+                    onOpenProfile={() => setDrillInView('profile')}
+                    onOpenAnalytics={() => setDrillInView('weight_trend')}
+                  />
+                )}
+                {activeTab === 'profile' && (
+                  <ProfileLabScreen
+                    onBack={() => setActiveTab('hub')}
+                    onRerunOnboarding={() => setRerunningOnboarding(true)}
+                    onOpenWeighIn={() => setWeighInOpen(true)}
+                  />
+                )}
+              </>
             )}
 
             <QuickActionDock

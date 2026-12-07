@@ -1,18 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import {
   Barcode,
+  BookOpen,
   Camera,
   Check,
-  ChefHat,
   FileText,
   Flame,
   Plus,
+  Rocket,
   Search,
   Sparkles,
   UtensilsCrossed,
-  Zap,
+  X,
 } from 'lucide-react';
-import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import { BarcodeScanner } from '@/components/nutrition/BarcodeScanner';
 import { useAppStore } from '@/store/useAppStore';
@@ -27,6 +27,9 @@ import {
   parseRecipeIngredients,
   type ParsedMealItem,
 } from '@/services/aiService';
+import { STARTER_FOOD_BY_ID } from '@/data/starterFoods';
+import { formatHourLabel, getDayOfWeekIndex } from '@/utils/date';
+import { getTargetMacrosForDate } from '@/lib/adaptiveEngine';
 import type { CustomRecipe, FoodItem, MealEntry, MicronutrientMap, RecipeIngredient } from '@/types';
 
 export type LoggerTab =
@@ -43,6 +46,21 @@ export interface FoodLoggerSheetProps {
   onClose: () => void;
 }
 
+const FAVORITE_STARTER_IDS = [
+  { id: 'starter_greek_yogurt_0', short: 'Greek Yog...', emoji: '🥣' },
+  { id: 'starter_lowfat_paneer', short: 'Paneer', emoji: '🧀' },
+  { id: 'starter_rolled_oats', short: 'Oats', emoji: '🌾' },
+  { id: 'starter_whey_isolate', short: 'Whey Iso', emoji: '🥤' },
+  { id: 'starter_tofu_extra_firm', short: 'Firm Tofu', emoji: '🧈' },
+];
+
+/**
+ * Exact MacroFactor Food Logger Sheet (Screenshot 27):
+ * - Floating top pill bar: circular X, time pill (7 PM), blue-progress calorie pill (635 / 2310)
+ * - Underlined horizontal tab bar: Scan | Search | AI | Quick Add | Recipes
+ * - Favorites horizontal icon strip + Latest list with circular '+' buttons
+ * - Bottom pinned search bar + pure-white "Log Foods" CTA
+ */
 export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   open,
   initialTab = 'search',
@@ -51,6 +69,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const userDoc = useAppStore((s) => s.userDoc)!;
   const selectedDate = useAppStore((s) => s.selectedDate);
   const dailyLogs = useAppStore((s) => s.dailyLogs);
+  const workouts = useAppStore((s) => s.workouts);
   const customFoods = useAppStore((s) => s.customFoods);
   const customRecipes = useAppStore((s) => s.customRecipes);
   const addMealEntry = useAppStore((s) => s.addMealEntry);
@@ -63,7 +82,6 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [mealSlot, setMealSlot] = useState<MealEntry['mealSlot']>('lunch');
   const [loggedHour, setLoggedHour] = useState<number>(() => new Date().getHours());
 
-  // Search state
   const [query, setQuery] = useState('');
   const [localResults, setLocalResults] = useState<FoodItem[]>([]);
   const [remoteResults, setRemoteResults] = useState<FoodItem[]>([]);
@@ -71,20 +89,19 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [remoteNotice, setRemoteNotice] = useState<string | null>(null);
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [grams, setGrams] = useState(100);
+  const [sessionLoggedCount, setSessionLoggedCount] = useState(0);
 
-  // AI Text state
+  // AI Text & Photo
   const [aiText, setAiText] = useState('');
   const [aiParsed, setAiParsed] = useState<ParsedMealItem[]>([]);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
-
-  // AI Photo / Label state
   const [photoMode, setPhotoMode] = useState<'meal_photo' | 'nutrition_label'>('meal_photo');
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoItems, setPhotoItems] = useState<ParsedMealItem[]>([]);
   const [photoSummary, setPhotoSummary] = useState<string | null>(null);
 
-  // Recipe & Custom Food state
+  // Recipe & Custom
   const [recipeName, setRecipeName] = useState('');
   const [recipeServings, setRecipeServings] = useState(2);
   const [recipeText, setRecipeText] = useState('');
@@ -95,7 +112,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [customC, setCustomC] = useState(18);
   const [customF, setCustomF] = useState(6);
 
-  // Quick-Add & Quick-Edit Day Estimate
+  // Quick Add
   const [qaLabel, setQaLabel] = useState('Quick-Add Meal');
   const [qaKcal, setQaKcal] = useState(350);
   const [qaP, setQaP] = useState(28);
@@ -113,6 +130,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     if (open) {
       setTab(initialTab);
       setSelectedFood(null);
+      setSessionLoggedCount(0);
     }
   }, [open, initialTab]);
 
@@ -133,12 +151,33 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
         setRemoteNotice(res.remoteError || null);
         setSearchingUsda(false);
       }
-    }, 220);
+    }, 200);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
   }, [open, tab, query, customFoods, strictLactoVeg]);
+
+  if (!open) return null;
+
+  const isTrainingDay =
+    userDoc.activePlan.splitDays.some((d) => d.dayOfWeek === getDayOfWeekIndex(selectedDate)) ||
+    Object.values(workouts).some((w) => w.date === selectedDate);
+  const targets = getTargetMacrosForDate(userDoc, isTrainingDay);
+  const consumedKcal = dailyLogs[selectedDate]?.dailyTotals.calories || 0;
+
+  const quickLogFood = (food: FoodItem, customGrams?: number) => {
+    addMealEntry(
+      selectedDate,
+      createMealEntryFromFood({
+        food,
+        grams: customGrams ?? food.servingSizeG,
+        mealSlot,
+        loggedHour,
+      })
+    );
+    setSessionLoggedCount((c) => c + 1);
+  };
 
   const handleSelectFood = (food: FoodItem) => {
     setSelectedFood(food);
@@ -147,15 +186,8 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
 
   const handleLogSelectedFood = () => {
     if (!selectedFood) return;
-    const entry = createMealEntryFromFood({
-      food: selectedFood,
-      grams,
-      mealSlot,
-      loggedHour,
-    });
-    addMealEntry(selectedDate, entry);
+    quickLogFood(selectedFood, grams);
     setSelectedFood(null);
-    onClose();
   };
 
   const handleParseAiText = async () => {
@@ -168,23 +200,13 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       res.guardrailNotice ||
         (res.usedGemini
           ? 'Parsed with Gemini API.'
-          : 'Parsed with offline lacto-vegetarian lab engine (full 84-micronutrient data included).')
+          : 'Parsed locally with full 84-micronutrient lacto-vegetarian lab data.')
     );
     setAiLoading(false);
   };
 
   const handleCommitParsedItems = (items: ParsedMealItem[]) => {
-    for (const item of items) {
-      addMealEntry(
-        selectedDate,
-        createMealEntryFromFood({
-          food: item.food,
-          grams: item.grams,
-          mealSlot,
-          loggedHour,
-        })
-      );
-    }
+    items.forEach((it) => quickLogFood(it.food, it.grams));
     setAiParsed([]);
     setPhotoItems([]);
     setAiText('');
@@ -227,7 +249,6 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
         microsPerServing[k] = (microsPerServing[k] || 0) + v / Math.max(1, recipeServings);
       }
     }
-
     const recipe: CustomRecipe = {
       id: `recipe_${Date.now()}`,
       name: recipeName.trim(),
@@ -242,10 +263,10 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       createdAt: Date.now(),
     };
     saveCustomRecipe(recipe);
-
     if (explodeImmediately) {
-      const exploded = explodeRecipeToMealEntries(recipe, 1, mealSlot, loggedHour);
-      exploded.forEach((m) => addMealEntry(selectedDate, m));
+      explodeRecipeToMealEntries(recipe, 1, mealSlot, loggedHour).forEach((m) =>
+        addMealEntry(selectedDate, m)
+      );
       onClose();
     } else {
       setRecipeName('');
@@ -272,622 +293,606 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       containsMeatFishOrEggs: false,
     };
     saveCustomFood(food);
-    addMealEntry(
-      selectedDate,
-      createMealEntryFromFood({ food, grams: 100, mealSlot, loggedHour })
-    );
+    quickLogFood(food, 100);
     setCustomFoodName('');
     onClose();
   };
 
   const tabs: { id: LoggerTab; label: string; icon: React.ElementType }[] = [
-    { id: 'search', label: 'USDA / Foods', icon: Search },
-    { id: 'barcode', label: 'Barcode', icon: Barcode },
-    { id: 'ai_text', label: 'AI Text', icon: Sparkles },
-    { id: 'ai_photo', label: 'Photo / Label', icon: Camera },
-    { id: 'recipe', label: 'Recipes', icon: ChefHat },
-    { id: 'quick_add', label: 'Quick Add', icon: Zap },
+    { id: 'barcode', label: 'Scan', icon: Barcode },
+    { id: 'search', label: 'Search', icon: Search },
+    { id: 'ai_text', label: 'AI', icon: Sparkles },
+    { id: 'quick_add', label: 'Quick Add', icon: Rocket },
+    { id: 'recipe', label: 'Recipes', icon: BookOpen },
+    { id: 'ai_photo', label: 'Photo', icon: Camera },
   ];
 
   return (
-    <BottomSheetModal
-      open={open}
-      onClose={onClose}
-      title="Log Nutrition"
-      subtitle={`Date: ${selectedDate}${strictLactoVeg ? ' • Lacto-Vegetarian Filter Active' : ''}`}
-      maxWidthClass="md:max-w-2xl"
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Food Logger"
     >
-      <div className="space-y-4">
-        {/* Mode Switcher Tabs */}
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
-          {tabs.map((t) => {
-            const active = tab === t.id;
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  setTab(t.id);
-                  setSelectedFood(null);
-                }}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-medium border transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#252A34] border-[#00D2FF]/50 text-[#F9FAFB]'
-                    : 'bg-[#161920] border-white/[0.06] text-[#8E95A2] hover:text-white'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[430px] h-[94dvh] flex flex-col animate-sheet-up"
+      >
+        {/* MacroFactor Floating Top Pill Bar (Screenshot 27) */}
+        <div className="px-3.5 pb-3 flex items-center justify-between gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close food logger"
+            className="w-10 h-10 rounded-full bg-[#2B2B2B] text-white flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
 
-        {/* Meal Slot & Hour Picker */}
-        <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[#161920] border border-white/[0.06]">
-          <div className="flex gap-1 flex-wrap">
-            {(['breakfast', 'lunch', 'dinner', 'peri_workout', 'snack'] as const).map((slot) => (
-              <button
-                key={slot}
-                type="button"
-                onClick={() => setMealSlot(slot)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium capitalize cursor-pointer ${
-                  mealSlot === slot
-                    ? 'bg-[#00D2FF]/20 text-[#00D2FF]'
-                    : 'text-[#8E95A2] hover:text-white'
-                }`}
-              >
-                {slot.replace('_', ' ')}
-              </button>
-            ))}
-          </div>
           <select
             aria-label="Log Hour"
             value={loggedHour}
             onChange={(e) => setLoggedHour(Number(e.target.value))}
-            className="h-7 px-2 rounded-lg bg-[#0E1014] border border-white/[0.07] font-mono-telemetry text-[11px] text-[#E5E7EB]"
+            className="h-10 px-3.5 rounded-full bg-[#2B2B2B] text-white font-mono-telemetry text-[13px] font-medium cursor-pointer"
           >
             {Array.from({ length: 24 }).map((_, h) => (
               <option key={h} value={h}>
-                {h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? '12 PM' : `${h - 12} PM`}
+                {formatHourLabel(h)}
               </option>
             ))}
           </select>
+
+          {/* Blue-Accented Calorie Progress Pill (Screenshot 27) */}
+          <div className="h-10 px-4 rounded-full bg-[#1C1C1C] border-2 border-[#5B9DF9] flex items-center gap-1 font-mono-telemetry text-[13px] font-semibold text-white">
+            <span>{consumedKcal}</span>
+            <span className="text-[#8E8E8E]">/</span>
+            <span>{targets.calories}</span>
+          </div>
+
+          <div className="h-10 px-3 rounded-full bg-[#2B2B2B] text-white font-mono-telemetry text-[12px] flex items-center gap-1">
+            <span>🥣</span>
+            <span>+{sessionLoggedCount}</span>
+          </div>
         </div>
 
-        {/* SELECTED FOOD PORTION CONFIRMATION */}
-        {selectedFood ? (
-          <div className="p-4 rounded-2xl bg-[#161920] border border-[#00D2FF]/35 space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="text-[15px] font-semibold text-[#F9FAFB]">{selectedFood.name}</div>
-                <div className="text-[12px] text-[#8E95A2]">
-                  {selectedFood.brand ? `${selectedFood.brand} • ` : ''}
-                  Source: {selectedFood.source.replace(/_/g, ' ')} • Default{' '}
-                  {selectedFood.servingLabel}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedFood(null)}
-                className="text-[12px] text-[#8E95A2] hover:text-white cursor-pointer"
-              >
-                Change
-              </button>
+        {/* Main Rounded Charcoal Sheet (#1B1B1B) */}
+        <div className="flex-1 bg-[#1B1B1B] rounded-t-[24px] border-t border-x border-[#2E2E2E] flex flex-col overflow-hidden">
+          <div className="flex justify-center pt-2 pb-1">
+            <div className="w-9 h-1 rounded-full bg-[#4A4A4A]" />
+          </div>
+
+          {/* MacroFactor Underlined Horizontal Tab Strip (Screenshot 27) */}
+          <div className="flex items-center overflow-x-auto no-scrollbar border-b border-[#2D2D2D] px-2 shrink-0">
+            {tabs.map((t) => {
+              const active = tab === t.id;
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setTab(t.id);
+                    setSelectedFood(null);
+                  }}
+                  className={`shrink-0 px-3.5 py-3 text-[13px] font-medium inline-flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+                    active
+                      ? 'border-white text-white font-semibold'
+                      : 'border-transparent text-[#9E9E9E] hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Scrollable Body */}
+          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+            {/* Meal Slot Chips */}
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+              {(['breakfast', 'lunch', 'dinner', 'peri_workout', 'snack'] as const).map((slot) => (
+                <button
+                  key={slot}
+                  type="button"
+                  onClick={() => setMealSlot(slot)}
+                  className={`shrink-0 px-3 py-1 rounded-full text-[11.5px] capitalize cursor-pointer ${
+                    mealSlot === slot
+                      ? 'bg-white text-[#121212] font-semibold'
+                      : 'bg-[#262626] text-[#9E9E9E]'
+                  }`}
+                >
+                  {slot.replace('_', ' ')}
+                </button>
+              ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <NumericKeypadStepper
-                label="PORTION (GRAMS)"
-                value={grams}
-                onChange={setGrams}
-                step={10}
-                min={5}
-                max={2000}
-                unit="g"
-                decimals={0}
-              />
-              <div className="grid grid-cols-4 gap-2 text-center font-mono-telemetry">
-                {[
-                  {
-                    l: 'KCAL',
-                    v: Math.round((selectedFood.caloriesPer100g * grams) / 100),
-                    c: '#00D2FF',
-                  },
-                  {
-                    l: 'PRO',
-                    v: `${Math.round((selectedFood.proteinPer100g * grams) / 10) / 10}g`,
-                    c: '#10B981',
-                  },
-                  {
-                    l: 'CARB',
-                    v: `${Math.round((selectedFood.carbsPer100g * grams) / 10) / 10}g`,
-                    c: '#F59E0B',
-                  },
-                  {
-                    l: 'FAT',
-                    v: `${Math.round((selectedFood.fatPer100g * grams) / 10) / 10}g`,
-                    c: '#F43F5E',
-                  },
-                ].map((m) => (
-                  <div key={m.l} className="px-2.5 py-2 rounded-xl bg-[#0E1014]">
-                    <div className="text-[10px] text-[#6B7280]">{m.l}</div>
-                    <div className="text-[14px] font-bold" style={{ color: m.c }}>
-                      {m.v}
+            {selectedFood ? (
+              <div className="p-4 rounded-2xl bg-[#222222] border-2 border-white space-y-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-[16px] font-semibold text-white">{selectedFood.name}</div>
+                    <div className="text-[12px] text-[#9E9E9E]">
+                      {selectedFood.source.replace(/_/g, ' ')} • Default {selectedFood.servingLabel}
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleLogSelectedFood}
-              className="w-full h-11 rounded-xl bg-[#00D2FF] hover:bg-[#1AD9FF] text-[#050507] font-semibold text-[14px] flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Check className="w-4 h-4 stroke-[2.5]" />
-              <span>Add to {selectedDate} Food Log</span>
-            </button>
-          </div>
-        ) : (
-          <>
-            {/* TAB 1: SEARCH USDA + LOCAL LACTO-VEG STARTER DB */}
-            {tab === 'search' && (
-              <div className="space-y-3">
-                <div className="relative">
-                  <Search className="w-4 h-4 text-[#6B7280] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    autoFocus
-                    placeholder="Search paneer, Greek yogurt, lentils, oats, or USDA lab foods..."
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-[#161920] border border-white/[0.08] text-[13px] text-[#F9FAFB] placeholder:text-[#6B7280]"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setSelectedFood(null)}
+                    className="text-[12px] text-[#9E9E9E] hover:text-white cursor-pointer"
+                  >
+                    Back
+                  </button>
                 </div>
 
-                {remoteNotice && (
-                  <div className="text-[11px] text-[#8E95A2] px-1">{remoteNotice}</div>
+                <NumericKeypadStepper
+                  label="PORTION (GRAMS)"
+                  value={grams}
+                  onChange={setGrams}
+                  step={10}
+                  min={5}
+                  max={2000}
+                  unit="g"
+                  decimals={0}
+                />
+
+                <div className="grid grid-cols-4 gap-2 text-center font-mono-telemetry">
+                  {[
+                    { l: 'KCAL', v: Math.round((selectedFood.caloriesPer100g * grams) / 100), c: '#5B9DF9' },
+                    { l: 'PRO', v: `${Math.round((selectedFood.proteinPer100g * grams) / 10) / 10}g`, c: '#F5805B' },
+                    { l: 'FAT', v: `${Math.round((selectedFood.fatPer100g * grams) / 10) / 10}g`, c: '#F8D053' },
+                    { l: 'CARB', v: `${Math.round((selectedFood.carbsPer100g * grams) / 10) / 10}g`, c: '#50B87F' },
+                  ].map((m) => (
+                    <div key={m.l} className="py-2 rounded-xl bg-[#181818]">
+                      <div className="text-[10px] text-[#8E8E8E]">{m.l}</div>
+                      <div className="text-[14px] font-bold" style={{ color: m.c }}>
+                        {m.v}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleLogSelectedFood}
+                  className="w-full h-11 mf-btn-white text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Check className="w-4 h-4 stroke-[2.5]" />
+                  <span>Add to Food Log</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                {tab === 'search' && (
+                  <div className="space-y-4">
+                    {/* Favorites Horizontal Strip (Screenshot 27) */}
+                    {!query && (
+                      <div>
+                        <div className="text-[14px] font-semibold text-white mb-2.5">Favorites</div>
+                        <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                          {FAVORITE_STARTER_IDS.map((fav) => {
+                            const f = STARTER_FOOD_BY_ID[fav.id];
+                            if (!f) return null;
+                            return (
+                              <button
+                                key={fav.id}
+                                type="button"
+                                onClick={() => quickLogFood(f)}
+                                className="flex flex-col items-center gap-1.5 shrink-0 w-[68px] cursor-pointer group"
+                              >
+                                <div className="relative w-12 h-12 rounded-2xl bg-[#262626] group-hover:bg-[#323232] flex items-center justify-center text-[24px]">
+                                  <span>{fav.emoji}</span>
+                                  <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#363636] border border-[#1B1B1B] text-white flex items-center justify-center">
+                                    <Plus className="w-3 h-3" />
+                                  </span>
+                                </div>
+                                <span className="text-[11px] text-[#D4D4D4] truncate w-full text-center">
+                                  {fav.short}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Latest / Search Results List (Screenshot 27) */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[14px] font-semibold text-white">
+                          {query ? 'Search Results' : 'Whole Foods (Lacto-Veg Lab)'}
+                        </span>
+                        {searchingUsda && (
+                          <span className="text-[11px] text-[#5B9DF9]">Searching USDA...</span>
+                        )}
+                      </div>
+                      {remoteNotice && (
+                        <div className="text-[11px] text-[#9E9E9E] mb-2">{remoteNotice}</div>
+                      )}
+
+                      <div className="divide-y divide-[#2A2A2A]">
+                        {[...localResults, ...remoteResults].map((food) => {
+                          const kcal = Math.round((food.caloriesPer100g * food.servingSizeG) / 100);
+                          const p = Math.round((food.proteinPer100g * food.servingSizeG) / 100);
+                          const f = Math.round((food.fatPer100g * food.servingSizeG) / 100);
+                          const c = Math.round((food.carbsPer100g * food.servingSizeG) / 100);
+                          return (
+                            <div
+                              key={food.id}
+                              className="py-3 flex items-center justify-between gap-2.5"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => handleSelectFood(food)}
+                                className="flex-1 min-w-0 text-left cursor-pointer"
+                              >
+                                <div className="text-[14px] font-medium text-white truncate">
+                                  {food.name}
+                                </div>
+                                <div className="text-[12px] font-mono-telemetry text-[#9E9E9E] mt-0.5 flex items-center gap-1.5 flex-wrap">
+                                  <span className="inline-flex items-center gap-0.5 text-[#D4D4D4]">
+                                    {kcal}
+                                    <Flame className="w-3 h-3" />
+                                  </span>
+                                  <span>{p}P</span>
+                                  <span>{f}F</span>
+                                  <span>{c}C</span>
+                                  <span>• {food.servingLabel}</span>
+                                </div>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => quickLogFood(food)}
+                                aria-label={`Quick log ${food.name}`}
+                                className="w-8 h-8 rounded-full bg-[#2C2C2C] hover:bg-white hover:text-[#121212] text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                              >
+                                <Plus className="w-4 h-4" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
                 )}
 
-                {/* Saved Recipes quick list with Explode option */}
-                {Object.values(customRecipes).length > 0 && !query && (
-                  <div className="space-y-1.5">
-                    <div className="type-micro-label text-[#A78BFA]">SAVED RECIPES</div>
-                    {Object.values(customRecipes).map((rec) => (
-                      <div
-                        key={rec.id}
-                        className="p-2.5 rounded-xl bg-[#161920] border border-white/[0.06] flex items-center justify-between gap-2"
-                      >
-                        <div className="min-w-0">
-                          <div className="type-row-title truncate">{rec.name}</div>
-                          <div className="text-[11px] font-mono-telemetry text-[#8E95A2]">
-                            {rec.caloriesPerServing} kcal/serv • P {rec.proteinPerServing}g •{' '}
-                            {rec.ingredients.length} ingredients
+                {tab === 'barcode' && (
+                  <BarcodeScanner
+                    customFoods={customFoods}
+                    strictNoMeatFishEggs={strictLactoVeg}
+                    onFoodFound={handleSelectFood}
+                  />
+                )}
+
+                {tab === 'ai_text' && (
+                  <div className="space-y-3">
+                    <textarea
+                      rows={3}
+                      placeholder='Describe your meal, e.g. "200g Greek yogurt, 80g rolled oats, 1 banana, 150g low-fat paneer"'
+                      value={aiText}
+                      onChange={(e) => setAiText(e.target.value)}
+                      className="w-full p-3.5 rounded-xl bg-[#242424] border border-[#363636] text-[13.5px] text-white"
+                    />
+                    <button
+                      type="button"
+                      disabled={aiLoading}
+                      onClick={() => void handleParseAiText()}
+                      className="w-full h-11 mf-btn-white text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>{aiLoading ? 'Parsing...' : 'Parse Meal with AI'}</span>
+                    </button>
+                    {aiNotice && (
+                      <div className="p-3 rounded-xl bg-[#163360] text-[12px] text-white">
+                        {aiNotice}
+                      </div>
+                    )}
+                    {aiParsed.length > 0 && (
+                      <div className="space-y-2">
+                        {aiParsed.map((it, i) => (
+                          <div
+                            key={i}
+                            className="p-3 rounded-xl bg-[#242424] flex justify-between text-[13px]"
+                          >
+                            <span className="text-white">{it.food.name}</span>
+                            <span className="font-mono-telemetry text-[#5B9DF9]">{it.grams}g</span>
                           </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => handleCommitParsedItems(aiParsed)}
+                          className="w-full h-11 mf-btn-white text-[14px] cursor-pointer"
+                        >
+                          Log All {aiParsed.length} Items
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {tab === 'ai_photo' && (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPhotoMode('meal_photo')}
+                        className={`p-3 rounded-xl border text-[12.5px] font-medium flex items-center gap-2 cursor-pointer ${
+                          photoMode === 'meal_photo'
+                            ? 'border-2 border-white bg-[#242424] text-white'
+                            : 'border-[#363636] bg-[#1E1E1E] text-[#9E9E9E]'
+                        }`}
+                      >
+                        <Camera className="w-4 h-4" /> Meal Photo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPhotoMode('nutrition_label')}
+                        className={`p-3 rounded-xl border text-[12.5px] font-medium flex items-center gap-2 cursor-pointer ${
+                          photoMode === 'nutrition_label'
+                            ? 'border-2 border-white bg-[#242424] text-white'
+                            : 'border-[#363636] bg-[#1E1E1E] text-[#9E9E9E]'
+                        }`}
+                      >
+                        <FileText className="w-4 h-4" /> Label Scan
+                      </button>
+                    </div>
+                    <label className="block p-6 rounded-2xl border border-dashed border-[#4A4A4A] bg-[#222222] text-center cursor-pointer">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => void handlePhotoUpload(e)}
+                        className="hidden"
+                      />
+                      <Camera className="w-6 h-6 text-white mx-auto mb-2" />
+                      <div className="text-[13.5px] font-medium text-white">
+                        {aiLoading ? 'Compressing 1024px JPEG...' : 'Tap to Capture / Upload Photo'}
+                      </div>
+                    </label>
+                    {photoPreview && (
+                      <img
+                        src={photoPreview}
+                        alt="Meal preview"
+                        className="w-full max-h-44 object-cover rounded-xl"
+                      />
+                    )}
+                    {photoSummary && (
+                      <div className="text-[12px] text-[#9E9E9E]">{photoSummary}</div>
+                    )}
+                    {photoItems.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => handleCommitParsedItems(photoItems)}
+                        className="w-full h-11 mf-btn-white text-[14px] cursor-pointer"
+                      >
+                        Log {photoItems.length} Scanned Items
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {tab === 'recipe' && (
+                  <div className="space-y-4">
+                    {Object.values(customRecipes).length > 0 && (
+                      <div className="space-y-2">
+                        <div className="text-[13px] font-semibold text-white">Saved Recipes</div>
+                        {Object.values(customRecipes).map((rec) => (
+                          <div
+                            key={rec.id}
+                            className="p-3 rounded-xl bg-[#242424] flex items-center justify-between gap-2"
+                          >
+                            <div>
+                              <div className="text-[13.5px] font-medium text-white">{rec.name}</div>
+                              <div className="text-[11px] font-mono-telemetry text-[#9E9E9E]">
+                                {rec.caloriesPerServing} kcal/serv • {rec.ingredients.length} items
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                explodeRecipeToMealEntries(rec, 1, mealSlot, loggedHour).forEach(
+                                  (m) => addMealEntry(selectedDate, m)
+                                );
+                                onClose();
+                              }}
+                              className="px-3 py-1.5 rounded-full bg-white text-[#121212] text-[11px] font-semibold cursor-pointer"
+                            >
+                              Explode
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#323232] space-y-2.5">
+                      <div className="flex items-center gap-2 text-[13.5px] font-semibold text-white">
+                        <UtensilsCrossed className="w-4 h-4" /> Import / Build Recipe
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <input
+                          type="text"
+                          placeholder="Recipe Name"
+                          value={recipeName}
+                          onChange={(e) => setRecipeName(e.target.value)}
+                          className="col-span-2 h-9 px-3 rounded-xl bg-[#181818] border border-[#333333] text-[13px] text-white"
+                        />
+                        <input
+                          type="number"
+                          min={1}
+                          value={recipeServings}
+                          onChange={(e) => setRecipeServings(Math.max(1, Number(e.target.value)))}
+                          className="h-9 px-3 rounded-xl bg-[#181818] border border-[#333333] font-mono-telemetry text-[13px] text-white"
+                        />
+                      </div>
+                      <textarea
+                        rows={2}
+                        placeholder="200g paneer, 150g spinach, 200g basmati rice"
+                        value={recipeText}
+                        onChange={(e) => setRecipeText(e.target.value)}
+                        className="w-full p-3 rounded-xl bg-[#181818] border border-[#333333] text-[12px] text-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleParseRecipe()}
+                        className="h-9 px-4 rounded-full bg-[#323232] text-white text-[12px] font-medium cursor-pointer"
+                      >
+                        Parse Ingredients
+                      </button>
+                      {recipeIngredients.length > 0 && (
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => handleSaveRecipe(false)}
+                            className="h-9 rounded-xl bg-[#323232] text-white text-[12px] cursor-pointer"
+                          >
+                            Save Recipe
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSaveRecipe(true)}
+                            className="h-9 mf-btn-white text-[12px] cursor-pointer"
+                          >
+                            Save &amp; Explode
+                          </button>
                         </div>
+                      )}
+                    </div>
+
+                    <form
+                      onSubmit={handleCreateCustomFood}
+                      className="p-3.5 rounded-2xl bg-[#222222] border border-[#323232] space-y-2.5"
+                    >
+                      <div className="text-[13px] font-semibold text-white">
+                        Create Custom Food (per 100g)
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Food Name"
+                        value={customFoodName}
+                        onChange={(e) => setCustomFoodName(e.target.value)}
+                        className="w-full h-9 px-3 rounded-xl bg-[#181818] border border-[#333333] text-[13px] text-white"
+                      />
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {[
+                          { l: 'KCAL', v: customKcal, s: setCustomKcal },
+                          { l: 'PRO', v: customP, s: setCustomP },
+                          { l: 'CARB', v: customC, s: setCustomC },
+                          { l: 'FAT', v: customF, s: setCustomF },
+                        ].map((f) => (
+                          <input
+                            key={f.l}
+                            type="number"
+                            aria-label={f.l}
+                            value={f.v}
+                            onChange={(e) => f.s(Number(e.target.value))}
+                            className="h-9 px-2 rounded-lg bg-[#181818] border border-[#333333] font-mono-telemetry text-[12px] text-white text-center"
+                          />
+                        ))}
+                      </div>
+                      <button
+                        type="submit"
+                        className="w-full h-9 mf-btn-white text-[12.5px] cursor-pointer"
+                      >
+                        Save &amp; Log 100g
+                      </button>
+                    </form>
+                  </div>
+                )}
+
+                {tab === 'quick_add' && (
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-2xl bg-[#222222] border border-[#323232] space-y-3">
+                      <div className="text-[14px] font-semibold text-white">Quick Add Macros</div>
+                      <input
+                        type="text"
+                        value={qaLabel}
+                        onChange={(e) => setQaLabel(e.target.value)}
+                        className="w-full h-10 px-3 rounded-xl bg-[#181818] border border-[#333333] text-[13px] text-white"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <NumericKeypadStepper label="KCAL" value={qaKcal} onChange={setQaKcal} step={25} compact decimals={0} />
+                        <NumericKeypadStepper label="PRO (g)" value={qaP} onChange={setQaP} step={5} compact decimals={0} />
+                        <NumericKeypadStepper label="FAT (g)" value={qaF} onChange={setQaF} step={2} compact decimals={0} />
+                        <NumericKeypadStepper label="CARB (g)" value={qaC} onChange={setQaC} step={5} compact decimals={0} />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          addQuickAddEntry(selectedDate, {
+                            id: `qa_${Date.now()}`,
+                            label: qaLabel.trim() || 'Quick Add',
+                            timestamp: Date.now(),
+                            loggedHour,
+                            calories: qaKcal,
+                            proteinG: qaP,
+                            carbsG: qaC,
+                            fatG: qaF,
+                          });
+                          onClose();
+                        }}
+                        className="w-full h-11 mf-btn-white text-[14px] cursor-pointer"
+                      >
+                        Add Quick Entry
+                      </button>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-[#222222] border border-[#323232] space-y-2.5">
+                      <div className="text-[13.5px] font-semibold text-white">
+                        Quick-Edit Day Estimate
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="number"
+                          placeholder="e.g. 2400 kcal"
+                          value={dayEstKcal}
+                          onChange={(e) => setDayEstKcal(e.target.value)}
+                          className="flex-1 h-10 px-3 rounded-xl bg-[#181818] border border-[#333333] font-mono-telemetry text-[13px] text-white"
+                        />
                         <button
                           type="button"
                           onClick={() => {
-                            explodeRecipeToMealEntries(rec, 1, mealSlot, loggedHour).forEach((m) =>
-                              addMealEntry(selectedDate, m)
-                            );
+                            const n = parseInt(dayEstKcal, 10);
+                            setDayQuickEstimate(selectedDate, Number.isFinite(n) && n > 0 ? n : undefined);
                             onClose();
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#A78BFA]/20 text-[#A78BFA] text-[11px] font-medium shrink-0 cursor-pointer"
+                          className="h-10 px-4 mf-btn-white text-[12.5px] cursor-pointer"
                         >
-                          Explode & Log
+                          Save
                         </button>
                       </div>
-                    ))}
+                    </div>
                   </div>
                 )}
-
-                <div className="max-h-[340px] overflow-y-auto space-y-1.5 pr-1">
-                  {localResults.map((food) => (
-                    <button
-                      key={food.id}
-                      type="button"
-                      onClick={() => handleSelectFood(food)}
-                      className="w-full p-3 rounded-xl bg-[#161920] hover:bg-[#1F232D] border border-white/[0.06] flex items-center justify-between gap-3 text-left cursor-pointer"
-                    >
-                      <div className="min-w-0">
-                        <div className="type-row-title truncate">{food.name}</div>
-                        <div className="text-[11px] text-[#8E95A2] font-mono-telemetry">
-                          {food.servingLabel} • P{' '}
-                          {Math.round((food.proteinPer100g * food.servingSizeG) / 100)}g • C{' '}
-                          {Math.round((food.carbsPer100g * food.servingSizeG) / 100)}g • F{' '}
-                          {Math.round((food.fatPer100g * food.servingSizeG) / 100)}g
-                        </div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <div className="text-[13px] font-mono-telemetry font-semibold text-[#00D2FF]">
-                          {Math.round((food.caloriesPer100g * food.servingSizeG) / 100)} kcal
-                        </div>
-                        <div className="text-[10px] font-mono-telemetry text-[#10B981]">
-                          84-Micro Lab
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-
-                  {searchingUsda && (
-                    <div className="py-3 text-center text-[12px] text-[#8E95A2]">
-                      Querying USDA FoodData Central (Foundation & SR Legacy first)...
-                    </div>
-                  )}
-
-                  {remoteResults.length > 0 && (
-                    <>
-                      <div className="type-micro-label pt-2 text-[#00D2FF]">
-                        USDA FOODDATA CENTRAL (FOUNDATION / SR LEGACY PRIORITIZED)
-                      </div>
-                      {remoteResults.map((food) => (
-                        <button
-                          key={food.id}
-                          type="button"
-                          onClick={() => handleSelectFood(food)}
-                          className="w-full p-3 rounded-xl bg-[#161920] hover:bg-[#1F232D] border border-white/[0.06] flex items-center justify-between gap-3 text-left cursor-pointer"
-                        >
-                          <div className="min-w-0">
-                            <div className="type-row-title truncate">{food.name}</div>
-                            <div className="text-[11px] text-[#8E95A2] font-mono-telemetry">
-                              {food.source === 'usda_foundation'
-                                ? 'USDA Foundation'
-                                : food.source === 'usda_sr_legacy'
-                                  ? 'USDA SR Legacy'
-                                  : 'USDA Branded'}{' '}
-                              • per 100g: P {food.proteinPer100g}g • C {food.carbsPer100g}g • F{' '}
-                              {food.fatPer100g}g
-                            </div>
-                          </div>
-                          <span className="text-[13px] font-mono-telemetry font-semibold text-[#00D2FF] shrink-0">
-                            {food.caloriesPer100g} kcal
-                          </span>
-                        </button>
-                      ))}
-                    </>
-                  )}
-                </div>
-              </div>
+              </>
             )}
+          </div>
 
-            {/* TAB 2: BARCODE SCANNER */}
-            {tab === 'barcode' && (
-              <BarcodeScanner
-                customFoods={customFoods}
-                strictNoMeatFishEggs={strictLactoVeg}
-                onFoodFound={handleSelectFood}
+          {/* MacroFactor Pinned Bottom Search Bar + Pure-White "Log Foods" Pill (Screenshot 27) */}
+          <div className="px-3.5 py-3 bg-[#141414] border-t border-[#2A2A2A] pb-safe flex items-center gap-2.5 shrink-0">
+            <div className="flex-1 h-11 rounded-full bg-[#2B2B2B] px-3.5 flex items-center gap-2">
+              <Search className="w-4 h-4 text-[#9E9E9E] shrink-0" />
+              <input
+                type="text"
+                placeholder="Search for a food"
+                value={query}
+                onFocus={() => setTab('search')}
+                onChange={(e) => {
+                  setTab('search');
+                  setQuery(e.target.value);
+                }}
+                className="w-full bg-transparent text-[13.5px] text-white placeholder:text-[#9E9E9E] focus:outline-none focus:shadow-none"
               />
-            )}
-
-            {/* TAB 3: AI NATURAL-LANGUAGE TEXT / VOICE LOG */}
-            {tab === 'ai_text' && (
-              <div className="space-y-3">
-                <textarea
-                  rows={3}
-                  placeholder='Describe your meal naturally, e.g. "200g Greek yogurt, 80g rolled oats, 1 banana, 2 tbsp chia seeds, and 150g low-fat paneer"'
-                  value={aiText}
-                  onChange={(e) => setAiText(e.target.value)}
-                  className="w-full p-3.5 rounded-xl bg-[#161920] border border-white/[0.08] text-[13px] text-[#F9FAFB] placeholder:text-[#6B7280]"
-                />
-                <button
-                  type="button"
-                  disabled={aiLoading}
-                  onClick={() => void handleParseAiText()}
-                  className="w-full h-10 rounded-xl bg-[#A78BFA] hover:bg-[#B49DFB] text-[#050507] font-semibold text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>{aiLoading ? 'Parsing Meal Telemetry...' : 'Parse Meal with AI'}</span>
-                </button>
-
-                {aiNotice && (
-                  <div className="p-2.5 rounded-xl bg-[#161920] border border-white/[0.06] text-[12px] text-[#94A3B8]">
-                    {aiNotice}
-                  </div>
-                )}
-
-                {aiParsed.length > 0 && (
-                  <div className="space-y-2">
-                    {aiParsed.map((item, idx) => (
-                      <div
-                        key={idx}
-                        className="p-3 rounded-xl bg-[#161920] border border-white/[0.06] flex items-center justify-between gap-2"
-                      >
-                        <div className="min-w-0">
-                          <div className="type-row-title truncate">{item.food.name}</div>
-                          <div className="text-[11px] text-[#8E95A2]">
-                            {item.grams}g •{' '}
-                            {Math.round((item.food.caloriesPer100g * item.grams) / 100)} kcal • P{' '}
-                            {Math.round((item.food.proteinPer100g * item.grams) / 100)}g
-                            {item.note ? ` • ${item.note}` : ''}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => handleCommitParsedItems(aiParsed)}
-                      className="w-full h-11 rounded-xl bg-[#00D2FF] text-[#050507] font-semibold text-[13px] cursor-pointer"
-                    >
-                      Log All {aiParsed.length} Parsed Items
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* TAB 4: AI MEAL PHOTO & NUTRITION LABEL SCANNER (1024px JPEG COMPRESSION) */}
-            {tab === 'ai_photo' && (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPhotoMode('meal_photo')}
-                    className={`p-3 rounded-xl border text-left flex items-center gap-2 cursor-pointer ${
-                      photoMode === 'meal_photo'
-                        ? 'bg-[#1F232D] border-[#F59E0B]/60 text-[#F9FAFB]'
-                        : 'bg-[#161920] border-white/[0.06] text-[#8E95A2]'
-                    }`}
-                  >
-                    <Camera className="w-4 h-4 text-[#F59E0B]" />
-                    <span className="text-[12px] font-medium">AI Meal Photo</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPhotoMode('nutrition_label')}
-                    className={`p-3 rounded-xl border text-left flex items-center gap-2 cursor-pointer ${
-                      photoMode === 'nutrition_label'
-                        ? 'bg-[#1F232D] border-[#14B8A6]/60 text-[#F9FAFB]'
-                        : 'bg-[#161920] border-white/[0.06] text-[#8E95A2]'
-                    }`}
-                  >
-                    <FileText className="w-4 h-4 text-[#14B8A6]" />
-                    <span className="text-[12px] font-medium">Nutrition Label Scan</span>
-                  </button>
-                </div>
-
-                <label className="block p-6 rounded-2xl border border-dashed border-white/15 bg-[#161920]/70 hover:bg-[#161920] text-center cursor-pointer transition-colors">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => void handlePhotoUpload(e)}
-                    className="hidden"
-                  />
-                  <Camera className="w-6 h-6 text-[#00D2FF] mx-auto mb-2" />
-                  <div className="text-[13px] font-medium text-[#F3F4F6]">
-                    {aiLoading
-                      ? 'Compressing to 1024px JPEG & Analyzing...'
-                      : 'Upload or Capture Photo'}
-                  </div>
-                  <div className="text-[11px] text-[#6B7280] mt-1">
-                    Client-side 1024px JPEG compression + Gemini Vision / local fallback
-                  </div>
-                </label>
-
-                {photoPreview && (
-                  <img
-                    src={photoPreview}
-                    alt="Uploaded meal preview"
-                    className="w-full max-h-48 object-cover rounded-xl border border-white/10"
-                  />
-                )}
-                {photoSummary && <div className="text-[12px] text-[#94A3B8]">{photoSummary}</div>}
-
-                {photoItems.length > 0 && (
-                  <div className="space-y-2">
-                    {photoItems.map((it, idx) => (
-                      <div
-                        key={idx}
-                        className="p-2.5 rounded-xl bg-[#161920] border border-white/[0.06] flex justify-between text-[12px]"
-                      >
-                        <span className="text-[#E5E7EB]">{it.food.name}</span>
-                        <span className="font-mono-telemetry text-[#00D2FF]">
-                          {it.grams}g • {Math.round((it.food.caloriesPer100g * it.grams) / 100)} kcal
-                        </span>
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => handleCommitParsedItems(photoItems)}
-                      className="w-full h-11 rounded-xl bg-[#00D2FF] text-[#050507] font-semibold text-[13px] cursor-pointer"
-                    >
-                      Log Scanned Items
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* TAB 5: RECIPE BUILDER / AI IMPORTER + CUSTOM FOOD */}
-            {tab === 'recipe' && (
-              <div className="space-y-5">
-                <div className="p-3.5 rounded-2xl bg-[#161920] border border-white/[0.07] space-y-3">
-                  <div className="flex items-center gap-2 text-[13px] font-semibold text-[#F9FAFB]">
-                    <UtensilsCrossed className="w-4 h-4 text-[#F43F5E]" />
-                    <span>Multi-Ingredient Recipe Builder & AI Importer</span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <input
-                      type="text"
-                      placeholder="Recipe Name (e.g. Palak Paneer Bowl)"
-                      value={recipeName}
-                      onChange={(e) => setRecipeName(e.target.value)}
-                      className="col-span-2 h-10 px-3 rounded-xl bg-[#0E1014] border border-white/[0.07] text-[13px] text-[#F9FAFB]"
-                    />
-                    <input
-                      type="number"
-                      min={1}
-                      max={20}
-                      value={recipeServings}
-                      onChange={(e) => setRecipeServings(Math.max(1, Number(e.target.value)))}
-                      placeholder="Servings"
-                      className="h-10 px-3 rounded-xl bg-[#0E1014] border border-white/[0.07] font-mono-telemetry text-[13px] text-[#F9FAFB]"
-                    />
-                  </div>
-                  <textarea
-                    rows={2}
-                    placeholder='Paste ingredients text, e.g. "200g low-fat paneer, 150g spinach, 1 tbsp ghee, 200g basmati rice"'
-                    value={recipeText}
-                    onChange={(e) => setRecipeText(e.target.value)}
-                    className="w-full p-3 rounded-xl bg-[#0E1014] border border-white/[0.07] text-[12px] text-[#F9FAFB]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => void handleParseRecipe()}
-                    className="h-9 px-4 rounded-xl bg-[#1F232D] hover:bg-[#2A303D] text-[12px] text-[#00D2FF] font-medium cursor-pointer"
-                  >
-                    Parse Ingredients
-                  </button>
-
-                  {recipeIngredients.length > 0 && (
-                    <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-                      {recipeIngredients.map((ing, i) => (
-                        <div key={i} className="flex justify-between text-[12px] font-mono-telemetry">
-                          <span className="text-[#E5E7EB]">{ing.name}</span>
-                          <span className="text-[#8E95A2]">
-                            {ing.grams}g • {ing.calories} kcal
-                          </span>
-                        </div>
-                      ))}
-                      <div className="grid grid-cols-2 gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => handleSaveRecipe(false)}
-                          className="h-10 rounded-xl bg-[#1F232D] text-[#E5E7EB] text-[12px] font-medium cursor-pointer"
-                        >
-                          Save Recipe
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSaveRecipe(true)}
-                          className="h-10 rounded-xl bg-[#00D2FF] text-[#050507] text-[12px] font-semibold cursor-pointer"
-                        >
-                          Save & Explode 1 Serving
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Custom Food Quick Creator */}
-                <form
-                  onSubmit={handleCreateCustomFood}
-                  className="p-3.5 rounded-2xl bg-[#161920] border border-white/[0.07] space-y-2.5"
-                >
-                  <div className="type-micro-label text-[#10B981]">CREATE CUSTOM FOOD (PER 100G)</div>
-                  <input
-                    type="text"
-                    placeholder="Custom Food Name"
-                    value={customFoodName}
-                    onChange={(e) => setCustomFoodName(e.target.value)}
-                    className="w-full h-9 px-3 rounded-xl bg-[#0E1014] border border-white/[0.07] text-[13px] text-[#F9FAFB]"
-                  />
-                  <div className="grid grid-cols-4 gap-2">
-                    {[
-                      { l: 'KCAL', v: customKcal, s: setCustomKcal },
-                      { l: 'PRO (g)', v: customP, s: setCustomP },
-                      { l: 'CARB (g)', v: customC, s: setCustomC },
-                      { l: 'FAT (g)', v: customF, s: setCustomF },
-                    ].map((f) => (
-                      <div key={f.l}>
-                        <label className="text-[10px] text-[#6B7280] block mb-0.5">{f.l}</label>
-                        <input
-                          type="number"
-                          value={f.v}
-                          onChange={(e) => f.s(Number(e.target.value))}
-                          className="w-full h-9 px-2 rounded-lg bg-[#0E1014] border border-white/[0.07] font-mono-telemetry text-[12px] text-[#F9FAFB]"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <button
-                    type="submit"
-                    className="w-full h-9 rounded-xl bg-[#10B981]/20 hover:bg-[#10B981]/30 text-[#10B981] text-[12px] font-semibold cursor-pointer"
-                  >
-                    Save Custom Food & Log 100g
-                  </button>
-                </form>
-              </div>
-            )}
-
-            {/* TAB 6: QUICK-ADD MACROS & QUICK-EDIT DAY ESTIMATE */}
-            {tab === 'quick_add' && (
-              <div className="space-y-4">
-                <div className="p-4 rounded-2xl bg-[#161920] border border-white/[0.07] space-y-3">
-                  <div className="type-micro-label text-[#00D2FF]">QUICK-ADD CALORIES & MACROS</div>
-                  <input
-                    type="text"
-                    value={qaLabel}
-                    onChange={(e) => setQaLabel(e.target.value)}
-                    placeholder="Label (e.g. Restaurant Paneer Tikka)"
-                    className="w-full h-10 px-3 rounded-xl bg-[#0E1014] border border-white/[0.07] text-[13px] text-[#F9FAFB]"
-                  />
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <NumericKeypadStepper label="KCAL" value={qaKcal} onChange={setQaKcal} step={25} compact decimals={0} />
-                    <NumericKeypadStepper label="PRO (g)" value={qaP} onChange={setQaP} step={5} compact decimals={0} />
-                    <NumericKeypadStepper label="CARB (g)" value={qaC} onChange={setQaC} step={5} compact decimals={0} />
-                    <NumericKeypadStepper label="FAT (g)" value={qaF} onChange={setQaF} step={2} compact decimals={0} />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      addQuickAddEntry(selectedDate, {
-                        id: `qa_${Date.now()}`,
-                        label: qaLabel.trim() || 'Quick-Add',
-                        timestamp: Date.now(),
-                        loggedHour,
-                        calories: qaKcal,
-                        proteinG: qaP,
-                        carbsG: qaC,
-                        fatG: qaF,
-                      });
-                      onClose();
-                    }}
-                    className="w-full h-10 rounded-xl bg-[#00D2FF] text-[#050507] font-semibold text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4 stroke-[2.5]" />
-                    <span>Add Quick-Add Entry</span>
-                  </button>
-                </div>
-
-                {/* Quick-Edit Day Estimate */}
-                <div className="p-4 rounded-2xl bg-[#161920] border border-white/[0.07] space-y-2.5">
-                  <div className="flex items-center gap-2 text-[13px] font-semibold text-[#F9FAFB]">
-                    <Flame className="w-4 h-4 text-[#94A3B8]" />
-                    <span>Quick-Edit Whole-Day Estimate (Adherence-Neutral)</span>
-                  </div>
-                  <p className="text-[12px] text-[#8E95A2]">
-                    Busy day or eating out? Enter a single rough calorie estimate so your adaptive
-                    TDEE stays accurate without logging every ingredient.
-                  </p>
-                  <div className="flex gap-2">
-                    <input
-                      type="number"
-                      placeholder="e.g. 2400 kcal"
-                      value={dayEstKcal}
-                      onChange={(e) => setDayEstKcal(e.target.value)}
-                      className="flex-1 h-10 px-3 rounded-xl bg-[#0E1014] border border-white/[0.07] font-mono-telemetry text-[13px] text-[#F9FAFB]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const n = parseInt(dayEstKcal, 10);
-                        setDayQuickEstimate(selectedDate, Number.isFinite(n) && n > 0 ? n : undefined);
-                        onClose();
-                      }}
-                      className="h-10 px-4 rounded-xl bg-[#252A34] hover:bg-[#334155] text-[#F9FAFB] text-[12px] font-semibold cursor-pointer"
-                    >
-                      Apply
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </>
-        )}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-11 px-5 rounded-full bg-white text-[#121212] font-semibold text-[13.5px] shrink-0 cursor-pointer"
+            >
+              Log Foods
+            </button>
+          </div>
+        </div>
       </div>
-    </BottomSheetModal>
+    </div>
   );
 };

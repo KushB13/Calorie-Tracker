@@ -29,102 +29,68 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
 
   if (!proposal || !userDoc) return null;
 
-  const handleAccept = () => {
-    saveCheckIn({ ...proposal, status: 'accepted' }, true);
-    onClose();
-  };
-
-  const handleHold = () => {
-    saveCheckIn({ ...proposal, status: 'held' }, false);
-    onClose();
-  };
-
   return (
     <BottomSheetModal
       open={open}
       onClose={onClose}
-      title="Weekly Adaptive Coach Check-In"
-      subtitle={`Adherence-Neutral Telemetry Review • ${proposal.date}`}
+      title="Weekly Check-In"
+      subtitle={`Adherence-Neutral Review • ${proposal.date}`}
     >
       <div className="space-y-4">
-        {/* Confidence & Logging Summary */}
-        <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#161920] border border-white/[0.06]">
+        <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#242424] border border-[#323232]">
           <MacroRing
             value={proposal.confidenceScore}
             target={100}
-            size={88}
-            strokeWidth={8}
-            color="#A78BFA"
+            size={84}
+            strokeWidth={7}
+            color="#A882F6"
             label="confidence"
             showRemaining={false}
           />
           <div className="space-y-1 flex-1 min-w-0">
-            <div className="text-[14px] font-semibold text-[#F9FAFB]">
-              Adaptive Expenditure Review
-            </div>
-            <p className="text-[12px] text-[#8E95A2] leading-relaxed">{proposal.rationale}</p>
-            <div className="text-[11px] font-mono-telemetry text-[#6B7280] pt-1">
-              {proposal.loggedDaysCount} intake days • {proposal.weighInDaysCount} weigh-ins (14d
-              window)
+            <div className="text-[14px] font-semibold text-white">Adaptive Expenditure Update</div>
+            <p className="text-[12px] text-[#BDBDBD] leading-relaxed">{proposal.rationale}</p>
+            <div className="text-[11px] font-mono-telemetry text-[#8E8E8E]">
+              {proposal.loggedDaysCount} intake days • {proposal.weighInDaysCount} weigh-ins
             </div>
           </div>
         </div>
 
-        {/* TDEE & Target Delta Grid */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="p-3.5 rounded-xl bg-[#161920] border border-white/[0.06]">
-            <div className="type-micro-label mb-1">ADAPTIVE TDEE</div>
-            <div className="flex items-center gap-2 font-mono-telemetry">
-              <span className="text-[14px] text-[#8E95A2]">{proposal.previousTDEE}</span>
-              <ArrowRight className="w-3.5 h-3.5 text-[#6B7280]" />
-              <span className="text-[17px] font-bold text-[#A78BFA]">{proposal.newTDEE} kcal</span>
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="p-3 rounded-xl bg-[#242424] border border-[#323232]">
+            <div className="text-[10.5px] uppercase text-[#9E9E9E] mb-1">Expenditure</div>
+            <div className="flex items-center gap-1.5 font-mono-telemetry">
+              <span className="text-[13px] text-[#9E9E9E]">{proposal.previousTDEE}</span>
+              <ArrowRight className="w-3 h-3 text-[#7A7A7A]" />
+              <span className="text-[16px] font-bold text-[#E87E5D]">{proposal.newTDEE}</span>
             </div>
           </div>
-          <div className="p-3.5 rounded-xl bg-[#161920] border border-white/[0.06]">
-            <div className="type-micro-label mb-1">DAILY TARGET DELTA</div>
-            <div className="flex items-center gap-2 font-mono-telemetry">
-              <span className="text-[17px] font-bold text-[#00D2FF]">
+          <div className="p-3 rounded-xl bg-[#242424] border border-[#323232]">
+            <div className="text-[10.5px] uppercase text-[#9E9E9E] mb-1">Daily Target</div>
+            <div className="flex items-center gap-1.5 font-mono-telemetry">
+              <span className="text-[16px] font-bold text-[#5B9DF9]">
                 {proposal.deltaCalories >= 0 ? '+' : ''}
                 {proposal.deltaCalories} kcal
               </span>
-              <span className="text-[12px] text-[#8E95A2]">
+              <span className="text-[12px] text-[#9E9E9E]">
                 ({proposal.newMacroTargets.calories})
               </span>
             </div>
           </div>
         </div>
 
-        {/* Updated Macro Targets Preview */}
         <div className="grid grid-cols-3 gap-2">
           {[
-            {
-              label: 'Protein',
-              prev: proposal.previousMacroTargets.proteinG,
-              next: proposal.newMacroTargets.proteinG,
-              color: '#10B981',
-            },
-            {
-              label: 'Carbs',
-              prev: proposal.previousMacroTargets.carbsG,
-              next: proposal.newMacroTargets.carbsG,
-              color: '#F59E0B',
-            },
-            {
-              label: 'Fat',
-              prev: proposal.previousMacroTargets.fatG,
-              next: proposal.newMacroTargets.fatG,
-              color: '#F43F5E',
-            },
+            { label: 'Protein', prev: proposal.previousMacroTargets.proteinG, next: proposal.newMacroTargets.proteinG, color: '#F5805B' },
+            { label: 'Fat', prev: proposal.previousMacroTargets.fatG, next: proposal.newMacroTargets.fatG, color: '#F8D053' },
+            { label: 'Carbs', prev: proposal.previousMacroTargets.carbsG, next: proposal.newMacroTargets.carbsG, color: '#50B87F' },
           ].map((m) => (
-            <div
-              key={m.label}
-              className="p-3 rounded-xl bg-[#161920] border border-white/[0.05] text-center"
-            >
-              <div className="type-micro-label mb-1">{m.label}</div>
-              <div className="text-[15px] font-bold font-mono-telemetry" style={{ color: m.color }}>
+            <div key={m.label} className="p-3 rounded-xl bg-[#242424] text-center">
+              <div className="text-[10.5px] uppercase text-[#9E9E9E]">{m.label}</div>
+              <div className="text-[15px] font-bold font-mono-telemetry mt-0.5" style={{ color: m.color }}>
                 {m.next}g
               </div>
-              <div className="text-[11px] font-mono-telemetry text-[#6B7280]">
+              <div className="text-[10.5px] font-mono-telemetry text-[#8E8E8E]">
                 {m.next - m.prev >= 0 ? '+' : ''}
                 {m.next - m.prev}g
               </div>
@@ -133,32 +99,34 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
         </div>
 
         {proposal.safetyFloorClamped && (
-          <div className="p-3 rounded-xl bg-[#10B981]/10 border border-[#10B981]/30 flex items-center gap-2 text-[12px] text-[#10B981]">
+          <div className="p-3 rounded-xl bg-[#163360] text-white flex items-center gap-2 text-[12px]">
             <ShieldCheck className="w-4 h-4 shrink-0" />
             <span>
-              Calorie-deficit safety floor active ({proposal.newMacroTargets.safetyFloorKcal} kcal
-              minimum).
+              Calorie floor protected at {proposal.newMacroTargets.safetyFloorKcal} kcal/day.
             </span>
           </div>
         )}
 
-        {/* Adherence-Neutral Accept / Hold Actions */}
-        <div className="grid grid-cols-2 gap-3 pt-1">
+        <div className="grid grid-cols-2 gap-2.5 pt-1">
           <button
             type="button"
-            onClick={handleHold}
-            className="h-11 rounded-xl bg-[#161920] hover:bg-[#1F232D] border border-white/[0.08] text-[#E5E7EB] font-medium text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            onClick={() => {
+              saveCheckIn({ ...proposal, status: 'held' }, false);
+              onClose();
+            }}
+            className="h-11 rounded-xl bg-[#2B2B2B] hover:bg-[#363636] text-white font-medium text-[13.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <Pause className="w-4 h-4 text-[#8E95A2]" />
-            <span>Hold Current</span>
+            <Pause className="w-4 h-4" /> Hold
           </button>
           <button
             type="button"
-            onClick={handleAccept}
-            className="h-11 rounded-xl bg-[#00D2FF] hover:bg-[#1AD9FF] text-[#050507] font-semibold text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            onClick={() => {
+              saveCheckIn({ ...proposal, status: 'accepted' }, true);
+              onClose();
+            }}
+            className="h-11 mf-btn-white text-[13.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <Check className="w-4 h-4 stroke-[2.5]" />
-            <span>Accept Targets</span>
+            <Check className="w-4 h-4 stroke-[2.5]" /> Accept
           </button>
         </div>
       </div>

@@ -1,189 +1,143 @@
-# Obsidian OS — "Obsidian & Telemetry" Design System & UI Architecture
+# Obsidian OS — MacroFactor Mobile-First Design System (`docs/design.md`)
 
-> Comprehensive frontend design system, visual telemetry language, adherence-neutral coaching UX, primitive component contract, and cross-screen layout specification for **Obsidian OS**.
+> Authoritative mobile-first visual design system, color tokens, typography hierarchy, component library, onboarding questionnaire patterns, and screen layouts modeled directly on the MacroFactor reference screenshots. Designed primarily as a mobile app and presented in the exact same cohesive mobile-first interface on web.
 
 ---
 
 ## Table of Contents
-1. [Design Philosophy: Adherence-Neutral Telemetry](#1-design-philosophy-adherence-neutral-telemetry)
-2. [Surface Elevation & Border Tokens](#2-surface-elevation--border-tokens)
-3. [Typography & Tabular Telemetry Rules](#3-typography--tabular-telemetry-rules)
-4. [Semantic Color System](#4-semantic-color-system)
-5. [Reusable Primitive UI Components](#5-reusable-primitive-ui-components)
-6. [Three-Pillar Navigation & Responsive Layout Architecture](#6-three-pillar-navigation--responsive-layout-architecture)
+1. [Core Philosophy & Mobile-First Presentation](#1-core-philosophy--mobile-first-presentation)
+2. [Surface Elevation, Canvas & Border Tokens](#2-surface-elevation-canvas--border-tokens)
+3. [Typography & Wide Extended Display Headers](#3-typography--wide-extended-display-headers)
+4. [Exact MacroFactor Semantic Color System](#4-exact-macrofactor-semantic-color-system)
+5. [Core UI Primitives & Interactive Controls](#5-core-ui-primitives--interactive-controls)
+6. [Mobile-First Navigation Shell & Persistent Quick-Log Bar](#6-mobile-first-navigation-shell--persistent-quick-log-bar)
 7. [Screen-by-Screen Visual Blueprint](#7-screen-by-screen-visual-blueprint)
-8. [Motion, Micro-Interactions & Accessibility](#8-motion-micro-interactions--accessibility)
+8. [3-Stage Onboarding Questionnaire Pattern (`Basics → Goal → Program`)](#8-3-stage-onboarding-questionnaire-pattern-basics--goal--program)
 
 ---
 
-## 1. Design Philosophy: Adherence-Neutral Telemetry
+## 1. Core Philosophy & Mobile-First Presentation
 
-Obsidian OS models MacroFactor's **Obsidian & Telemetry** visual craft and **adherence-neutral coaching philosophy**:
-
-- **Zero Guilt, Zero Red Shame States:** Never display red warning badges, penalty alerts, broken-streak counters, or punitive copy when calories/macros exceed 100% or a day/workout is missed.
-- **Calm Overflow Telemetry:** When caloric or macro intake passes 100% of target, overflow bar/ring segments transition cleanly into muted slate-cyan (`#334155` / `#475569`) accompanied by neutral `+kcal` or `+g` telemetry labels.
-- **Low-Glare OLED Contrast:** Deep obsidian surfaces (`#050507`) paired with matte charcoal cards (`#0E1014`) prevent pure-white halation while keeping telemetry readouts crisp under gym or late-night lighting.
-- **Precision Over Ornamentation:** Every pixel communicates state—tabular numbers never jitter, 1px hairline borders define hierarchy cleanly, and subtle top-edge highlights (`inset 0 1px 0 rgba(255, 255, 255, 0.04)`) provide depth without muddy drop shadows.
+- **Mobile-First Everywhere:** The application is built primarily as a native-feeling mobile app (`390×844` baseline). On wider web viewports (`>= 520px`), the app renders inside a crisp centered mobile-app viewport (`max-w-[430px]`, `min-h-dvh`, `border-x border-[#262626]`, deep ambient shadow on `#0A0A0A` outer canvas) so the web and mobile experiences look and behave **identically**.
+- **Pure Monochrome Chrome + High-Contrast Data Channels:** All UI chrome, selected card borders, primary CTAs, segmented active thumbs, and the central `+` action button are **pure white `#FFFFFF`** against matte neutral dark charcoal (`#1B1B1B`). Color is reserved strictly for nutritional/telemetry data channels so numbers and charts pop with zero visual noise.
+- **Adherence-Neutral Coaching:** Exceeding calorie or macro targets (e.g., `122 P of 112`, `107 F of 106`) fills bars cleanly to their cap line with neutral numeric readouts—never red shame colors, penalty banners, or guilt copy.
 
 ---
 
-## 2. Surface Elevation & Border Tokens
+## 2. Surface Elevation, Canvas & Border Tokens
 
 Defined canonically in `src/styles/tokens.css`:
 
-| Token | Value | Usage |
+| Token | Hex / Value | Usage |
 |---|---|---|
-| `--bg-canvas` | `#050507` | Root OLED obsidian canvas |
-| `--bg-surface-1` | `#0E1014` | Primary elevated matte charcoal card surface |
-| `--bg-surface-2` | `#161920` | Nested interactive containers, input wells, segmented tracks |
-| `--bg-surface-3` | `#1F232D` | Hover/active states, pressed rows, active pills |
-| `--bg-glass` | `rgba(14, 16, 20, 0.82)` | Sticky headers, mobile bottom tab bar, floating action dock (`backdrop-filter: blur(18px) saturate(160%)`) |
-| `--border-hairline` | `rgba(255, 255, 255, 0.07)` | Crisp 1px structural card borders & row dividers |
-| `--border-focus` | `rgba(0, 210, 255, 0.45)` | Subtle electric-cyan focus ring on active inputs |
-| `--card-highlight` | `inset 0 1px 0 rgba(255, 255, 255, 0.04)` | Inner top-edge bevel highlight on `TelemetryCard` |
+| `--bg-outer-web` | `#0A0A0A` | Outer desktop web backdrop flanking the 430px mobile app frame |
+| `--bg-canvas` | `#1B1B1B` | Primary matte neutral charcoal screen & onboarding background |
+| `--bg-deep` | `#121212` | Lower dashboard insights backdrop, bottom nav bar, dark inner wells |
+| `--bg-surface-1` | `#222222` | Elevated card surface (Insights cards, Coached Program card, Goal Summary cards) |
+| `--bg-surface-2` | `#2B2B2B` | Nested pills, search bar well, circular icon buttons, segmented tracks |
+| `--bg-surface-3` | `#343434` | Hover/active interactive row states |
+| `--bg-glass` | `rgba(18, 18, 18, 0.90)` | Sticky headers & bottom tab dock (`backdrop-filter: blur(18px)`) |
+| `--border-hairline` | `#2E2E2E` | Crisp 1px dividers & card outlines |
+| `--border-card` | `#444444` | Unselected onboarding radio option card outline (`1.5px`) |
+| `--border-selected` | `#FFFFFF` | Active/selected radio card outline (`2px solid #FFFFFF`) & selected weekday frame |
+| `--cta-bg` | `#FFFFFF` | Primary buttons (`Next`, `Done`, `Go to Basics`, `Log Foods`, central `+`, `CHECK IN` circle) |
+| `--cta-text` | `#121212` | High-contrast text on white CTAs & white segmented pills |
+| `--cta-disabled-bg` | `#2A2A2A` | Disabled `Next` button before a selection is made (`#6E6E6E` text) |
 
 ---
 
-## 3. Typography & Tabular Telemetry Rules
+## 3. Typography & Wide Extended Display Headers
 
-- **Primary UI Font Stack:** `'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif`
-- **Telemetry / Monospace Stack:** `'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, monospace`
-- **Mandatory Tabular Numerals:** Every calorie count, macro gram, scale weight, EMA trend weight, set/rep readout, rest timer countdown, and micronutrient percentage MUST apply:
-  ```css
-  font-variant-numeric: tabular-nums lining-nums;
-  ```
-  so live scrubbing, timer ticks, and stepper edits never cause horizontal jitter.
+- **Display / Screen Header Stack:** `'Unbounded', 'Inter', system-ui, sans-serif` — Wide extended geometric uppercase styling matching MacroFactor's signature `DASHBOARD`, `STRATEGY`, `LET'S GET STARTED`, `CHECK IN`, `FITNESS`, and `FOOD LOG` titles.
+- **UI Body Font Stack:** `'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif`
+- **Tabular Telemetry Stack:** `'JetBrains Mono', 'SF Mono', ui-monospace, monospace`
+- **Mandatory Tabular Numerals:** Every calorie count, macro gram, scale/trend weight, ruler tick, rep/set, rest timer, and micronutrient percentage enforces `font-variant-numeric: tabular-nums lining-nums`.
 
-### Type Scale
-
-| Role | Size | Weight | Tracking | Color |
-|---|---|---|---|---|
-| **Hero Metric** | `32px–36px` | `700` | `-0.03em` | `#F9FAFB` |
-| **Section Heading** | `20px–22px` | `600` | `-0.02em` | `#F3F4F6` |
-| **Card Title** | `15px` | `600` | `-0.01em` | `#F3F4F6` |
-| **Food / Exercise Row Title** | `14px` | `500` | `0` | `#E5E7EB` |
-| **Subtext / Secondary** | `12px` | `400` | `0` | `#8E95A2` |
-| **Micro Telemetry Label** | `11px` | `600` | `+0.06em` (uppercase) | `#6B7280` |
-
----
-
-## 4. Semantic Color System
-
-### Nutrition Channels
-| Semantic Channel | Hex | CSS Variable | Usage |
+| Role | Font / Size | Weight | Color |
 |---|---|---|---|
-| **Calories / Energy** | `#00D2FF` | `--color-calories` | Primary energy ring, central `+` glow, focus accents |
-| **Protein** | `#10B981` | `--color-protein` | Protein rings/bars, muscle recovery fueling pills |
-| **Carbohydrates** | `#F59E0B` | `--color-carbs` | Carb rings/bars, peri-workout fueling badges |
-| **Dietary Fat** | `#F43F5E` | `--color-fat` | Fat rings/bars, lipid telemetry |
-
-### Fitness & Telemetry Channels
-| Semantic Channel | Hex | CSS Variable | Usage |
-|---|---|---|---|
-| **Strength / Hypertrophy Volume** | `#818CF8` | `--color-strength` | Hard sets, volume bars, lifting session badges |
-| **Expenditure / EMA Trend** | `#A78BFA` | `--color-expenditure` | Adaptive TDEE curve, EMA weight trend line |
-| **Cardio / Steps / NEAT** | `#14B8A6` | `--color-cardio` | Daily step ring, cardio MET sessions |
-| **Personal Records (PR)** | `#FBBF24` | `--color-pr` | Gold e1RM, Volume PR, and Rep PR badges |
-
-### Adherence-Neutral Overflow Palette
-| State | Hex | CSS Variable | Usage |
-|---|---|---|---|
-| **Overflow Segment Primary** | `#334155` | `--color-overflow-bg` | Over-target bar/ring segment fill |
-| **Overflow Segment Accent** | `#475569` | `--color-overflow-accent` | Secondary overflow stroke & pill border |
-| **Neutral Telemetry Text** | `#94A3B8` | `--color-overflow-text` | `+kcal` / `+g` neutral delta badges |
+| **Screen Display Header** | `Unbounded`, `22px`, uppercase, `0.02em` | `600` | `#FFFFFF` |
+| **Onboarding Question Heading** | `Inter`, `24px`, `-0.02em`, `1.22` lh | `700` | `#FFFFFF` |
+| **Section Heading** | `Inter`, `19px`, `-0.015em` | `700` | `#FFFFFF` |
+| **Hero Metric** | `Inter`, `30px–34px`, `-0.025em` | `700` | `#FFFFFF` |
+| **Card Title / Row Title** | `Inter`, `15px` | `600` / `500` | `#F5F5F5` |
+| **Secondary / Subtext** | `Inter`, `13px` | `400` | `#9E9E9E` |
+| **Micro Label** | `Inter`, `11px`, `0.04em` | `500` | `#8A8A8A` |
 
 ---
 
-## 5. Reusable Primitive UI Components
+## 4. Exact MacroFactor Semantic Color System
 
-All feature screens are composed from 6 core primitives in `src/components/ui/`:
+### Nutrition & Program Macro Channels
+| Channel | Hex | CSS Variable | Usage |
+|---|---|---|---|
+| **Calories / Energy** | `#5B9DF9` | `--color-calories` | Top calorie pills (`3197`), vertical calorie bars, check-in badge |
+| **Protein** | `#F5805B` | `--color-protein` | Coral-salmon protein bars & `112 P` weekly stacked blocks |
+| **Dietary Fat** | `#F8D053` | `--color-fat` | Golden-yellow fat bars & `106 F` weekly stacked blocks |
+| **Carbohydrates** | `#50B87F` | `--color-carbs` | Mint-green carb bars & `201 C` weekly stacked blocks |
 
-1. **`TelemetryCard`** (`src/components/ui/TelemetryCard.tsx`)
-   - Matte `#0E1014` background, `16px` border radius, `1px solid rgba(255,255,255,0.07)`, inner top-edge highlight `inset 0 1px 0 rgba(255,255,255,0.04)`.
-   - Optional header slot (micro telemetry label + title + right action pill) and interactive hover elevation (`#161920`).
-2. **`MacroRing` & `SegmentedProgressBar`** (`src/components/ui/MacroRing.tsx`, `src/components/ui/SegmentedProgressBar.tsx`)
-   - Smooth animated SVG circular rings (`stroke-linecap="round"`) with centered tabular value + remaining/neutral overflow readout.
-   - Multi-segment horizontal bars that smoothly clamp base fill at 100% and render any surplus in calm slate-cyan (`#334155` / `#475569`) with `+kcal` / `+g` text.
-3. **`InteractiveTelemetryChart`** (`src/components/ui/InteractiveTelemetryChart.tsx`)
-   - Custom responsive SVG line & bar chart supporting cubic-bezier smoothed trend curves, raw scatter dots, shaded confidence bands, secondary reference dashed lines, and pointer/touch scrubbing with a vertical crosshair and live floating readout pill.
-4. **`SegmentedControl`** (`src/components/ui/SegmentedControl.tsx`)
-   - `#161920` dark pill track with `#252A34` active thumb and crisp transitions for `Targets vs. Expenditure`, `30D / 90D / All`, `Daily vs. 7-Day Avg`, and `Imperial vs. Metric`.
-5. **`BottomSheetModal`** (`src/components/ui/BottomSheetModal.tsx`)
-   - Spring-animated slide-up drawer on mobile (`< 768px`) with top drag handle, backdrop blur, and `env(safe-area-inset-bottom)` padding; centered obsidian modal on desktop (`>= 768px`).
-6. **`NumericKeypadStepper`** (`src/components/ui/NumericKeypadStepper.tsx`)
-   - Tactile `- / +` stepper buttons paired with direct numeric input (`inputMode="decimal"`) and `tabular-nums` alignment for weights, reps, servings, RIR, and macros.
+### Telemetry, Coaching & Fitness Channels
+| Channel | Hex | CSS Variable | Usage |
+|---|---|---|---|
+| **Weight Trend (EMA)** | `#A882F6` | `--color-trend` | Lavender trend curve with hollow `#1B1B1B`-filled circular nodes |
+| **Raw Scale Weight** | `#5C3F99` | `--color-scale-raw` | Muted deep-violet raw scale line layered beneath EMA trend |
+| **Expenditure Curve** | `#E87E5D` | `--color-expenditure` | Coral-orange expenditure line with hollow nodes & shaded confidence band |
+| **Weight Ruler Needle** | `#65C486` | `--color-ruler-green` | Center needle on the horizontal weight dial (switches to `#A882F6` on target trend weight) |
+| **Strength & Volume** | `#818CF8` | `--color-strength` | Strength workouts, Coach Bot highlights, MEV/MAV hard sets |
+| **Cardio / NEAT** | `#14B8A6` | `--color-cardio` | Daily step counts & MET cardio sessions |
+| **Personal Records** | `#FBBF24` | `--color-pr` | Gold e1RM / Volume / Rep PR badges |
+
+### Contextual Banners
+| Banner | Hex | Usage |
+|---|---|---|
+| **Info Callout Card** | `#163360` | Deep navy educational notes (e.g., weight history metabolism info box) |
+| **Goal / Dynamic Range Banner** | `#33274D` | Deep muted purple banner on Dynamic Maintenance & Goal Summary |
 
 ---
 
-## 6. Three-Pillar Navigation & Responsive Layout Architecture
+## 5. Core UI Primitives & Interactive Controls
 
-Obsidian OS unifies **Nutrition** and **Fitness & Strength** through a **Central Command Hub**:
+1. **`TelemetryCard`** — Matte `#222222` rounded card (`16px` radius, subtle `1px solid #2E2E2E` border) with clean typography slots.
+2. **`WeeklyNutritionMatrix`** — MacroFactor's signature 7-day (`M T W T F S S`) × 4-row vertical bar matrix (Calories `#5B9DF9`, Protein `#F5805B`, Fat `#F8D053`, Carbs `#50B87F`), crisp white rounded outline around the selected day column, right-aligned live numeric readouts (`2417 🔥 of 3197`), and centered white-pill `Consumed | Remaining` switcher.
+3. **`MacroColumnsGrid`** — 7-day (`M–S`) stacked macro program blocks (sky-blue calorie pill atop proportional coral `P`, yellow `F`, and green `C` blocks) used on both `Strategy` and `"Your macro program is ready"`.
+4. **`InteractiveTelemetryChart`** — Responsive SVG telemetry chart featuring MacroFactor's signature **hollow dark-centered circular nodes** (`fill="#1B1B1B"`), smooth curves, muted raw-scale background lines, right-aligned Y-axis labels, and touch/pointer scrubbing.
+5. **`SegmentedControl`** — Dark `#282828` pill track with **pure white `#FFFFFF` active pill** (`#121212` bold text) for `Consumed | Remaining`, `Pounds | Kilograms`, `Feet and Inches | Centimeters`, and `1W | 1M | 3M | 6M | 1Y | All`.
+6. **`HorizontalRulerDial` & `WheelPicker`** — Tactile horizontal tick-mark ruler with green/purple center needle for weight & target trend weight, and 3-column / single-column scroll wheel pickers for Date of Birth and Height.
+7. **`BottomSheetModal`** — Native slide-up sheet anchored to the 430px mobile frame with drag handle, backdrop blur, and safe-area padding.
 
-### Navigation Destinations
-1. **`Hub`** — Cross-domain daily command cockpit
-2. **`Nutrition`** — Food log timeline, multi-modal scanners, adaptive TDEE & Weekly Check-In, 84-Micronutrient DRI telemetry
-3. **`Fitness`** — Solo & Coach Bot workout logger, Gym Profiles, 120+ Exercise Library, PRs, MEV/MAV/MRV volume, Cardio/NEAT
-4. **`Analytics`** — Longitudinal interactive scrub charts (`30D / 90D / All`)
-5. **`Profile & Lab`** — Firebase account & sync status, Onboarding re-run, Program Mode, Gym Profiles, Shortcuts, Progress Photos & Measurements, JSON Export, Demo Seeder
+---
 
-### Breakpoints & Shell Behavior
-- **Mobile (`390×844` baseline, `< 1024px`):**
-  - Sticky frosted-glass **Top Telemetry Strip** (date picker + sync pill).
-  - Fixed frosted-glass **Bottom Tab Bar** with 5 tabs + elevated central glowing cyan `+` Quick-Action Dock trigger.
-  - Cards stack vertically in a single fluid column with `16px` horizontal gutters and zero horizontal overflow.
-- **Desktop (`1440×900` baseline, `>= 1024px`):**
-  - **Collapsible Left Rail** (`240px` expanded / `76px` collapsed) with brand mark, 5 primary nav items, prominent cyan `+ Quick Log` button, and sync status badge.
-  - Multi-column responsive telemetry grids (Dual-Wing Pulse Cards side-by-side, 2-column Analytics grid, split Workout + Coach Bot workspace).
+## 6. Mobile-First Navigation Shell & Persistent Quick-Log Bar
+
+### Persistent Bottom Search & AI Pill Bar (Pinned directly above Bottom Nav on primary tabs)
+- Left (`flex-1`): Rounded full-pill `#2A2A2A` bar containing `🔍 Search for a food` + right-aligned Barcode icon (`[|||]`). Tapping opens the MacroFactor Food Logger sheet directly to Search or Barcode Scan.
+- Right (`44×44px`): Circular `#2A2A2A` button with crisp white AI Sparkles (`✨`) opening AI Text / Meal Photo / Label logging.
+
+### 5-Slot Bottom Navigation Bar (`#121212`, `1px solid #262626` top border)
+1. **`Dashboard`** (4-square grid icon) — Weekly Nutrition Matrix, Swipeable Fitness & Micronutrient Pulse pages, Insights & Analytics mini-cards (`Expenditure`, `Weight Trend`, `Training`, `84 Micronutrients`) with `See All`.
+2. **`Food Log`** (Apple icon) — MacroFactor hourly/meal timeline, Favorites & Multi-Select Copy/Move, Quick-Edit Day Estimate, and 84-Micronutrient DRI Telemetry.
+3. **`+` (Center Pure-White Circle, `48×48px`)** — Opens the Quick Capture / MacroFactor Food & Training Action Sheet.
+4. **`Fitness`** (Dumbbell icon) — Active Workout Logger, Gym Profiles, 126+ Exercise Library, Coach Bot Drawer, MEV/MAV/MRV Volume Landmarks, and Cardio/NEAT.
+5. **`Strategy`** (3-circle triangle icon with sky-blue `!` notification badge when a check-in is ready) — Giant pure-white `CHECK IN` circle (`it's time`), Coached/Collaborative/Manual 7-day stacked macro columns, and Goal/Program controls.
+
+*(Top-right circular `#2B2B2B` sliders/settings button on `Dashboard` & `Strategy` opens **Profile & Lab**; tapping `See All` or any Insights card opens full **Weight Trend / Analytics** with MacroFactor's `< Back` top header.)*
 
 ---
 
 ## 7. Screen-by-Screen Visual Blueprint
 
-### AuthGate (Unauthenticated Landing)
-- Centered Obsidian telemetry card over a subtle radial cyan/violet ambient mesh on `#050507`.
-- Clear CTA hierarchy: **Continue with Google**, **Email Sign-In / Create Account**, and **Try Demo Sandbox** (instant 14-day pre-seeded lacto-vegetarian experience with zero API keys).
-
-### Dynamic Onboarding Wizard (30+ Branching DAG)
-- Sticky top progress bar (`Step X of ~Y` recalculated dynamically as branches open/prune) + **Context Pill** explaining how previous answers shaped the current step.
-- Visual Body Fat % cards (SVG silhouette/telemetry bands + `"I don't know"` fallback).
-- Concludes with the interactive **Unified Nutrition & Strength Blueprint** card displaying calculated BMR formula, adaptive TDEE, calorie cycling split, macro targets, safety floor status, and weekly training split.
-
-### Central Command Hub (`Hub`)
-- **Top Telemetry Strip:** Today's Metabolic Mode badge (e.g., `Training Day • Upper Body A • +150 kcal Cycling`), Firebase cloud-sync status pill (`Synced` / `Offline Cached` / `Demo Local`), and interactive 7-day horizontal local-date strip with nutrition & workout completion dots.
-- **Dual-Wing Daily Pulse Cards:** Side-by-side on desktop, stacked on mobile:
-  - *Nutrition Pulse Card:* `MacroRing` for calories remaining/overflow, segmented Protein / Carbs / Fat bars, and top priority micronutrient pills.
-  - *Fitness & Movement Pulse Card:* Today's scheduled workout card with one-tap `"Start Workout"` CTA, daily steps & cardio ring, and weekly hard-sets completion meter.
-- **Cross-Domain Synthesis Strip:** Interactive **Energy Balance** widget (`Targets` vs. `Expenditure` 30-day toggle), **EMA Trend Weight** vs. raw scale weight sparkline, and **Post-Workout Fueling Status** banner when lifting is logged.
-- **Unified Chronological Activity Feed:** Interleaved meals, quick-adds, strength workouts, cardio sessions, and weigh-ins with tap-to-inspect details.
-
-### Nutrition Wing (`Nutrition`)
-- Sticky daily macro summary bar + Program Mode pill (`Coached` / `Collaborative` / `Manual`) + `"Weekly Check-In"` trigger pill.
-- Sub-view `SegmentedControl`: **Food Log** | **84 Micronutrients** | **TDEE & Strategy**.
-- **Food Log:** Hourly/meal-grouped timeline, multi-select toolbar (Copy / Move to another date), Quick-Add Macros, Quick-Edit Day Estimate, and slide-up **Food Logger Sheet** (USDA Search, Live Barcode Scanner, AI Text/Photo/Label Scanner, Recipe Builder/Importer + Explode Recipe).
-- **84 Micronutrients:** `Daily` vs `7-Day Avg` toggle + 5 collapsible category accordions (`Vitamins (14)`, `Minerals (16)`, `Amino Acids (19)`, `Fatty Acids & Lipids (23)`, `Carbs, Fibers & Bioactives (12)`), personalized DRI progress bars, UL markers, and expandable `"Top Food Contributors Today"`.
-
-### Fitness & Strength Wing (`Fitness`)
-- Header with active **Gym Profile** selector (`Commercial Gym`, `Home Garage`, `Travel / Bodyweight`), `"Start Workout"` / `"Coach Bot"` triggers, and Cardio/Steps logger.
-- **Active Workout Logger:** Sticky live session timer + automatic rest timer bar, exercise cards with `Set | Prev Best | Weight | Reps | RIR/RPE | Tag | Done` columns, set-type tags (`Warmup`, `Working`, `Drop`, `Superset`, `Myoreps`, `Partial`), one-tap Plate Calculator, smart warm-up auto-fill, one-tap Exercise Swap, and animated gold **PR Badges** (e1RM, Volume PR, Rep PR).
-- **Workout Coach Bot Drawer:** Slide-over drawer (side panel on desktop, bottom sheet on mobile) providing progressive overload suggestions, routine generation, gear/joint swap recommendations, and recovery/volume explanations.
-- **Muscle Group Volume Card:** Weekly hard working sets per muscle group plotted against MEV / MAV / MRV zone bands.
-
-### Analytics Wing (`Analytics`)
-- Global `SegmentedControl` for `30D | 90D | All` + summary KPI strip (Average Calories, Average Protein, Avg Expenditure, Total Volume).
-- Four interactive `InteractiveTelemetryChart` cards:
-  1. Scale Weight vs. EMA Trend Weight
-  2. Adaptive Expenditure (TDEE) vs. Training Volume
-  3. Strength e1RM Progression Curves (selectable lift)
-  4. 84-Micronutrient DRI Coverage Score
-
-### Profile & Lab (`Profile & Lab`)
-- Account & Firebase Cloud Sync status card, Program Mode switcher, Unit System toggle (`Imperial` / `Metric`), Gym Profiles editor, Customizable Shortcuts Toolbar toggles, Cycle Tracking toggle, Progress Photos & Body Measurements log, Custom Foods/Exercises manager, `"Seed 14-Day Telemetry Demo"` button, Onboarding re-run, and full JSON Export.
+- **`DASHBOARD`:** Wide display title + top-right settings circle → 7-day Weekly Nutrition Matrix + `Consumed | Remaining` toggle + carousel dots (Page 1: Nutrition, Page 2: Today's Workout & Steps, Page 3: Priority 84-Micros) → `Insights & Analytics` (`See All`) 2-column mini-cards (`Expenditure` coral line, `Weight Trend` purple line) → Unified Chronological Activity Feed.
+- **`FOOD LOG`:** Wide display title + `Food Log | 84 Micros` white-pill toggle + macro progress strip → hourly grouped meal timeline with multi-select copy/move + Quick-Edit Day Estimate + complete 5-category 84-Micronutrient accordion (`14 + 16 + 19 + 23 + 12 = 84`).
+- **`FOOD LOGGER SHEET`:** Floating top pill bar (`×`, `7 PM`, circular-border `635 / 2310` kcal pill) → underlined tabs (`Scan | Search | AI | Quick Add | Recipes`) → `Favorites` icon strip → `Latest / Search Results` list with circular `+` buttons → bottom pinned search bar + white **`Log Foods`** button.
+- **`STRATEGY`:** Wide display title + `⋮` circle → centered `176×176px` pure-white **`CHECK IN`** circle (`it's time`) → `In Progress` dark `#222222` card with 7-day stacked blue/coral/yellow/green macro columns → Program Mode switcher (`Coached | Collaborative | Manual`).
+- **`FITNESS`:** Wide display title + Coach Bot & Cardio pills → Gym Profile chips → Scheduled Split Launcher / Active Workout Logger (RIR/RPE, set tags, Rest Timer, Plate Calculator, Smart Warm-ups, Gold PR Badges) → Weekly MEV/MAV/MRV Volume Landmarks.
+- **`WEIGHT TREND / ANALYTICS`:** `< Weight Trend` header → `Average` & `Difference` hero metrics → purple hollow-node Trend Weight curve over raw Scale Weight line → `1W | 1M | 3M | 6M | 1Y | All` white-pill range bar → Legend card → Expenditure vs. Volume, Epley e1RM Strength Curves, and 84-Micronutrient DRI Coverage.
 
 ---
 
-## 8. Motion, Micro-Interactions & Accessibility
+## 8. 3-Stage Onboarding Questionnaire Pattern (`Basics → Goal → Program`)
 
-- **Transitions:** Crisp `150ms–220ms cubic-bezier(0.22, 1, 0.36, 1)` for panels, segmented thumbs, and progress fills; `280ms` spring feel for `BottomSheetModal`.
-- **Touch Targets:** Minimum `44×44px` hit areas on all mobile navigation icons, stepper buttons, and set-completion checkboxes.
-- **Keyboard & Focus:** Every interactive control displays `--border-focus` (`rgba(0, 210, 255, 0.45)`) on `:focus-visible`; modals trap/restore focus cleanly and close on `Escape`.
-- **Contrast:** Primary text `#F3F4F6` on `#0E1014` achieves > 16:1 WCAG AAA contrast; secondary text `#8E95A2` maintains > 6.2:1 AA+ contrast.
+Every onboarding screen shares MacroFactor's iconic minimalist dark architecture:
+- **Top Header:** `<` back chevron, centered stage title (`Basics` / `Set New Goal` / `Set New Program`), and a crisp `3px` pure-white progress bar on `#3E3E3E` track spanning the full width.
+- **Stage Transition Interstitials (`LET'S GET STARTED`):** Wide extended display title, subtitle `"Your personalized program awaits"`, vertical 3-step numbered timeline (`1 Basics`, `2 Goal`, `3 Program`) with white checkmark circles for completed stages, and full-width white bottom CTA (`Go to Basics` / `Go to Goal` / `Go to Program`).
+- **Radio Option Cards:** Full-width `#1B1B1B` rounded (`14px`) cards with `1.5px solid #444444` border (`2px solid #FFFFFF` when selected), left crisp white icon, bold title + grey subtitle, and right circular radio indicator (`○` unselected / solid white `◉` with dark center dot selected).
+- **Specialized Controls:** 3-column DOB wheel picker, Height scroll wheel with `Feet and Inches | Centimeters` toggle, Weight horizontal ruler dial with `Pounds | Kilograms` toggle and green/purple needle, 3×3 visual Body Fat torso assessment grid (`3-4%` through `40%+` + `"I don't know"` fallback), `#163360` navy info callouts, `#33274D` dynamic maintenance banners, and the final **"Your macro program is ready"** 7-day stacked column breakdown + numbered `"How was your program designed?"` timeline.

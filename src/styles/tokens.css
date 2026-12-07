@@ -1,45 +1,61 @@
 /* ============================================================================
- * OBSIDIAN & TELEMETRY DESIGN SYSTEM TOKENS
- * Low-Glare OLED Dark Architecture + Adherence-Neutral Telemetry Palette
+ * MACROFACTOR MOBILE-FIRST DESIGN SYSTEM TOKENS
+ * Matte Neutral Charcoal Chrome + High-Contrast Semantic Telemetry Channels
  * ============================================================================ */
 
 :root {
   /* Surface Elevation & Border Tokens */
-  --bg-canvas: #050507;
-  --bg-surface-1: #0E1014;
-  --bg-surface-2: #161920;
-  --bg-surface-3: #1F232D;
-  --bg-glass: rgba(14, 16, 20, 0.82);
-  --border-hairline: rgba(255, 255, 255, 0.07);
-  --border-focus: rgba(0, 210, 255, 0.45);
-  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --bg-outer-web: #0A0A0A;
+  --bg-canvas: #1B1B1B;
+  --bg-deep: #121212;
+  --bg-surface-1: #222222;
+  --bg-surface-2: #2B2B2B;
+  --bg-surface-3: #363636;
+  --bg-glass: rgba(18, 18, 18, 0.92);
+  --border-hairline: #2E2E2E;
+  --border-card: #444444;
+  --border-selected: #FFFFFF;
+  --border-focus: rgba(255, 255, 255, 0.45);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 
   /* Text Hierarchy */
-  --text-hero: #F9FAFB;
-  --text-primary: #F3F4F6;
-  --text-row: #E5E7EB;
-  --text-secondary: #8E95A2;
-  --text-micro: #6B7280;
+  --text-hero: #FFFFFF;
+  --text-primary: #F5F5F5;
+  --text-row: #EFEFEF;
+  --text-secondary: #9E9E9E;
+  --text-micro: #8A8A8A;
 
-  /* Semantic Nutrition Colors */
-  --color-calories: #00D2FF;
-  --color-protein: #10B981;
-  --color-carbs: #F59E0B;
-  --color-fat: #F43F5E;
+  /* Pure White Monochrome Primary CTA */
+  --cta-bg: #FFFFFF;
+  --cta-text: #121212;
+  --cta-disabled-bg: #2A2A2A;
+  --cta-disabled-text: #6E6E6E;
 
-  /* Semantic Fitness & Telemetry Colors */
+  /* Exact MacroFactor Semantic Nutrition Colors */
+  --color-calories: #5B9DF9;
+  --color-protein: #F5805B;
+  --color-fat: #F8D053;
+  --color-carbs: #50B87F;
+
+  /* Telemetry, Fitness & Banner Colors */
+  --color-trend: #A882F6;
+  --color-scale-raw: #5C3F99;
+  --color-expenditure: #E87E5D;
+  --color-ruler-green: #65C486;
   --color-strength: #818CF8;
-  --color-expenditure: #A78BFA;
   --color-cardio: #14B8A6;
   --color-pr: #FBBF24;
+  --color-info-navy: #163360;
+  --color-goal-purple: #33274D;
 
-  /* Adherence-Neutral Overflow Palette (Never red/shame) */
-  --color-overflow-bg: #334155;
-  --color-overflow-accent: #475569;
-  --color-overflow-text: #94A3B8;
+  /* Adherence-Neutral Overflow Palette (Never red shame states) */
+  --color-overflow-bg: #363636;
+  --color-overflow-accent: #525252;
+  --color-overflow-text: #BDBDBD;
 
   /* Typography */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+  --font-display: 'Unbounded', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Radii & Motion */

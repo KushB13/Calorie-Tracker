@@ -14,8 +14,8 @@ export interface SegmentedControlProps<T extends string> {
 }
 
 /**
- * Dark pill switcher (#161920 track, #252A34 active thumb) for
- * Targets vs. Expenditure, 30D / 90D / All, and Daily vs. 7-Day Avg.
+ * MacroFactor-style rounded pill switcher (#262626 track, pure white #FFFFFF active thumb
+ * with crisp #121212 text) used for Consumed/Remaining, Pounds/Kilograms, 1W..All.
  */
 export function SegmentedControl<T extends string>({
   options,
@@ -29,7 +29,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="tablist"
       className={[
-        'inline-flex items-center p-1 rounded-xl bg-[#161920] border border-white/[0.06]',
+        'inline-flex items-center p-1 rounded-full bg-[#262626] border border-[#323232]',
         fullWidth ? 'w-full' : '',
         className,
       ]
@@ -46,19 +46,23 @@ export function SegmentedControl<T extends string>({
             aria-selected={active}
             onClick={() => onChange(opt.value)}
             className={[
-              'relative flex items-center justify-center gap-1.5 rounded-lg font-medium transition-all duration-150 cursor-pointer whitespace-nowrap',
+              'relative flex items-center justify-center gap-1 rounded-full font-medium transition-all duration-150 cursor-pointer whitespace-nowrap',
               fullWidth ? 'flex-1' : '',
-              size === 'sm' ? 'px-2.5 py-1 text-[12px]' : 'px-3.5 py-1.5 text-[13px]',
+              size === 'sm' ? 'px-3 py-1.5 text-[12px]' : 'px-4 py-2 text-[13px]',
               active
-                ? 'bg-[#252A34] text-[#F9FAFB] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-                : 'text-[#8E95A2] hover:text-[#E5E7EB]',
+                ? 'bg-[#FFFFFF] text-[#121212] font-semibold shadow-sm'
+                : 'text-[#B5B5B5] hover:text-[#FFFFFF]',
             ]
               .filter(Boolean)
               .join(' ')}
           >
             <span>{opt.label}</span>
             {opt.badge && (
-              <span className="text-[10px] font-mono-telemetry px-1.5 py-0.2 rounded-full bg-white/[0.06] text-[#94A3B8]">
+              <span
+                className={`text-[10px] font-mono-telemetry px-1.5 rounded-full ${
+                  active ? 'bg-black/10 text-[#121212]' : 'bg-white/10 text-[#BDBDBD]'
+                }`}
+              >
                 {opt.badge}
               </span>
             )}

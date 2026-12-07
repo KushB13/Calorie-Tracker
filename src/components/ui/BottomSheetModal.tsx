@@ -12,8 +12,8 @@ export interface BottomSheetModalProps {
 }
 
 /**
- * Spring-animated slide-up drawer on mobile (<768px) with drag handle & safe-area padding,
- * and centered obsidian modal on desktop (>=768px).
+ * Mobile-first slide-up bottom sheet anchored cleanly inside the 430px mobile app shell
+ * so mobile and web share identical MacroFactor ergonomics.
  */
 export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   open,
@@ -21,7 +21,6 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   title,
   subtitle,
   children,
-  maxWidthClass = 'md:max-w-xl',
   headerRight,
 }) => {
   useEffect(() => {
@@ -42,32 +41,27 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-md p-0 md:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={title || 'Modal'}
+      aria-label={title || 'Sheet'}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={[
-          'w-full bg-[#0E1014] border-t md:border border-white/[0.08] shadow-2xl',
-          'rounded-t-[24px] md:rounded-[20px] max-h-[90dvh] flex flex-col overflow-hidden',
-          'animate-sheet-up md:animate-modal-pop pb-safe',
-          maxWidthClass,
-        ].join(' ')}
+        className="w-full max-w-[430px] bg-[#1B1B1B] border-t border-x border-[#2E2E2E] shadow-2xl rounded-t-[24px] max-h-[92dvh] flex flex-col overflow-hidden animate-sheet-up pb-safe"
       >
-        {/* Mobile Drag Handle */}
-        <div className="flex justify-center pt-2.5 pb-1 md:hidden">
-          <div className="w-10 h-1 rounded-full bg-white/15" />
+        {/* Drag Handle */}
+        <div className="flex justify-center pt-2.5 pb-1">
+          <div className="w-10 h-1 rounded-full bg-[#4A4A4A]" />
         </div>
 
         {/* Header */}
         {(title || headerRight) && (
-          <div className="flex items-start justify-between gap-3 px-5 pt-3 pb-3.5 border-b border-white/[0.07] shrink-0">
+          <div className="flex items-start justify-between gap-3 px-4 pt-2 pb-3 border-b border-[#2C2C2C] shrink-0">
             <div className="min-w-0">
-              {title && <h2 className="text-[16px] font-semibold text-[#F9FAFB] truncate">{title}</h2>}
-              {subtitle && <p className="type-subtext mt-0.5 truncate">{subtitle}</p>}
+              {title && <h2 className="text-[16px] font-semibold text-white truncate">{title}</h2>}
+              {subtitle && <p className="text-[12px] text-[#9E9E9E] mt-0.5 truncate">{subtitle}</p>}
             </div>
             <div className="flex items-center gap-2 shrink-0">
               {headerRight}
@@ -75,7 +69,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-full bg-[#161920] hover:bg-[#1F232D] flex items-center justify-center text-[#8E95A2] hover:text-white transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#383838] flex items-center justify-center text-[#D4D4D4] hover:text-white transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -84,7 +78,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
         )}
 
         {/* Scrollable Body */}
-        <div className="overflow-y-auto px-5 py-4 flex-1">{children}</div>
+        <div className="overflow-y-auto px-4 py-4 flex-1">{children}</div>
       </div>
     </div>
   );
