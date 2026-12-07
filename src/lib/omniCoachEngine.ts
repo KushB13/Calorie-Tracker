@@ -567,7 +567,7 @@ export function executeOmniCoachCommand(
   const curLb = Math.round(userDoc.profile.currentWeightKg * KG_TO_LBS);
 
   return {
-    reply: `I can customize anything in your app immediately! Right now you're on **${GOAL_LABELS[userDoc.activePlan.goal]}** (${userDoc.macroTargets.calories} kcal • ${userDoc.macroTargets.proteinG}P / ${userDoc.macroTargets.carbsG}C / ${userDoc.macroTargets.fatG}F), **${userDoc.activePlan.splitName}**, and **${wtStr}** (Goal: ${goalWtStr}).\n\nTry saying things like:\n• "Set calories to 2350 and protein to 180g"\n• "Switch goal to lose weight and goal weight to ${Math.max(110, curLb - 8)} lb"\n• "Switch split to Push Pull Legs 5 days a week"\n• "Change check-in day to Sunday and enable calorie cycling"\n• "Pin Vitamin D, Magnesium, and Iron"\n• "Log weight 174.5 lb" or "Log 9500 steps"`,
+    reply: `I can customize anything in your app immediately! Right now you're on ${GOAL_LABELS[userDoc.activePlan.goal]} (${userDoc.macroTargets.calories} kcal • ${userDoc.macroTargets.proteinG}P / ${userDoc.macroTargets.carbsG}C / ${userDoc.macroTargets.fatG}F), ${userDoc.activePlan.splitName}, and ${wtStr} (Goal: ${goalWtStr}).\n\nTry saying things like:\n• "Set calories to 2350 and protein to 180g"\n• "Switch goal to lose weight and goal weight to ${Math.max(110, curLb - 8)} lb"\n• "Switch split to Push Pull Legs 5 days a week"\n• "Change check-in day to Sunday and enable calorie cycling"\n• "Pin Vitamin D, Magnesium, and Iron"\n• "Log weight 174.5 lb" or "Log 9500 steps"`,
     changes: [],
   };
 }

@@ -106,7 +106,7 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
     {
       id: 'omni-welcome',
       role: 'assistant',
-      text: `Hey ${userDoc.profile.displayName.split(' ')[0]} — I'm your Omni-Coach & App Customizer. Tell me to change **anything** in the app (calories, macros, goal, target weight, split, gym gear, check-in day, dietary guardrails, pinned micronutrients, units) or log weight, steps, water, cardio, and meals in plain English.`,
+      text: `Hey ${userDoc.profile.displayName.split(' ')[0]} — I'm your Omni-Coach & App Customizer. Tell me to change anything in the app (calories, macros, goal, target weight, split, gym gear, check-in day, dietary guardrails, pinned micronutrients, units) or log weight, steps, water, cardio, and meals in plain English.`,
       timestamp: Date.now(),
     },
   ]);
