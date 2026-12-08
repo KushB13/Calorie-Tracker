@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowRightLeft, Bot, CheckCircle2, RotateCcw, Send, Sparkles } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { useAppStore } from '@/store/useAppStore';
@@ -56,6 +56,22 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
   const [msgMeta, setMsgMeta] = useState<
     Record<string, { diffs?: OmniChangeDiff[]; snapshot?: CoachUndoSnapshot; undone?: boolean }>
   >({});
+  const threadRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
+    window.requestAnimationFrame(() => {
+      const el = threadRef.current;
+      if (el) {
+        el.scrollTo({ top: el.scrollHeight, behavior });
+      }
+    });
+  };
+
+  useEffect(() => {
+    if (open) {
+      scrollToBottom('smooth');
+    }
+  }, [open, coachMessages, thinking]);
 
   const live = useMemo(
     () =>
@@ -202,7 +218,7 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
         </div>
 
         {/* Message Thread */}
-        <div className="max-h-[340px] overflow-y-auto space-y-2.5 pr-1">
+        <div ref={threadRef} className="max-h-[340px] overflow-y-auto space-y-2.5 pr-1">
           {coachMessages.map((msg) => {
             const meta = msgMeta[msg.id];
             return (

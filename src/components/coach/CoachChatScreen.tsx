@@ -181,8 +181,19 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
 
   const bottomAnchorRef = useRef<HTMLDivElement>(null);
 
+  const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
+    window.requestAnimationFrame(() => {
+      bottomAnchorRef.current?.scrollIntoView({ behavior, block: 'end' });
+      const docHeight = Math.max(
+        document.body.scrollHeight,
+        document.documentElement.scrollHeight
+      );
+      window.scrollTo({ top: docHeight, behavior });
+    });
+  };
+
   useEffect(() => {
-    bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    scrollToBottom('smooth');
   }, [messages, thinking]);
 
   const handleSend = async (rawText: string) => {
@@ -198,6 +209,7 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
     };
     setMessages((prev) => [...prev, userBubble]);
     setThinking(true);
+    scrollToBottom('smooth');
 
     let replyText = '';
     let appliedChanges: OmniChangeDiff[] = [];
@@ -566,7 +578,7 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
               <span>Checking live app data...</span>
             </div>
           )}
-          <div ref={bottomAnchorRef} />
+          <div ref={bottomAnchorRef} className="h-1 scroll-mb-[220px]" />
         </div>
       </div>
 
