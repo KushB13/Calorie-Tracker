@@ -166,26 +166,55 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
           ? '#F8D053'
           : '#A882F6';
 
+  const scoreVal = Math.max(0, Math.min(100, report?.overallScore ?? 0));
+  const ringRadius = 18;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - scoreVal / 100);
+
   return (
     <section className="obsidian-card p-4 space-y-3.5 mf-card-enter">
-      <div className="flex items-center justify-between gap-2.5">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <ObsidianOptionIcon name="vitality" />
-          <div className="min-w-0">
-            <div className="type-micro-label">Body Health &amp; Vitality</div>
-            <h3 className="text-[15.5px] font-semibold text-white leading-snug truncate mt-0.5">
-              {report ? report.headline : 'Computing 5-pillar body health...'}
-            </h3>
-          </div>
+          <h3 className="text-[16px] font-semibold text-white leading-snug line-clamp-2 min-w-0">
+            {report ? report.headline : 'Computing 5-pillar vitality...'}
+          </h3>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           {report && (
             <div
-              className="px-2.5 py-1 rounded-full bg-[#1B1B1B] border font-mono-telemetry text-[12px] font-bold"
-              style={{ borderColor: scoreColor, color: scoreColor }}
+              className="relative w-12 h-12 flex items-center justify-center shrink-0"
+              aria-label={`Vitality score ${scoreVal} out of 100`}
             >
-              {report.overallScore}/100
+              <svg width="48" height="48" viewBox="0 0 48 48" className="-rotate-90" aria-hidden="true">
+                <circle
+                  cx="24"
+                  cy="24"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="#1B1B1B"
+                  strokeWidth="4.5"
+                />
+                <circle
+                  cx="24"
+                  cy="24"
+                  r={ringRadius}
+                  fill="none"
+                  stroke={scoreColor}
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                  className="transition-all duration-500"
+                />
+              </svg>
+              <span
+                className="absolute text-[13.5px] font-mono-telemetry font-bold"
+                style={{ color: scoreColor }}
+              >
+                {scoreVal}
+              </span>
             </div>
           )}
           <button
@@ -193,9 +222,9 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
             onClick={() => void loadReport(true)}
             disabled={loading}
             aria-label="Refresh Body Health Score"
-            className="mf-press w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50"
+            className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#50B87F]' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#50B87F]' : ''}`} />
           </button>
         </div>
       </div>
@@ -210,22 +239,24 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
               retrying={loading}
             />
           )}
-          <p className="text-[13px] text-[#D0D0D0] leading-relaxed">{report.summary}</p>
+          {!compact && (
+            <p className="text-[14px] text-[#D4D4D4] leading-relaxed">{report.summary}</p>
+          )}
 
-          {/* 5 Pillar Bars */}
-          <div className="space-y-2 pt-1">
+          {/* 5 Visual Pillar Bars */}
+          <div className="space-y-2.5 pt-0.5">
             {report.pillars.map((p) => (
-              <div key={p.key} className="space-y-1">
-                <div className="flex items-center justify-between text-[12px]">
-                  <span className="text-[#E5E5E5] font-medium">{p.label}</span>
-                  <span className="font-mono-telemetry text-[#9E9E9E]">
-                    {!compact && <span className="mr-2 text-[10.5px]">{p.detail}</span>}
+              <div key={p.key} className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-[13.5px]">
+                  <span className="text-[#EFEFEF] font-medium truncate">{p.label}</span>
+                  <span className="font-mono-telemetry text-[#A8A8A8] shrink-0">
+                    {!compact && <span className="mr-2 text-[12px]">{p.detail}</span>}
                     <span className="font-semibold text-white">{p.score}</span>
                   </span>
                 </div>
-                <div className="h-1.5 rounded-full bg-[#1B1B1B] overflow-hidden">
+                <div className="h-2 rounded-full bg-[#1B1B1B] overflow-hidden">
                   <div
-                    className="h-full rounded-full transition-all duration-300"
+                    className="h-full rounded-full mf-bar-grow transition-all duration-300"
                     style={{ width: `${Math.max(4, p.score)}%`, backgroundColor: p.color }}
                   />
                 </div>
@@ -235,21 +266,21 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
 
           {!compact && (
             <>
-              {/* Strength & Opportunity Pills */}
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E]">
-                  <div className="text-[10px] uppercase tracking-wider text-[#50B87F] font-semibold">
+              {/* Strength & Opportunity Cards */}
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E]">
+                  <div className="text-[11.5px] uppercase tracking-wider text-[#50B87F] font-semibold">
                     Top Strength
                   </div>
-                  <div className="text-[12px] text-white mt-0.5 leading-snug">
+                  <div className="text-[13.5px] text-white mt-1 leading-snug">
                     {report.topStrength}
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E]">
-                  <div className="text-[10px] uppercase tracking-wider text-[#F8D053] font-semibold">
+                <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E]">
+                  <div className="text-[11.5px] uppercase tracking-wider text-[#F8D053] font-semibold">
                     Top Opportunity
                   </div>
-                  <div className="text-[12px] text-white mt-0.5 leading-snug">
+                  <div className="text-[13.5px] text-white mt-1 leading-snug">
                     {report.topOpportunity}
                   </div>
                 </div>
@@ -257,11 +288,13 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
 
               {/* 7-Day Action Habits */}
               {report.actionSteps.length > 0 && (
-                <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2">
-                  <div className="type-micro-label">7-Day Health Upgrades</div>
+                <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2.5">
+                  <div className="text-[12px] uppercase tracking-wider text-[#9E9E9E] font-semibold">
+                    7-Day Focus
+                  </div>
                   {report.actionSteps.map((step, i) => (
-                    <div key={i} className="flex items-start gap-2 text-[12px] text-[#E5E5E5]">
-                      <span className="font-mono-telemetry text-[10.5px] text-[#5B9DF9] font-bold mt-0.5">
+                    <div key={i} className="flex items-start gap-2.5 text-[13.5px] text-[#ECECEC] leading-snug">
+                      <span className="font-mono-telemetry text-[12px] text-[#5B9DF9] font-bold mt-0.5">
                         {i + 1}.
                       </span>
                       <span>{step}</span>

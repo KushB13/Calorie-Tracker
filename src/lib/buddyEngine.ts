@@ -133,6 +133,8 @@ export function routeBuddyIntent(text: string): BuddyDestination | undefined {
   return best?.id;
 }
 
+export type BuddyVisualCardKind = 'macros' | 'micros' | 'fitness' | 'trend';
+
 export interface BuddyLiveSnapshot {
   displayName: string;
   calories: number;
@@ -140,7 +142,9 @@ export interface BuddyLiveSnapshot {
   proteinG: number;
   proteinTarget: number;
   carbsG: number;
+  carbsTarget?: number;
   fatG: number;
+  fatTarget?: number;
   remainingKcal: number;
   remainingProteinG: number;
   weeklyHardSets: number;
@@ -149,11 +153,42 @@ export interface BuddyLiveSnapshot {
   waterMl: number;
   steps: number;
   trendLabel: string;
+  estimatedTDEE?: number;
+}
+
+/**
+ * Picks a compact visual telemetry card to pair with a buddy reply so data
+ * questions render charts/bars instead of walls of text (docs/design.md §10).
+ */
+export function inferBuddyVisualCard(
+  text: string,
+  destination?: BuddyDestination
+): BuddyVisualCardKind | undefined {
+  const q = text.toLowerCase();
+  if (/(micro|vitamin|mineral|nutrient|dri)/.test(q)) return 'micros';
+  if (/(weight|trend|scale|tdee|expenditure|burn|water|hydrat|steps)/.test(q)) return 'trend';
+  if (/(workout|train|lift|sets|gym|volume|readiness|deload|cardio|split)/.test(q)) return 'fitness';
+  if (
+    /(macro|calor|kcal|protein|carb|fat|eat|meal|snack|hungry|dinner|lunch|breakfast|how am i|how's|hows|today|day|progress|status)/.test(
+      q
+    )
+  ) {
+    return 'macros';
+  }
+  if (destination === 'weight_trend' || destination === 'log_weight') return 'trend';
+  if (destination === 'fitness' || destination === 'start_workout' || destination === 'log_cardio') {
+    return 'fitness';
+  }
+  if (destination === 'food_log' || destination === 'search_food' || destination === 'dashboard') {
+    return 'macros';
+  }
+  return undefined;
 }
 
 export interface BuddyOfflineReply {
   reply: string;
   destination?: BuddyDestination;
+  visualCard?: BuddyVisualCardKind;
 }
 
 export function buildOfflineBuddyReply(
@@ -163,19 +198,22 @@ export function buildOfflineBuddyReply(
 ): BuddyOfflineReply {
   const q = text.toLowerCase().trim();
   const destination = routeBuddyIntent(q);
+  const visualCard = inferBuddyVisualCard(q, destination);
   const first = live.displayName.split(' ')[0] || 'friend';
 
   if (destination) {
     const meta = BUDDY_DESTINATIONS[destination];
     return {
-      reply: `Found it! ${meta.label} has ${meta.where.charAt(0).toLowerCase()}${meta.where.slice(1)} Tap below and I'll walk you there.`,
+      reply: `Tap below to jump straight to ${meta.label}.`,
       destination,
+      visualCard,
     };
   }
 
   if (/\b(hi|hey|hello|yo|sup)\b/.test(q) || q.length < 3) {
     return {
-      reply: `Hey ${first}! I'm ${buddyName}. Ask me how today is going, what to eat next, or where anything lives in the app.`,
+      reply: `Hey ${first}! I'm ${buddyName}. Ask about your day, meals, or where anything lives.`,
+      visualCard: 'macros',
     };
   }
 
@@ -183,8 +221,9 @@ export function buildOfflineBuddyReply(
     return {
       reply:
         live.remainingProteinG > 0
-          ? `You're at ${live.proteinG}g of ${live.proteinTarget}g protein — about ${live.remainingProteinG}g to go. A Greek yogurt bowl or a shake would close most of it.`
-          : `Protein's covered for today at ${live.proteinG}g. Nice and steady.`,
+          ? `${live.proteinG}g of ${live.proteinTarget}g protein (${live.remainingProteinG}g left). Greek yogurt or a shake closes it fast.`
+          : `Protein is right on target at ${live.proteinG}g today.`,
+      visualCard: 'macros',
     };
   }
 
@@ -192,44 +231,52 @@ export function buildOfflineBuddyReply(
     return {
       reply:
         live.remainingKcal > 0
-          ? `You've got roughly ${live.remainingKcal} kcal and ${Math.max(0, live.remainingProteinG)}g protein left. Something protein-forward with veggies fits well. Want me to open Food Search?`
-          : `You're right around your target today (${live.calories} kcal). If you're hungry, high-volume options like fruit or veggies are an easy add.`,
+          ? `${live.remainingKcal} kcal and ${Math.max(0, live.remainingProteinG)}g protein open. A high-protein meal with veggies fits nicely.`
+          : `Right around your target today. Fruit or crisp veggies are an easy light add.`,
       destination: 'search_food',
+      visualCard: 'macros',
     };
   }
 
   if (/(micro|vitamin|mineral|nutrient)/.test(q)) {
     return {
-      reply: `Your 84-micronutrient coverage is ${live.microCoveragePct}% today.${live.lowestMicros.length ? ` Lowest right now: ${live.lowestMicros.slice(0, 3).join(', ')}.` : ''} The Food Log's 84 Micros toggle has the full breakdown.`,
+      reply: `${live.microCoveragePct}% DRI coverage today.${live.lowestMicros.length ? ` Focus: ${live.lowestMicros.slice(0, 3).join(', ')}.` : ''}`,
       destination: 'food_log',
+      visualCard: 'micros',
     };
   }
 
   if (/(water|hydrat)/.test(q)) {
-    return { reply: `You've logged ${live.waterMl} ml of water today. A glass with each meal keeps it effortless.` };
+    return {
+      reply: `${live.waterMl} ml logged today — a glass with your next meal keeps it easy.`,
+      visualCard: 'trend',
+    };
   }
 
-  if (/(weight|trend|scale)/.test(q)) {
+  if (/(weight|trend|scale|tdee|expenditure)/.test(q)) {
     return {
-      reply: `Your trend weight is ${live.trendLabel}. Daily scale noise is normal — the trend line is what matters.`,
+      reply: `Trend weight is holding at ${live.trendLabel}. Focus on the smoothed line over daily noise.`,
       destination: 'weight_trend',
+      visualCard: 'trend',
     };
   }
 
   if (/(workout|train|lift|sets|gym|volume)/.test(q)) {
     return {
-      reply: `You've done ${live.weeklyHardSets} hard sets this week. The Readiness card on Fitness tells you whether to push or recover.`,
+      reply: `${live.weeklyHardSets} hard sets logged this week. Check Fitness for readiness and volume landmarks.`,
       destination: 'fitness',
+      visualCard: 'fitness',
     };
   }
 
   if (/(how am i|how's|hows|doing|today|progress|status)/.test(q)) {
     return {
-      reply: `Today so far: ${live.calories}/${live.calorieTarget} kcal, ${live.proteinG}/${live.proteinTarget}g protein, ${live.weeklyHardSets} hard sets this week, and ${live.microCoveragePct}% micro coverage. Steady work, ${first}.`,
+      reply: `Steady day so far, ${first} — here is your live snapshot.`,
+      visualCard: 'macros',
     };
   }
 
   return {
-    reply: `I can check today's numbers, suggest what to eat next, or take you anywhere — try "where's my weight trend?" or "log a meal".`,
+    reply: `Ask about today's macros, micros, weight trend, or where to find any screen.`,
   };
 }

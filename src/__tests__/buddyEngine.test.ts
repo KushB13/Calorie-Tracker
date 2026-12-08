@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildOfflineBuddyReply,
+  inferBuddyVisualCard,
   isBuddyDestination,
   routeBuddyIntent,
   type BuddyLiveSnapshot,
@@ -13,7 +14,9 @@ const live: BuddyLiveSnapshot = {
   proteinG: 90,
   proteinTarget: 160,
   carbsG: 150,
+  carbsTarget: 250,
   fatG: 50,
+  fatTarget: 75,
   remainingKcal: 950,
   remainingProteinG: 70,
   weeklyHardSets: 42,
@@ -22,6 +25,7 @@ const live: BuddyLiveSnapshot = {
   waterMl: 1500,
   steps: 6000,
   trendLabel: '170.2 lb',
+  estimatedTDEE: 2650,
 };
 
 describe('buddyEngine routing', () => {
@@ -41,17 +45,26 @@ describe('buddyEngine routing', () => {
     expect(isBuddyDestination('food_log')).toBe(true);
     expect(isBuddyDestination('nope')).toBe(false);
   });
+
+  it('infers visual telemetry cards for data topics', () => {
+    expect(inferBuddyVisualCard("how's my day looking?")).toBe('macros');
+    expect(inferBuddyVisualCard('how are my 84 micros?')).toBe('micros');
+    expect(inferBuddyVisualCard('how many sets did I lift this week?')).toBe('fitness');
+    expect(inferBuddyVisualCard('where is my weight trend?')).toBe('trend');
+  });
 });
 
 describe('buddyEngine offline replies', () => {
-  it('answers protein questions from live telemetry', () => {
+  it('answers protein questions from live telemetry with macro visual card', () => {
     const r = buildOfflineBuddyReply('how is my protein?', live, 'Byte');
     expect(r.reply).toContain('90g of 160g');
+    expect(r.visualCard).toBe('macros');
   });
 
   it('never uses shame language when over target', () => {
     const r = buildOfflineBuddyReply('what should I eat', { ...live, remainingKcal: -300 }, 'Byte');
     expect(r.reply.toLowerCase()).not.toMatch(/over|bad|fail|exceed/);
+    expect(r.visualCard).toBe('macros');
   });
 
   it('offers to navigate when it finds something', () => {

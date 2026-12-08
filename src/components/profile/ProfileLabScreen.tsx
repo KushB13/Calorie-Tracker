@@ -3,7 +3,6 @@ import {
   Camera,
   Check,
   ChevronLeft,
-  Cloud,
   Download,
   Dumbbell,
   LogOut,
@@ -90,7 +89,6 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
   onOpenWeighIn,
 }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
-  const syncStatus = useAppStore((s) => s.syncStatus);
   const dailyLogs = useAppStore((s) => s.dailyLogs);
   const biometrics = useAppStore((s) => s.biometrics);
   const workouts = useAppStore((s) => s.workouts);
@@ -308,22 +306,9 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
     { key: 'showWeight', label: 'Weigh-In' },
   ];
 
-  const syncLabel =
-    syncStatus === 'synced'
-      ? 'Cloud Synced'
-      : syncStatus === 'syncing'
-        ? 'Syncing...'
-        : 'Offline Cached';
-  const syncColor =
-    syncStatus === 'synced'
-      ? '#50B87F'
-      : syncStatus === 'syncing'
-        ? '#5B9DF9'
-        : '#A882F6';
-
   return (
     <div className="min-h-dvh flex flex-col bg-[#121212]">
-      {/* Sticky Top Header (#1B1B1B — matches DASHBOARD, STRATEGY, AI COACH) */}
+      {/* Sticky Top Header (#1B1B1B — matches DASHBOARD, STRATEGY) */}
       <header className="sticky top-0 z-20 bg-[#1B1B1B]/95 backdrop-blur-md border-b border-[#262626] px-4 h-16 flex items-center justify-between gap-2">
         <button
           type="button"
@@ -346,34 +331,27 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
 
       {/* Saved Confirmation Toast */}
       {savedToast && (
-        <div className="fixed top-18 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-full bg-[#50B87F] text-[#121212] text-[12px] font-semibold shadow-xl inline-flex items-center gap-1.5">
+        <div className="fixed top-18 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-full bg-[#50B87F] text-[#121212] text-[12.5px] font-semibold shadow-xl inline-flex items-center gap-1.5">
           <Check className="w-3.5 h-3.5 stroke-[2.5]" />
           <span>{savedToast}</span>
         </div>
       )}
 
-      {/* Upper Identity & Quick AI Customizer Banner (#1B1B1B) */}
+      {/* Upper Identity Banner (#1B1B1B) */}
       <div className="bg-[#1B1B1B] px-4 pt-4 pb-4 space-y-3 border-b border-[#262626]">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-12 h-12 rounded-full bg-[#2B2B2B] border border-[#3E3E3E] flex items-center justify-center text-white font-bold text-[18px] shrink-0">
-              {(userDoc.profile.displayName || 'A').charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0">
-              <div className="text-[17px] font-bold text-white truncate">
-                {userDoc.profile.displayName}
-              </div>
-              <div className="text-[11.5px] text-[#9E9E9E] truncate">{userDoc.profile.email}</div>
-              <div className="text-[11px] font-mono-telemetry text-[#BDBDBD] mt-0.5">
-                {formatWeight(userDoc.profile.currentWeightKg, unitSystem)} •{' '}
-                {formatHeight(userDoc.profile.heightCm, unitSystem)} • {userDoc.profile.age}y
-              </div>
-            </div>
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-12 h-12 rounded-full bg-[#2B2B2B] border border-[#3E3E3E] flex items-center justify-center text-white font-bold text-[18px] shrink-0">
+            {(userDoc.profile.displayName || 'A').charAt(0).toUpperCase()}
           </div>
-
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#222222] border border-[#2E2E2E] text-[10.5px] font-mono-telemetry text-white shrink-0">
-            <Cloud className="w-3 h-3" style={{ color: syncColor }} />
-            <span>{syncLabel}</span>
+          <div className="min-w-0">
+            <div className="text-[18px] font-bold text-white truncate">
+              {userDoc.profile.displayName}
+            </div>
+            <div className="text-[13px] text-[#9E9E9E] truncate">{userDoc.profile.email}</div>
+            <div className="text-[12.5px] font-mono-telemetry text-[#BDBDBD] mt-0.5">
+              {formatWeight(userDoc.profile.currentWeightKg, unitSystem)} •{' '}
+              {formatHeight(userDoc.profile.heightCm, unitSystem)} • {userDoc.profile.age}y
+            </div>
           </div>
         </div>
 
@@ -1017,13 +995,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
             </div>
 
             <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-[14px] font-semibold text-white">Account &amp; Setup</div>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1B1B1B] border border-[#2E2E2E] text-[10.5px] font-mono-telemetry text-white">
-                  <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: syncColor }} />
-                  {syncLabel}
-                </span>
-              </div>
+              <div className="text-[15px] font-semibold text-white">Account &amp; Setup</div>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"

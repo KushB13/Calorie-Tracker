@@ -9,10 +9,12 @@
 2. [Surface Elevation, Canvas & Border Tokens](#2-surface-elevation-canvas--border-tokens)
 3. [Typography & Wide Extended Display Headers](#3-typography--wide-extended-display-headers)
 4. [Exact MacroFactor Semantic Color System](#4-exact-macrofactor-semantic-color-system)
-5. [Core UI Primitives & Interactive Controls](#5-core-ui-primitives--interactive-controls)
+5. [Core UI Primitives & Interactive Controls](#5-core-ui-primitives-brand-mark--interactive-controls)
 6. [Mobile-First Navigation Shell & Persistent Quick-Log Bar](#6-mobile-first-navigation-shell--persistent-quick-log-bar)
 7. [Screen-by-Screen Visual Blueprint](#7-screen-by-screen-visual-blueprint)
 8. [3-Stage Onboarding Questionnaire Pattern (`Basics → Goal → Program`)](#8-3-stage-onboarding-questionnaire-pattern-basics--goal--program)
+9. [Gemini AI Architecture & Dynamic Add-Ons](#9-gemini-ai-architecture--dynamic-add-ons)
+10. [Visual-First Telemetry & Anti-Clutter Standards](#10-visual-first-telemetry--anti-clutter-standards)
 
 ---
 
@@ -48,7 +50,7 @@ Defined canonically in `src/styles/tokens.css`:
 
 ## 3. Typography & Wide Extended Display Headers
 
-- **Display / Screen Header Stack:** `'Unbounded', 'Inter', system-ui, sans-serif` — MacroFactor's signature wide extended geometric uppercase styling (`600`, `0.02em` tracking) shared identically across `DASHBOARD`, `FOOD LOG`, `FITNESS`, `STRATEGY`, `AI COACH`, `PROFILE`, `LET'S GET STARTED`, and `CHECK IN`.
+- **Display / Screen Header Stack:** `'Unbounded', 'Inter', system-ui, sans-serif` — MacroFactor's signature wide extended geometric uppercase styling (`600`, `0.02em` tracking) shared identically across `DASHBOARD`, `FOOD LOG`, `FITNESS`, `STRATEGY`, `PROFILE`, Pixel Buddy chat headers, `LET'S GET STARTED`, and `CHECK IN`.
 - **UI Body Font Stack:** `'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif`
 - **Tabular Telemetry Stack:** `'JetBrains Mono', 'SF Mono', ui-monospace, monospace`
 - **Mandatory Tabular Numerals:** Every calorie count, macro gram, scale/trend weight, ruler tick, rep/set, rest timer, and micronutrient percentage enforces `font-variant-numeric: tabular-nums lining-nums`.
@@ -59,9 +61,9 @@ Defined canonically in `src/styles/tokens.css`:
 | **Onboarding Question Heading** | `Inter`, `24px`, `-0.02em`, `1.22` lh | `700` | `#FFFFFF` |
 | **Section Heading** | `Inter`, `19px`, `-0.015em` | `700` | `#FFFFFF` |
 | **Hero Metric** | `Inter`, `30px–34px`, `-0.025em` | `700` | `#FFFFFF` |
-| **Card Title / Row Title** | `Inter`, `15px` | `600` / `500` | `#F5F5F5` |
-| **Secondary / Subtext** | `Inter`, `13px` | `400` | `#9E9E9E` |
-| **Micro Label** | `Inter`, `11px`, `0.04em` | `500` | `#8A8A8A` |
+| **Card Title / Row Title** | `Inter`, `15.5px–16px` | `600` / `500` | `#F5F5F5` |
+| **Body / Insight Copy** | `Inter`, `13.5px–14px` | `400` | `#D4D4D4` |
+| **Secondary / Telemetry Label** | `Inter`, `12px–13px` | `500` | `#9E9E9E` |
 
 ---
 
@@ -114,32 +116,32 @@ Defined canonically in `src/styles/tokens.css`:
 
 ## 6. Mobile-First Navigation Shell & Persistent Quick-Log Bar
 
-### Persistent Bottom Search & AI Pill Bar (Pinned directly above Bottom Nav on primary tabs)
-- Left (`flex-1`): Rounded full-pill `#2A2A2A` bar containing `🔍 Search for a food` + right-aligned Barcode icon (`[|||]`). Tapping opens the MacroFactor Food Logger sheet directly to Search or Barcode Scan.
-- Right (`44×44px`): Circular `#2A2A2A` button with crisp white AI Sparkles (`✨`) opening the full-screen **AI Coach & Customizer** chat.
+### Persistent Bottom Search Bar & Roaming Pixel Buddy (Pinned directly above Bottom Nav on primary tabs)
+- **Quick Search Pill:** Full-width rounded pill (`#2A2A2A`) containing `🔍 Search for a food` + right-aligned Barcode icon (`[|||]`). Tapping opens the MacroFactor Food Logger sheet directly to Search or Barcode Scan.
+- **Roaming Pixel Buddy (`BuddyRoamer`):** Your chosen 16×16 code-drawn pixel partner (`Byte`, `Mochi`, `Sprout`, `Nova`, or `Pip`) strolls gently along the dock ledge without blocking content. Tapping the buddy anywhere opens the personalized **Pixel Buddy Chat** (`BuddyChatScreen`) — there are zero separate `Ask Coach`, `AI Coach`, or `Coach Bot` buttons cluttering screens.
 
 ### 5-Slot Bottom Navigation Bar (`#121212`, `1px solid #262626` top border)
 1. **`Dashboard`** (4-square grid icon) — Weekly Nutrition Matrix, Swipeable Fitness & Micronutrient Pulse pages, Energy Balance (`Targets vs. Expenditure`), Post-Workout Fueling Status, Insights & Analytics mini-cards (`Expenditure`, `Weight Trend`, `Training`, `84 Micronutrients`) with `See All`.
 2. **`Food Log`** (Apple icon) — MacroFactor hourly/meal timeline, Favorites & Multi-Select Copy/Move, Quick-Edit Day Estimate, Create Custom Food builder, and 84-Micronutrient DRI Telemetry.
 3. **`+` (Center Pure-White Circle, `48×48px`)** — Opens the Quick Capture Dock dynamically filtered by `userDoc.shortcutsConfig`.
-4. **`Fitness`** (Dumbbell icon) — Active Workout Logger, Gym Profiles, 126+ Exercise Library, Coach Bot Drawer, MEV/MAV/MRV Volume Landmarks, and Cardio/NEAT.
+4. **`Fitness`** (Dumbbell icon) — Active Workout Logger, Gym Profiles, 126+ Exercise Library, Readiness Gauge Card, MEV/MAV/MRV Volume Landmarks, and Cardio/NEAT.
 5. **`Strategy`** (3-circle triangle icon with sky-blue `!` notification badge when a check-in is ready) — Giant pure-white `CHECK IN` circle (`it's time`), Coached/Collaborative/Manual 7-day stacked macro columns, and direct drag-ruler Macro Adjusters in Collaborative & Manual modes.
 
-*(Top-right `AI Coach` pill and circular Profile avatar on `Dashboard` open **AI Coach** and **Profile & Preferences**; tapping `See All` or any Insights card opens full **Weight Trend / Analytics** with MacroFactor's `< Back` top header.)*
+*(Top-right circular Profile avatar on `Dashboard` opens **Profile & Preferences**; tapping `See All` or any Insights card opens full **Weight Trend / Analytics** with MacroFactor's `< Back` top header; tapping your roaming **Pixel Buddy** opens personalized Buddy Chat.)*
 
 ---
 
 ## 7. Screen-by-Screen Visual Blueprint
 
-- **`DASHBOARD`:** Wide `Unbounded` title + top-right `AI Coach` pill & Profile avatar → 7-day Weekly Nutrition Matrix + `Consumed | Remaining` toggle + `Close Gaps` pill + carousel dots → `Daily AI Brief` (`#222222 border-[#2E2E2E]`, Intelligence key, cached daily) → Post-Workout Fueling Status card (when a lift is logged today) → `Energy Balance` (`Targets | Expenditure`) interactive 14-day chart → `Insights & Analytics` (`See All`) 2-column mini-cards (`Expenditure` coral line, `Weight Trend` purple line) → Unified Chronological Activity Feed.
-- **`FOOD LOG`:** Wide `Unbounded` title + `Food Log | 84 Micros` white-pill toggle + `Gaps` pill (opens `GapCloserModal`, Nutrition key) + macro progress strip → hourly grouped meal timeline with multi-select copy/move + Quick-Edit Day Estimate + complete 5-category 84-Micronutrient accordion (`14 + 16 + 19 + 23 + 12 = 84`).
+- **`DASHBOARD`:** Wide `Unbounded` title + top-right Profile avatar → 7-day Weekly Nutrition Matrix + `Consumed | Remaining` toggle + `Close Gaps` pill + carousel dots → `DailyBriefingCard` (4-channel visual macro bar strip + concise insight & focus bar) → `BodyHealthScoreCard` (SVG radial 0–100 score ring + 5 visual pillar bars) → Post-Workout Fueling Status card (when a lift is logged today) → `Energy Balance` (`Targets | Expenditure`) interactive 14-day chart → `Insights & Analytics` (`See All`) 2-column mini-cards (`Expenditure` coral line, `Weight Trend` purple line) → Unified Chronological Activity Feed.
+- **`FOOD LOG`:** Wide `Unbounded` title + `Food Log | 84 Micros` white-pill toggle + `Gaps` pill (opens `GapCloserModal`, Nutrition key) + macro progress strip → hourly grouped meal timeline with multi-select copy/move + Quick-Edit Day Estimate + complete 5-category 84-Micronutrient accordion (`14 + 16 + 19 + 23 + 12 = 84`) + `MicronutrientCoachCard` (visual 7-day DRI bar + priority gap DRI progress rows).
 - **`FOOD LOGGER SHEET`:** Floating top pill bar (`×`, `7 PM`, circular-border `635 / 2310` kcal pill) → underlined tabs (`Scan | Search | AI | Quick Add | Recipes | Custom`) → `Favorites` icon strip → `Latest / Search Results` list with circular `+` buttons → bottom pinned search bar + white **`Log Foods`** button.
-- **`STRATEGY`:** Wide `Unbounded` title + `⋮` circle → centered `184×184px` pure-white **`CHECK IN`** circle (`it's time`) opening `WeeklyCheckInModal` with live `AI Executive Brief` (Intelligence key) → `In Progress` dark `#222222` card with 7-day stacked blue/coral/yellow/green macro columns → Program Mode switcher (`Coached | Collaborative | Manual`) + direct hold-and-swipe macro drag rulers with physiological calorie-floor guardrails → `AI Split & Program Architect` card opening `SplitArchitectModal`.
-- **`FITNESS`:** Full-bleed `#1B1B1B` header stage (`FITNESS` + `AI Split`, `Coach`, & `Cardio` pills + Active Gym Profile pill strip) over `#121212` lower stage → Scheduled Split Launcher / Active Workout Logger (RIR/RPE, set tags, Rest Timer, Plate Calculator, Smart Warm-ups, Gold PR Badges) → `Readiness & Deload Coach` card (Intelligence key, Push/Steady/Deload score + 1-tap `Apply Deload Week`) → Weekly MEV/MAV/MRV Volume Landmarks.
-- **`AI COACH`:** Flat two-tone `#1B1B1B` upper stage (`AI COACH` wide `Unbounded` header + 2×2 tappable `#222222` Live App Context cards for Nutrition, Trend & TDEE, 84 Micros, Fitness) over `#121212` lower chat stage → monochrome `#222222` coach cards & `#2B2B2B` user cards with live reference pills, multi-step structured AI plan mutations (`Chat` key) with `#1B1B1B` Applied Live diff rows + 1-tap white `Undo`, and a `44px` MacroFactor pill composer.
-- **`AUTHENTICATION` (`AuthGate`):** Two-tone `#1B1B1B` hero stage (`<ObsidianLogo size={56} />`, `OBSIDIAN` wide `Unbounded` heading, 4-color MacroFactor channel strip, white-pill `Create Account | Sign In` switcher defaulting to `Create Account` with unrecognized Sign In auto-redirect) over `#121212` lower stage with `#222222` matte Firebase Auth card (pure-white `Continue with Google` CTA, Email/Password form with Forgot Password, and Private Cloud Sync trust bar).
-- **`PROFILE`:** `#1B1B1B` upper identity stage (`PROFILE` wide `Unbounded` header + circular `#2B2B2B` Back/Sign-Out buttons, Avatar, Name, Biometrics, live Firebase Cloud Sync badge, AI Coach banner, `Goals | Prefs | Training | Data` white-pill `SegmentedControl`) over `#121212` lower stage with `#222222` editable cards for Goals, Macros, Check-In Day, Dietary Guardrails & Allergies, Pinned Micronutrients, Training Splits, Gym Profiles, Quick-Capture Shortcuts, Measurements & Photos, Re-Run Setup, JSON Export, and Sign Out.
-- **`WEIGHT TREND` (`Analytics`):** Circular `#2B2B2B` Back & Info buttons + `WEIGHT TREND` wide `Unbounded` header → `Average` & `Difference` hero metrics → purple hollow-node Trend Weight curve over raw Scale Weight line → `1W | 1M | 3M | 6M | 1Y | All` white-pill range bar → `#222222` Legend card → `Daily AI Brief` card → Expenditure vs. Volume, Epley e1RM Strength Curves, and 84-Micronutrient DRI Coverage.
+- **`STRATEGY`:** Wide `Unbounded` title + `⋮` circle → centered `184×184px` pure-white **`CHECK IN`** circle (`it's time`) opening `WeeklyCheckInModal` with live `Executive Brief` (Intelligence key) → `In Progress` dark `#222222` card with 7-day stacked blue/coral/yellow/green macro columns → Program Mode switcher (`Coached | Collaborative | Manual`) + direct hold-and-swipe macro drag rulers with physiological calorie-floor guardrails → `Split & Program Architect` card opening `SplitArchitectModal`.
+- **`FITNESS`:** Full-bleed `#1B1B1B` header stage (`FITNESS` + `Split` & `Cardio` pills + Active Gym Profile pill strip) over `#121212` lower stage → Scheduled Split Launcher / Active Workout Logger (RIR/RPE, set tags, Rest Timer, Plate Calculator, Smart Warm-ups, Gold PR Badges) → `ReadinessCoachCard` (horizontal 0–100 readiness gauge bar + 1-tap `Apply Deload Week`) → Weekly MEV/MAV/MRV Volume Landmarks.
+- **`PIXEL BUDDY CHAT` (`BuddyChatScreen`):** Flat two-tone `#1B1B1B` upper stage (buddy name in wide `Unbounded` + `Roam / Docked` & `5 Avatars` toggles + interactive pixel showcase card with 4-channel macro progress strip & 5-avatar switcher) over `#121212` lower chat stage → concise 1–2 sentence buddy replies paired with **inline visual telemetry cards** (macro bars, 84-micro DRI bar, weekly hard-sets bar, or weight/TDEE readout) and 1-tap white `Go to ...` navigation pills.
+- **`AUTHENTICATION` (`AuthGate`):** Clean two-tone `#1B1B1B` hero stage (`<ObsidianLogo size={56} />`, `OBSIDIAN` wide `Unbounded` heading, crisp 1-line subtitle, 4-color MacroFactor channel strip, white-pill `Create Account | Sign In` switcher) over `#121212` lower stage with `#222222` matte Firebase Auth card (pure-white `Continue with Google` CTA and Email/Password form with Forgot Password — zero decorative cloud/status banners).
+- **`PROFILE`:** `#1B1B1B` upper identity stage (`PROFILE` wide `Unbounded` header + circular `#2B2B2B` Back/Sign-Out buttons, Avatar, Name, Biometrics, `Goals | Prefs | Training | Data` white-pill `SegmentedControl`) over `#121212` lower stage with `#222222` editable cards for Goals, Macros, Check-In Day, Dietary Guardrails & Allergies, Pinned Micronutrients, Pixel Buddy Avatar Picker, Training Splits, Gym Profiles, Quick-Capture Shortcuts, Measurements & Photos, Re-Run Setup, JSON Export, and Sign Out.
+- **`WEIGHT TREND` (`Analytics`):** Circular `#2B2B2B` Back & Info buttons + `WEIGHT TREND` wide `Unbounded` header → `Average` & `Difference` hero metrics → purple hollow-node Trend Weight curve over raw Scale Weight line → `1W | 1M | 3M | 6M | 1Y | All` white-pill range bar → `#222222` Legend card → `TrendForecastCard` (2-column Goal ETA + Plateau Risk meter) → `BodyHealthScoreCard` → `DailyBriefingCard` → Expenditure vs. Volume, Epley e1RM Strength Curves, and 84-Micronutrient DRI Coverage.
 
 ---
 
@@ -153,11 +155,29 @@ Every onboarding screen shares MacroFactor's iconic minimalist dark architecture
 
 ---
 
-## 9. 3-Channel Gemini AI Architecture & Dynamic Add-Ons
+## 9. Gemini AI Architecture & Dynamic Add-Ons
 
-All AI surfaces follow the exact same MacroFactor `#222222` matte card, `#2B2B2B` tactile pill, `#1B1B1B` recessed sub-surface, and pure-white `.mf-btn-white` CTA system with strictly isolated Gemini API quotas:
-1. **Chat Channel (`VITE_GEMINI_CHAT_API_KEY`):** `CoachChatScreen` (multi-turn AI Coach + structured multi-step plan mutations with 1-tap `Undo`) and `WorkoutCoachDrawer` (in-workout Strength Coach).
-2. **Nutrition Channel (`VITE_GEMINI_NUTRITION_API_KEY`):** Natural-language food parsing, AI meal photo & nutrition-label OCR (`FoodLoggerModal`), recipe ingredient parsing (`RecipeBuilderModal`), and `GapCloserModal` (one-tap macro + micronutrient gap-closing meal combos).
-3. **Intelligence Channel (`VITE_GEMINI_INTELLIGENCE_API_KEY`):** `DailyBriefingCard` (cross-domain daily digest on Dashboard & Analytics), `WeeklyCheckInModal` (`AI Executive Brief` layered on deterministic TDEE math), `SplitArchitectModal` (equipment-filtered custom training split builder using `HorizontalRulerDial`), `ReadinessCoachCard` (MEV/MAV/MRV fatigue readiness score + 1-tap Deload Week), `BodyHealthScoreCard`, `MicronutrientCoachCard`, `TrendForecastCard`, and **Obsidian Buddy** (`BuddyRoamer` + `BuddyChatScreen` — 5 hand-coded 16×16 pixel partners tinted in MacroFactor's semantic channel colors that roam cleanly along the bottom dock ledge and open a personalized buddy chat with 1-tap in-app navigation).
+All AI surfaces follow the exact same MacroFactor `#222222` matte card, `#2B2B2B` tactile pill, `#1B1B1B` recessed sub-surface, and pure-white `.mf-btn-white` CTA system with isolated Gemini API quotas and zero visible model names or `Coach Bot` labels in the UI:
+1. **Nutrition Channel (`VITE_GEMINI_NUTRITION_API_KEY`):** Natural-language food parsing, AI meal photo & nutrition-label OCR (`FoodLoggerSheet`), recipe ingredient parsing (`RecipeBuilderModal`), and `GapCloserModal` (one-tap macro + micronutrient gap-closing meal combos).
+2. **Intelligence Channel (`VITE_GEMINI_INTELLIGENCE_API_KEY`):** `DailyBriefingCard` (visual macro strip + daily digest), `WeeklyCheckInModal` (`Executive Brief` layered on deterministic TDEE math), `SplitArchitectModal` (equipment-filtered custom training split builder using `HorizontalRulerDial`), `ReadinessCoachCard` (horizontal 0–100 readiness gauge + 1-tap Deload Week), `BodyHealthScoreCard` (SVG radial score ring + 5 pillar bars), `MicronutrientCoachCard` (DRI coverage bars + 1-line food fixes), `TrendForecastCard` (2-column ETA + plateau risk meter), and **Obsidian Pixel Buddy** (`BuddyRoamer` + `BuddyChatScreen` — 5 hand-coded 16×16 pixel partners tinted in MacroFactor's semantic channel colors that roam cleanly along the bottom dock ledge and open a visual-first buddy chat with inline telemetry cards and 1-tap in-app navigation).
+
+---
+
+## 10. Visual-First Telemetry & Anti-Clutter Standards
+
+Every screen, card, modal, and Pixel Buddy chat bubble MUST obey these visual-clarity standards while preserving 100% of the typography and color palette in Sections 2–4:
+
+1. **Visual Data Over Prose Walls (Everywhere, Including Buddy Chat):**
+   - Whenever information describes quantitative nutrition, fitness, micronutrient, or trend data, render a **visual representation** first — horizontal progress bars, SVG radial rings, 0–100 gauges, 2-column metric tiles, or sparklines — instead of multi-sentence explanatory paragraphs.
+   - Inside **Pixel Buddy Chat (`BuddyChatScreen`)**, keep text replies strictly to **1–2 crisp sentences** and attach an inline `#1B1B1B` visual telemetry card (macro progress bars, 84-micro DRI bar, weekly hard-sets bar, or trend/TDEE readout) whenever discussing user data.
+2. **Zero Decorative Status Pills & Cloud/Sync Clutter:**
+   - Never add tiny rounded status badges such as `"Cloud Synced"`, `"Private Cloud Sync"`, `"Offline Cached"`, `"LIVE"`, `"Live Partner"`, `"Offline Mode"`, `"Connected"`, or multi-item dot-tag eyebrows (`"Nutrition • Strength • 84 Micros"`). Syncing and AI routing happen silently in the background.
+   - Avoid redundant uppercase micro-eyebrows directly above card headlines when the duotone icon and headline already communicate the card's purpose cleanly.
+3. **Readable Typography Minimums (Zero Cramped Micro-Text):**
+   - Body copy and insight text should sit at **`13.5px–14px`** (`leading-relaxed`) with card headlines at **`15.5px–16px`** so every card is effortless to scan on mobile.
+   - Telemetry labels, bar labels, and pill buttons should sit at **`12px–13px`** — eliminate cramped `9px–10.5px` micro-text wherever possible.
+4. **Strict Aesthetic Lock (Never Drift From `docs/design.md`):**
+   - Decluttering and visual upgrades MUST strictly keep `'Unbounded'`, `'Inter'`, and `'JetBrains Mono'`, matte charcoal surfaces (`#1B1B1B` / `#121212` / `#222222` / `#2B2B2B`), pure-white primary CTAs, adherence-neutral coaching (zero red shame states), and MacroFactor's 5 semantic data colors (`#5B9DF9`, `#F5805B`, `#F8D053`, `#50B87F`, `#A882F6`).
+
 
 

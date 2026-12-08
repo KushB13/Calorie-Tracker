@@ -19,9 +19,11 @@ import { buildSplitDays } from '@/lib/onboardingEngine';
 import {
   buildBuddyAppMap,
   buildOfflineBuddyReply,
+  inferBuddyVisualCard,
   isBuddyDestination,
   type BuddyDestination,
   type BuddyLiveSnapshot,
+  type BuddyVisualCardKind,
 } from '@/lib/buddyEngine';
 
 // ============================================================================
@@ -2698,6 +2700,7 @@ export async function generateTrendForecast(params: {
 export interface BuddyAskResult {
   reply: string;
   destination?: BuddyDestination;
+  visualCard?: BuddyVisualCardKind;
   usedGemini: boolean;
   apiError?: string;
 }
@@ -2722,12 +2725,12 @@ export async function askObsidianBuddy(params: {
   }
 
   const systemInstruction = [
-    `You are ${params.buddyName}, a tiny pixel-art ${params.buddyKind.toLowerCase()} companion who lives inside Obsidian Macro OS (a nutrition + training tracker). Personality: ${params.buddyTagline}`,
-    'You are the user’s friendly partner: answer questions about their day, nutrition, training, and how to use the app. Keep replies to 1-3 short sentences, warm and playful but genuinely useful. Plain text only — no markdown, no asterisks, no emoji spam (at most one).',
+    `You are ${params.buddyName}, a tiny pixel-art ${params.buddyKind.toLowerCase()} companion inside Obsidian Macro OS. Personality: ${params.buddyTagline}`,
+    'Be ultra-concise and visual-first: reply in 1-2 short, punchy sentences max (under 35 words). Never write paragraphs or repeat raw numbers already shown on the live visual card. Plain text only — no markdown, no asterisks, no bullet lists, at most one emoji.',
     'Adherence-neutral: never shame or guilt about calories, exceeded macros, missed days, or weight fluctuations. Respect dietary guardrails strictly (if strict no meat/fish/eggs, never suggest them).',
-    'You can help the user FIND things. If their request maps to a place in the app, set "destination" to one of these ids, otherwise null:',
+    'Help the user FIND screens. If their request maps to a place in the app, set "destination" to one of these ids, otherwise null:',
     buildBuddyAppMap(),
-    'You cannot edit plans or log data yourself — for edits, point the user to "strategy", "profile", or the matching logger destination.',
+    'You cannot edit plans or log data yourself — point the user to "strategy", "profile", or the matching logger destination.',
     'Return ONLY valid JSON: {"reply": string, "destination": string | null}.',
     `LIVE APP TELEMETRY:\n${params.telemetrySummary}`,
   ].join('\n\n');
@@ -2757,9 +2760,11 @@ export async function askObsidianBuddy(params: {
         destination?: string | null;
       };
       if (parsed.reply && parsed.reply.trim()) {
+        const dest = isBuddyDestination(parsed.destination) ? parsed.destination : undefined;
         return {
           reply: cleanPlainText(parsed.reply),
-          destination: isBuddyDestination(parsed.destination) ? parsed.destination : undefined,
+          destination: dest,
+          visualCard: inferBuddyVisualCard(params.prompt, dest),
           usedGemini: true,
         };
       }

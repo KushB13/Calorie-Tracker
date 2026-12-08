@@ -70,8 +70,17 @@ describe('Full App Screen Smoke & AI Photo Meal Logging Verification', () => {
       const html = renderToStaticMarkup(element);
       if (name !== 'FoodLoggerSheet (closed)') {
         expect(html.length, `${name} rendered empty`).toBeGreaterThan(100);
+        expect(html, `${name} should not contain Cloud Synced badge`).not.toContain('Cloud Synced');
+        expect(html, `${name} should not contain Private Cloud Sync badge`).not.toContain('Private Cloud Sync');
+        expect(html, `${name} should not contain Live Partner badge`).not.toContain('Live Partner');
+        expect(html, `${name} should not contain Offline Mode badge`).not.toContain('Offline Mode');
       } else {
         expect(html).toBe('');
+      }
+      if (name === 'BuddyChatScreen') {
+        expect(html).toContain('Calories');
+        expect(html).toContain('Protein');
+        expect(html).toContain('Carbs');
       }
     }
   });

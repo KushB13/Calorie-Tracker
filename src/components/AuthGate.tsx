@@ -10,7 +10,7 @@ import {
   signOut,
   updateProfile,
 } from 'firebase/auth';
-import { Eye, EyeOff, Lock, Mail, ShieldCheck, User } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
 import { ObsidianLogo } from '@/components/ui/ObsidianLogo';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { getFirebaseServices, isFirebaseConfigured } from '@/lib/firebase';
@@ -295,25 +295,17 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
   if (authMode === 'unauthenticated') {
     return (
       <div className="mf-mobile-shell flex flex-col min-h-dvh bg-[#121212] text-white">
-        {/* UPPER MATTE CHARCOAL HERO STAGE (#1B1B1B — matches DASHBOARD, STRATEGY, AI COACH) */}
+        {/* UPPER MATTE CHARCOAL HERO STAGE (#1B1B1B — matches DASHBOARD, STRATEGY) */}
         <div className="bg-[#1B1B1B] px-5 pt-8 pb-6 space-y-5 border-b border-[#262626]">
           <div className="flex items-center gap-3.5">
             <ObsidianLogo size={56} />
-            <div className="space-y-1 min-w-0">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#222222] border border-[#2E2E2E]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#50B87F]" />
-                <span className="text-[10.5px] font-medium text-[#D4D4D4]">
-                  Nutrition • Strength • 84 Micros
-                </span>
-              </div>
-              <h1 className="mf-display-title text-[22px] leading-[1.12]">OBSIDIAN</h1>
+            <div className="min-w-0">
+              <h1 className="mf-display-title text-[24px] leading-[1.12]">OBSIDIAN</h1>
+              <p className="text-[14px] text-[#A8A8A8] leading-snug mt-1">
+                Nutrition, strength, and 84 micronutrients in one calm system.
+              </p>
             </div>
           </div>
-
-          <p className="text-[13.5px] text-[#9E9E9E] leading-relaxed">
-            Adherence-neutral expenditure coaching, precision strength logging, and complete
-            84-micronutrient telemetry—synced live to your account.
-          </p>
 
           {/* 4-Color MacroFactor Semantic Data Channel Strip */}
           <div className="grid grid-cols-4 gap-1.5">
@@ -325,7 +317,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
             ].map((m) => (
               <div
                 key={m.label}
-                className="py-1.5 rounded-lg text-center text-[10px] font-mono-telemetry font-bold text-[#121212]"
+                className="py-1.5 rounded-lg text-center text-[11px] font-mono-telemetry font-bold text-[#121212]"
                 style={{ backgroundColor: m.color }}
               >
                 {m.label}
@@ -350,16 +342,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
         </div>
 
         {/* LOWER DEEP DARK AUTH STAGE (#121212) */}
-        <div className="flex-1 bg-[#121212] px-5 pt-6 pb-8 flex flex-col justify-between gap-5">
+        <div className="flex-1 bg-[#121212] px-5 pt-6 pb-8 flex flex-col gap-5">
           <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-4">
             <div className="space-y-0.5">
-              <h2 className="text-[17px] font-bold text-white">
+              <h2 className="text-[18px] font-bold text-white">
                 {emailMode === 'signin' ? 'Welcome back' : 'Start your program'}
               </h2>
-              <p className="text-[12.5px] text-[#9E9E9E]">
+              <p className="text-[13.5px] text-[#9E9E9E]">
                 {emailMode === 'signin'
-                  ? 'Sign in to access your synced telemetry and targets.'
-                  : 'Create an account to build your personalized macro & training plan.'}
+                  ? 'Sign in to access your targets and telemetry.'
+                  : 'Create an account to build your macro and training plan.'}
               </p>
             </div>
 
@@ -368,7 +360,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
               type="button"
               disabled={busy || !isFirebaseConfigured}
               onClick={() => void handleGoogleSignIn()}
-              className="w-full h-[48px] mf-btn-white text-[14px] flex items-center justify-center gap-2.5 cursor-pointer"
+              className="w-full h-[48px] mf-btn-white text-[14.5px] flex items-center justify-center gap-2.5 cursor-pointer"
             >
               <GoogleMark />
               <span>Continue with Google</span>
@@ -376,7 +368,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
 
             <div className="flex items-center gap-3">
               <div className="h-px flex-1 bg-[#2E2E2E]" />
-              <span className="text-[10.5px] font-mono-telemetry uppercase tracking-wider text-[#8A8A8A]">
+              <span className="text-[11.5px] font-mono-telemetry uppercase tracking-wider text-[#8A8A8A]">
                 or with email
               </span>
               <div className="h-px flex-1 bg-[#2E2E2E]" />
@@ -395,7 +387,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
                       placeholder="Your name"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
-                      className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[13.5px] text-white placeholder:text-[#7A7A7A]"
+                      className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[14px] text-white placeholder:text-[#7A7A7A]"
                     />
                   </div>
                 </div>
@@ -412,7 +404,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[13.5px] text-white placeholder:text-[#7A7A7A]"
+                    className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[14px] text-white placeholder:text-[#7A7A7A]"
                   />
                 </div>
               </div>
@@ -425,7 +417,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
                       type="button"
                       disabled={busy}
                       onClick={() => void handleForgotPassword()}
-                      className="text-[11.5px] text-[#5B9DF9] hover:text-white cursor-pointer transition-colors"
+                      className="text-[12px] text-[#5B9DF9] hover:text-white cursor-pointer transition-colors"
                     >
                       Forgot password?
                     </button>
@@ -441,7 +433,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
                     placeholder="At least 6 characters"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[13.5px] text-white placeholder:text-[#7A7A7A]"
+                    className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[14px] text-white placeholder:text-[#7A7A7A]"
                   />
                   <button
                     type="button"
@@ -470,37 +462,17 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
             </form>
 
             {feedback && (
-              <div className="p-3 rounded-xl bg-[#163360] text-[12.5px] text-white leading-relaxed">
+              <div className="p-3 rounded-xl bg-[#163360] text-[13px] text-white leading-relaxed">
                 {feedback}
               </div>
             )}
 
             {!isFirebaseConfigured && (
-              <div className="p-3 rounded-xl bg-[#163360] text-[12px] text-white leading-relaxed">
+              <div className="p-3 rounded-xl bg-[#163360] text-[13px] text-white leading-relaxed">
                 Firebase environment variables are not configured. Add your `VITE_FIREBASE_*` keys
                 to `.env.local` and restart the server.
               </div>
             )}
-          </div>
-
-          {/* Cloud Persistence Trust Strip */}
-          <div className="px-4 py-3 rounded-2xl bg-[#222222] border border-[#2E2E2E] flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-[#2B2B2B] border border-[#343434] flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-4 h-4 text-[#50B87F]" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-[12.5px] font-semibold text-white truncate">
-                  Private Cloud Sync
-                </div>
-                <div className="text-[11px] text-[#9E9E9E] truncate">
-                  Offline-cached Firestore • Private sync
-                </div>
-              </div>
-            </div>
-            <span className="px-2.5 py-1 rounded-full bg-[#2B2B2B] text-[10px] font-mono-telemetry text-[#50B87F] shrink-0">
-              {isFirebaseConfigured ? 'LIVE' : 'SETUP'}
-            </span>
           </div>
         </div>
       </div>

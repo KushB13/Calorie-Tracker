@@ -8,11 +8,11 @@ import {
   BUDDY_DESTINATIONS,
   type BuddyDestination,
   type BuddyLiveSnapshot,
+  type BuddyVisualCardKind,
 } from '@/lib/buddyEngine';
 import { buildLiveAppTelemetry } from '@/lib/omniCoachEngine';
 import {
   askObsidianBuddy,
-  isIntelligenceGeminiConfigured,
   type CoachHistoryTurn,
 } from '@/services/aiService';
 import { useAppStore } from '@/store/useAppStore';
@@ -29,6 +29,7 @@ interface BuddyMessage {
   role: 'user' | 'buddy';
   text: string;
   destination?: BuddyDestination;
+  visualCard?: BuddyVisualCardKind;
   apiError?: string;
   retryPrompt?: string;
   timestamp: number;
@@ -43,11 +44,169 @@ const BUDDY_QUICK_PROMPTS = [
   'Start a workout',
 ];
 
+/** Compact visual telemetry block embedded directly inside buddy chat bubbles (docs/design.md §10). */
+const BuddyInlineVisualCard: React.FC<{
+  kind: BuddyVisualCardKind;
+  snapshot: BuddyLiveSnapshot;
+}> = ({ kind, snapshot }) => {
+  if (kind === 'macros') {
+    const channels = [
+      {
+        label: 'Calories',
+        val: snapshot.calories,
+        target: Math.max(1, snapshot.calorieTarget),
+        unit: ' kcal',
+        color: '#5B9DF9',
+      },
+      {
+        label: 'Protein',
+        val: snapshot.proteinG,
+        target: Math.max(1, snapshot.proteinTarget),
+        unit: 'g',
+        color: '#F5805B',
+      },
+      {
+        label: 'Fat',
+        val: snapshot.fatG,
+        target: Math.max(1, snapshot.fatTarget || 70),
+        unit: 'g',
+        color: '#F8D053',
+      },
+      {
+        label: 'Carbs',
+        val: snapshot.carbsG,
+        target: Math.max(1, snapshot.carbsTarget || 220),
+        unit: 'g',
+        color: '#50B87F',
+      },
+    ];
+    return (
+      <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2">
+        {channels.map((c) => {
+          const pct = Math.min(100, Math.round((c.val / c.target) * 100));
+          return (
+            <div key={c.label} className="space-y-1">
+              <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+                <span className="text-[#BDBDBD] font-medium">{c.label}</span>
+                <span className="font-mono-telemetry text-white font-semibold">
+                  {c.val}
+                  <span className="text-[#8A8A8A] font-normal">
+                    /{c.target}
+                    {c.unit}
+                  </span>
+                </span>
+              </div>
+              <div className="h-2 rounded-full bg-[#262626] overflow-hidden">
+                <div
+                  className="h-full rounded-full mf-bar-grow transition-all duration-300"
+                  style={{ width: `${Math.max(pct > 0 ? 5 : 0, pct)}%`, backgroundColor: c.color }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (kind === 'micros') {
+    const pct = Math.max(0, Math.min(100, Math.round(snapshot.microCoveragePct)));
+    const barColor = pct >= 75 ? '#50B87F' : pct >= 45 ? '#F8D053' : '#A882F6';
+    return (
+      <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-[13px] font-medium text-[#BDBDBD]">84-Micro DRI Coverage</span>
+          <span className="text-[15px] font-mono-telemetry font-bold" style={{ color: barColor }}>
+            {pct}%
+          </span>
+        </div>
+        <div className="h-2 rounded-full bg-[#262626] overflow-hidden">
+          <div
+            className="h-full rounded-full mf-bar-grow"
+            style={{ width: `${Math.max(5, pct)}%`, backgroundColor: barColor }}
+          />
+        </div>
+        {snapshot.lowestMicros.length > 0 && (
+          <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+            {snapshot.lowestMicros.slice(0, 3).map((m) => (
+              <span
+                key={m}
+                className="px-2.5 py-1 rounded-lg bg-[#222222] border border-[#343434] text-[12px] font-medium text-[#F8D053]"
+              >
+                {m}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (kind === 'fitness') {
+    const targetSets = 40;
+    const pct = Math.min(100, Math.round((snapshot.weeklyHardSets / targetSets) * 100));
+    return (
+      <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-[13px] font-medium text-[#BDBDBD]">Weekly Hard Sets</span>
+          <span className="text-[15px] font-mono-telemetry font-bold text-[#A882F6]">
+            {snapshot.weeklyHardSets} sets
+          </span>
+        </div>
+        <div className="h-2 rounded-full bg-[#262626] overflow-hidden">
+          <div
+            className="h-full rounded-full bg-[#A882F6] mf-bar-grow"
+            style={{ width: `${Math.max(snapshot.weeklyHardSets > 0 ? 8 : 0, pct)}%` }}
+          />
+        </div>
+        <div className="text-[12px] font-mono-telemetry text-[#9E9E9E]">
+          Steps today: {snapshot.steps.toLocaleString()}
+        </div>
+      </div>
+    );
+  }
+
+  // 'trend'
+  const waterPct = Math.min(100, Math.round((snapshot.waterMl / 2500) * 100));
+  return (
+    <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2.5">
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="space-y-0.5">
+          <div className="text-[12px] text-[#9E9E9E]">Trend Weight</div>
+          <div className="text-[16px] font-mono-telemetry font-bold text-[#A882F6]">
+            {snapshot.trendLabel}
+          </div>
+        </div>
+        <div className="space-y-0.5">
+          <div className="text-[12px] text-[#9E9E9E]">Est. Expenditure</div>
+          <div className="text-[16px] font-mono-telemetry font-bold text-[#E87E5D]">
+            {snapshot.estimatedTDEE ? `${snapshot.estimatedTDEE} kcal` : `${snapshot.calorieTarget} kcal`}
+          </div>
+        </div>
+      </div>
+      <div className="space-y-1">
+        <div className="flex items-baseline justify-between text-[12px] text-[#9E9E9E]">
+          <span>Hydration</span>
+          <span className="font-mono-telemetry text-white font-semibold">
+            {snapshot.waterMl} ml
+          </span>
+        </div>
+        <div className="h-1.5 rounded-full bg-[#262626] overflow-hidden">
+          <div
+            className="h-full rounded-full bg-[#5B9DF9] mf-bar-grow"
+            style={{ width: `${Math.max(waterPct > 0 ? 6 : 0, waterPct)}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
 /**
  * Personalized Pixel Buddy Chat View (strictly docs/design.md):
- * - Upper #1B1B1B hero stage with wide Unbounded header, animated Buddy Showcase, and inline 5-avatar switcher
- * - Lower #121212 chat stage powered exclusively by the Intelligence API key (VITE_GEMINI_INTELLIGENCE_API_KEY)
- * - Deterministic offline buddyEngine fallback + 1-tap navigation pills to help you find anything in the app
+ * - Upper #1B1B1B hero stage with wide Unbounded header, animated Buddy Showcase, 4-channel macro strip, and 5-avatar switcher
+ * - Lower #121212 chat stage powered by the Intelligence API key (VITE_GEMINI_INTELLIGENCE_API_KEY)
+ * - Concise 1-2 sentence replies paired with inline visual telemetry cards + 1-tap navigation pills
  */
 export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
   onBack,
@@ -107,7 +266,9 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
       proteinG: Math.round(live.totals.proteinG),
       proteinTarget: Math.round(live.targetMacros.proteinG),
       carbsG: Math.round(live.totals.carbsG),
+      carbsTarget: Math.round(live.targetMacros.carbsG),
       fatG: Math.round(live.totals.fatG),
+      fatTarget: Math.round(live.targetMacros.fatG),
       remainingKcal: Math.round(live.remCal),
       remainingProteinG: Math.round(live.remP),
       weeklyHardSets: live.weeklyHardSets,
@@ -116,6 +277,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
       waterMl: live.todayWaterMl,
       steps: live.todaySteps,
       trendLabel: formatWeight(live.latestTrendKg, live.unitSystem),
+      estimatedTDEE: Math.round(live.adaptive.estimatedTDEE),
     }),
     [userDoc.profile.displayName, live]
   );
@@ -131,7 +293,8 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
     {
       id: 'buddy-welcome',
       role: 'buddy',
-      text: `Hey ${firstName}! I'm ${def.name}, your ${def.kind.toLowerCase()} buddy. Ask me how today is tracking (${liveSnapshot.calories}/${liveSnapshot.calorieTarget} kcal), what to eat next, or where anything lives in Obsidian — I can walk you right there.`,
+      text: `Hey ${firstName}! I'm ${def.name}. Here is today at a glance — ask me anything or where to find a screen.`,
+      visualCard: 'macros',
       timestamp: Date.now(),
     },
   ]);
@@ -173,7 +336,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
       {
         id: `swap_${Date.now()}`,
         role: 'buddy',
-        text: `Hi ${firstName}! ${nextDef.name} here — ${nextDef.tagline.charAt(0).toLowerCase()}${nextDef.tagline.slice(1)} What can I help you with?`,
+        text: `Hi ${firstName}! ${nextDef.name} here. What can I help you with?`,
         timestamp: Date.now(),
       },
     ]);
@@ -217,6 +380,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
       role: 'buddy',
       text: res.reply,
       destination: res.destination,
+      visualCard: res.visualCard,
       apiError: res.apiError,
       retryPrompt: res.apiError ? trimmed : undefined,
       timestamp: Date.now(),
@@ -233,6 +397,37 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
     announce(`Right here: ${meta.label}!`);
     onNavigateDestination(dest);
   };
+
+  const heroMacros = [
+    {
+      label: 'Cal',
+      val: liveSnapshot.calories,
+      target: Math.max(1, liveSnapshot.calorieTarget),
+      unit: '',
+      color: '#5B9DF9',
+    },
+    {
+      label: 'Pro',
+      val: liveSnapshot.proteinG,
+      target: Math.max(1, liveSnapshot.proteinTarget),
+      unit: 'g',
+      color: '#F5805B',
+    },
+    {
+      label: 'Fat',
+      val: liveSnapshot.fatG,
+      target: Math.max(1, liveSnapshot.fatTarget || 70),
+      unit: 'g',
+      color: '#F8D053',
+    },
+    {
+      label: 'Carb',
+      val: liveSnapshot.carbsG,
+      target: Math.max(1, liveSnapshot.carbsTarget || 220),
+      unit: 'g',
+      color: '#50B87F',
+    },
+  ];
 
   return (
     <div className="min-h-dvh flex flex-col">
@@ -254,7 +449,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               onClick={() => setRoamEnabled(!roamEnabled)}
               aria-pressed={roamEnabled}
               title={roamEnabled ? 'Pause screen roaming' : 'Enable screen roaming'}
-              className={`mf-press h-9 px-3 rounded-full border text-[11.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`mf-press h-9 px-3 rounded-full border text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                 roamEnabled
                   ? 'bg-[#2B2B2B] border-[#3E3E3E] text-white'
                   : 'bg-[#1F1F1F] border-[#343434] text-[#9E9E9E]'
@@ -276,7 +471,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
             <button
               type="button"
               onClick={() => setPickerOpen((o) => !o)}
-              className={`mf-press h-9 px-3 rounded-full text-[11.5px] font-semibold cursor-pointer ${
+              className={`mf-press h-9 px-3 rounded-full text-[12.5px] font-semibold cursor-pointer ${
                 pickerOpen
                   ? 'bg-white text-[#121212]'
                   : 'bg-[#2B2B2B] hover:bg-[#363636] border border-[#3A3A3A] text-white'
@@ -329,41 +524,50 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[16px] font-bold text-white">{def.name}</span>
-                <span className="px-2 py-0.5 rounded-full bg-[#2B2B2B] border border-[#383838] text-[10.5px] font-mono-telemetry text-[#D4D4D4] inline-flex items-center gap-1">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full"
-                    style={{ backgroundColor: def.accent }}
-                  />
-                  {def.kind} Buddy
-                </span>
+                <span className="text-[17px] font-bold text-white">{def.name}</span>
+                <span className="text-[12.5px] font-medium text-[#9E9E9E]">{def.kind}</span>
               </div>
-              <p className="text-[12.5px] text-[#A8A8A8] leading-snug">{def.tagline}</p>
-              <div className="flex items-center gap-1.5 pt-0.5 flex-wrap font-mono-telemetry text-[10.5px]">
-                <span className="px-2 py-0.5 rounded-full bg-[#1B1B1B] border border-[#2E2E2E] text-[#5B9DF9]">
-                  {liveSnapshot.calories}/{liveSnapshot.calorieTarget} kcal
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-[#1B1B1B] border border-[#2E2E2E] text-[#F5805B]">
-                  {liveSnapshot.proteinG}/{liveSnapshot.proteinTarget}P
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-[#1B1B1B] border border-[#2E2E2E] text-[#50B87F]">
-                  {liveSnapshot.microCoveragePct}% Micros
-                </span>
-              </div>
+              <p className="text-[13.5px] text-[#BDBDBD] leading-snug">{def.tagline}</p>
             </div>
+          </div>
+
+          {/* 4-Channel Visual Macro Progress Strip */}
+          <div className="grid grid-cols-4 gap-2 pt-0.5">
+            {heroMacros.map((m) => {
+              const pct = Math.min(100, Math.round((m.val / m.target) * 100));
+              return (
+                <div key={m.label} className="space-y-1.5">
+                  <div className="flex items-baseline justify-between gap-1">
+                    <span className="text-[12px] font-medium text-[#9E9E9E]">{m.label}</span>
+                    <span className="text-[12px] font-mono-telemetry font-semibold text-white">
+                      {m.val}
+                      {m.unit}
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-[#1B1B1B] overflow-hidden">
+                    <div
+                      className="h-full rounded-full mf-bar-grow transition-all duration-300"
+                      style={{ width: `${Math.max(pct > 0 ? 6 : 0, pct)}%`, backgroundColor: m.color }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           {/* Inline 5-Avatar Strip / Full Selector */}
           {pickerOpen ? (
-            <div className="pt-2 border-t border-[#2E2E2E] space-y-2.5 mf-card-enter">
+            <div className="pt-2.5 border-t border-[#2E2E2E] space-y-2.5 mf-card-enter">
               <div className="flex items-center justify-between">
-                <span className="type-micro-label">Choose Your Pixel Partner (5 Avatars)</span>
-                <span className="text-[11px] text-[#8A8A8A]">Saved automatically</span>
+                <span className="text-[12.5px] font-semibold text-[#D4D4D4]">
+                  Choose Your Partner (5 Avatars)
+                </span>
+                <span className="text-[12px] text-[#8A8A8A]">Saved</span>
               </div>
               <BuddyPickerGrid selected={species} onSelect={handleSelectSpecies} />
             </div>
           ) : (
-            <div className="pt-2 border-t border-[#2E2E2E]">
+            <div className="pt-2.5 border-t border-[#2E2E2E]">
               <BuddyPickerGrid selected={species} onSelect={handleSelectSpecies} compact />
             </div>
           )}
@@ -372,11 +576,8 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
       {/* LOWER DEEP DARK CHAT STAGE (#121212) */}
       <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-5 pb-44 space-y-4">
-        <div className="flex items-center justify-between px-0.5 gap-2">
-          <h2 className="text-[18px] font-bold text-white">Chat with {def.name}</h2>
-          <span className="text-[11px] font-mono-telemetry text-[#9E9E9E] truncate">
-            {isIntelligenceGeminiConfigured ? 'Live Partner' : 'Offline Mode'}
-          </span>
+        <div className="px-0.5">
+          <h2 className="text-[19px] font-bold text-white">Chat with {def.name}</h2>
         </div>
 
         <div className="space-y-3">
@@ -388,13 +589,13 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               }`}
             >
               <div
-                className={`max-w-[92%] rounded-2xl px-4 py-3 text-[13px] leading-relaxed whitespace-pre-line ${
+                className={`max-w-[92%] rounded-2xl px-4 py-3.5 text-[14px] leading-relaxed whitespace-pre-line ${
                   msg.role === 'user'
                     ? 'bg-[#2B2B2B] border border-[#444444] text-white rounded-br-md'
                     : 'bg-[#222222] border border-[#2E2E2E] text-[#F5F5F5] rounded-bl-md'
                 }`}
               >
-                <div className="flex items-center gap-1.5 text-[10px] font-mono-telemetry uppercase text-[#9E9E9E] mb-1.5">
+                <div className="flex items-center gap-1.5 text-[11.5px] font-mono-telemetry uppercase text-[#9E9E9E] mb-1.5">
                   {msg.role === 'buddy' ? (
                     <>
                       <span
@@ -405,7 +606,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
                     </>
                   ) : (
                     <>
-                      <User className="w-3 h-3 text-[#BDBDBD]" />
+                      <User className="w-3.5 h-3.5 text-[#BDBDBD]" />
                       <span>You</span>
                     </>
                   )}
@@ -424,17 +625,22 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
                 <div>{msg.text}</div>
 
+                {/* Inline Visual Telemetry Card (bars/readouts instead of verbose text) */}
+                {msg.role === 'buddy' && msg.visualCard && (
+                  <BuddyInlineVisualCard kind={msg.visualCard} snapshot={liveSnapshot} />
+                )}
+
                 {/* 1-Tap "Walk me there" navigation pill when buddy locates a screen/tool */}
                 {msg.destination && BUDDY_DESTINATIONS[msg.destination] && (
                   <div className="mt-3 pt-2.5 border-t border-[#2E2E2E]">
                     <button
                       type="button"
                       onClick={() => handleFollowDestination(msg.destination!)}
-                      className="mf-btn-white h-9 px-3.5 text-[12px] inline-flex items-center gap-1.5 cursor-pointer"
+                      className="mf-btn-white h-10 px-4 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Compass className="w-3.5 h-3.5" />
+                      <Compass className="w-4 h-4" />
                       <span>Go to {BUDDY_DESTINATIONS[msg.destination].label}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
                 )}
@@ -443,8 +649,8 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
           ))}
 
           {thinking && (
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#222222] border border-[#2E2E2E] text-[12px] font-mono-telemetry text-[#BDBDBD] mf-bubble-in">
-              <Sparkles className="w-3.5 h-3.5" style={{ color: def.accent }} />
+            <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-[#222222] border border-[#2E2E2E] text-[13px] font-mono-telemetry text-[#BDBDBD] mf-bubble-in">
+              <Sparkles className="w-4 h-4" style={{ color: def.accent }} />
               <span>{def.name} is thinking...</span>
             </div>
           )}
@@ -460,7 +666,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               key={p}
               type="button"
               onClick={() => void handleSend(p)}
-              className="mf-press shrink-0 px-3 py-1.5 rounded-full bg-[#222222] hover:bg-[#2B2B2B] border border-[#343434] text-[11px] text-[#E5E5E5] cursor-pointer"
+              className="mf-press shrink-0 px-3.5 py-2 rounded-full bg-[#222222] hover:bg-[#2B2B2B] border border-[#343434] text-[12.5px] text-[#EFEFEF] cursor-pointer"
             >
               {p}
             </button>
@@ -479,13 +685,13 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={`Ask ${def.name} anything or find a screen...`}
-            className="flex-1 h-[44px] px-4 rounded-full bg-[#2A2A2A] border border-[#363636] text-[13.5px] text-white placeholder:text-[#9E9E9E]"
+            className="flex-1 h-[46px] px-4 rounded-full bg-[#2A2A2A] border border-[#363636] text-[14px] text-white placeholder:text-[#9E9E9E]"
           />
           <button
             type="submit"
             disabled={thinking || !input.trim()}
             aria-label="Send message to buddy"
-            className="w-[44px] h-[44px] rounded-full mf-btn-white flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-[46px] h-[46px] rounded-full mf-btn-white flex items-center justify-center shrink-0 cursor-pointer"
           >
             <Send className="w-4 h-4" />
           </button>

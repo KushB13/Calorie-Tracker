@@ -28,18 +28,25 @@ export const MicronutrientCoachCard: React.FC = () => {
       mode: '7day_avg',
       profile: userDoc.profile,
     });
-    const lowest = rep.categories
-      .flatMap((c) => c.rows)
-      .filter((r) => r.target > 0)
+    const allRows = rep.categories.flatMap((c) => c.rows).filter((r) => r.target > 0);
+    const pctByName = new Map<string, number>();
+    for (const r of allRows) {
+      pctByName.set(r.definition.name.toLowerCase(), Math.round(r.percentOfDri));
+      if (r.definition.shortName) {
+        pctByName.set(r.definition.shortName.toLowerCase(), Math.round(r.percentOfDri));
+      }
+    }
+    const lowest = [...allRows]
       .sort((a, b) => a.percentOfDri - b.percentOfDri)
       .slice(0, 5)
       .map((r) => ({
         name: r.definition.shortName || r.definition.name,
-        percentOfDri: r.percentOfDri,
+        percentOfDri: Math.round(r.percentOfDri),
       }));
     return {
-      overallCoveragePct: rep.overallCoveragePct,
+      overallCoveragePct: Math.round(rep.overallCoveragePct),
       lowestMicros: lowest,
+      pctByName,
     };
   }, [dailyLogs, selectedDate, userDoc.profile]);
 
@@ -90,17 +97,31 @@ export const MicronutrientCoachCard: React.FC = () => {
     };
   }, [userDoc.uid, selectedDate]);
 
+  const resolveGapPct = (nutrient: string, fallbackIdx: number): number => {
+    const key = nutrient.trim().toLowerCase();
+    const exact = microSummary.pctByName.get(key);
+    if (typeof exact === 'number') return exact;
+    for (const [name, pct] of microSummary.pctByName.entries()) {
+      if (name.includes(key) || key.includes(name)) return pct;
+    }
+    return microSummary.lowestMicros[fallbackIdx]?.percentOfDri ?? 25;
+  };
+
+  const overallBarColor =
+    microSummary.overallCoveragePct >= 75
+      ? '#50B87F'
+      : microSummary.overallCoveragePct >= 45
+        ? '#F8D053'
+        : '#A882F6';
+
   return (
-    <section className="obsidian-card p-4 space-y-3 mf-card-enter">
+    <section className="obsidian-card p-4 space-y-3.5 mf-card-enter">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <ObsidianOptionIcon name="micronutrients" />
-          <div className="min-w-0">
-            <div className="type-micro-label">Micronutrient Audit (7-Day Avg)</div>
-            <h3 className="text-[15.5px] font-semibold text-white leading-snug truncate mt-0.5">
-              {brief ? brief.headline : 'Auditing 84 micronutrient DRIs...'}
-            </h3>
-          </div>
+          <h3 className="text-[16px] font-semibold text-white leading-snug line-clamp-2 min-w-0">
+            {brief ? brief.headline : 'Auditing 84 micronutrient DRIs...'}
+          </h3>
         </div>
 
         <button
@@ -108,10 +129,32 @@ export const MicronutrientCoachCard: React.FC = () => {
           onClick={() => void loadBrief(true)}
           disabled={loading}
           aria-label="Refresh Micronutrient Audit"
-          className="mf-press w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50 shrink-0"
+          className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50 shrink-0"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#50B87F]' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#50B87F]' : ''}`} />
         </button>
+      </div>
+
+      {/* 7-Day Overall DRI Coverage Bar */}
+      <div className="space-y-1.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-[13px] font-medium text-[#BDBDBD]">7-Day DRI Coverage</span>
+          <span
+            className="text-[15px] font-mono-telemetry font-bold"
+            style={{ color: overallBarColor }}
+          >
+            {microSummary.overallCoveragePct}%
+          </span>
+        </div>
+        <div className="h-2 rounded-full bg-[#1B1B1B] overflow-hidden">
+          <div
+            className="h-full rounded-full mf-bar-grow transition-all duration-300"
+            style={{
+              width: `${Math.max(4, Math.min(100, microSummary.overallCoveragePct))}%`,
+              backgroundColor: overallBarColor,
+            }}
+          />
+        </div>
       </div>
 
       {brief && (
@@ -124,28 +167,46 @@ export const MicronutrientCoachCard: React.FC = () => {
               retrying={loading}
             />
           )}
-          <p className="text-[13px] text-[#D0D0D0] leading-relaxed">{brief.summary}</p>
 
           {brief.priorityGaps.length > 0 && (
             <div className="space-y-2">
-              {brief.priorityGaps.map((g, i) => (
-                <div
-                  key={i}
-                  className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-1"
-                >
-                  <div className="text-[12.5px] font-semibold text-white">{g.nutrient}</div>
-                  <div className="text-[11.5px] text-[#9E9E9E]">{g.whyItMatters}</div>
-                  <div className="text-[12px] text-[#50B87F] font-medium">
-                    Best fix: {g.bestFoodFix}
+              {brief.priorityGaps.map((g, i) => {
+                const pct = Math.min(100, Math.max(0, resolveGapPct(g.nutrient, i)));
+                const barColor = pct >= 60 ? '#50B87F' : pct >= 30 ? '#F8D053' : '#A882F6';
+                return (
+                  <div
+                    key={i}
+                    className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2"
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[14px] font-semibold text-white truncate">
+                        {g.nutrient}
+                      </span>
+                      <span
+                        className="text-[13px] font-mono-telemetry font-bold shrink-0"
+                        style={{ color: barColor }}
+                      >
+                        {pct}% DRI
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[#262626] overflow-hidden">
+                      <div
+                        className="h-full rounded-full mf-bar-grow transition-all duration-300"
+                        style={{ width: `${Math.max(5, pct)}%`, backgroundColor: barColor }}
+                      />
+                    </div>
+                    <div className="text-[13px] text-[#50B87F] font-medium leading-snug">
+                      Add: {g.bestFoodFix}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
-          <div className="px-3 py-2 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] flex items-start gap-2.5">
+          <div className="px-3.5 py-2.5 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] flex items-start gap-2.5">
             <span className="w-2 h-2 rounded-full bg-[#F8D053] shrink-0 mt-1.5" aria-hidden="true" />
-            <span className="text-[12px] text-[#EFEFEF] leading-snug">{brief.synergyTip}</span>
+            <span className="text-[13.5px] text-[#F5F5F5] leading-snug">{brief.synergyTip}</span>
           </div>
         </>
       )}

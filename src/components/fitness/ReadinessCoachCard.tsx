@@ -181,43 +181,32 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
 
   const statusLabel =
     assessment?.status === 'deload'
-      ? 'DELOAD READY'
+      ? 'Deload Ready'
       : assessment?.status === 'push'
-        ? 'PUSH OVERLOAD'
-        : 'STEADY ZONE';
+        ? 'Push Overload'
+        : 'Steady Zone';
+
+  const readinessScore = Math.max(0, Math.min(100, assessment?.readinessScore ?? 0));
 
   return (
-    <section className="obsidian-card p-4 space-y-3 mf-card-enter">
-      <div className="flex items-center justify-between gap-2.5">
+    <section className="obsidian-card p-4 space-y-3.5 mf-card-enter">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <ObsidianOptionIcon name="readiness" />
-          <div className="min-w-0">
-            <div className="type-micro-label">Auto-Regulation &amp; Readiness</div>
-            <h3 className="text-[15.5px] font-semibold text-white leading-snug truncate mt-0.5">
-              {assessment ? assessment.headline : 'Evaluating recovery load...'}
-            </h3>
-          </div>
+          <h3 className="text-[16px] font-semibold text-white leading-snug line-clamp-2 min-w-0">
+            {assessment ? assessment.headline : 'Evaluating recovery load...'}
+          </h3>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {assessment && (
-            <span
-              className="px-2.5 py-1 rounded-full bg-[#1B1B1B] border text-[11.5px] font-mono-telemetry font-bold"
-              style={{ borderColor: accent, color: accent }}
-            >
-              {assessment.readinessScore}/100
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => void runAssessment(true)}
-            disabled={loading}
-            aria-label="Refresh Readiness Assessment"
-            className="mf-press w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#5B9DF9]' : ''}`} />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => void runAssessment(true)}
+          disabled={loading}
+          aria-label="Refresh Readiness Assessment"
+          className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50 shrink-0"
+        >
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#5B9DF9]' : ''}`} />
+        </button>
       </div>
 
       {assessment && (
@@ -230,46 +219,57 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
               retrying={loading}
             />
           )}
-          <p className="text-[13px] text-[#D0D0D0] leading-relaxed">{assessment.guidance}</p>
 
-          <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span
-                className="px-2.5 py-0.5 rounded-full bg-[#1B1B1B] border border-[#2E2E2E] text-[10px] font-mono-telemetry font-semibold"
-                style={{ color: accent }}
-              >
+          {/* Horizontal 0-100 Readiness Gauge Bar */}
+          <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[13.5px] font-semibold" style={{ color: accent }}>
                 {statusLabel}
               </span>
-              <span className="text-[11px] font-mono-telemetry text-[#8A8A8A]">
-                {metrics.weeklyHardSets} sets/7d •{' '}
-                {assessment.deficitDepthKcal > 0
-                  ? `-${assessment.deficitDepthKcal} kcal/d`
-                  : 'Maintenance/Surplus'}
+              <span className="text-[16px] font-mono-telemetry font-bold text-white">
+                {readinessScore}
+                <span className="text-[12px] font-normal text-[#8A8A8A]">/100</span>
               </span>
             </div>
-
-            {assessment.status === 'deload' && (
-              <button
-                type="button"
-                onClick={handleApplyDeload}
-                disabled={deloadApplied}
-                className={`mf-press px-3 py-1.5 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                  deloadApplied
-                    ? 'bg-[#50B87F] text-[#121212]'
-                    : 'bg-white text-[#121212] hover:opacity-90'
-                }`}
-              >
-                {deloadApplied ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                    <span>Deload Active</span>
-                  </>
-                ) : (
-                  <span>Apply Deload Week</span>
-                )}
-              </button>
-            )}
+            <div className="h-2.5 rounded-full bg-[#262626] overflow-hidden">
+              <div
+                className="h-full rounded-full mf-bar-grow transition-all duration-300"
+                style={{ width: `${Math.max(6, readinessScore)}%`, backgroundColor: accent }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[12.5px] font-mono-telemetry text-[#9E9E9E]">
+              <span>{metrics.weeklyHardSets} hard sets / 7d</span>
+              <span>
+                {assessment.deficitDepthKcal > 0
+                  ? `-${assessment.deficitDepthKcal} kcal/d`
+                  : 'Maintenance / Surplus'}
+              </span>
+            </div>
           </div>
+
+          <p className="text-[14px] text-[#D4D4D4] leading-relaxed">{assessment.guidance}</p>
+
+          {assessment.status === 'deload' && (
+            <button
+              type="button"
+              onClick={handleApplyDeload}
+              disabled={deloadApplied}
+              className={`mf-press w-full h-11 rounded-full text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                deloadApplied
+                  ? 'bg-[#50B87F] text-[#121212]'
+                  : 'bg-white text-[#121212] hover:opacity-90'
+              }`}
+            >
+              {deloadApplied ? (
+                <>
+                  <Check className="w-4 h-4 stroke-[2.5]" />
+                  <span>Deload Week Active</span>
+                </>
+              ) : (
+                <span>Apply Deload Week</span>
+              )}
+            </button>
+          )}
         </>
       )}
     </section>
