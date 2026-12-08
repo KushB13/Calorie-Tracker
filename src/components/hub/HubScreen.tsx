@@ -14,6 +14,7 @@ import {
   type TelemetryDataPoint,
 } from '@/components/ui/InteractiveTelemetryChart';
 import { DailyBriefingCard } from '@/components/hub/DailyBriefingCard';
+import { BodyHealthScoreCard } from '@/components/analytics/BodyHealthScoreCard';
 import { GapCloserModal } from '@/components/nutrition/GapCloserModal';
 import {
   computeAdaptiveTDEE,
@@ -605,6 +606,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
 
         {/* Daily Cross-Domain AI Briefing (Intelligence Key, cached per day) */}
         <DailyBriefingCard onOpenCoachChat={onOpenCoachChat} />
+
+        <BodyHealthScoreCard compact />
 
         {/* Insights & Analytics Header + Close Gaps + See All */}
         <div className="space-y-3">

@@ -20,12 +20,17 @@ import {
   SAFETY_CALORIE_FLOOR_MALE,
 } from '@/lib/onboardingEngine';
 import {
+  computeFoodNutritionFacts,
+  computeFoodPlanScore,
+  generateBodyHealthScore,
   generateDynamicSplitPlan,
+  generateMicronutrientCoachBrief,
   generateReadinessAssessment,
+  generateTrendForecast,
   suggestGapCloserMeals,
 } from '@/services/aiService';
 import { EXERCISE_BY_ID, EXERCISE_LIBRARY } from '@/data/exercises';
-import { violatesLactoVegetarianConstraint } from '@/data/starterFoods';
+import { STARTER_FOOD_BY_ID, violatesLactoVegetarianConstraint } from '@/data/starterFoods';
 
 describe('Hardening — Calendar, Leap-Year & DOB Edge Cases', () => {
   it('identifies Gregorian leap years accurately including century exceptions', () => {
@@ -256,5 +261,84 @@ describe('Hardening — Dynamic AI Feature Guardrails (Offline Deterministic Saf
       fetchSpy.mockRestore();
     }
   });
+
+  it('computes full nutrition facts and personalized 0-100 Food Score for photographed meals', () => {
+    const facts = computeFoodNutritionFacts([
+      { food: STARTER_FOOD_BY_ID.starter_lowfat_paneer, grams: 150 },
+      { food: STARTER_FOOD_BY_ID.starter_broccoli, grams: 120 },
+    ]);
+    expect(facts.calories).toBeGreaterThan(200);
+    expect(facts.proteinG).toBeGreaterThan(25);
+    expect(facts.calciumMg).toBeGreaterThan(100);
+
+    const score = computeFoodPlanScore(facts, {
+      goal: 'fat_loss',
+      remainingCalories: 600,
+      remainingProteinG: 50,
+      remainingCarbsG: 50,
+      remainingFatG: 20,
+      strictNoMeatFishEggs: true,
+    });
+    expect(score.score).toBeGreaterThanOrEqual(75);
+    expect(score.highlights.length).toBeGreaterThan(0);
+    expect(score.why.length).toBeGreaterThan(15);
+  });
+
+  it('generates Body Health Score, Micronutrient Coach Brief, and Trend Forecast cleanly offline', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
+    try {
+      const health = await generateBodyHealthScore({
+        uid: 'u_test',
+        dateKey: '2026-12-07',
+        goal: 'body_recomp',
+        nutritionAdherenceScore: 86,
+        microCoveragePct: 72,
+        metabolicScore: 82,
+        strengthScore: 78,
+        recoveryScore: 80,
+        avgSteps7d: 9200,
+        avgWaterMl7d: 2600,
+        weeklyHardSets: 48,
+        estimatedTDEE: 2450,
+        strictNoMeatFishEggs: true,
+        forceRefresh: true,
+      });
+      expect(health.overallScore).toBeGreaterThanOrEqual(75);
+      expect(health.pillars.length).toBe(5);
+      expect(health.actionSteps.length).toBe(3);
+
+      const micro = await generateMicronutrientCoachBrief({
+        uid: 'u_test',
+        dateKey: '2026-12-07',
+        overallCoveragePct: 68,
+        lowestMicros: [{ name: 'Vitamin D', percentOfDri: 22 }],
+        strictNoMeatFishEggs: true,
+        allergies: ['peanut'],
+        goal: 'fat_loss',
+        forceRefresh: true,
+      });
+      expect(micro.priorityGaps.length).toBeGreaterThan(0);
+      expect(violatesLactoVegetarianConstraint(micro.priorityGaps[0].bestFoodFix)).toBe(false);
+
+      const forecast = await generateTrendForecast({
+        uid: 'u_test',
+        dateKey: '2026-12-07',
+        goal: 'fat_loss',
+        currentTrendKg: 76,
+        goalWeightKg: 72,
+        trendDelta30dKg: -1.8,
+        estimatedTDEE: 2450,
+        targetCalories: 2050,
+        confidenceScore: 84,
+        unitSystem: 'imperial',
+        forceRefresh: true,
+      });
+      expect(forecast.etaLabel).toContain('week');
+      expect(forecast.plateauRisk).toBe('Low');
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
 });
+
 

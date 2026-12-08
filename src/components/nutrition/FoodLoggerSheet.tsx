@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Barcode,
   BookOpen,
@@ -6,11 +6,14 @@ import {
   Check,
   FileText,
   Flame,
+  Pencil,
   Plus,
   PlusCircle,
   Rocket,
   Search,
+  Send,
   Sparkles,
+  Trash2,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
@@ -24,8 +27,13 @@ import {
 } from '@/services/foodService';
 import {
   analyzeFoodPhoto,
+  computeFoodNutritionFacts,
+  computeFoodPlanScore,
   parseNaturalLanguageMeal,
   parseRecipeIngredients,
+  type CompressedPhotoPayload,
+  type FoodPhotoPlanContext,
+  type FoodPlanScore,
   type ParsedMealItem,
 } from '@/services/aiService';
 import { STARTER_FOOD_BY_ID } from '@/data/starterFoods';
@@ -100,7 +108,11 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [aiLoading, setAiLoading] = useState(false);
   const [photoMode, setPhotoMode] = useState<'meal_photo' | 'nutrition_label'>('meal_photo');
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoCompressed, setPhotoCompressed] = useState<CompressedPhotoPayload | null>(null);
   const [photoItems, setPhotoItems] = useState<ParsedMealItem[]>([]);
+  const [photoScore, setPhotoScore] = useState<FoodPlanScore | null>(null);
+  const [photoContextPrompt, setPhotoContextPrompt] = useState('');
+  const [editingPhotoIdx, setEditingPhotoIdx] = useState<number | null>(null);
   const [photoSummary, setPhotoSummary] = useState<string | null>(null);
 
   // Recipe & Custom Food Builder
@@ -220,18 +232,113 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     onClose();
   };
 
+  const todayTotals = dailyLogs[selectedDate]?.dailyTotals || {
+    calories: 0,
+    proteinG: 0,
+    carbsG: 0,
+    fatG: 0,
+    fiberG: 0,
+  };
+
+  const photoPlanContext: FoodPhotoPlanContext = useMemo(() => {
+    const hasSplit = userDoc.activePlan.splitDays.some(
+      (d) => d.dayOfWeek === getDayOfWeekIndex(selectedDate)
+    );
+    const hasWorkout = Object.values(workouts).some((w) => w.date === selectedDate);
+    const t = getTargetMacrosForDate(userDoc, hasSplit || hasWorkout);
+    return {
+      goal: userDoc.activePlan.goal,
+      remainingCalories: Math.max(0, t.calories - todayTotals.calories),
+      remainingProteinG: Math.max(0, t.proteinG - todayTotals.proteinG),
+      remainingCarbsG: Math.max(0, t.carbsG - todayTotals.carbsG),
+      remainingFatG: Math.max(0, t.fatG - todayTotals.fatG),
+      strictNoMeatFishEggs: strictLactoVeg,
+      allergies: userDoc.profile.allergies,
+    };
+  }, [userDoc, selectedDate, workouts, todayTotals, strictLactoVeg]);
+
+  const livePhotoFacts = useMemo(() => computeFoodNutritionFacts(photoItems), [photoItems]);
+
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setAiLoading(true);
+    setEditingPhotoIdx(null);
     try {
-      const res = await analyzeFoodPhoto(file, photoMode, strictLactoVeg);
+      const res = await analyzeFoodPhoto(file, photoMode, strictLactoVeg, {
+        planContext: photoPlanContext,
+        userContext: photoContextPrompt,
+      });
       setPhotoPreview(res.previewUrl);
+      setPhotoCompressed(res.compressed);
       setPhotoItems(res.items);
+      setPhotoScore(res.foodScore);
       setPhotoSummary(res.summary);
     } finally {
       setAiLoading(false);
     }
+  };
+
+  const handleRefinePhotoWithPrompt = async () => {
+    if (!photoCompressed || !photoContextPrompt.trim() || aiLoading) return;
+    setAiLoading(true);
+    setEditingPhotoIdx(null);
+    try {
+      const res = await analyzeFoodPhoto(null, photoMode, strictLactoVeg, {
+        planContext: photoPlanContext,
+        userContext: photoContextPrompt,
+        existingCompressed: photoCompressed,
+      });
+      setPhotoItems(res.items);
+      setPhotoScore(res.foodScore);
+      setPhotoSummary(res.summary);
+      setPhotoContextPrompt('');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleUpdatePhotoItem = (
+    idx: number,
+    patch: { name?: string; grams?: number; kcal?: number; proteinG?: number; carbsG?: number; fatG?: number }
+  ) => {
+    setPhotoItems((prev) => {
+      const next = prev.map((it, i) => {
+        if (i !== idx) return it;
+        const grams = Math.max(5, Math.round(patch.grams ?? it.grams));
+        const curMult = it.grams / 100;
+        const nextKcal = patch.kcal ?? Math.round(it.food.caloriesPer100g * curMult);
+        const nextP = patch.proteinG ?? Math.round(it.food.proteinPer100g * curMult * 10) / 10;
+        const nextC = patch.carbsG ?? Math.round(it.food.carbsPer100g * curMult * 10) / 10;
+        const nextF = patch.fatG ?? Math.round(it.food.fatPer100g * curMult * 10) / 10;
+        const per100 = 100 / grams;
+        return {
+          ...it,
+          grams,
+          food: {
+            ...it.food,
+            name: patch.name !== undefined ? patch.name : it.food.name,
+            servingSizeG: grams,
+            servingLabel: `${grams}g`,
+            caloriesPer100g: Math.max(0, Math.round(nextKcal * per100)),
+            proteinPer100g: Math.max(0, Math.round(nextP * per100 * 10) / 10),
+            carbsPer100g: Math.max(0, Math.round(nextC * per100 * 10) / 10),
+            fatPer100g: Math.max(0, Math.round(nextF * per100 * 10) / 10),
+          },
+        };
+      });
+      setPhotoScore(computeFoodPlanScore(computeFoodNutritionFacts(next), photoPlanContext));
+      return next;
+    });
+  };
+
+  const handleRemovePhotoItem = (idx: number) => {
+    setPhotoItems((prev) => {
+      const next = prev.filter((_, i) => i !== idx);
+      setPhotoScore(next.length > 0 ? computeFoodPlanScore(computeFoodNutritionFacts(next), photoPlanContext) : null);
+      return next;
+    });
+    if (editingPhotoIdx === idx) setEditingPhotoIdx(null);
   };
 
   const handleParseRecipe = async () => {
@@ -629,7 +736,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                 )}
 
                 {tab === 'ai_photo' && (
-                  <div className="space-y-3">
+                  <div className="space-y-3.5">
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
@@ -654,36 +761,285 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         <FileText className="w-4 h-4" /> Label Scan
                       </button>
                     </div>
-                    <label className="block p-6 rounded-2xl border border-dashed border-[#4A4A4A] bg-[#222222] text-center cursor-pointer">
+
+                    <label className="block p-5 rounded-2xl border border-dashed border-[#4A4A4A] bg-[#222222] text-center cursor-pointer">
                       <input
                         type="file"
                         accept="image/*"
                         onChange={(e) => void handlePhotoUpload(e)}
                         className="hidden"
                       />
-                      <Camera className="w-6 h-6 text-white mx-auto mb-2" />
+                      <Camera className="w-6 h-6 text-white mx-auto mb-1.5" />
                       <div className="text-[13.5px] font-medium text-white">
-                        {aiLoading ? 'Compressing 1024px JPEG...' : 'Tap to Capture / Upload Photo'}
+                        {aiLoading
+                          ? 'Analyzing photo & nutrition facts...'
+                          : photoPreview
+                            ? 'Tap to Replace Photo'
+                            : 'Tap to Capture / Upload Food Photo'}
+                      </div>
+                      <div className="text-[11px] text-[#9E9E9E] mt-0.5">
+                        Full nutrition facts, personalized plan score &amp; editable breakdown
                       </div>
                     </label>
+
                     {photoPreview && (
                       <img
                         src={photoPreview}
                         alt="Meal preview"
-                        className="w-full max-h-44 object-cover rounded-xl"
+                        className="w-full max-h-44 object-cover rounded-2xl border border-[#2E2E2E]"
                       />
                     )}
-                    {photoSummary && (
-                      <div className="text-[12px] text-[#9E9E9E]">{photoSummary}</div>
-                    )}
-                    {photoItems.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => handleCommitParsedItems(photoItems)}
-                        className="w-full h-11 mf-btn-white text-[14px] cursor-pointer"
+
+                    {/* Prompt AI to give context or fix inaccuracies */}
+                    {photoCompressed && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void handleRefinePhotoWithPrompt();
+                        }}
+                        className="p-3 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-2"
                       >
-                        Log {photoItems.length} Scanned Items
-                      </button>
+                        <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#9E9E9E]">
+                          Add Context or Correct AI
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={photoContextPrompt}
+                            onChange={(e) => setPhotoContextPrompt(e.target.value)}
+                            placeholder='e.g. "Low-fat paneer, 1 tsp oil, 1.5 cups rice"'
+                            className="flex-1 h-10 px-3.5 rounded-full bg-[#1B1B1B] border border-[#343434] text-[12.5px] text-white placeholder:text-[#7A7A7A]"
+                          />
+                          <button
+                            type="submit"
+                            disabled={aiLoading || !photoContextPrompt.trim()}
+                            className="h-10 px-3.5 rounded-full mf-btn-white text-[12px] inline-flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-45"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                            <span>Refine</span>
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {photoSummary && (
+                      <div className="text-[11.5px] text-[#9E9E9E] px-0.5">{photoSummary}</div>
+                    )}
+
+                    {/* Personalized Food Score & Why */}
+                    {photoScore && photoItems.length > 0 && (() => {
+                      const scoreColor =
+                        photoScore.score >= 82
+                          ? '#50B87F'
+                          : photoScore.score >= 66
+                            ? '#5B9DF9'
+                            : photoScore.score >= 48
+                              ? '#F8D053'
+                              : '#A882F6';
+                      return (
+                        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#9E9E9E]">
+                                Food Score for Your Plan
+                              </div>
+                              <div className="text-[15px] font-bold text-white mt-0.5">
+                                {photoScore.grade}
+                              </div>
+                            </div>
+                            <div
+                              className="w-13 h-13 rounded-2xl bg-[#1B1B1B] border-2 flex flex-col items-center justify-center shrink-0 font-mono-telemetry"
+                              style={{ borderColor: scoreColor }}
+                            >
+                              <span className="text-[18px] font-bold leading-none" style={{ color: scoreColor }}>
+                                {photoScore.score}
+                              </span>
+                              <span className="text-[9px] text-[#8A8A8A]">/100</span>
+                            </div>
+                          </div>
+
+                          <p className="text-[12.5px] text-[#D4D4D4] leading-relaxed">
+                            {photoScore.why}
+                          </p>
+
+                          {photoScore.highlights.length > 0 && (
+                            <div className="space-y-1">
+                              {photoScore.highlights.map((h, i) => (
+                                <div key={i} className="flex items-start gap-1.5 text-[11.5px] text-[#E5E5E5]">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#50B87F] mt-1.5 shrink-0" />
+                                  <span>{h}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {photoScore.watchouts.length > 0 && (
+                            <div className="space-y-1 pt-1 border-t border-[#2E2E2E]">
+                              {photoScore.watchouts.map((w, i) => (
+                                <div key={i} className="flex items-start gap-1.5 text-[11.5px] text-[#BDBDBD]">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#F8D053] mt-1.5 shrink-0" />
+                                  <span>{w}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    {/* Full Nutrition Facts Breakdown */}
+                    {photoItems.length > 0 && (
+                      <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9E9E9E]">
+                            Full Nutrition Facts
+                          </span>
+                          <span className="text-[11px] font-mono-telemetry text-[#BDBDBD]">
+                            {photoItems.reduce((s, it) => s + it.grams, 0)}g total
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-2 text-center font-mono-telemetry">
+                          {[
+                            { l: 'KCAL', v: `${livePhotoFacts.calories}`, c: '#5B9DF9' },
+                            { l: 'PRO', v: `${livePhotoFacts.proteinG}g`, c: '#F5805B' },
+                            { l: 'FAT', v: `${livePhotoFacts.fatG}g`, c: '#F8D053' },
+                            { l: 'CARB', v: `${livePhotoFacts.carbsG}g`, c: '#50B87F' },
+                          ].map((m) => (
+                            <div key={m.l} className="py-2 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E]">
+                              <div className="text-[9.5px] text-[#8A8A8A]">{m.l}</div>
+                              <div className="text-[14px] font-bold mt-0.5" style={{ color: m.c }}>
+                                {m.v}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-2 border-t border-[#2E2E2E] text-[11.5px]">
+                          {[
+                            { label: 'Dietary Fiber', val: `${livePhotoFacts.fiberG} g` },
+                            { label: 'Total Sugars', val: `${livePhotoFacts.sugarG} g` },
+                            { label: 'Saturated Fat', val: `${livePhotoFacts.saturatedFatG} g` },
+                            { label: 'Sodium', val: `${livePhotoFacts.sodiumMg} mg` },
+                            { label: 'Potassium', val: `${livePhotoFacts.potassiumMg} mg` },
+                            { label: 'Calcium', val: `${livePhotoFacts.calciumMg} mg` },
+                            { label: 'Iron', val: `${livePhotoFacts.ironMg} mg` },
+                            { label: 'Magnesium', val: `${livePhotoFacts.magnesiumMg} mg` },
+                            { label: 'Vitamin D', val: `${livePhotoFacts.vitaminDMcg} mcg` },
+                            { label: 'Vitamin B12', val: `${livePhotoFacts.vitaminB12Mcg} mcg` },
+                            { label: 'Vitamin C', val: `${livePhotoFacts.vitaminCMg} mg` },
+                            { label: 'Zinc', val: `${livePhotoFacts.zincMg} mg` },
+                            { label: 'Omega-3 ALA', val: `${livePhotoFacts.omega3G} g` },
+                          ].map((row) => (
+                            <div
+                              key={row.label}
+                              className="flex items-center justify-between py-0.5 border-b border-[#2A2A2A]"
+                            >
+                              <span className="text-[#9E9E9E]">{row.label}</span>
+                              <span className="font-mono-telemetry text-white font-medium">{row.val}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Manually Editable Scanned Items */}
+                    {photoItems.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9E9E9E] px-0.5">
+                          Detected Items (Tap Edit to Adjust Manually)
+                        </div>
+                        {photoItems.map((it, idx) => {
+                          const mult = it.grams / 100;
+                          const itemKcal = Math.round(it.food.caloriesPer100g * mult);
+                          const itemP = Math.round(it.food.proteinPer100g * mult * 10) / 10;
+                          const itemC = Math.round(it.food.carbsPer100g * mult * 10) / 10;
+                          const itemF = Math.round(it.food.fatPer100g * mult * 10) / 10;
+                          const isEditing = editingPhotoIdx === idx;
+
+                          return (
+                            <div
+                              key={it.food.id}
+                              className="p-3 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-2.5"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="text-[13.5px] font-semibold text-white truncate">
+                                    {it.food.name}
+                                  </div>
+                                  <div className="text-[11px] font-mono-telemetry text-[#9E9E9E]">
+                                    {it.grams}g • {itemKcal} kcal • {itemP}P / {itemF}F / {itemC}C
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingPhotoIdx(isEditing ? null : idx)}
+                                    className="px-2.5 py-1 rounded-full bg-[#2B2B2B] hover:bg-[#363636] text-[11px] text-white inline-flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Pencil className="w-3 h-3" />
+                                    <span>{isEditing ? 'Done' : 'Edit'}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemovePhotoItem(idx)}
+                                    aria-label={`Remove ${it.food.name}`}
+                                    className="w-7 h-7 rounded-full bg-[#2B2B2B] hover:bg-[#363636] text-[#9E9E9E] hover:text-white flex items-center justify-center cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+
+                              {isEditing && (
+                                <div className="pt-2 border-t border-[#2E2E2E] space-y-2">
+                                  <input
+                                    type="text"
+                                    value={it.food.name}
+                                    onChange={(e) => handleUpdatePhotoItem(idx, { name: e.target.value })}
+                                    className="w-full h-9 px-3 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[12.5px] text-white"
+                                  />
+                                  <div className="grid grid-cols-5 gap-1.5 text-[11px]">
+                                    {[
+                                      { label: 'Grams', val: it.grams, key: 'grams' as const },
+                                      { label: 'Kcal', val: itemKcal, key: 'kcal' as const },
+                                      { label: 'Pro g', val: itemP, key: 'proteinG' as const },
+                                      { label: 'Carb g', val: itemC, key: 'carbsG' as const },
+                                      { label: 'Fat g', val: itemF, key: 'fatG' as const },
+                                    ].map((field) => (
+                                      <label key={field.key} className="block">
+                                        <span className="text-[9.5px] text-[#8A8A8A] block mb-0.5">
+                                          {field.label}
+                                        </span>
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          step={field.key === 'grams' || field.key === 'kcal' ? 1 : 0.5}
+                                          value={field.val}
+                                          onChange={(e) =>
+                                            handleUpdatePhotoItem(idx, {
+                                              [field.key]: Math.max(0, Number(e.target.value) || 0),
+                                            })
+                                          }
+                                          className="w-full h-8 px-2 rounded-lg bg-[#1B1B1B] border border-[#343434] font-mono-telemetry text-white text-[12px]"
+                                        />
+                                      </label>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+
+                        <button
+                          type="button"
+                          onClick={() => handleCommitParsedItems(photoItems)}
+                          className="w-full h-11 mf-btn-white text-[14px] cursor-pointer"
+                        >
+                          Log {photoItems.length} Scanned Item{photoItems.length > 1 ? 's' : ''} ({livePhotoFacts.calories} kcal)
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}

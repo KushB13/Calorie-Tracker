@@ -15,6 +15,7 @@ import { SegmentedProgressBar } from '@/components/ui/SegmentedProgressBar';
 import { MicronutrientPanel } from '@/components/nutrition/MicronutrientPanel';
 import { FoodLoggerSheet, type LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
 import { GapCloserModal } from '@/components/nutrition/GapCloserModal';
+import { MicronutrientCoachCard } from '@/components/nutrition/MicronutrientCoachCard';
 import { getTargetMacrosForDate } from '@/lib/adaptiveEngine';
 import { addDaysToLocalKey, formatHourLabel, formatShortDate, getDayOfWeekIndex } from '@/utils/date';
 import { formatWater } from '@/utils/units';
@@ -359,7 +360,10 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
             )}
           </>
         ) : (
-          <MicronutrientPanel />
+          <div className="space-y-4">
+            <MicronutrientCoachCard />
+            <MicronutrientPanel />
+          </div>
         )}
       </div>
 

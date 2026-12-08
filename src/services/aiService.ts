@@ -402,28 +402,254 @@ export async function parseNaturalLanguageMeal(
   };
 }
 
+export interface CompressedPhotoPayload {
+  dataUrl: string;
+  base64Data: string;
+  width: number;
+  height: number;
+}
+
+export interface FoodPhotoPlanContext {
+  goal: PrimaryGoal;
+  remainingCalories: number;
+  remainingProteinG: number;
+  remainingCarbsG: number;
+  remainingFatG: number;
+  strictNoMeatFishEggs: boolean;
+  allergies?: string[];
+  lowestMicros?: string[];
+}
+
+export interface FoodNutritionFacts {
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  fiberG: number;
+  sugarG: number;
+  saturatedFatG: number;
+  sodiumMg: number;
+  potassiumMg: number;
+  calciumMg: number;
+  ironMg: number;
+  magnesiumMg: number;
+  vitaminCMg: number;
+  vitaminDMcg: number;
+  vitaminB12Mcg: number;
+  zincMg: number;
+  omega3G: number;
+}
+
+export interface FoodPlanScore {
+  score: number; // 0..100
+  grade: 'Excellent Fit' | 'Strong Fit' | 'Moderate Fit' | 'Occasional Treat';
+  why: string;
+  highlights: string[];
+  watchouts: string[];
+}
+
+export function computeFoodNutritionFacts(items: ParsedMealItem[]): FoodNutritionFacts {
+  const sum: FoodNutritionFacts = {
+    calories: 0,
+    proteinG: 0,
+    carbsG: 0,
+    fatG: 0,
+    fiberG: 0,
+    sugarG: 0,
+    saturatedFatG: 0,
+    sodiumMg: 0,
+    potassiumMg: 0,
+    calciumMg: 0,
+    ironMg: 0,
+    magnesiumMg: 0,
+    vitaminCMg: 0,
+    vitaminDMcg: 0,
+    vitaminB12Mcg: 0,
+    zincMg: 0,
+    omega3G: 0,
+  };
+  for (const it of items) {
+    const m = Math.max(0, it.grams) / 100;
+    const f = it.food;
+    const mic = f.micronutrientsPer100g || {};
+    sum.calories += f.caloriesPer100g * m;
+    sum.proteinG += f.proteinPer100g * m;
+    sum.carbsG += f.carbsPer100g * m;
+    sum.fatG += f.fatPer100g * m;
+    sum.fiberG += (mic.dietary_fiber || 0) * m;
+    sum.sugarG += (mic.total_sugars || 0) * m;
+    sum.saturatedFatG += (mic.saturated_fat || 0) * m;
+    sum.sodiumMg += (mic.sodium || 0) * m;
+    sum.potassiumMg += (mic.potassium || 0) * m;
+    sum.calciumMg += (mic.calcium || 0) * m;
+    sum.ironMg += (mic.iron || 0) * m;
+    sum.magnesiumMg += (mic.magnesium || 0) * m;
+    sum.vitaminCMg += (mic.vitamin_c || 0) * m;
+    sum.vitaminDMcg += (mic.vitamin_d || 0) * m;
+    sum.vitaminB12Mcg += (mic.vitamin_b12 || 0) * m;
+    sum.zincMg += (mic.zinc || 0) * m;
+    sum.omega3G += (mic.omega_3_ala || 0) * m;
+  }
+  return {
+    calories: Math.round(sum.calories),
+    proteinG: Math.round(sum.proteinG * 10) / 10,
+    carbsG: Math.round(sum.carbsG * 10) / 10,
+    fatG: Math.round(sum.fatG * 10) / 10,
+    fiberG: Math.round(sum.fiberG * 10) / 10,
+    sugarG: Math.round(sum.sugarG * 10) / 10,
+    saturatedFatG: Math.round(sum.saturatedFatG * 10) / 10,
+    sodiumMg: Math.round(sum.sodiumMg),
+    potassiumMg: Math.round(sum.potassiumMg),
+    calciumMg: Math.round(sum.calciumMg),
+    ironMg: Math.round(sum.ironMg * 10) / 10,
+    magnesiumMg: Math.round(sum.magnesiumMg),
+    vitaminCMg: Math.round(sum.vitaminCMg),
+    vitaminDMcg: Math.round(sum.vitaminDMcg * 10) / 10,
+    vitaminB12Mcg: Math.round(sum.vitaminB12Mcg * 10) / 10,
+    zincMg: Math.round(sum.zincMg * 10) / 10,
+    omega3G: Math.round(sum.omega3G * 10) / 10,
+  };
+}
+
+export function computeFoodPlanScore(
+  facts: FoodNutritionFacts,
+  ctx?: FoodPhotoPlanContext
+): FoodPlanScore {
+  const kcal = Math.max(1, facts.calories);
+  const proteinPct = ((facts.proteinG * 4) / kcal) * 100;
+  let score = 68;
+  const highlights: string[] = [];
+  const watchouts: string[] = [];
+
+  if (proteinPct >= 28 || facts.proteinG >= 28) {
+    score += 14;
+    highlights.push(`Strong protein density (${Math.round(facts.proteinG)}g protein, ${Math.round(proteinPct)}% of kcal)`);
+  } else if (proteinPct >= 18) {
+    score += 7;
+    highlights.push(`Balanced protein contribution (${Math.round(facts.proteinG)}g)`);
+  } else if (ctx?.goal === 'fat_loss' || ctx?.goal === 'body_recomp') {
+    score -= 8;
+    watchouts.push('Lower protein density — pair with Greek yogurt, paneer, tofu, or whey to hit your protein target');
+  }
+
+  if (facts.fiberG >= 6) {
+    score += 9;
+    highlights.push(`Rich in fiber (${facts.fiberG}g) for satiety & gut health`);
+  } else if (facts.fiberG >= 3) {
+    score += 4;
+  }
+
+  const microCount = [
+    facts.calciumMg >= 120,
+    facts.ironMg >= 2,
+    facts.magnesiumMg >= 45,
+    facts.potassiumMg >= 350,
+    facts.vitaminCMg >= 15,
+    facts.vitaminB12Mcg >= 0.4,
+    facts.vitaminDMcg >= 1.5,
+  ].filter(Boolean).length;
+  if (microCount >= 3) {
+    score += 8;
+    highlights.push('High micronutrient density across key vitamins & minerals');
+  }
+
+  if (facts.sugarG >= 28 && facts.fiberG < 4) {
+    score -= 10;
+    watchouts.push(`Higher added/total sugar (${facts.sugarG}g) relative to fiber`);
+  }
+  if (facts.sodiumMg >= 950) {
+    score -= 7;
+    watchouts.push(`Higher sodium (~${facts.sodiumMg}mg) — balance with water & potassium`);
+  }
+  if (facts.saturatedFatG >= 14) {
+    score -= 6;
+    watchouts.push(`Elevated saturated fat (${facts.saturatedFatG}g)`);
+  }
+
+  if (ctx) {
+    if (ctx.remainingCalories > 0 && facts.calories <= ctx.remainingCalories + 80) {
+      score += 5;
+      highlights.push(`Fits cleanly inside today’s ${Math.round(ctx.remainingCalories)} kcal remaining budget`);
+    } else if (ctx.remainingCalories > 0 && facts.calories > ctx.remainingCalories + 250) {
+      score -= 8;
+      watchouts.push(`Exceeds remaining ${Math.round(ctx.remainingCalories)} kcal budget — consider a smaller portion`);
+    }
+  }
+
+  score = Math.max(15, Math.min(99, Math.round(score)));
+  const grade: FoodPlanScore['grade'] =
+    score >= 82
+      ? 'Excellent Fit'
+      : score >= 66
+        ? 'Strong Fit'
+        : score >= 48
+          ? 'Moderate Fit'
+          : 'Occasional Treat';
+
+  const goalLabel = ctx?.goal ? ctx.goal.replace('_', ' ') : 'your current';
+  const why =
+    score >= 80
+      ? `This meal aligns very well with your ${goalLabel} plan, delivering ${Math.round(facts.proteinG)}g protein and ${facts.fiberG}g fiber in ${facts.calories} kcal.`
+      : score >= 65
+        ? `A solid choice for your ${goalLabel} plan (${facts.calories} kcal, ${Math.round(facts.proteinG)}g P / ${Math.round(facts.carbsG)}g C / ${Math.round(facts.fatG)}g F).`
+        : `Fits best as an occasional option for your ${goalLabel} plan — consider balancing the rest of today with lean protein and fibrous veggies.`;
+
+  return {
+    score,
+    grade,
+    why,
+    highlights: highlights.slice(0, 3),
+    watchouts: watchouts.slice(0, 2),
+  };
+}
+
 export async function analyzeFoodPhoto(
-  file: File,
+  file: File | null,
   mode: 'meal_photo' | 'nutrition_label',
-  strictNoMeatFishEggs = true
+  strictNoMeatFishEggs = true,
+  options?: {
+    planContext?: FoodPhotoPlanContext;
+    userContext?: string;
+    existingCompressed?: CompressedPhotoPayload;
+  }
 ): Promise<{
   previewUrl: string;
+  compressed: CompressedPhotoPayload;
   items: ParsedMealItem[];
+  nutritionFacts: FoodNutritionFacts;
+  foodScore: FoodPlanScore;
   summary: string;
   usedGemini: boolean;
 }> {
-  const compressed = await compressImageToJpeg1024(file);
+  const compressed = options?.existingCompressed
+    ? options.existingCompressed
+    : file
+      ? await compressImageToJpeg1024(file)
+      : { dataUrl: '', base64Data: '', width: 0, height: 0 };
 
-  if (isNutritionGeminiConfigured) {
+  const planCtx = options?.planContext;
+  const userContext = options?.userContext?.trim();
+
+  if (isNutritionGeminiConfigured && compressed.base64Data) {
     try {
-      const prompt =
+      const ctxLines = [
         mode === 'nutrition_label'
-          ? 'Read this Nutrition Facts label and return ONLY JSON array [{"name": string, "grams": number, "caloriesPer100g": number, "proteinPer100g": number, "carbsPer100g": number, "fatPer100g": number}].'
-          : `${
-              strictNoMeatFishEggs
-                ? 'Assume lacto-vegetarian ingredients only (dairy allowed; no meat, fish, or eggs).'
-                : ''
-            } Estimate the meal components in this photo and return ONLY JSON array [{"name": string, "grams": number, "caloriesPer100g": number, "proteinPer100g": number, "carbsPer100g": number, "fatPer100g": number}].`;
+          ? 'Read this Nutrition Facts label accurately.'
+          : 'Identify all meal components and realistic portion sizes in this food photo.',
+        strictNoMeatFishEggs
+          ? 'STRICT LACTO-VEGETARIAN GUARDRAIL: Dairy is allowed; assume/keep plant & dairy ingredients (zero meat, fish, or eggs).'
+          : '',
+        userContext
+          ? `IMPORTANT USER CONTEXT / CORRECTION (prioritize this over visual guesswork): "${userContext}"`
+          : '',
+        planCtx
+          ? `USER PLAN CONTEXT: Goal=${planCtx.goal}, Remaining Today=${Math.round(planCtx.remainingCalories)} kcal (${Math.round(planCtx.remainingProteinG)}P / ${Math.round(planCtx.remainingCarbsG)}C / ${Math.round(planCtx.remainingFatG)}F), Allergies=${(planCtx.allergies || []).join(', ') || 'None'}, Low Micros=${(planCtx.lowestMicros || []).join(', ') || 'None'}.`
+          : '',
+        'Return ONLY valid JSON object (no markdown asterisks):',
+        '{"items":[{"name":string,"grams":number,"caloriesPer100g":number,"proteinPer100g":number,"carbsPer100g":number,"fatPer100g":number,"fiberPer100g":number,"sugarPer100g":number,"saturatedFatPer100g":number,"sodiumMgPer100g":number,"potassiumMgPer100g":number,"calciumMgPer100g":number,"ironMgPer100g":number,"magnesiumMgPer100g":number,"vitaminCMgPer100g":number,"vitaminDMcgPer100g":number,"vitaminB12McgPer100g":number,"zincMgPer100g":number,"omega3GPer100g":number}],"foodScore":{"score":number (0..100),"grade":"Excellent Fit"|"Strong Fit"|"Moderate Fit"|"Occasional Treat","why":string (1-2 concise plain sentences tied to their body & plan),"highlights":string[],"watchouts":string[]}}',
+      ]
+        .filter(Boolean)
+        .join('\n');
 
       const rawText = await callGeminiGenerateContent(
         'nutrition',
@@ -432,49 +658,115 @@ export async function analyzeFoodPhoto(
             {
               role: 'user',
               parts: [
-                { text: prompt },
+                { text: ctxLines },
                 { inline_data: { mime_type: 'image/jpeg', data: compressed.base64Data } },
               ],
             },
           ],
+          generationConfig: { maxOutputTokens: 1100 },
         },
-        15000
+        18000
       );
 
       if (rawText) {
-        const arr = JSON.parse(extractJsonBlock(rawText)) as {
-          name: string;
-          grams: number;
-          caloriesPer100g: number;
-          proteinPer100g: number;
-          carbsPer100g: number;
-          fatPer100g: number;
-        }[];
-        if (Array.isArray(arr) && arr.length > 0) {
-          const items: ParsedMealItem[] = arr
+        const parsed = JSON.parse(extractJsonBlock(rawText)) as {
+          items?: {
+            name: string;
+            grams: number;
+            caloriesPer100g: number;
+            proteinPer100g: number;
+            carbsPer100g: number;
+            fatPer100g: number;
+            fiberPer100g?: number;
+            sugarPer100g?: number;
+            saturatedFatPer100g?: number;
+            sodiumMgPer100g?: number;
+            potassiumMgPer100g?: number;
+            calciumMgPer100g?: number;
+            ironMgPer100g?: number;
+            magnesiumMgPer100g?: number;
+            vitaminCMgPer100g?: number;
+            vitaminDMcgPer100g?: number;
+            vitaminB12McgPer100g?: number;
+            zincMgPer100g?: number;
+            omega3GPer100g?: number;
+          }[];
+          foodScore?: Partial<FoodPlanScore>;
+        };
+
+        const rawItems = Array.isArray(parsed) ? (parsed as NonNullable<typeof parsed.items>) : parsed.items;
+        if (Array.isArray(rawItems) && rawItems.length > 0) {
+          const items: ParsedMealItem[] = rawItems
             .filter((x) => !(strictNoMeatFishEggs && violatesLactoVegetarianConstraint(x.name)))
-            .map((x, idx) => ({
-              grams: Math.max(10, Math.round(x.grams || 100)),
-              food: {
-                id: `ai_img_${Date.now()}_${idx}`,
-                name: x.name,
-                source: 'ai_estimate',
-                servingSizeG: Math.round(x.grams || 100),
-                servingLabel: `${Math.round(x.grams || 100)}g`,
-                caloriesPer100g: Math.round(x.caloriesPer100g || 140),
-                proteinPer100g: Math.round((x.proteinPer100g || 8) * 10) / 10,
-                carbsPer100g: Math.round((x.carbsPer100g || 16) * 10) / 10,
-                fatPer100g: Math.round((x.fatPer100g || 5) * 10) / 10,
-                micronutrientsPer100g: {},
-                dietaryTags: ['lacto_vegetarian'],
-                containsMeatFishOrEggs: false,
-              },
-            }));
+            .map((x, idx) => {
+              const grams = Math.max(5, Math.round(x.grams || 100));
+              return {
+                grams,
+                food: {
+                  id: `ai_img_${Date.now()}_${idx}`,
+                  name: cleanPlainText(x.name || 'Scanned Food'),
+                  source: 'ai_estimate',
+                  servingSizeG: grams,
+                  servingLabel: `${grams}g`,
+                  caloriesPer100g: Math.max(0, Math.round(x.caloriesPer100g || 140)),
+                  proteinPer100g: Math.max(0, Math.round((x.proteinPer100g || 0) * 10) / 10),
+                  carbsPer100g: Math.max(0, Math.round((x.carbsPer100g || 0) * 10) / 10),
+                  fatPer100g: Math.max(0, Math.round((x.fatPer100g || 0) * 10) / 10),
+                  micronutrientsPer100g: {
+                    dietary_fiber: Math.max(0, Number(x.fiberPer100g || 0)),
+                    total_sugars: Math.max(0, Number(x.sugarPer100g || 0)),
+                    saturated_fat: Math.max(0, Number(x.saturatedFatPer100g || 0)),
+                    sodium: Math.max(0, Number(x.sodiumMgPer100g || 0)),
+                    potassium: Math.max(0, Number(x.potassiumMgPer100g || 0)),
+                    calcium: Math.max(0, Number(x.calciumMgPer100g || 0)),
+                    iron: Math.max(0, Number(x.ironMgPer100g || 0)),
+                    magnesium: Math.max(0, Number(x.magnesiumMgPer100g || 0)),
+                    vitamin_c: Math.max(0, Number(x.vitaminCMgPer100g || 0)),
+                    vitamin_d: Math.max(0, Number(x.vitaminDMcgPer100g || 0)),
+                    vitamin_b12: Math.max(0, Number(x.vitaminB12McgPer100g || 0)),
+                    zinc: Math.max(0, Number(x.zincMgPer100g || 0)),
+                    omega_3_ala: Math.max(0, Number(x.omega3GPer100g || 0)),
+                  },
+                  dietaryTags: strictNoMeatFishEggs ? ['lacto_vegetarian'] : [],
+                  containsMeatFishOrEggs: false,
+                },
+              };
+            });
+
           if (items.length > 0) {
+            const facts = computeFoodNutritionFacts(items);
+            const fallbackScore = computeFoodPlanScore(facts, planCtx);
+            const aiScore = parsed.foodScore;
+            const foodScore: FoodPlanScore =
+              aiScore && typeof aiScore.score === 'number' && aiScore.why
+                ? {
+                    score: Math.max(10, Math.min(100, Math.round(aiScore.score))),
+                    grade:
+                      aiScore.grade === 'Excellent Fit' ||
+                      aiScore.grade === 'Strong Fit' ||
+                      aiScore.grade === 'Moderate Fit' ||
+                      aiScore.grade === 'Occasional Treat'
+                        ? aiScore.grade
+                        : fallbackScore.grade,
+                    why: cleanPlainText(aiScore.why),
+                    highlights: Array.isArray(aiScore.highlights)
+                      ? aiScore.highlights.map(cleanPlainText).filter(Boolean).slice(0, 3)
+                      : fallbackScore.highlights,
+                    watchouts: Array.isArray(aiScore.watchouts)
+                      ? aiScore.watchouts.map(cleanPlainText).filter(Boolean).slice(0, 2)
+                      : fallbackScore.watchouts,
+                  }
+                : fallbackScore;
+
             return {
               previewUrl: compressed.dataUrl,
+              compressed,
               items,
-              summary: `Gemini Vision (${GEMINI_MODEL}) analyzed ${compressed.width}×${compressed.height}px JPEG (${items.length} item${items.length > 1 ? 's' : ''}).`,
+              nutritionFacts: facts,
+              foodScore,
+              summary: userContext
+                ? `Updated with your context via ${GEMINI_MODEL} (${items.length} item${items.length > 1 ? 's' : ''}).`
+                : `Gemini Vision (${GEMINI_MODEL}) analyzed ${compressed.width}×${compressed.height}px JPEG (${items.length} item${items.length > 1 ? 's' : ''}).`,
               usedGemini: true,
             };
           }
@@ -493,11 +785,16 @@ export async function analyzeFoodPhoto(
           { food: STARTER_FOOD_BY_ID.starter_basmati_rice, grams: 180 },
           { food: STARTER_FOOD_BY_ID.starter_broccoli, grams: 120 },
         ];
+  const fallbackFacts = computeFoodNutritionFacts(fallbackItems);
+  const fallbackScore = computeFoodPlanScore(fallbackFacts, planCtx);
 
   return {
     previewUrl: compressed.dataUrl,
+    compressed,
     items: fallbackItems,
-    summary: `Compressed to ${compressed.width}×${compressed.height}px JPEG • Local lacto-vegetarian estimator active.`,
+    nutritionFacts: fallbackFacts,
+    foodScore: fallbackScore,
+    summary: `Compressed to ${compressed.width}×${compressed.height}px JPEG • Local nutrition estimator active.`,
     usedGemini: false,
   };
 }
@@ -1456,6 +1753,455 @@ export async function generateReadinessAssessment(params: {
     recommendedAction,
     overMavCount,
     deficitDepthKcal,
+    usedGemini: false,
+  };
+}
+
+/**
+ * Intelligence Add-On A: Overall Body Health & Vitality Score (0–100)
+ * Exclusively uses VITE_GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
+ */
+export interface BodyHealthPillar {
+  key: 'nutrition' | 'micronutrients' | 'metabolic' | 'strength' | 'recovery';
+  label: string;
+  score: number;
+  color: string;
+  detail: string;
+}
+
+export interface BodyHealthReport {
+  dateKey: string;
+  overallScore: number;
+  statusLabel: 'Thriving' | 'Strong Momentum' | 'Building Consistency' | 'Needs Recovery';
+  headline: string;
+  summary: string;
+  topStrength: string;
+  topOpportunity: string;
+  actionSteps: string[];
+  pillars: BodyHealthPillar[];
+  usedGemini: boolean;
+}
+
+export async function generateBodyHealthScore(params: {
+  uid: string;
+  dateKey: string;
+  goal: PrimaryGoal;
+  nutritionAdherenceScore: number; // 0..100
+  microCoveragePct: number; // 0..100
+  metabolicScore: number; // 0..100
+  strengthScore: number; // 0..100
+  recoveryScore: number; // 0..100
+  avgSteps7d: number;
+  avgWaterMl7d: number;
+  weeklyHardSets: number;
+  estimatedTDEE: number;
+  strictNoMeatFishEggs: boolean;
+  forceRefresh?: boolean;
+}): Promise<BodyHealthReport> {
+  const pillars: BodyHealthPillar[] = [
+    {
+      key: 'nutrition',
+      label: 'Macro Alignment',
+      score: Math.max(0, Math.min(100, Math.round(params.nutritionAdherenceScore))),
+      color: '#5B9DF9',
+      detail: '7-day calorie & protein consistency',
+    },
+    {
+      key: 'micronutrients',
+      label: '84-Micro Density',
+      score: Math.max(0, Math.min(100, Math.round(params.microCoveragePct))),
+      color: '#50B87F',
+      detail: `${Math.round(params.microCoveragePct)}% overall DRI coverage`,
+    },
+    {
+      key: 'metabolic',
+      label: 'Metabolic Trend',
+      score: Math.max(0, Math.min(100, Math.round(params.metabolicScore))),
+      color: '#A882F6',
+      detail: `TDEE ${params.estimatedTDEE} kcal`,
+    },
+    {
+      key: 'strength',
+      label: 'Strength & Volume',
+      score: Math.max(0, Math.min(100, Math.round(params.strengthScore))),
+      color: '#F5805B',
+      detail: `${params.weeklyHardSets} hard sets/wk`,
+    },
+    {
+      key: 'recovery',
+      label: 'Steps & Hydration',
+      score: Math.max(0, Math.min(100, Math.round(params.recoveryScore))),
+      color: '#F8D053',
+      detail: `${params.avgSteps7d.toLocaleString()} steps • ${(params.avgWaterMl7d / 1000).toFixed(1)}L/d`,
+    },
+  ];
+
+  const overallScore = Math.round(
+    pillars[0].score * 0.25 +
+      pillars[1].score * 0.2 +
+      pillars[2].score * 0.2 +
+      pillars[3].score * 0.2 +
+      pillars[4].score * 0.15
+  );
+
+  const statusLabel: BodyHealthReport['statusLabel'] =
+    overallScore >= 82
+      ? 'Thriving'
+      : overallScore >= 66
+        ? 'Strong Momentum'
+        : overallScore >= 48
+          ? 'Building Consistency'
+          : 'Needs Recovery';
+
+  const cacheKey = `obsidian_body_health_v1_${params.uid}_${params.dateKey}`;
+  if (!params.forceRefresh && typeof window !== 'undefined') {
+    try {
+      const cached = window.localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached) as BodyHealthReport;
+        if (parsed && parsed.dateKey === params.dateKey && parsed.headline) {
+          return { ...parsed, overallScore, statusLabel, pillars };
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const sortedPillars = [...pillars].sort((a, b) => b.score - a.score);
+  const strongest = sortedPillars[0];
+  const weakest = sortedPillars[sortedPillars.length - 1];
+
+  if (isIntelligenceGeminiConfigured) {
+    try {
+      const prompt = [
+        'Synthesize a concise, adherence-neutral Overall Body Health & Vitality briefing for an athlete.',
+        `Overall Score: ${overallScore}/100 (${statusLabel}) | Goal: ${params.goal} | Diet: ${params.strictNoMeatFishEggs ? 'Strict lacto-vegetarian (dairy OK, zero meat/fish/eggs)' : 'Flexible'}`,
+        `Pillars: ${pillars.map((p) => `${p.label}=${p.score}/100 (${p.detail})`).join(', ')}`,
+        'Return ONLY valid JSON: {"headline": string (max 7 words), "summary": string (2 concise plain sentences, zero markdown asterisks), "topStrength": string (max 10 words), "topOpportunity": string (max 10 words), "actionSteps": [string, string, string] (3 short concrete habits for the next 7 days)}.',
+      ].join('\n');
+
+      const raw = await callGeminiGenerateContent(
+        'intelligence',
+        {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 320 },
+        },
+        12000
+      );
+
+      if (raw) {
+        const parsed = JSON.parse(extractJsonBlock(raw)) as {
+          headline?: string;
+          summary?: string;
+          topStrength?: string;
+          topOpportunity?: string;
+          actionSteps?: string[];
+        };
+        if (parsed.headline && parsed.summary) {
+          const result: BodyHealthReport = {
+            dateKey: params.dateKey,
+            overallScore,
+            statusLabel,
+            headline: cleanPlainText(parsed.headline),
+            summary: cleanPlainText(parsed.summary),
+            topStrength: cleanPlainText(parsed.topStrength || `${strongest.label} (${strongest.score}/100)`),
+            topOpportunity: cleanPlainText(parsed.topOpportunity || `Lift ${weakest.label} (${weakest.score}/100)`),
+            actionSteps: Array.isArray(parsed.actionSteps)
+              ? parsed.actionSteps.map(cleanPlainText).filter(Boolean).slice(0, 3)
+              : [
+                  `Focus on ${weakest.label.toLowerCase()} first this week`,
+                  'Hit protein within 10g of target daily',
+                  'Log morning weigh-ins 4+ days for tight TDEE tracking',
+                ],
+            pillars,
+            usedGemini: true,
+          };
+          if (typeof window !== 'undefined') {
+            try {
+              window.localStorage.setItem(cacheKey, JSON.stringify(result));
+            } catch {
+              // ignore
+            }
+          }
+          return result;
+        }
+      }
+    } catch {
+      // Fallback cleanly
+    }
+  }
+
+  return {
+    dateKey: params.dateKey,
+    overallScore,
+    statusLabel,
+    headline: `${statusLabel} — ${strongest.label} Leads`,
+    summary: `Your strongest health pillar is ${strongest.label} (${strongest.score}/100), while ${weakest.label} (${weakest.score}/100) offers the highest return over the next 7 days. Small consistent daily habits compound fastest without restrictive swings.`,
+    topStrength: `${strongest.label} at ${strongest.score}/100`,
+    topOpportunity: `Boost ${weakest.label} (${weakest.score}/100)`,
+    actionSteps: [
+      `Prioritize ${weakest.label} daily this week`,
+      'Keep hydration above 2.5L and steps steady',
+      'Anchor meals around high-protein whole foods',
+    ],
+    pillars,
+    usedGemini: false,
+  };
+}
+
+/**
+ * Intelligence Add-On B: 84-Micronutrient Deep-Dive & Deficiency Coach
+ * Exclusively uses VITE_GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
+ */
+export interface MicronutrientCoachBrief {
+  dateKey: string;
+  headline: string;
+  summary: string;
+  priorityGaps: { nutrient: string; whyItMatters: string; bestFoodFix: string }[];
+  synergyTip: string;
+  usedGemini: boolean;
+}
+
+export async function generateMicronutrientCoachBrief(params: {
+  uid: string;
+  dateKey: string;
+  overallCoveragePct: number;
+  lowestMicros: { name: string; percentOfDri: number }[];
+  strictNoMeatFishEggs: boolean;
+  allergies: string[];
+  goal: PrimaryGoal;
+  forceRefresh?: boolean;
+}): Promise<MicronutrientCoachBrief> {
+  const cacheKey = `obsidian_micro_coach_v1_${params.uid}_${params.dateKey}`;
+  if (!params.forceRefresh && typeof window !== 'undefined') {
+    try {
+      const cached = window.localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached) as MicronutrientCoachBrief;
+        if (parsed && parsed.dateKey === params.dateKey && parsed.headline) {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const topGaps = params.lowestMicros.slice(0, 4);
+
+  if (isIntelligenceGeminiConfigured) {
+    try {
+      const prompt = [
+        'Act as a sports nutrition micronutrient specialist.',
+        `Overall 84-Micronutrient DRI Coverage: ${params.overallCoveragePct}% | Goal: ${params.goal}`,
+        `Lowest Micronutrients: ${topGaps.map((m) => `${m.name} (${m.percentOfDri}% DRI)`).join(', ') || 'General coverage'}`,
+        params.strictNoMeatFishEggs
+          ? 'STRICT LACTO-VEGETARIAN GUARDRAIL: Dairy is allowed; ZERO meat, fish, or eggs in any food recommendation.'
+          : 'Whole-food recommendations.',
+        params.allergies.length > 0 ? `Allergies to avoid: ${params.allergies.join(', ')}` : '',
+        'Return ONLY valid JSON: {"headline": string (max 7 words), "summary": string (1-2 concise plain sentences, zero markdown asterisks), "priorityGaps": [{"nutrient": string, "whyItMatters": string (short), "bestFoodFix": string (1 concrete diet-safe food/portion)}] (max 3 items), "synergyTip": string (1 absorption pairing tip)}.',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const raw = await callGeminiGenerateContent(
+        'intelligence',
+        {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 380 },
+        },
+        12000
+      );
+
+      if (raw) {
+        const parsed = JSON.parse(extractJsonBlock(raw)) as {
+          headline?: string;
+          summary?: string;
+          priorityGaps?: { nutrient: string; whyItMatters: string; bestFoodFix: string }[];
+          synergyTip?: string;
+        };
+        if (parsed.headline && parsed.summary) {
+          const safeGaps = (parsed.priorityGaps || [])
+            .filter((g) => !(params.strictNoMeatFishEggs && violatesLactoVegetarianConstraint(g.bestFoodFix || '')))
+            .slice(0, 3)
+            .map((g) => ({
+              nutrient: cleanPlainText(g.nutrient),
+              whyItMatters: cleanPlainText(g.whyItMatters),
+              bestFoodFix: cleanPlainText(g.bestFoodFix),
+            }));
+          const result: MicronutrientCoachBrief = {
+            dateKey: params.dateKey,
+            headline: cleanPlainText(parsed.headline),
+            summary: cleanPlainText(parsed.summary),
+            priorityGaps: safeGaps,
+            synergyTip: cleanPlainText(
+              parsed.synergyTip || 'Pair iron-rich lentils or spinach with Vitamin C (citrus or bell peppers) to boost absorption.'
+            ),
+            usedGemini: true,
+          };
+          if (typeof window !== 'undefined') {
+            try {
+              window.localStorage.setItem(cacheKey, JSON.stringify(result));
+            } catch {
+              // ignore
+            }
+          }
+          return result;
+        }
+      }
+    } catch {
+      // Fallback cleanly
+    }
+  }
+
+  return {
+    dateKey: params.dateKey,
+    headline: 'Targeted Micronutrient Upgrade',
+    summary: `Your 84-micronutrient DRI coverage is currently ${params.overallCoveragePct}%. Closing your top 2–3 low-DRI nutrients with whole foods will directly support recovery and energy.`,
+    priorityGaps: topGaps.slice(0, 3).map((g) => ({
+      nutrient: `${g.name} (${g.percentOfDri}%)`,
+      whyItMatters: 'Supports cellular energy, immunity, and training recovery',
+      bestFoodFix: params.strictNoMeatFishEggs
+        ? 'Fortified dairy, Greek yogurt, spinach, lentils, pumpkin seeds, or nutritional yeast'
+        : 'Leafy greens, legumes, fortified dairy, seeds, and colorful whole foods',
+    })),
+    synergyTip: 'Pair plant iron sources (lentils, spinach) with Vitamin C (lemon, bell pepper, berries) to multiply absorption.',
+    usedGemini: false,
+  };
+}
+
+/**
+ * Intelligence Add-On C: AI Weight Trend & Plateau Forecaster
+ * Exclusively uses VITE_GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
+ */
+export interface TrendForecast {
+  dateKey: string;
+  headline: string;
+  etaLabel: string;
+  plateauRisk: 'Low' | 'Watch' | 'Elevated';
+  forecastNote: string;
+  recommendation: string;
+  usedGemini: boolean;
+}
+
+export async function generateTrendForecast(params: {
+  uid: string;
+  dateKey: string;
+  goal: PrimaryGoal;
+  currentTrendKg: number;
+  goalWeightKg?: number;
+  trendDelta30dKg: number;
+  estimatedTDEE: number;
+  targetCalories: number;
+  confidenceScore: number;
+  unitSystem: UnitSystem;
+  forceRefresh?: boolean;
+}): Promise<TrendForecast> {
+  const cacheKey = `obsidian_trend_forecast_v1_${params.uid}_${params.dateKey}`;
+  if (!params.forceRefresh && typeof window !== 'undefined') {
+    try {
+      const cached = window.localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached) as TrendForecast;
+        if (parsed && parsed.dateKey === params.dateKey && parsed.headline) {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const weeklyRateKg = params.trendDelta30dKg / 4.28;
+  const remainingKg =
+    typeof params.goalWeightKg === 'number' ? params.goalWeightKg - params.currentTrendKg : 0;
+
+  let etaLabel = 'Maintenance Cruise';
+  if (typeof params.goalWeightKg === 'number' && Math.abs(remainingKg) > 0.3) {
+    const movingTowardGoal =
+      (remainingKg < 0 && weeklyRateKg < -0.05) || (remainingKg > 0 && weeklyRateKg > 0.05);
+    if (movingTowardGoal) {
+      const weeks = Math.max(1, Math.min(104, Math.round(Math.abs(remainingKg / weeklyRateKg))));
+      etaLabel = `~${weeks} week${weeks === 1 ? '' : 's'} to goal`;
+    } else {
+      etaLabel = 'Pace paused — recalibrate';
+    }
+  }
+
+  const deficit = params.estimatedTDEE - params.targetCalories;
+  const plateauRisk: TrendForecast['plateauRisk'] =
+    params.goal === 'fat_loss' && Math.abs(weeklyRateKg) < 0.08 && deficit > 300
+      ? 'Elevated'
+      : params.confidenceScore < 55
+        ? 'Watch'
+        : 'Low';
+
+  if (isIntelligenceGeminiConfigured) {
+    try {
+      const unit = params.unitSystem === 'imperial' ? 'lb' : 'kg';
+      const conv = (kg: number) =>
+        params.unitSystem === 'imperial' ? (kg * 2.20462).toFixed(1) : kg.toFixed(1);
+      const prompt = [
+        'Write a concise, adherence-neutral Weight Trend & Metabolic Forecast for an athlete.',
+        `Goal: ${params.goal} | Current EMA Trend: ${conv(params.currentTrendKg)} ${unit} | Goal Weight: ${params.goalWeightKg ? `${conv(params.goalWeightKg)} ${unit}` : 'None'}`,
+        `30-Day Trend Delta: ${conv(params.trendDelta30dKg)} ${unit} | Computed ETA: ${etaLabel} | Plateau Risk: ${plateauRisk}`,
+        `Adaptive TDEE: ${params.estimatedTDEE} kcal | Target Intake: ${params.targetCalories} kcal | Confidence: ${params.confidenceScore}%`,
+        'Return ONLY valid JSON: {"headline": string (max 7 words), "forecastNote": string (1-2 concise plain sentences, zero markdown asterisks), "recommendation": string (1 short actionable next step)}.',
+      ].join('\n');
+
+      const raw = await callGeminiGenerateContent(
+        'intelligence',
+        {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 240 },
+        },
+        11000
+      );
+
+      if (raw) {
+        const parsed = JSON.parse(extractJsonBlock(raw)) as {
+          headline?: string;
+          forecastNote?: string;
+          recommendation?: string;
+        };
+        if (parsed.headline && parsed.forecastNote) {
+          const result: TrendForecast = {
+            dateKey: params.dateKey,
+            headline: cleanPlainText(parsed.headline),
+            etaLabel,
+            plateauRisk,
+            forecastNote: cleanPlainText(parsed.forecastNote),
+            recommendation: cleanPlainText(
+              parsed.recommendation || 'Keep logging weigh-ins and meals consistently for your next weekly check-in.'
+            ),
+            usedGemini: true,
+          };
+          if (typeof window !== 'undefined') {
+            try {
+              window.localStorage.setItem(cacheKey, JSON.stringify(result));
+            } catch {
+              // ignore
+            }
+          }
+          return result;
+        }
+      }
+    } catch {
+      // Fallback cleanly
+    }
+  }
+
+  return {
+    dateKey: params.dateKey,
+    headline: plateauRisk === 'Elevated' ? 'Watch for Metabolic Adaptation' : 'Trend Moving on Schedule',
+    etaLabel,
+    plateauRisk,
+    forecastNote: `Your adaptive TDEE is ${params.estimatedTDEE} kcal (${params.confidenceScore}% confidence) against a ${params.targetCalories} kcal target. Weight fluctuations day-to-day are normal water noise — trust the purple EMA trend line.`,
+    recommendation:
+      plateauRisk === 'Elevated'
+        ? 'Consider a 5–7 day maintenance refeed or +1,500 daily steps before cutting further.'
+        : 'Stay steady on current macros and complete your next Weekly Check-In.',
     usedGemini: false,
   };
 }
