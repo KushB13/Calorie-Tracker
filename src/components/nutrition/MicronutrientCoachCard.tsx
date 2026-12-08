@@ -44,36 +44,41 @@ export const MicronutrientCoachCard: React.FC = () => {
     };
   }, [dailyLogs, selectedDate, userDoc.profile]);
 
+  const latestRef = React.useRef({ userDoc, microSummary });
+  latestRef.current = { userDoc, microSummary };
+
   const loadBrief = useCallback(
     async (forceRefresh = false) => {
       setLoading(true);
+      const { userDoc: doc, microSummary: summary } = latestRef.current;
       const res = await generateMicronutrientCoachBrief({
-        uid: userDoc.uid,
+        uid: doc.uid,
         dateKey: selectedDate,
-        overallCoveragePct: microSummary.overallCoveragePct,
-        lowestMicros: microSummary.lowestMicros,
-        strictNoMeatFishEggs: userDoc.profile.strictNoMeatFishEggs,
-        allergies: userDoc.profile.allergies,
-        goal: userDoc.activePlan.goal,
+        overallCoveragePct: summary.overallCoveragePct,
+        lowestMicros: summary.lowestMicros,
+        strictNoMeatFishEggs: doc.profile.strictNoMeatFishEggs,
+        allergies: doc.profile.allergies,
+        goal: doc.activePlan.goal,
         forceRefresh,
       });
       setBrief(res);
       setLoading(false);
     },
-    [userDoc, selectedDate, microSummary]
+    [selectedDate]
   );
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    const { userDoc: doc, microSummary: summary } = latestRef.current;
     void generateMicronutrientCoachBrief({
-      uid: userDoc.uid,
+      uid: doc.uid,
       dateKey: selectedDate,
-      overallCoveragePct: microSummary.overallCoveragePct,
-      lowestMicros: microSummary.lowestMicros,
-      strictNoMeatFishEggs: userDoc.profile.strictNoMeatFishEggs,
-      allergies: userDoc.profile.allergies,
-      goal: userDoc.activePlan.goal,
+      overallCoveragePct: summary.overallCoveragePct,
+      lowestMicros: summary.lowestMicros,
+      strictNoMeatFishEggs: doc.profile.strictNoMeatFishEggs,
+      allergies: doc.profile.allergies,
+      goal: doc.activePlan.goal,
       forceRefresh: false,
     }).then((res) => {
       if (active) {
@@ -84,7 +89,7 @@ export const MicronutrientCoachCard: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [userDoc, selectedDate, microSummary]);
+  }, [userDoc.uid, selectedDate]);
 
   return (
     <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">

@@ -107,32 +107,45 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
     };
   }, [userDoc, selectedDate, dailyLogs, biometrics, workouts]);
 
+  const latestRef = React.useRef({
+    goal: userDoc.activePlan.goal,
+    strictNoMeatFishEggs: userDoc.profile.strictNoMeatFishEggs,
+    metrics,
+  });
+  latestRef.current = {
+    goal: userDoc.activePlan.goal,
+    strictNoMeatFishEggs: userDoc.profile.strictNoMeatFishEggs,
+    metrics,
+  };
+
   const loadReport = useCallback(
     async (forceRefresh = false) => {
       setLoading(true);
+      const cur = latestRef.current;
       const res = await generateBodyHealthScore({
         uid: userDoc.uid,
         dateKey: selectedDate,
-        goal: userDoc.activePlan.goal,
-        ...metrics,
-        strictNoMeatFishEggs: userDoc.profile.strictNoMeatFishEggs,
+        goal: cur.goal,
+        ...cur.metrics,
+        strictNoMeatFishEggs: cur.strictNoMeatFishEggs,
         forceRefresh,
       });
       setReport(res);
       setLoading(false);
     },
-    [userDoc.uid, selectedDate, userDoc.activePlan.goal, userDoc.profile.strictNoMeatFishEggs, metrics]
+    [userDoc.uid, selectedDate]
   );
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    const cur = latestRef.current;
     void generateBodyHealthScore({
       uid: userDoc.uid,
       dateKey: selectedDate,
-      goal: userDoc.activePlan.goal,
-      ...metrics,
-      strictNoMeatFishEggs: userDoc.profile.strictNoMeatFishEggs,
+      goal: cur.goal,
+      ...cur.metrics,
+      strictNoMeatFishEggs: cur.strictNoMeatFishEggs,
       forceRefresh: false,
     }).then((res) => {
       if (active) {
@@ -143,7 +156,7 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
     return () => {
       active = false;
     };
-  }, [userDoc.uid, selectedDate, userDoc.activePlan.goal, userDoc.profile.strictNoMeatFishEggs, metrics]);
+  }, [userDoc.uid, selectedDate]);
 
   const scoreColor =
     (report?.overallScore ?? 70) >= 82

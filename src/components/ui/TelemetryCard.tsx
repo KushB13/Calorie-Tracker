@@ -34,10 +34,10 @@ export const TelemetryCard: React.FC<TelemetryCardProps> = ({
       type={onClick ? 'button' : undefined}
       onClick={onClick}
       className={[
-        'obsidian-card text-left w-full transition-colors duration-200',
+        'obsidian-card text-left w-full mf-card-enter transition-colors duration-200',
         paddingMap[padding],
         interactive || onClick
-          ? 'cursor-pointer hover:bg-[#242424] active:bg-[#2B2B2B]'
+          ? 'mf-press cursor-pointer hover:bg-[#242424] active:bg-[#2B2B2B]'
           : '',
         className,
       ]

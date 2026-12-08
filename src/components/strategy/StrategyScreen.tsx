@@ -141,7 +141,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
           <button
             type="button"
             onClick={() => setCheckInOpen(true)}
-            className="w-[184px] h-[184px] rounded-full bg-white hover:opacity-95 active:scale-[0.97] transition-all shadow-[0_14px_40px_rgba(0,0,0,0.45)] flex flex-col items-center justify-center text-center cursor-pointer px-4"
+            className="w-[184px] h-[184px] rounded-full bg-white hover:opacity-95 active:scale-[0.97] transition-all mf-checkin-pulse flex flex-col items-center justify-center text-center cursor-pointer px-4"
           >
             <span className="mf-display-title text-[17px] !text-[#111111] tracking-[0.01em]">
               CHECK IN

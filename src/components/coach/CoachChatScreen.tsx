@@ -502,7 +502,7 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
           {messages.map((msg) => (
             <div
               key={msg.id}
-              className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
+              className={`flex flex-col mf-bubble-in ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
             >
               <div
                 className={`max-w-[92%] rounded-2xl px-4 py-3 text-[13px] leading-relaxed whitespace-pre-line ${

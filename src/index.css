@@ -172,6 +172,206 @@
   }
 }
 
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes screenFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bubblePop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes barGrowY {
+  from {
+    transform: scaleY(0.15);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes checkInHalo {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.22), 0 18px 40px rgba(0, 0, 0, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(255, 255, 255, 0), 0 18px 40px rgba(0, 0, 0, 0.55);
+  }
+}
+
+/* Pixel Buddy stepped animations (integer-pixel feel) */
+@keyframes buddyBreathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(calc(var(--px, 3px) * -0.5));
+  }
+}
+
+@keyframes buddyFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(calc(var(--px, 3px) * -1.4));
+  }
+}
+
+@keyframes buddyHop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(2px) scale(1.08, 0.92);
+  }
+  50% {
+    transform: translateY(-10px) scale(0.96, 1.06);
+  }
+  80% {
+    transform: translateY(1px) scale(1.04, 0.96);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes buddyLookAround {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  30% {
+    transform: rotate(-5deg) translateY(-1px);
+  }
+  70% {
+    transform: rotate(5deg) translateY(-1px);
+  }
+}
+
+@keyframes buddySpeechIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
 .animate-sheet-up {
   animation: sheetSlideUp 0.24s var(--ease-telemetry) both;
 }
+
+.mf-backdrop-in {
+  animation: backdropFadeIn 0.18s ease-out both;
+}
+
+.mf-screen-enter {
+  animation: screenFadeSlide 0.24s var(--ease-telemetry) both;
+}
+
+.mf-card-enter {
+  animation: cardReveal 0.28s var(--ease-telemetry) var(--stagger, 0ms) both;
+}
+
+.mf-bubble-in {
+  animation: bubblePop 0.22s var(--ease-telemetry) both;
+}
+
+.mf-bar-grow {
+  transform-origin: bottom;
+  animation: barGrowY 0.36s var(--ease-telemetry) both;
+}
+
+.mf-checkin-pulse {
+  animation: checkInHalo 2.6s ease-in-out infinite;
+}
+
+.mf-press {
+  transition: transform 130ms var(--ease-telemetry), background-color 150ms ease,
+    border-color 150ms ease, opacity 150ms ease;
+}
+.mf-press:active {
+  transform: scale(0.975);
+}
+
+.mf-buddy-breathe {
+  animation: buddyBreathe 1.8s steps(2, end) infinite;
+}
+
+.mf-buddy-float {
+  animation: buddyFloat 2.2s ease-in-out infinite;
+}
+
+.mf-buddy-hop {
+  animation: buddyHop 0.42s var(--ease-telemetry) 1;
+}
+
+.mf-buddy-curious {
+  animation: buddyLookAround 1.1s ease-in-out 1;
+}
+
+.mf-buddy-speech {
+  animation: buddySpeechIn 0.22s var(--ease-telemetry) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-up,
+  .mf-backdrop-in,
+  .mf-screen-enter,
+  .mf-card-enter,
+  .mf-bubble-in,
+  .mf-bar-grow,
+  .mf-checkin-pulse,
+  .mf-buddy-breathe,
+  .mf-buddy-float,
+  .mf-buddy-hop,
+  .mf-buddy-curious,
+  .mf-buddy-speech {
+    animation: none !important;
+  }
+  .mf-press:active {
+    transform: none !important;
+  }
+}
+

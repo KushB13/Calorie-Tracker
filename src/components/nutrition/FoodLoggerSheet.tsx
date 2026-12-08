@@ -21,6 +21,7 @@ import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { BarcodeScanner } from '@/components/nutrition/BarcodeScanner';
 import { useAppStore } from '@/store/useAppStore';
+import { useBuddyStore } from '@/store/useBuddyStore';
 import {
   createMealEntryFromFood,
   explodeRecipeToMealEntries,
@@ -77,7 +78,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   initialTab = 'search',
   onClose,
 }) => {
-  const userDoc = useAppStore((s) => s.userDoc)!;
+  const userDoc = useAppStore((s) => s.userDoc);
   const selectedDate = useAppStore((s) => s.selectedDate);
   const dailyLogs = useAppStore((s) => s.dailyLogs);
   const workouts = useAppStore((s) => s.workouts);
@@ -146,7 +147,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       : ''
   );
 
-  const strictLactoVeg = userDoc.profile.strictNoMeatFishEggs;
+  const strictLactoVeg = userDoc?.profile?.strictNoMeatFishEggs ?? true;
 
   useEffect(() => {
     if (open) {
@@ -189,28 +190,38 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   };
 
   const photoPlanContext: FoodPhotoPlanContext = useMemo(() => {
-    const hasSplit = userDoc.activePlan.splitDays.some(
-      (d) => d.dayOfWeek === getDayOfWeekIndex(selectedDate)
-    );
+    if (!userDoc) {
+      return {
+        goal: 'maintenance',
+        remainingCalories: 2000,
+        remainingProteinG: 140,
+        remainingCarbsG: 200,
+        remainingFatG: 65,
+        strictNoMeatFishEggs: strictLactoVeg,
+        allergies: [],
+      };
+    }
+    const splitDays = userDoc.activePlan?.splitDays || [];
+    const hasSplit = splitDays.some((d) => d.dayOfWeek === getDayOfWeekIndex(selectedDate));
     const hasWorkout = Object.values(workouts).some((w) => w.date === selectedDate);
     const t = getTargetMacrosForDate(userDoc, hasSplit || hasWorkout);
     return {
-      goal: userDoc.activePlan.goal,
+      goal: userDoc.activePlan?.goal || 'maintenance',
       remainingCalories: Math.max(0, t.calories - todayTotals.calories),
       remainingProteinG: Math.max(0, t.proteinG - todayTotals.proteinG),
       remainingCarbsG: Math.max(0, t.carbsG - todayTotals.carbsG),
       remainingFatG: Math.max(0, t.fatG - todayTotals.fatG),
       strictNoMeatFishEggs: strictLactoVeg,
-      allergies: userDoc.profile.allergies,
+      allergies: userDoc.profile?.allergies || [],
     };
   }, [userDoc, selectedDate, workouts, todayTotals, strictLactoVeg]);
 
   const livePhotoFacts = useMemo(() => computeFoodNutritionFacts(photoItems), [photoItems]);
 
-  if (!open) return null;
+  if (!open || !userDoc) return null;
 
   const isTrainingDay =
-    userDoc.activePlan.splitDays.some((d) => d.dayOfWeek === getDayOfWeekIndex(selectedDate)) ||
+    (userDoc.activePlan?.splitDays || []).some((d) => d.dayOfWeek === getDayOfWeekIndex(selectedDate)) ||
     Object.values(workouts).some((w) => w.date === selectedDate);
   const targets = getTargetMacrosForDate(userDoc, isTrainingDay);
   const consumedKcal = dailyLogs[selectedDate]?.dailyTotals.calories || 0;
@@ -262,18 +273,33 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   };
 
   const handleCommitParsedItems = (items: ParsedMealItem[]) => {
-    items.forEach((it) => quickLogFood(it.food, it.grams));
+    const valid = items.filter((it) => it && it.food && Number.isFinite(it.grams) && it.grams > 0);
+    valid.forEach((it) => quickLogFood(it.food, it.grams));
+    if (valid.length > 0) {
+      useBuddyStore
+        .getState()
+        .announce(
+          valid.length === 1
+            ? `Logged ${valid[0].food.name}!`
+            : `Logged ${valid.length} items!`
+        );
+    }
     setAiParsed([]);
     setPhotoItems([]);
     setPhotoScore(null);
+    setPhotoPreview(null);
+    setPhotoCompressed(null);
+    setPhotoSummary(null);
+    setPhotoContextPrompt('');
+    setEditingPhotoIdx(null);
     setPhotoError(null);
     setAiText('');
     onClose();
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
+    const inputEl = e.currentTarget;
+    const file = inputEl.files?.[0];
     if (!file) return;
     setAiLoading(true);
     setEditingPhotoIdx(null);
@@ -283,15 +309,23 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
         planContext: photoPlanContext,
         userContext: photoContextPrompt,
       });
-      setPhotoPreview(res.previewUrl);
-      setPhotoCompressed(res.compressed);
-      setPhotoItems(res.items);
-      setPhotoScore(res.foodScore);
-      setPhotoSummary(res.summary);
+      setPhotoPreview(res.previewUrl || null);
+      setPhotoCompressed(res.compressed || null);
+      setPhotoItems(Array.isArray(res.items) ? res.items : []);
+      setPhotoScore(res.foodScore || null);
+      setPhotoSummary(res.summary || null);
       setPhotoError(res.apiError || null);
-    } catch {
-      setPhotoError('Could not process this image file. Try another photo or tap Retry.');
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? err.message : '';
+      setPhotoError(
+        detail || 'Could not process this image file. Try a JPEG, PNG, or WebP photo.'
+      );
     } finally {
+      try {
+        inputEl.value = '';
+      } catch {
+        // ignore reset errors on unmounted input
+      }
       setAiLoading(false);
     }
   };
@@ -308,9 +342,9 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
         userContext: contextToUse,
         existingCompressed: photoCompressed,
       });
-      setPhotoItems(res.items);
-      setPhotoScore(res.foodScore);
-      setPhotoSummary(res.summary);
+      setPhotoItems(Array.isArray(res.items) ? res.items : []);
+      setPhotoScore(res.foodScore || null);
+      setPhotoSummary(res.summary || null);
       setPhotoError(res.apiError || null);
       if (customContext === undefined) setPhotoContextPrompt('');
     } catch {
@@ -821,6 +855,22 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       </label>
                     </div>
 
+                    {aiLoading && (
+                      <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2E2E2E] flex items-center gap-3 animate-pulse">
+                        <div className="w-8 h-8 rounded-xl bg-[#2B2B2B] border border-[#343434] flex items-center justify-center shrink-0">
+                          <Sparkles className="w-4 h-4 text-[#5B9DF9]" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-semibold text-white">
+                            Analyzing photo with Nutrition AI...
+                          </div>
+                          <div className="text-[11px] text-[#9E9E9E]">
+                            Compressing to 1024px JPEG &amp; estimating macros + micronutrients
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                     {photoError && (
                       <AiErrorBanner
                         message={photoError}
@@ -837,7 +887,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       <img
                         src={photoPreview}
                         alt="Meal preview"
-                        className="w-full max-h-44 object-cover rounded-2xl border border-[#2E2E2E]"
+                        className="w-full max-h-44 object-cover rounded-2xl border border-[#2E2E2E] mf-card-enter"
                       />
                     )}
 
@@ -879,23 +929,26 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
 
                     {/* Personalized Food Score & Why */}
                     {photoScore && photoItems.length > 0 && (() => {
+                      const scoreVal = Number.isFinite(photoScore.score) ? photoScore.score : 70;
+                      const highlights = Array.isArray(photoScore.highlights) ? photoScore.highlights : [];
+                      const watchouts = Array.isArray(photoScore.watchouts) ? photoScore.watchouts : [];
                       const scoreColor =
-                        photoScore.score >= 82
+                        scoreVal >= 82
                           ? '#50B87F'
-                          : photoScore.score >= 66
+                          : scoreVal >= 66
                             ? '#5B9DF9'
-                            : photoScore.score >= 48
+                            : scoreVal >= 48
                               ? '#F8D053'
                               : '#A882F6';
                       return (
-                        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
+                        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3 mf-card-enter">
                           <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
                               <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#9E9E9E]">
                                 Food Score for Your Plan
                               </div>
                               <div className="text-[15px] font-bold text-white mt-0.5">
-                                {photoScore.grade}
+                                {photoScore.grade || 'Strong Fit'}
                               </div>
                             </div>
                             <div
@@ -903,7 +956,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                               style={{ borderColor: scoreColor }}
                             >
                               <span className="text-[18px] font-bold leading-none" style={{ color: scoreColor }}>
-                                {photoScore.score}
+                                {scoreVal}
                               </span>
                               <span className="text-[9px] text-[#8A8A8A]">/100</span>
                             </div>
@@ -913,9 +966,9 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             {photoScore.why}
                           </p>
 
-                          {photoScore.highlights.length > 0 && (
+                          {highlights.length > 0 && (
                             <div className="space-y-1">
-                              {photoScore.highlights.map((h, i) => (
+                              {highlights.map((h, i) => (
                                 <div key={i} className="flex items-start gap-1.5 text-[11.5px] text-[#E5E5E5]">
                                   <span className="w-1.5 h-1.5 rounded-full bg-[#50B87F] mt-1.5 shrink-0" />
                                   <span>{h}</span>
@@ -924,9 +977,9 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             </div>
                           )}
 
-                          {photoScore.watchouts.length > 0 && (
+                          {watchouts.length > 0 && (
                             <div className="space-y-1 pt-1 border-t border-[#2E2E2E]">
-                              {photoScore.watchouts.map((w, i) => (
+                              {watchouts.map((w, i) => (
                                 <div key={i} className="flex items-start gap-1.5 text-[11.5px] text-[#BDBDBD]">
                                   <span className="w-1.5 h-1.5 rounded-full bg-[#F8D053] mt-1.5 shrink-0" />
                                   <span>{w}</span>
@@ -1462,10 +1515,24 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
             </div>
             <button
               type="button"
-              onClick={onClose}
-              className="h-11 px-5 rounded-full bg-white text-[#121212] font-semibold text-[13.5px] shrink-0 cursor-pointer"
+              onClick={() => {
+                if (tab === 'ai_photo' && photoItems.length > 0) {
+                  handleCommitParsedItems(photoItems);
+                  return;
+                }
+                if (tab === 'ai_text' && aiParsed.length > 0) {
+                  handleCommitParsedItems(aiParsed);
+                  return;
+                }
+                onClose();
+              }}
+              className="h-11 px-5 rounded-full bg-white text-[#121212] font-semibold text-[13.5px] shrink-0 cursor-pointer active:scale-95 transition-transform"
             >
-              Log Foods
+              {tab === 'ai_photo' && photoItems.length > 0
+                ? `Log ${photoItems.length} Photo`
+                : tab === 'ai_text' && aiParsed.length > 0
+                  ? `Log ${aiParsed.length} Items`
+                  : 'Log Foods'}
             </button>
           </div>
         </div>

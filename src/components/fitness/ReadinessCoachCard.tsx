@@ -59,13 +59,26 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
 
   const readinessCacheKey = `obsidian_readiness_${userDoc.uid}_${selectedDate}_${metrics.weeklyHardSets}_${metrics.recentWorkoutCount7d}_${userDoc.macroTargets.calories}_${userDoc.activePlan.goal}`;
 
+  const latestRef = React.useRef({
+    estimatedTDEE: adaptive.estimatedTDEE,
+    targetCalories: userDoc.macroTargets.calories,
+    goal: userDoc.activePlan.goal,
+    metrics,
+  });
+  latestRef.current = {
+    estimatedTDEE: adaptive.estimatedTDEE,
+    targetCalories: userDoc.macroTargets.calories,
+    goal: userDoc.activePlan.goal,
+    metrics,
+  };
+
   const runAssessment = async (forceRefresh = false) => {
     if (!forceRefresh && typeof window !== 'undefined') {
       try {
         const cached = window.sessionStorage.getItem(readinessCacheKey);
         if (cached) {
           const parsed = JSON.parse(cached) as ReadinessAssessment;
-          if (parsed && typeof parsed.readinessScore === 'number' && parsed.headline) {
+          if (parsed && parsed.usedGemini && typeof parsed.readinessScore === 'number' && parsed.headline) {
             setAssessment(parsed);
             return;
           }
@@ -75,17 +88,18 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
       }
     }
     setLoading(true);
+    const cur = latestRef.current;
     const res = await generateReadinessAssessment({
-      estimatedTDEE: adaptive.estimatedTDEE,
-      targetCalories: userDoc.macroTargets.calories,
-      weeklyHardSets: metrics.weeklyHardSets,
-      recentWorkoutCount7d: metrics.recentWorkoutCount7d,
-      overMavMuscles: metrics.overMavMuscles,
-      underMevMuscles: metrics.underMevMuscles,
-      goal: userDoc.activePlan.goal,
+      estimatedTDEE: cur.estimatedTDEE,
+      targetCalories: cur.targetCalories,
+      weeklyHardSets: cur.metrics.weeklyHardSets,
+      recentWorkoutCount7d: cur.metrics.recentWorkoutCount7d,
+      overMavMuscles: cur.metrics.overMavMuscles,
+      underMevMuscles: cur.metrics.underMevMuscles,
+      goal: cur.goal,
     });
     setAssessment(res);
-    if (typeof window !== 'undefined') {
+    if (res.usedGemini && typeof window !== 'undefined') {
       try {
         window.sessionStorage.setItem(readinessCacheKey, JSON.stringify(res));
       } catch {
@@ -102,7 +116,7 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
         const cached = window.sessionStorage.getItem(readinessCacheKey);
         if (cached) {
           const parsed = JSON.parse(cached) as ReadinessAssessment;
-          if (parsed && typeof parsed.readinessScore === 'number' && parsed.headline) {
+          if (parsed && parsed.usedGemini && typeof parsed.readinessScore === 'number' && parsed.headline) {
             setAssessment(parsed);
             return;
           }
@@ -112,19 +126,20 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
       }
     }
     setLoading(true);
+    const cur = latestRef.current;
     void generateReadinessAssessment({
-      estimatedTDEE: adaptive.estimatedTDEE,
-      targetCalories: userDoc.macroTargets.calories,
-      weeklyHardSets: metrics.weeklyHardSets,
-      recentWorkoutCount7d: metrics.recentWorkoutCount7d,
-      overMavMuscles: metrics.overMavMuscles,
-      underMevMuscles: metrics.underMevMuscles,
-      goal: userDoc.activePlan.goal,
+      estimatedTDEE: cur.estimatedTDEE,
+      targetCalories: cur.targetCalories,
+      weeklyHardSets: cur.metrics.weeklyHardSets,
+      recentWorkoutCount7d: cur.metrics.recentWorkoutCount7d,
+      overMavMuscles: cur.metrics.overMavMuscles,
+      underMevMuscles: cur.metrics.underMevMuscles,
+      goal: cur.goal,
     }).then((res) => {
       if (active) {
         setAssessment(res);
         setLoading(false);
-        if (typeof window !== 'undefined') {
+        if (res.usedGemini && typeof window !== 'undefined') {
           try {
             window.sessionStorage.setItem(readinessCacheKey, JSON.stringify(res));
           } catch {
@@ -136,16 +151,7 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
     return () => {
       active = false;
     };
-  }, [
-    readinessCacheKey,
-    adaptive.estimatedTDEE,
-    userDoc.macroTargets.calories,
-    userDoc.activePlan.goal,
-    metrics.weeklyHardSets,
-    metrics.recentWorkoutCount7d,
-    metrics.overMavMuscles,
-    metrics.underMevMuscles,
-  ]);
+  }, [readinessCacheKey]);
 
   const handleApplyDeload = () => {
     const trimmedDays = userDoc.activePlan.splitDays.map((day) => ({

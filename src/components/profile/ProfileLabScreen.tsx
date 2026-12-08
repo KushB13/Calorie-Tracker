@@ -19,6 +19,9 @@ import {
   X,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import { useBuddyStore } from '@/store/useBuddyStore';
+import { BuddyPickerGrid } from '@/components/buddy/BuddyPickerGrid';
+import { BUDDY_SPRITES } from '@/components/buddy/buddySprites';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { performSignOut } from '@/components/AuthGate';
 import { reconcileSafeMacroTargets } from '@/lib/adaptiveEngine';
@@ -104,6 +107,10 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
   const updateProgramMode = useAppStore((s) => s.updateProgramMode);
   const updateUnitSystem = useAppStore((s) => s.updateUnitSystem);
   const updateShortcutsConfig = useAppStore((s) => s.updateShortcutsConfig);
+  const buddySpecies = useBuddyStore((s) => s.species);
+  const buddyRoamEnabled = useBuddyStore((s) => s.roamEnabled);
+  const setBuddySpecies = useBuddyStore((s) => s.setSpecies);
+  const setBuddyRoamEnabled = useBuddyStore((s) => s.setRoamEnabled);
   const toggleCycleTracking = useAppStore((s) => s.toggleCycleTracking);
   const setActiveGymProfile = useAppStore((s) => s.setActiveGymProfile);
   const saveBiometricEntry = useAppStore((s) => s.saveBiometricEntry);
@@ -696,6 +703,35 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                   })}
                 </div>
               </div>
+            </div>
+
+            {/* Pixel Buddy Companion (5 Avatars + Roaming Toggle) */}
+            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-[14px] font-semibold text-white">
+                  <Sparkles
+                    className="w-4 h-4"
+                    style={{ color: BUDDY_SPRITES[buddySpecies].accent }}
+                  />
+                  <span>Pixel Buddy Partner</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBuddyRoamEnabled(!buddyRoamEnabled)}
+                  className={`px-3 py-1 rounded-full text-[11.5px] font-semibold cursor-pointer ${
+                    buddyRoamEnabled
+                      ? 'bg-white text-[#121212]'
+                      : 'bg-[#2B2B2B] text-[#9E9E9E]'
+                  }`}
+                >
+                  {buddyRoamEnabled ? 'Roaming On' : 'Docked'}
+                </button>
+              </div>
+              <p className="text-[12px] text-[#9E9E9E]">
+                Choose your 2D pixel companion. Tap your buddy on any screen to chat or get help
+                finding tools (powered by the Intelligence AI key).
+              </p>
+              <BuddyPickerGrid selected={buddySpecies} onSelect={setBuddySpecies} />
             </div>
 
             {/* Dietary Guardrails & Allergies */}

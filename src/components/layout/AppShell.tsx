@@ -10,6 +10,7 @@ import {
   Timer,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import { BuddyRoamer } from '@/components/buddy/BuddyRoamer';
 import type { NavTab } from '@/types';
 import type { QuickActionType } from '@/components/layout/QuickActionDock';
 
@@ -17,7 +18,9 @@ export interface AppShellProps {
   children: React.ReactNode;
   onQuickAction: (action: QuickActionType) => void;
   onOpenCoachChat?: () => void;
+  onOpenBuddyChat?: () => void;
   hideSearchPillBar?: boolean;
+  hideBuddyRoamer?: boolean;
   showStrategyBadge?: boolean;
 }
 
@@ -54,13 +57,16 @@ const StrategyNodesIcon: React.FC<{ active: boolean }> = ({ active }) => (
 /**
  * Mobile-First MacroFactor AppShell (identical on Mobile and centered 430px Web frame):
  * - Floating persistent "Search for a food [Barcode]" pill + circular "✨ AI Coach" button
+ * - Subtle roaming 2D pixel buddy perched along the dock ledge (click to open Buddy Chat)
  * - Exact 5-slot bottom navigation bar: Dashboard | Food Log | [White +] | Fitness | Strategy
  */
 export const AppShell: React.FC<AppShellProps> = ({
   children,
   onQuickAction,
   onOpenCoachChat,
+  onOpenBuddyChat,
   hideSearchPillBar = false,
+  hideBuddyRoamer = false,
   showStrategyBadge = true,
 }) => {
   const activeTab = useAppStore((s) => s.activeTab);
@@ -97,7 +103,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Live Rest Timer Pill (Floating top-right inside frame when active) */}
       {restTimerRunning && (
         <div className="fixed top-3 left-1/2 -translate-x-1/2 z-40 w-full max-w-[400px] px-3 pointer-events-none flex justify-end">
-          <div className="pointer-events-auto bg-[#262626]/95 border border-[#444444] rounded-full px-3.5 py-1.5 shadow-xl flex items-center gap-2">
+          <div className="pointer-events-auto bg-[#262626]/95 border border-[#444444] rounded-full px-3.5 py-1.5 shadow-xl flex items-center gap-2 mf-bubble-in">
             <Timer className="w-3.5 h-3.5 text-[#50B87F]" />
             <span className="font-mono-telemetry text-[12px] font-semibold text-white">
               {formatTimer(restTimerSeconds)}
@@ -118,16 +124,25 @@ export const AppShell: React.FC<AppShellProps> = ({
         {children}
       </main>
 
+      {/* Subtle Roaming 2D Pixel Buddy perched cleanly above the bottom dock */}
+      {onOpenBuddyChat && (
+        <BuddyRoamer
+          aboveSearchBar={showSearchPillBar}
+          hidden={hideBuddyRoamer}
+          onOpenBuddyChat={onOpenBuddyChat}
+        />
+      )}
+
       {/* Fixed Bottom Dock (Anchored cleanly to the 430px mobile shell on both Mobile & Web) */}
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30">
         {/* MacroFactor Floating "Search for a food [Barcode]" + "✨ AI Coach" Pill Bar */}
         {showSearchPillBar && (
           <div className="px-3.5 pb-2.5 pt-2 bg-gradient-to-t from-[#121212] via-[#121212]/90 to-transparent flex items-center gap-2.5">
-            <div className="flex-1 h-[44px] rounded-full bg-[#2A2A2A] border border-[#363636] px-4 flex items-center justify-between gap-2">
+            <div className="flex-1 h-[44px] rounded-full bg-[#2A2A2A] border border-[#363636] px-4 flex items-center justify-between gap-2 transition-colors hover:border-[#4A4A4A]">
               <button
                 type="button"
                 onClick={() => onQuickAction('search_usda')}
-                className="flex-1 flex items-center gap-2.5 text-left text-[#9E9E9E] hover:text-white cursor-pointer"
+                className="flex-1 flex items-center gap-2.5 text-left text-[#9E9E9E] hover:text-white cursor-pointer transition-colors"
               >
                 <Search className="w-4 h-4 text-[#D4D4D4] shrink-0" />
                 <span className="text-[14px]">Search for a food</span>
@@ -136,7 +151,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 type="button"
                 onClick={() => onQuickAction('scan_barcode')}
                 aria-label="Scan barcode"
-                className="p-1 text-[#D4D4D4] hover:text-white cursor-pointer"
+                className="p-1 text-[#D4D4D4] hover:text-white cursor-pointer transition-colors"
               >
                 <Barcode className="w-5 h-5" />
               </button>
@@ -146,7 +161,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               type="button"
               onClick={() => (onOpenCoachChat ? onOpenCoachChat() : onQuickAction('ai_text_log'))}
               aria-label="Open AI Coach & Customizer"
-              className="w-[44px] h-[44px] rounded-full bg-[#2A2A2A] hover:bg-[#343434] border border-[#363636] flex items-center justify-center text-[#A882F6] hover:text-white shrink-0 cursor-pointer transition-colors"
+              className="mf-press w-[44px] h-[44px] rounded-full bg-[#2A2A2A] hover:bg-[#343434] border border-[#363636] flex items-center justify-center text-[#A882F6] hover:text-white shrink-0 cursor-pointer"
             >
               <Sparkles className="w-5 h-5" />
             </button>
@@ -163,15 +178,15 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={() => navClick('hub')}
-              className="flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
+              className="mf-press flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
             >
               <LayoutGrid
-                className={`w-[21px] h-[21px] ${
-                  activeTab === 'hub' ? 'text-white fill-white/15' : 'text-[#8E8E8E]'
+                className={`w-[21px] h-[21px] transition-transform duration-200 ${
+                  activeTab === 'hub' ? 'text-white fill-white/15 scale-105' : 'text-[#8E8E8E]'
                 }`}
               />
               <span
-                className={`text-[10.5px] font-medium ${
+                className={`text-[10.5px] font-medium transition-colors ${
                   activeTab === 'hub' ? 'text-white' : 'text-[#8E8E8E]'
                 }`}
               >
@@ -183,15 +198,15 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={() => navClick('nutrition')}
-              className="flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
+              className="mf-press flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
             >
               <Apple
-                className={`w-[21px] h-[21px] ${
-                  activeTab === 'nutrition' ? 'text-white' : 'text-[#8E8E8E]'
+                className={`w-[21px] h-[21px] transition-transform duration-200 ${
+                  activeTab === 'nutrition' ? 'text-white scale-105' : 'text-[#8E8E8E]'
                 }`}
               />
               <span
-                className={`text-[10.5px] font-medium ${
+                className={`text-[10.5px] font-medium transition-colors ${
                   activeTab === 'nutrition' ? 'text-white' : 'text-[#8E8E8E]'
                 }`}
               >
@@ -205,7 +220,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 type="button"
                 onClick={() => openQuickDock(null)}
                 aria-label="Open Quick Capture Dock"
-                className="w-[46px] h-[46px] rounded-full bg-white text-[#121212] flex items-center justify-center shadow-lg active:scale-95 transition-transform cursor-pointer"
+                className="w-[46px] h-[46px] rounded-full bg-white text-[#121212] flex items-center justify-center shadow-lg hover:scale-105 active:scale-92 transition-transform duration-150 cursor-pointer"
               >
                 <Plus className="w-6 h-6 stroke-[2.4]" />
               </button>
@@ -215,15 +230,15 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={() => navClick('fitness')}
-              className="flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
+              className="mf-press flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
             >
               <Dumbbell
-                className={`w-[21px] h-[21px] ${
-                  activeTab === 'fitness' ? 'text-white' : 'text-[#8E8E8E]'
+                className={`w-[21px] h-[21px] transition-transform duration-200 ${
+                  activeTab === 'fitness' ? 'text-white scale-105' : 'text-[#8E8E8E]'
                 }`}
               />
               <span
-                className={`text-[10.5px] font-medium ${
+                className={`text-[10.5px] font-medium transition-colors ${
                   activeTab === 'fitness' ? 'text-white' : 'text-[#8E8E8E]'
                 }`}
               >
@@ -235,9 +250,13 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={() => navClick('analytics')}
-              className="relative flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
+              className="mf-press relative flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
             >
-              <div className="relative">
+              <div
+                className={`relative transition-transform duration-200 ${
+                  isStrategyTab ? 'scale-105' : ''
+                }`}
+              >
                 <StrategyNodesIcon active={isStrategyTab} />
                 {showStrategyBadge && (
                   <span className="absolute -top-1 -right-2 w-4 h-4 rounded-full bg-[#5B9DF9] text-[#111111] text-[10px] font-bold flex items-center justify-center">
@@ -246,7 +265,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 )}
               </div>
               <span
-                className={`text-[10.5px] font-medium ${
+                className={`text-[10.5px] font-medium transition-colors ${
                   isStrategyTab ? 'text-white' : 'text-[#8E8E8E]'
                 }`}
               >

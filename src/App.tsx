@@ -11,6 +11,8 @@ import { StrategyScreen } from '@/components/strategy/StrategyScreen';
 import { AnalyticsScreen } from '@/components/analytics/AnalyticsScreen';
 import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
 import { CoachChatScreen } from '@/components/coach/CoachChatScreen';
+import { BuddyChatScreen } from '@/components/buddy/BuddyChatScreen';
+import type { BuddyDestination } from '@/lib/buddyEngine';
 import { WeighInModal } from '@/components/profile/WeighInModal';
 import { AppErrorBoundary } from '@/components/ui/AppErrorBoundary';
 import { useAppStore } from '@/store/useAppStore';
@@ -34,10 +36,10 @@ export const App: React.FC = () => {
     null
   );
   const [rerunningOnboarding, setRerunningOnboarding] = useState(false);
-  // Dedicated drill-in sub-views ("< Weight Trend", "< Profile", "< AI Coach")
-  const [drillInView, setDrillInView] = useState<'none' | 'weight_trend' | 'profile' | 'coach'>(
-    'none'
-  );
+  // Dedicated drill-in sub-views ("< Weight Trend", "< Profile", "< AI Coach", "< Pixel Buddy")
+  const [drillInView, setDrillInView] = useState<
+    'none' | 'weight_trend' | 'profile' | 'coach' | 'buddy'
+  >('none');
 
   const checkInDue = useMemo(() => {
     const todayKey = toLocalDateKey();
@@ -82,10 +84,63 @@ export const App: React.FC = () => {
     setActiveTab('nutrition');
   };
 
+  const handleBuddyNavigate = (dest: BuddyDestination) => {
+    switch (dest) {
+      case 'dashboard':
+        setDrillInView('none');
+        setActiveTab('hub');
+        return;
+      case 'food_log':
+        setDrillInView('none');
+        setActiveTab('nutrition');
+        return;
+      case 'fitness':
+        setDrillInView('none');
+        setActiveTab('fitness');
+        return;
+      case 'strategy':
+        setDrillInView('none');
+        setActiveTab('analytics');
+        return;
+      case 'weight_trend':
+        setDrillInView('weight_trend');
+        return;
+      case 'profile':
+        setDrillInView('profile');
+        return;
+      case 'ai_coach':
+        setDrillInView('coach');
+        return;
+      case 'search_food':
+        handleQuickAction('search_usda');
+        return;
+      case 'scan_barcode':
+        handleQuickAction('scan_barcode');
+        return;
+      case 'photo_log':
+        handleQuickAction('ai_meal_photo');
+        return;
+      case 'quick_add':
+        handleQuickAction('quick_add');
+        return;
+      case 'log_weight':
+        handleQuickAction('log_weight');
+        return;
+      case 'start_workout':
+        handleQuickAction('start_workout_coach');
+        return;
+      case 'log_cardio':
+        handleQuickAction('log_cardio');
+        return;
+    }
+  };
+
   // Clear drill-in whenever the user switches primary bottom tab
   React.useEffect(() => {
     setDrillInView('none');
   }, [activeTab]);
+
+  const screenKey = drillInView !== 'none' ? `drill_${drillInView}` : `tab_${activeTab}`;
 
   return (
     <AppErrorBoundary>
@@ -116,64 +171,78 @@ export const App: React.FC = () => {
           <AppShell
             onQuickAction={handleQuickAction}
             onOpenCoachChat={() => setDrillInView('coach')}
+            onOpenBuddyChat={() => setDrillInView('buddy')}
             hideSearchPillBar={drillInView !== 'none'}
+            hideBuddyRoamer={
+              drillInView === 'buddy' ||
+              drillInView === 'coach' ||
+              quickDockOpen ||
+              weighInOpen
+            }
             showStrategyBadge={checkInDue}
           >
-            {drillInView === 'weight_trend' ? (
-              <AnalyticsScreen onBack={() => setDrillInView('none')} />
-            ) : drillInView === 'coach' ? (
-              <CoachChatScreen
-                onBack={() => setDrillInView('none')}
-                onOpenProfile={() => setDrillInView('profile')}
-              />
-            ) : drillInView === 'profile' ? (
-              <ProfileLabScreen
-                onBack={() => setDrillInView('none')}
-                onRerunOnboarding={() => {
-                  setDrillInView('none');
-                  setRerunningOnboarding(true);
-                }}
-                onOpenWeighIn={() => setWeighInOpen(true)}
-                onOpenCoachChat={() => setDrillInView('coach')}
-              />
-            ) : (
-              <>
-                {activeTab === 'hub' && (
-                  <HubScreen
-                    onQuickAction={handleQuickAction}
-                    onOpenAnalytics={() => setDrillInView('weight_trend')}
-                    onOpenProfile={() => setDrillInView('profile')}
-                    onOpenCoachChat={() => setDrillInView('coach')}
-                  />
-                )}
-                {activeTab === 'nutrition' && (
-                  <NutritionScreen
-                    externalLoggerTab={nutritionLoggerTab}
-                    onClearExternalLoggerTab={() => setNutritionLoggerTab(null)}
-                  />
-                )}
-                {activeTab === 'fitness' && (
-                  <FitnessScreen
-                    externalTrigger={fitnessTrigger}
-                    onClearExternalTrigger={() => setFitnessTrigger(null)}
-                  />
-                )}
-                {activeTab === 'analytics' && (
-                  <StrategyScreen
-                    onOpenProfile={() => setDrillInView('profile')}
-                    onOpenAnalytics={() => setDrillInView('weight_trend')}
-                  />
-                )}
-                {activeTab === 'profile' && (
-                  <ProfileLabScreen
-                    onBack={() => setActiveTab('hub')}
-                    onRerunOnboarding={() => setRerunningOnboarding(true)}
-                    onOpenWeighIn={() => setWeighInOpen(true)}
-                    onOpenCoachChat={() => setDrillInView('coach')}
-                  />
-                )}
-              </>
-            )}
+            <div key={screenKey} className="mf-screen-enter">
+              {drillInView === 'weight_trend' ? (
+                <AnalyticsScreen onBack={() => setDrillInView('none')} />
+              ) : drillInView === 'coach' ? (
+                <CoachChatScreen
+                  onBack={() => setDrillInView('none')}
+                  onOpenProfile={() => setDrillInView('profile')}
+                />
+              ) : drillInView === 'buddy' ? (
+                <BuddyChatScreen
+                  onBack={() => setDrillInView('none')}
+                  onNavigateDestination={handleBuddyNavigate}
+                />
+              ) : drillInView === 'profile' ? (
+                <ProfileLabScreen
+                  onBack={() => setDrillInView('none')}
+                  onRerunOnboarding={() => {
+                    setDrillInView('none');
+                    setRerunningOnboarding(true);
+                  }}
+                  onOpenWeighIn={() => setWeighInOpen(true)}
+                  onOpenCoachChat={() => setDrillInView('coach')}
+                />
+              ) : (
+                <>
+                  {activeTab === 'hub' && (
+                    <HubScreen
+                      onQuickAction={handleQuickAction}
+                      onOpenAnalytics={() => setDrillInView('weight_trend')}
+                      onOpenProfile={() => setDrillInView('profile')}
+                      onOpenCoachChat={() => setDrillInView('coach')}
+                    />
+                  )}
+                  {activeTab === 'nutrition' && (
+                    <NutritionScreen
+                      externalLoggerTab={nutritionLoggerTab}
+                      onClearExternalLoggerTab={() => setNutritionLoggerTab(null)}
+                    />
+                  )}
+                  {activeTab === 'fitness' && (
+                    <FitnessScreen
+                      externalTrigger={fitnessTrigger}
+                      onClearExternalTrigger={() => setFitnessTrigger(null)}
+                    />
+                  )}
+                  {activeTab === 'analytics' && (
+                    <StrategyScreen
+                      onOpenProfile={() => setDrillInView('profile')}
+                      onOpenAnalytics={() => setDrillInView('weight_trend')}
+                    />
+                  )}
+                  {activeTab === 'profile' && (
+                    <ProfileLabScreen
+                      onBack={() => setActiveTab('hub')}
+                      onRerunOnboarding={() => setRerunningOnboarding(true)}
+                      onOpenWeighIn={() => setWeighInOpen(true)}
+                      onOpenCoachChat={() => setDrillInView('coach')}
+                    />
+                  )}
+                </>
+              )}
+            </div>
 
             <QuickActionDock
               open={quickDockOpen}

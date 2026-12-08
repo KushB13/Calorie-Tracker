@@ -16,6 +16,13 @@ import {
 import { EXERCISE_BY_ID, isExerciseAvailableInGym } from '@/data/exercises';
 import { createMealEntryFromFood } from '@/services/foodService';
 import { buildSplitDays } from '@/lib/onboardingEngine';
+import {
+  buildBuddyAppMap,
+  buildOfflineBuddyReply,
+  isBuddyDestination,
+  type BuddyDestination,
+  type BuddyLiveSnapshot,
+} from '@/lib/buddyEngine';
 
 // ============================================================================
 // STRICT 3-KEY GEMINI CHANNEL ROUTER (SEPARATE QUOTAS, ZERO MIX-UPS)
@@ -40,8 +47,28 @@ const CHANNEL_KEYS: Record<GeminiChannel, string | undefined> = {
     FALLBACK_SHARED_KEY,
 };
 
-export const GEMINI_MODEL =
-  (import.meta.env.VITE_GEMINI_MODEL as string | undefined)?.trim() || 'gemini-3.5-flash-lite';
+const DEPRECATED_MODELS = new Set([
+  'gemini-1.5-flash',
+  'gemini-1.5-pro',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-3.1-flash-lite-preview',
+  'gemini-3.5-flash',
+]);
+
+function resolvePrimaryModel(rawEnv?: string): string {
+  const trimmed = (rawEnv || '').trim();
+  if (!trimmed || DEPRECATED_MODELS.has(trimmed.toLowerCase())) {
+    return 'gemini-3.5-flash-lite';
+  }
+  return trimmed;
+}
+
+export const GEMINI_MODEL = resolvePrimaryModel(
+  import.meta.env.VITE_GEMINI_MODEL as string | undefined
+);
 
 export function isGeminiChannelConfigured(channel: GeminiChannel): boolean {
   const k = CHANNEL_KEYS[channel];
@@ -60,14 +87,35 @@ const CHANNEL_LABELS: Record<GeminiChannel, { name: string; envVar: string }> = 
   intelligence: { name: 'Intelligence AI key', envVar: 'VITE_GEMINI_INTELLIGENCE_API_KEY' },
 };
 
-const GEMINI_MODEL_FALLBACKS = Array.from(
-  new Set([GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash'])
+// Active GA models only — deprecated/retired IDs (2.0/2.5/3.5-flash) are excluded to prevent 404s.
+export const GEMINI_MODEL_FALLBACKS = Array.from(
+  new Set([
+    GEMINI_MODEL,
+    'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite',
+    'gemini-3.6-flash',
+    'gemini-3.8-flash',
+    'gemini-flash-lite-latest',
+  ])
 );
 
 type GeminiHost = 'studio' | 'vertex';
 const cachedHostByChannel: Partial<Record<GeminiChannel, GeminiHost>> = {};
 const cachedModelByChannel: Partial<Record<GeminiChannel, string>> = {};
 const lastErrorByChannel: Partial<Record<GeminiChannel, string>> = {};
+const unavailableModelKeys = new Set<string>();
+const cooldownUntilByModelKey = new Map<string, number>();
+const inFlightRequests = new Map<string, Promise<unknown>>();
+
+function dedupeInFlight<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const existing = inFlightRequests.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+  const p = fn().finally(() => {
+    inFlightRequests.delete(key);
+  });
+  inFlightRequests.set(key, p);
+  return p;
+}
 
 export function getLastGeminiChannelError(channel: GeminiChannel): string | undefined {
   return lastErrorByChannel[channel];
@@ -83,6 +131,127 @@ function buildGeminiUrl(host: GeminiHost, model: string, apiKey: string): string
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function safeNum(val: unknown, fallback = 0): number {
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  if (typeof val === 'string') {
+    const parsed = parseFloat(val.replace(/,/g, '').trim());
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return fallback;
+}
+
+function safeStr(val: unknown, fallback = ''): string {
+  if (typeof val === 'string') return val;
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+  return fallback;
+}
+
+interface RawGeminiPart {
+  text?: string;
+  thought?: boolean;
+  inlineData?: { mimeType: string; data: string };
+  inline_data?: { mime_type: string; data: string };
+}
+
+interface RawGeminiContent {
+  role?: string;
+  parts?: RawGeminiPart[];
+}
+
+/**
+ * Normalizes a Gemini generateContent request payload so it NEVER triggers HTTP 400 from:
+ * - contents starting with a 'model' turn (e.g. welcome messages or sliced history)
+ * - consecutive same-role turns ('user'+'user' or 'model'+'model')
+ * - snake_case inline_data mixed with camelCase generationConfig
+ * - empty parts or undersized maxOutputTokens when falling back to thinking-enabled Flash models
+ */
+export function sanitizeGeminiPayload(
+  payload: Record<string, unknown>,
+  opts?: { stripResponseMimeType?: boolean }
+): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...payload };
+
+  if (Array.isArray(payload.contents)) {
+    const normalized: { role: 'user' | 'model'; parts: Record<string, unknown>[] }[] = [];
+
+    for (const rawTurn of payload.contents as RawGeminiContent[]) {
+      if (!rawTurn || !Array.isArray(rawTurn.parts)) continue;
+      const role: 'user' | 'model' = rawTurn.role === 'model' ? 'model' : 'user';
+      const cleanParts: Record<string, unknown>[] = [];
+
+      for (const p of rawTurn.parts) {
+        if (!p || typeof p !== 'object') continue;
+        if (typeof p.text === 'string' && p.text.trim().length > 0) {
+          cleanParts.push({ text: p.text });
+        } else if (p.inlineData && p.inlineData.data) {
+          cleanParts.push({
+            inlineData: {
+              mimeType: p.inlineData.mimeType || 'image/jpeg',
+              data: p.inlineData.data,
+            },
+          });
+        } else if (p.inline_data && p.inline_data.data) {
+          cleanParts.push({
+            inlineData: {
+              mimeType: p.inline_data.mime_type || 'image/jpeg',
+              data: p.inline_data.data,
+            },
+          });
+        }
+      }
+
+      if (cleanParts.length === 0) continue;
+      const prev = normalized[normalized.length - 1];
+      if (prev && prev.role === role) {
+        prev.parts.push(...cleanParts);
+      } else {
+        normalized.push({ role, parts: cleanParts });
+      }
+    }
+
+    // Gemini strictly requires the first turn in contents to have role 'user'
+    while (normalized.length > 0 && normalized[0].role !== 'user') {
+      normalized.shift();
+    }
+
+    if (normalized.length > 0) {
+      next.contents = normalized;
+    }
+  }
+
+  if (payload.generationConfig && typeof payload.generationConfig === 'object') {
+    const gc = { ...(payload.generationConfig as Record<string, unknown>) };
+    const isJsonMode = gc.responseMimeType === 'application/json';
+    const minTokens = isJsonMode ? 2048 : 1024;
+    if (typeof gc.maxOutputTokens === 'number' && gc.maxOutputTokens < minTokens) {
+      gc.maxOutputTokens = minTokens;
+    }
+    if (opts?.stripResponseMimeType) {
+      delete gc.responseMimeType;
+    }
+    next.generationConfig = gc;
+  }
+
+  return next;
+}
+
+function extractCandidateText(json: {
+  candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+}): string {
+  const parts = json.candidates?.[0]?.content?.parts || [];
+  // Prefer non-thought output parts (Gemini 3.x may emit thought parts alongside final answer)
+  const visible = parts
+    .filter((p) => !p.thought && typeof p.text === 'string')
+    .map((p) => p.text || '')
+    .join('')
+    .trim();
+  if (visible) return visible;
+  return parts
+    .map((p) => (typeof p.text === 'string' ? p.text : ''))
+    .join('')
+    .trim();
 }
 
 function formatChannelFailure(channel: GeminiChannel, status: number | null, detail?: string): string {
@@ -105,10 +274,10 @@ function formatChannelFailure(channel: GeminiChannel, status: number | null, det
   return `${meta.name} could not reach Gemini right now (${detail || 'network error'}). Tap Retry.`;
 }
 
-async function callGeminiGenerateContent(
+async function executeGeminiGenerateContent(
   channel: GeminiChannel,
-  payload: Record<string, unknown>,
-  timeoutMs = 24000
+  rawPayload: Record<string, unknown>,
+  timeoutMs: number
 ): Promise<string | null> {
   const meta = CHANNEL_LABELS[channel];
   const apiKey = CHANNEL_KEYS[channel];
@@ -118,6 +287,12 @@ async function callGeminiGenerateContent(
   }
 
   delete lastErrorByChannel[channel];
+  const sanitizedPayload = sanitizeGeminiPayload(rawPayload);
+  const hasJsonMime =
+    typeof sanitizedPayload.generationConfig === 'object' &&
+    sanitizedPayload.generationConfig !== null &&
+    (sanitizedPayload.generationConfig as Record<string, unknown>).responseMimeType ===
+      'application/json';
 
   const cachedHost = cachedHostByChannel[channel];
   const hosts: GeminiHost[] = cachedHost
@@ -125,7 +300,7 @@ async function callGeminiGenerateContent(
     : ['studio', 'vertex'];
 
   const cachedModel = cachedModelByChannel[channel];
-  const models = cachedModel
+  const orderedModels = cachedModel
     ? [cachedModel, ...GEMINI_MODEL_FALLBACKS.filter((m) => m !== cachedModel)]
     : GEMINI_MODEL_FALLBACKS;
 
@@ -134,27 +309,36 @@ async function callGeminiGenerateContent(
 
   for (const host of hosts) {
     let authRejected = false;
-    for (const model of models) {
+    const now = Date.now();
+    // Skip any model known to return 404 on this host; try non-cooled-down models before cooled-down ones
+    const available = orderedModels.filter((m) => !unavailableModelKeys.has(`${host}:${m}`));
+    const readyModels = available.filter((m) => (cooldownUntilByModelKey.get(`${host}:${m}`) || 0) <= now);
+    const cooledModels = available.filter((m) => (cooldownUntilByModelKey.get(`${host}:${m}`) || 0) > now);
+    const modelsToTry = [...readyModels, ...cooledModels];
+
+    for (const model of modelsToTry) {
+      const modelKey = `${host}:${model}`;
+      let activePayload = sanitizedPayload;
+      let retriedWithoutJsonMime = false;
+
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const res = await fetch(buildGeminiUrl(host, model, apiKey), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: AbortSignal.timeout(timeoutMs),
-            body: JSON.stringify(payload),
+            body: JSON.stringify(activePayload),
           });
 
           if (res.ok) {
             const json = (await res.json()) as {
-              candidates?: { content?: { parts?: { text?: string }[] } }[];
+              candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
             };
-            const text = json.candidates?.[0]?.content?.parts
-              ?.map((p) => p.text || '')
-              .join('')
-              .trim();
+            const text = extractCandidateText(json);
             if (text) {
               cachedHostByChannel[channel] = host;
               cachedModelByChannel[channel] = model;
+              cooldownUntilByModelKey.delete(modelKey);
               delete lastErrorByChannel[channel];
               return text;
             }
@@ -174,15 +358,32 @@ async function callGeminiGenerateContent(
             authRejected = true;
             break;
           }
-          if (res.status === 429 || res.status === 500 || res.status === 503) {
+          if (res.status === 404) {
+            // Never hammer a 404 model again this session
+            unavailableModelKeys.add(modelKey);
+            if (cachedModelByChannel[channel] === model) {
+              delete cachedModelByChannel[channel];
+            }
+            break;
+          }
+          if (res.status === 400 && hasJsonMime && !retriedWithoutJsonMime) {
+            // Some model aliases reject responseMimeType on multimodal/complex payloads — retry cleanly
+            retriedWithoutJsonMime = true;
+            activePayload = sanitizeGeminiPayload(rawPayload, { stripResponseMimeType: true });
+            continue;
+          }
+          if (res.status === 429 || res.status === 500 || res.status === 502 || res.status === 503 || res.status === 504) {
             if (attempt === 0) {
-              await sleep(650);
+              const jitter = Math.floor(Math.random() * 250);
+              await sleep(700 + jitter);
               continue;
             }
-            break; // try next fallback model
-          }
-          if (res.status === 404) {
-            break; // model unavailable, try next model immediately
+            // Cool this overloaded model down for 45s so we immediately fail over to the next GA model
+            cooldownUntilByModelKey.set(modelKey, Date.now() + 45_000);
+            if (cachedModelByChannel[channel] === model) {
+              delete cachedModelByChannel[channel];
+            }
+            break;
           }
           // Other 4xx
           break;
@@ -207,6 +408,15 @@ async function callGeminiGenerateContent(
   return null;
 }
 
+async function callGeminiGenerateContent(
+  channel: GeminiChannel,
+  rawPayload: Record<string, unknown>,
+  timeoutMs = 24000
+): Promise<string | null> {
+  const sig = `${channel}:${JSON.stringify(rawPayload).slice(0, 220)}`;
+  return dedupeInFlight(sig, () => executeGeminiGenerateContent(channel, rawPayload, timeoutMs));
+}
+
 function extractJsonBlock(raw: string): string {
   const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if (fenced && fenced[1]) return fenced[1].trim();
@@ -220,13 +430,49 @@ function extractJsonBlock(raw: string): string {
   return raw.trim();
 }
 
-function cleanPlainText(raw: string): string {
-  return raw.replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim();
+function cleanPlainText(raw: unknown): string {
+  return safeStr(raw).replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim();
 }
 
 // ============================================================================
-// IMAGE COMPRESSION UTILITY (1024px JPEG)
+// IMAGE COMPRESSION UTILITY (1024px JPEG — mobile OOM-safe)
 // ============================================================================
+
+function drawSourceToJpeg1024(
+  source: CanvasImageSource,
+  srcWidth: number,
+  srcHeight: number
+): { base64Data: string; dataUrl: string; width: number; height: number } {
+  const maxDim = 1024;
+  let width = Math.max(1, Math.round(srcWidth));
+  let height = Math.max(1, Math.round(srcHeight));
+  if (width > maxDim || height > maxDim) {
+    if (width >= height) {
+      height = Math.max(1, Math.round((height / width) * maxDim));
+      width = maxDim;
+    } else {
+      width = Math.max(1, Math.round((width / height) * maxDim));
+      height = maxDim;
+    }
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Canvas context unavailable.');
+  }
+  // White fill behind transparent PNGs so JPEG encoding never produces black artifacts
+  ctx.fillStyle = '#1B1B1B';
+  ctx.fillRect(0, 0, width, height);
+  ctx.drawImage(source, 0, 0, width, height);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+  const base64Data = dataUrl.split(',')[1] || '';
+  if (!base64Data || base64Data.length < 32) {
+    throw new Error('Image could not be encoded to JPEG.');
+  }
+  return { base64Data, dataUrl, width, height };
+}
 
 export async function compressImageToJpeg1024(file: File): Promise<{
   base64Data: string;
@@ -234,36 +480,55 @@ export async function compressImageToJpeg1024(file: File): Promise<{
   width: number;
   height: number;
 }> {
+  // Fast, low-memory path (prevents mobile Safari/Android OOM black screens on 12-48MP camera photos)
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      try {
+        if (bitmap.width > 0 && bitmap.height > 0) {
+          return drawSourceToJpeg1024(bitmap, bitmap.width, bitmap.height);
+        }
+      } finally {
+        bitmap.close();
+      }
+    } catch {
+      // Fall through to HTMLImageElement decoder
+    }
+  }
+
   return new Promise((resolve, reject) => {
+    const hasObjectUrl = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function';
+    if (hasObjectUrl) {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          resolve(drawSourceToJpeg1024(img, img.naturalWidth || img.width, img.naturalHeight || img.height));
+        } catch (err) {
+          reject(err);
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Unsupported image format. Please use a JPEG, PNG, or WebP photo.'));
+      };
+      img.src = objectUrl;
+      return;
+    }
+
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Failed to read image file.'));
     reader.onload = () => {
       const img = new Image();
       img.onerror = () => reject(new Error('Invalid image format.'));
       img.onload = () => {
-        const maxDim = 1024;
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          if (width >= height) {
-            height = Math.round((height / width) * maxDim);
-            width = maxDim;
-          } else {
-            width = Math.round((width / height) * maxDim);
-            height = maxDim;
-          }
+        try {
+          resolve(drawSourceToJpeg1024(img, img.naturalWidth || img.width, img.naturalHeight || img.height));
+        } catch (err) {
+          reject(err);
         }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Canvas context unavailable.'));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-        const base64Data = dataUrl.split(',')[1] || '';
-        resolve({ base64Data, dataUrl, width, height });
       };
       img.src = String(reader.result);
     };
@@ -760,7 +1025,7 @@ export async function analyzeFoodPhoto(
               role: 'user',
               parts: [
                 { text: ctxLines },
-                { inline_data: { mime_type: 'image/jpeg', data: compressed.base64Data } },
+                { inlineData: { mimeType: 'image/jpeg', data: compressed.base64Data } },
               ],
             },
           ],
@@ -774,62 +1039,51 @@ export async function analyzeFoodPhoto(
 
       if (rawText) {
         const parsed = JSON.parse(extractJsonBlock(rawText)) as {
-          items?: {
-            name: string;
-            grams: number;
-            caloriesPer100g: number;
-            proteinPer100g: number;
-            carbsPer100g: number;
-            fatPer100g: number;
-            fiberPer100g?: number;
-            sugarPer100g?: number;
-            saturatedFatPer100g?: number;
-            sodiumMgPer100g?: number;
-            potassiumMgPer100g?: number;
-            calciumMgPer100g?: number;
-            ironMgPer100g?: number;
-            magnesiumMgPer100g?: number;
-            vitaminCMgPer100g?: number;
-            vitaminDMcgPer100g?: number;
-            vitaminB12McgPer100g?: number;
-            zincMgPer100g?: number;
-            omega3GPer100g?: number;
-          }[];
+          items?: Record<string, unknown>[];
           foodScore?: Partial<FoodPlanScore>;
-        };
+        } | null;
 
-        const rawItems = Array.isArray(parsed) ? (parsed as NonNullable<typeof parsed.items>) : parsed.items;
+        const rawItems = Array.isArray(parsed)
+          ? (parsed as Record<string, unknown>[])
+          : parsed && Array.isArray(parsed.items)
+            ? parsed.items
+            : undefined;
         if (Array.isArray(rawItems) && rawItems.length > 0) {
           const items: ParsedMealItem[] = rawItems
-            .filter((x) => !(strictNoMeatFishEggs && violatesLactoVegetarianConstraint(x.name)))
+            .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
+            .filter((x) => {
+              const name = safeStr(x.name, 'Scanned Food');
+              return !(strictNoMeatFishEggs && violatesLactoVegetarianConstraint(name));
+            })
             .map((x, idx) => {
-              const grams = Math.max(5, Math.round(x.grams || 100));
+              const grams = Math.max(5, Math.round(safeNum(x.grams, 100)));
+              const name = cleanPlainText(safeStr(x.name, 'Scanned Food')) || 'Scanned Food';
               return {
                 grams,
                 food: {
                   id: `ai_img_${Date.now()}_${idx}`,
-                  name: cleanPlainText(x.name || 'Scanned Food'),
+                  name,
                   source: 'ai_estimate',
                   servingSizeG: grams,
                   servingLabel: `${grams}g`,
-                  caloriesPer100g: Math.max(0, Math.round(x.caloriesPer100g || 140)),
-                  proteinPer100g: Math.max(0, Math.round((x.proteinPer100g || 0) * 10) / 10),
-                  carbsPer100g: Math.max(0, Math.round((x.carbsPer100g || 0) * 10) / 10),
-                  fatPer100g: Math.max(0, Math.round((x.fatPer100g || 0) * 10) / 10),
+                  caloriesPer100g: Math.max(0, Math.round(safeNum(x.caloriesPer100g, 140))),
+                  proteinPer100g: Math.max(0, Math.round(safeNum(x.proteinPer100g, 0) * 10) / 10),
+                  carbsPer100g: Math.max(0, Math.round(safeNum(x.carbsPer100g, 0) * 10) / 10),
+                  fatPer100g: Math.max(0, Math.round(safeNum(x.fatPer100g, 0) * 10) / 10),
                   micronutrientsPer100g: {
-                    dietary_fiber: Math.max(0, Number(x.fiberPer100g || 0)),
-                    total_sugars: Math.max(0, Number(x.sugarPer100g || 0)),
-                    saturated_fat: Math.max(0, Number(x.saturatedFatPer100g || 0)),
-                    sodium: Math.max(0, Number(x.sodiumMgPer100g || 0)),
-                    potassium: Math.max(0, Number(x.potassiumMgPer100g || 0)),
-                    calcium: Math.max(0, Number(x.calciumMgPer100g || 0)),
-                    iron: Math.max(0, Number(x.ironMgPer100g || 0)),
-                    magnesium: Math.max(0, Number(x.magnesiumMgPer100g || 0)),
-                    vitamin_c: Math.max(0, Number(x.vitaminCMgPer100g || 0)),
-                    vitamin_d: Math.max(0, Number(x.vitaminDMcgPer100g || 0)),
-                    vitamin_b12: Math.max(0, Number(x.vitaminB12McgPer100g || 0)),
-                    zinc: Math.max(0, Number(x.zincMgPer100g || 0)),
-                    omega_3_ala: Math.max(0, Number(x.omega3GPer100g || 0)),
+                    dietary_fiber: Math.max(0, safeNum(x.fiberPer100g, 0)),
+                    total_sugars: Math.max(0, safeNum(x.sugarPer100g, 0)),
+                    saturated_fat: Math.max(0, safeNum(x.saturatedFatPer100g, 0)),
+                    sodium: Math.max(0, safeNum(x.sodiumMgPer100g, 0)),
+                    potassium: Math.max(0, safeNum(x.potassiumMgPer100g, 0)),
+                    calcium: Math.max(0, safeNum(x.calciumMgPer100g, 0)),
+                    iron: Math.max(0, safeNum(x.ironMgPer100g, 0)),
+                    magnesium: Math.max(0, safeNum(x.magnesiumMgPer100g, 0)),
+                    vitamin_c: Math.max(0, safeNum(x.vitaminCMgPer100g, 0)),
+                    vitamin_d: Math.max(0, safeNum(x.vitaminDMcgPer100g, 0)),
+                    vitamin_b12: Math.max(0, safeNum(x.vitaminB12McgPer100g, 0)),
+                    zinc: Math.max(0, safeNum(x.zincMgPer100g, 0)),
+                    omega_3_ala: Math.max(0, safeNum(x.omega3GPer100g, 0)),
                   },
                   dietaryTags: strictNoMeatFishEggs ? ['lacto_vegetarian'] : [],
                   containsMeatFishOrEggs: false,
@@ -840,11 +1094,13 @@ export async function analyzeFoodPhoto(
           if (items.length > 0) {
             const facts = computeFoodNutritionFacts(items);
             const fallbackScore = computeFoodPlanScore(facts, planCtx);
-            const aiScore = parsed.foodScore;
+            const aiScore = parsed && !Array.isArray(parsed) ? parsed.foodScore : undefined;
+            const parsedScoreNum = aiScore ? safeNum(aiScore.score, NaN) : NaN;
+            const parsedWhy = aiScore ? cleanPlainText(aiScore.why) : '';
             const foodScore: FoodPlanScore =
-              aiScore && typeof aiScore.score === 'number' && aiScore.why
+              aiScore && Number.isFinite(parsedScoreNum) && parsedWhy
                 ? {
-                    score: Math.max(10, Math.min(100, Math.round(aiScore.score))),
+                    score: Math.max(10, Math.min(100, Math.round(parsedScoreNum))),
                     grade:
                       aiScore.grade === 'Excellent Fit' ||
                       aiScore.grade === 'Strong Fit' ||
@@ -852,7 +1108,7 @@ export async function analyzeFoodPhoto(
                       aiScore.grade === 'Occasional Treat'
                         ? aiScore.grade
                         : fallbackScore.grade,
-                    why: cleanPlainText(aiScore.why),
+                    why: parsedWhy,
                     highlights: Array.isArray(aiScore.highlights)
                       ? aiScore.highlights.map(cleanPlainText).filter(Boolean).slice(0, 3)
                       : fallbackScore.highlights,
@@ -882,14 +1138,25 @@ export async function analyzeFoodPhoto(
     }
   }
 
-  const fallbackItems: ParsedMealItem[] =
+  const rawFallback: (ParsedMealItem | null)[] =
     mode === 'nutrition_label'
-      ? [{ food: STARTER_FOOD_BY_ID.starter_greek_yogurt_0, grams: 170 }]
+      ? [
+          STARTER_FOOD_BY_ID.starter_greek_yogurt_0
+            ? { food: STARTER_FOOD_BY_ID.starter_greek_yogurt_0, grams: 170 }
+            : null,
+        ]
       : [
-          { food: STARTER_FOOD_BY_ID.starter_lowfat_paneer, grams: 140 },
-          { food: STARTER_FOOD_BY_ID.starter_basmati_rice, grams: 180 },
-          { food: STARTER_FOOD_BY_ID.starter_broccoli, grams: 120 },
+          STARTER_FOOD_BY_ID.starter_lowfat_paneer
+            ? { food: STARTER_FOOD_BY_ID.starter_lowfat_paneer, grams: 140 }
+            : null,
+          STARTER_FOOD_BY_ID.starter_basmati_rice
+            ? { food: STARTER_FOOD_BY_ID.starter_basmati_rice, grams: 180 }
+            : null,
+          STARTER_FOOD_BY_ID.starter_broccoli
+            ? { food: STARTER_FOOD_BY_ID.starter_broccoli, grams: 120 }
+            : null,
         ];
+  const fallbackItems = rawFallback.filter((x): x is ParsedMealItem => x !== null);
   const fallbackFacts = computeFoodNutritionFacts(fallbackItems);
   const fallbackScore = computeFoodPlanScore(fallbackFacts, planCtx);
 
@@ -2420,6 +2687,92 @@ export async function generateTrendForecast(params: {
       (!isIntelligenceGeminiConfigured
         ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
         : undefined),
+  };
+}
+
+/**
+ * Obsidian Buddy (pixel companion) — runs exclusively on the INTELLIGENCE API key.
+ * Returns a short in-character reply plus an optional in-app destination so the buddy
+ * can "walk" the user to the right screen. Falls back to the deterministic buddyEngine.
+ */
+export interface BuddyAskResult {
+  reply: string;
+  destination?: BuddyDestination;
+  usedGemini: boolean;
+  apiError?: string;
+}
+
+export async function askObsidianBuddy(params: {
+  prompt: string;
+  buddyName: string;
+  buddyKind: string;
+  buddyTagline: string;
+  telemetrySummary: string;
+  liveSnapshot: BuddyLiveSnapshot;
+  history?: CoachHistoryTurn[];
+}): Promise<BuddyAskResult> {
+  const offline = () => buildOfflineBuddyReply(params.prompt, params.liveSnapshot, params.buddyName);
+
+  if (!isIntelligenceGeminiConfigured) {
+    return {
+      ...offline(),
+      usedGemini: false,
+      apiError: 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY). Running offline buddy.',
+    };
+  }
+
+  const systemInstruction = [
+    `You are ${params.buddyName}, a tiny pixel-art ${params.buddyKind.toLowerCase()} companion who lives inside Obsidian Macro OS (a nutrition + training tracker). Personality: ${params.buddyTagline}`,
+    'You are the user’s friendly partner: answer questions about their day, nutrition, training, and how to use the app. Keep replies to 1-3 short sentences, warm and playful but genuinely useful. Plain text only — no markdown, no asterisks, no emoji spam (at most one).',
+    'Adherence-neutral: never shame or guilt about calories, exceeded macros, missed days, or weight fluctuations. Respect dietary guardrails strictly (if strict no meat/fish/eggs, never suggest them).',
+    'You can help the user FIND things. If their request maps to a place in the app, set "destination" to one of these ids, otherwise null:',
+    buildBuddyAppMap(),
+    'You cannot edit plans or log data yourself — for edits, suggest the "ai_coach" destination.',
+    'Return ONLY valid JSON: {"reply": string, "destination": string | null}.',
+    `LIVE APP TELEMETRY:\n${params.telemetrySummary}`,
+  ].join('\n\n');
+
+  const recentTurns = (params.history || [])
+    .slice(-8)
+    .filter((t) => t.text.trim().length > 0)
+    .map((t) => ({ role: t.role, parts: [{ text: t.text }] }));
+
+  let parseFailureMsg: string | undefined;
+  try {
+    const raw = await callGeminiGenerateContent(
+      'intelligence',
+      {
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: [...recentTurns, { role: 'user', parts: [{ text: params.prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          maxOutputTokens: 400,
+        },
+      },
+      14000
+    );
+    if (raw) {
+      const parsed = JSON.parse(extractJsonBlock(raw)) as {
+        reply?: string;
+        destination?: string | null;
+      };
+      if (parsed.reply && parsed.reply.trim()) {
+        return {
+          reply: cleanPlainText(parsed.reply),
+          destination: isBuddyDestination(parsed.destination) ? parsed.destination : undefined,
+          usedGemini: true,
+        };
+      }
+      parseFailureMsg = 'Intelligence AI key returned an empty buddy reply.';
+    }
+  } catch {
+    parseFailureMsg = 'Intelligence AI key returned incomplete JSON for the buddy.';
+  }
+
+  return {
+    ...offline(),
+    usedGemini: false,
+    apiError: getLastGeminiChannelError('intelligence') || parseFailureMsg,
   };
 }
 

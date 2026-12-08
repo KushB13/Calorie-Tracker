@@ -42,42 +42,47 @@ export const TrendForecastCard: React.FC = () => {
     };
   }, [userDoc, selectedDate, dailyLogs, biometrics]);
 
+  const latestRef = React.useRef({ userDoc, trendStats });
+  latestRef.current = { userDoc, trendStats };
+
   const loadForecast = useCallback(
     async (forceRefresh = false) => {
       setLoading(true);
+      const { userDoc: doc, trendStats: stats } = latestRef.current;
       const res = await generateTrendForecast({
-        uid: userDoc.uid,
+        uid: doc.uid,
         dateKey: selectedDate,
-        goal: userDoc.activePlan.goal,
-        currentTrendKg: trendStats.currentTrendKg,
-        goalWeightKg: userDoc.profile.goalWeightKg,
-        trendDelta30dKg: trendStats.trendDelta30dKg,
-        estimatedTDEE: trendStats.estimatedTDEE,
-        targetCalories: userDoc.macroTargets.calories,
-        confidenceScore: trendStats.confidenceScore,
-        unitSystem: userDoc.profile.unitSystem,
+        goal: doc.activePlan.goal,
+        currentTrendKg: stats.currentTrendKg,
+        goalWeightKg: doc.profile.goalWeightKg,
+        trendDelta30dKg: stats.trendDelta30dKg,
+        estimatedTDEE: stats.estimatedTDEE,
+        targetCalories: doc.macroTargets.calories,
+        confidenceScore: stats.confidenceScore,
+        unitSystem: doc.profile.unitSystem,
         forceRefresh,
       });
       setForecast(res);
       setLoading(false);
     },
-    [userDoc, selectedDate, trendStats]
+    [selectedDate]
   );
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    const { userDoc: doc, trendStats: stats } = latestRef.current;
     void generateTrendForecast({
-      uid: userDoc.uid,
+      uid: doc.uid,
       dateKey: selectedDate,
-      goal: userDoc.activePlan.goal,
-      currentTrendKg: trendStats.currentTrendKg,
-      goalWeightKg: userDoc.profile.goalWeightKg,
-      trendDelta30dKg: trendStats.trendDelta30dKg,
-      estimatedTDEE: trendStats.estimatedTDEE,
-      targetCalories: userDoc.macroTargets.calories,
-      confidenceScore: trendStats.confidenceScore,
-      unitSystem: userDoc.profile.unitSystem,
+      goal: doc.activePlan.goal,
+      currentTrendKg: stats.currentTrendKg,
+      goalWeightKg: doc.profile.goalWeightKg,
+      trendDelta30dKg: stats.trendDelta30dKg,
+      estimatedTDEE: stats.estimatedTDEE,
+      targetCalories: doc.macroTargets.calories,
+      confidenceScore: stats.confidenceScore,
+      unitSystem: doc.profile.unitSystem,
       forceRefresh: false,
     }).then((res) => {
       if (active) {
@@ -88,7 +93,7 @@ export const TrendForecastCard: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [userDoc, selectedDate, trendStats]);
+  }, [userDoc.uid, selectedDate]);
 
   const riskColor =
     forecast?.plateauRisk === 'Elevated'

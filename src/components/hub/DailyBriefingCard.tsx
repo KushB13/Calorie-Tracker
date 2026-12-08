@@ -61,6 +61,9 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = ({
     ]
   );
 
+  const summaryRef = React.useRef(live.llmSummary);
+  summaryRef.current = live.llmSummary;
+
   const [brief, setBrief] = useState<DailyBriefingData | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -70,13 +73,13 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = ({
       const data = await generateDailyBriefing({
         uid: userDoc.uid,
         dateKey: selectedDate,
-        telemetrySummary: live.llmSummary,
+        telemetrySummary: summaryRef.current,
         forceRefresh,
       });
       setBrief(data);
       setLoading(false);
     },
-    [userDoc.uid, selectedDate, live.llmSummary]
+    [userDoc.uid, selectedDate]
   );
 
   useEffect(() => {
@@ -85,7 +88,7 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = ({
     void generateDailyBriefing({
       uid: userDoc.uid,
       dateKey: selectedDate,
-      telemetrySummary: live.llmSummary,
+      telemetrySummary: summaryRef.current,
       forceRefresh: false,
     }).then((data) => {
       if (active) {
@@ -96,7 +99,7 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = ({
     return () => {
       active = false;
     };
-  }, [userDoc.uid, selectedDate, live.llmSummary]);
+  }, [userDoc.uid, selectedDate]);
 
   return (
     <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-2.5">

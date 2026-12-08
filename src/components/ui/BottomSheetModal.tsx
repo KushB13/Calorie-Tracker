@@ -41,7 +41,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm mf-backdrop-in"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

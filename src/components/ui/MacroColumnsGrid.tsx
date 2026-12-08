@@ -64,7 +64,11 @@ export const MacroColumnsGrid: React.FC<MacroColumnsGridProps> = ({
   return (
     <div className="grid grid-cols-7 gap-1.5 select-none">
       {dayColumns.map((col, idx) => (
-        <div key={idx} className="flex flex-col items-center gap-1.5">
+        <div
+          key={idx}
+          className="flex flex-col items-center gap-1.5 mf-card-enter"
+          style={{ ['--stagger' as string]: `${idx * 32}ms` }}
+        >
           {/* Sky-Blue Calorie Pill */}
           <div className="w-full py-1 rounded-full bg-[#5B9DF9] text-[#111111] font-mono-telemetry text-[10px] font-bold text-center">
             {col.kcal}
@@ -72,24 +76,24 @@ export const MacroColumnsGrid: React.FC<MacroColumnsGridProps> = ({
 
           {/* Protein Block (#F5805B) */}
           <div
-            className="w-full rounded-[4px] bg-[#F5805B] text-[#111111] font-mono-telemetry text-[10px] font-semibold flex items-center justify-center"
-            style={{ height: col.pHeight }}
+            className="w-full rounded-[4px] bg-[#F5805B] text-[#111111] font-mono-telemetry text-[10px] font-semibold flex items-center justify-center mf-bar-grow"
+            style={{ height: col.pHeight, animationDelay: `${idx * 30}ms` }}
           >
             {col.protein} P
           </div>
 
           {/* Fat Block (#F8D053) */}
           <div
-            className="w-full rounded-[4px] bg-[#F8D053] text-[#111111] font-mono-telemetry text-[10px] font-semibold flex items-center justify-center"
-            style={{ height: col.fHeight }}
+            className="w-full rounded-[4px] bg-[#F8D053] text-[#111111] font-mono-telemetry text-[10px] font-semibold flex items-center justify-center mf-bar-grow"
+            style={{ height: col.fHeight, animationDelay: `${idx * 30 + 40}ms` }}
           >
             {col.fat} F
           </div>
 
           {/* Carbs Block (#50B87F) */}
           <div
-            className="w-full rounded-[4px] bg-[#50B87F] text-[#111111] font-mono-telemetry text-[10px] font-semibold flex items-center justify-center"
-            style={{ height: col.cHeight }}
+            className="w-full rounded-[4px] bg-[#50B87F] text-[#111111] font-mono-telemetry text-[10px] font-semibold flex items-center justify-center mf-bar-grow"
+            style={{ height: col.cHeight, animationDelay: `${idx * 30 + 80}ms` }}
           >
             {col.carbs} C
           </div>
