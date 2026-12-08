@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { MoreVertical, ShieldCheck } from 'lucide-react';
+import { MoreVertical, ShieldCheck, Sparkles } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { MacroColumnsGrid } from '@/components/ui/MacroColumnsGrid';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { HorizontalRulerDial } from '@/components/ui/HorizontalRulerDial';
 import { WeeklyCheckInModal } from '@/components/nutrition/WeeklyCheckInModal';
+import { SplitArchitectModal } from '@/components/fitness/SplitArchitectModal';
 import { computeAdaptiveTDEE, reconcileSafeMacroTargets } from '@/lib/adaptiveEngine';
 import { formatShortDate } from '@/utils/date';
 import type { ProgramMode } from '@/types';
@@ -36,6 +37,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
   const saveUserDocument = useAppStore((s) => s.saveUserDocument);
 
   const [checkInOpen, setCheckInOpen] = useState(false);
+  const [splitArchitectOpen, setSplitArchitectOpen] = useState(false);
   const [activeChannel, setActiveChannel] = useState<TuneChannel>('calories');
   const [floorNotice, setFloorNotice] = useState<string | null>(null);
 
@@ -279,6 +281,30 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
           )}
         </div>
 
+        {/* Feature #1: Dynamic AI Split & Program Architect (Intelligence Key) */}
+        <button
+          type="button"
+          onClick={() => setSplitArchitectOpen(true)}
+          className="w-full p-4 rounded-2xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2E2E2E] flex items-center justify-between gap-3 text-left cursor-pointer transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#2B2B2B] border border-[#343434] flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4 text-[#A882F6]" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[14px] font-semibold text-white truncate">
+                AI Split &amp; Program Architect
+              </div>
+              <div className="text-[11.5px] text-[#9E9E9E] truncate">
+                {userDoc.activePlan.splitName} • Rebuild dynamically for gear &amp; focus
+              </div>
+            </div>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-white text-[#121212] text-[11.5px] font-semibold shrink-0">
+            Design
+          </span>
+        </button>
+
         {/* Recent Check-In Snapshots */}
         {recentCheckIns.length > 0 && (
           <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-2.5">
@@ -300,6 +326,10 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
       </div>
 
       <WeeklyCheckInModal open={checkInOpen} onClose={() => setCheckInOpen(false)} />
+      <SplitArchitectModal
+        open={splitArchitectOpen}
+        onClose={() => setSplitArchitectOpen(false)}
+      />
     </div>
   );
 };

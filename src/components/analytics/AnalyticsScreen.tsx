@@ -6,6 +6,7 @@ import {
   InteractiveTelemetryChart,
   type TelemetryDataPoint,
 } from '@/components/ui/InteractiveTelemetryChart';
+import { DailyBriefingCard } from '@/components/hub/DailyBriefingCard';
 import { computeAdaptiveTDEE, computeEmaWeightSeries } from '@/lib/adaptiveEngine';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
 import { calculateEpleyE1RM } from '@/lib/fitnessEngine';
@@ -285,6 +286,8 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({ onBack }) => {
         </div>
 
         <h2 className="text-[19px] font-bold text-white px-0.5 pt-1">Insights &amp; Data</h2>
+
+        <DailyBriefingCard compact />
 
         {/* Average Calories & Protein Summary */}
         <div className="grid grid-cols-2 gap-3">

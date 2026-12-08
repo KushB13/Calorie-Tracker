@@ -6,7 +6,7 @@ import { buildRuleBasedCoachReply, type MuscleVolumeLandmark } from '@/lib/fitne
 import {
   askGeminiWorkoutCoach,
   GEMINI_MODEL,
-  isGeminiConfigured,
+  isChatGeminiConfigured,
 } from '@/services/aiService';
 import type { EquipmentId, ExerciseDefinition } from '@/types';
 
@@ -121,7 +121,7 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
       onClose={onClose}
       title="Workout Coach"
       subtitle={
-        isGeminiConfigured
+        isChatGeminiConfigured
           ? `Powered by ${GEMINI_MODEL} • Live workout & MEV/MAV telemetry`
           : 'Progressive overload + smart swaps • Solo override anytime'
       }

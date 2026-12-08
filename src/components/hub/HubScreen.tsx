@@ -13,6 +13,8 @@ import {
   InteractiveTelemetryChart,
   type TelemetryDataPoint,
 } from '@/components/ui/InteractiveTelemetryChart';
+import { DailyBriefingCard } from '@/components/hub/DailyBriefingCard';
+import { GapCloserModal } from '@/components/nutrition/GapCloserModal';
 import {
   computeAdaptiveTDEE,
   computeEmaWeightSeries,
@@ -113,6 +115,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const [displayMode, setDisplayMode] = useState<'consumed' | 'remaining'>('consumed');
   const [heroPage, setHeroPage] = useState<0 | 1 | 2>(0);
   const [energyMode, setEnergyMode] = useState<'targets' | 'expenditure'>('targets');
+  const [gapCloserOpen, setGapCloserOpen] = useState(false);
 
   const unitSystem = userDoc.profile.unitSystem;
   const todayKey = toLocalDateKey();
@@ -600,17 +603,30 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           ))}
         </div>
 
-        {/* Insights & Analytics Header + See All */}
+        {/* Daily Cross-Domain AI Briefing (Intelligence Key, cached per day) */}
+        <DailyBriefingCard onOpenCoachChat={onOpenCoachChat} />
+
+        {/* Insights & Analytics Header + Close Gaps + See All */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between px-0.5">
+          <div className="flex items-center justify-between gap-2 px-0.5">
             <h2 className="text-[19px] font-bold text-white">Insights &amp; Analytics</h2>
-            <button
-              type="button"
-              onClick={onOpenAnalytics}
-              className="text-[14px] text-[#E5E5E5] underline underline-offset-4 hover:text-white cursor-pointer"
-            >
-              See All
-            </button>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setGapCloserOpen(true)}
+                className="px-2.5 py-1 rounded-full bg-[#222222] hover:bg-[#2B2B2B] border border-[#2E2E2E] text-[11.5px] font-medium text-[#50B87F] inline-flex items-center gap-1 cursor-pointer transition-colors"
+              >
+                <Sparkles className="w-3 h-3" />
+                <span>Close Gaps</span>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenAnalytics}
+                className="text-[14px] text-[#E5E5E5] underline underline-offset-4 hover:text-white cursor-pointer"
+              >
+                See All
+              </button>
+            </div>
           </div>
 
           {/* 2-Column Insights Mini-Cards (Exact Screenshot 29 Styling!) */}
@@ -894,6 +910,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           </div>
         </div>
       </div>
+
+      <GapCloserModal open={gapCloserOpen} onClose={() => setGapCloserOpen(false)} />
     </div>
   );
 };

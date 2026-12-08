@@ -5,6 +5,7 @@ import {
   Copy,
   Droplets,
   Plus,
+  Sparkles,
   Square,
   Trash2,
 } from 'lucide-react';
@@ -13,6 +14,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SegmentedProgressBar } from '@/components/ui/SegmentedProgressBar';
 import { MicronutrientPanel } from '@/components/nutrition/MicronutrientPanel';
 import { FoodLoggerSheet, type LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
+import { GapCloserModal } from '@/components/nutrition/GapCloserModal';
 import { getTargetMacrosForDate } from '@/lib/adaptiveEngine';
 import { addDaysToLocalKey, formatHourLabel, formatShortDate, getDayOfWeekIndex } from '@/utils/date';
 import { formatWater } from '@/utils/units';
@@ -37,6 +39,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
 
   const [subView, setSubView] = useState<'log' | 'micros'>('log');
   const [loggerOpen, setLoggerOpen] = useState(false);
+  const [gapCloserOpen, setGapCloserOpen] = useState(false);
   const [loggerTab, setLoggerTab] = useState<LoggerTab>('search');
   const [selectedMealIds, setSelectedMealIds] = useState<string[]>([]);
   const [targetTransferDate, setTargetTransferDate] = useState<string>(() =>
@@ -96,22 +99,32 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
     <div className="min-h-dvh flex flex-col">
       {/* Upper Matte Charcoal Food Log Header (#1B1B1B) */}
       <div className="bg-[#1B1B1B] px-4 pt-5 pb-4 space-y-4">
-        <header className="flex items-center justify-between">
+        <header className="flex items-center justify-between gap-2">
           <div>
             <h1 className="mf-display-title text-[21px]">FOOD LOG</h1>
             <div className="text-[12px] text-[#9E9E9E] mt-0.5">{formatShortDate(selectedDate)}</div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setLoggerTab('search');
-              setLoggerOpen(true);
-            }}
-            className="h-9 px-3.5 rounded-full bg-white text-[#121212] font-semibold text-[12.5px] inline-flex items-center gap-1 cursor-pointer"
-          >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>Log Food</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setGapCloserOpen(true)}
+              className="h-9 px-3 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#383838] text-white font-semibold text-[12px] inline-flex items-center gap-1 cursor-pointer transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#50B87F]" />
+              <span>Gaps</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLoggerTab('search');
+                setLoggerOpen(true);
+              }}
+              className="h-9 px-3.5 rounded-full bg-white text-[#121212] font-semibold text-[12.5px] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <span>Log Food</span>
+            </button>
+          </div>
         </header>
 
         {/* Exact MacroFactor 4-Color Progress Bars */}
@@ -355,6 +368,8 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
         initialTab={loggerTab}
         onClose={() => setLoggerOpen(false)}
       />
+
+      <GapCloserModal open={gapCloserOpen} onClose={() => setGapCloserOpen(false)} />
     </div>
   );
 };

@@ -18,14 +18,16 @@ import {
   type OmniChangeDiff,
   type OmniReferencePill,
 } from '@/lib/omniCoachEngine';
-import { computeEmaWeightSeries } from '@/lib/adaptiveEngine';
+import { computeEmaWeightSeries, reconcileSafeMacroTargets } from '@/lib/adaptiveEngine';
 import { CARDIO_MODALITIES, estimateCardioCalories } from '@/lib/fitnessEngine';
+import { buildSplitDays } from '@/lib/onboardingEngine';
 import {
-  askGeminiWorkoutCoach,
+  askGeminiOmniCoachWithActions,
   GEMINI_MODEL,
-  isGeminiConfigured,
+  isChatGeminiConfigured,
+  type CoachStructuredAction,
 } from '@/services/aiService';
-import { formatWeight } from '@/utils/units';
+import { formatWeight, parseWeightInputToKg } from '@/utils/units';
 import type { UserDocument } from '@/types';
 
 export interface CoachChatScreenProps {
@@ -262,9 +264,11 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
     }
 
     let replyText = result.reply;
-    // Use live Gemini Flash-Lite with full live app telemetry & multi-turn history for conversational questions
-    // while keeping instant deterministic app mutations, quick logs, and telemetry reference pills intact.
-    if (result.changes.length === 0 && !result.logActions) {
+    let appliedChanges: OmniChangeDiff[] = [...result.changes];
+    let mutatedDoc = Boolean(result.nextUserDoc);
+
+    // Feature #6: Complex Multi-Step AI Coach Actions + Multi-Turn Conversational Chat (CHAT API Key)
+    if (result.changes.length === 0 && !result.logActions && isChatGeminiConfigured) {
       const history = messages
         .filter((m) => m.id !== 'omni-welcome')
         .slice(-8)
@@ -272,9 +276,164 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
           role: m.role === 'user' ? ('user' as const) : ('model' as const),
           text: m.text,
         }));
-      const aiReply = await askGeminiWorkoutCoach(trimmed, live.llmSummary, history);
-      if (aiReply) {
-        replyText = aiReply;
+      const aiRes = await askGeminiOmniCoachWithActions(trimmed, live.llmSummary, history);
+      if (aiRes) {
+        replyText = aiRes.reply;
+        if (aiRes.actions.length > 0) {
+          let workingDoc = JSON.parse(JSON.stringify(userDoc)) as UserDocument;
+          const aiDiffs: OmniChangeDiff[] = [];
+
+          const applyAction = (act: CoachStructuredAction) => {
+            switch (act.type) {
+              case 'set_calories':
+              case 'delta_calories':
+              case 'set_protein':
+              case 'set_carbs':
+              case 'set_fat': {
+                const patch: Partial<Pick<UserDocument['macroTargets'], 'calories' | 'proteinG' | 'carbsG' | 'fatG'>> = {};
+                if (act.type === 'set_calories') patch.calories = act.value;
+                if (act.type === 'delta_calories')
+                  patch.calories = workingDoc.macroTargets.calories + act.value;
+                if (act.type === 'set_protein') patch.proteinG = act.value;
+                if (act.type === 'set_carbs') patch.carbsG = act.value;
+                if (act.type === 'set_fat') patch.fatG = act.value;
+                const beforeCal = workingDoc.macroTargets.calories;
+                const beforeP = workingDoc.macroTargets.proteinG;
+                const { macroTargets } = reconcileSafeMacroTargets(workingDoc, patch);
+                workingDoc = { ...workingDoc, macroTargets };
+                if (macroTargets.calories !== beforeCal) {
+                  aiDiffs.push({
+                    label: 'Daily Calories',
+                    before: `${beforeCal} kcal`,
+                    after: `${macroTargets.calories} kcal`,
+                  });
+                }
+                if (macroTargets.proteinG !== beforeP) {
+                  aiDiffs.push({
+                    label: 'Protein Target',
+                    before: `${beforeP}g`,
+                    after: `${macroTargets.proteinG}g`,
+                  });
+                }
+                mutatedDoc = true;
+                break;
+              }
+              case 'set_goal': {
+                const prev = workingDoc.activePlan.goal;
+                workingDoc.activePlan.goal = act.value;
+                aiDiffs.push({ label: 'Primary Goal', before: prev, after: act.value });
+                mutatedDoc = true;
+                break;
+              }
+              case 'set_goal_weight_lb': {
+                const prevKg = workingDoc.profile.goalWeightKg || workingDoc.profile.currentWeightKg;
+                const nextKg = parseWeightInputToKg(act.value, 'imperial');
+                workingDoc.profile.goalWeightKg = nextKg;
+                aiDiffs.push({
+                  label: 'Goal Weight',
+                  before: formatWeight(prevKg, workingDoc.profile.unitSystem),
+                  after: formatWeight(nextKg, workingDoc.profile.unitSystem),
+                });
+                mutatedDoc = true;
+                break;
+              }
+              case 'set_split': {
+                const prevName = workingDoc.activePlan.splitName;
+                const built = buildSplitDays(act.split, Math.max(2, Math.min(6, Math.round(act.days || 4))));
+                workingDoc.profile.weeklyLiftingDays = built.splitDays.length;
+                workingDoc.activePlan.splitName = built.splitName;
+                workingDoc.activePlan.splitDays = built.splitDays;
+                aiDiffs.push({ label: 'Training Split', before: prevName, after: built.splitName });
+                mutatedDoc = true;
+                break;
+              }
+              case 'set_steps_goal': {
+                const prevSteps = workingDoc.expenditureModifiers.baselineSteps || 8000;
+                const nextSteps = Math.max(2000, Math.min(35000, Math.round(act.value)));
+                workingDoc.expenditureModifiers.baselineSteps = nextSteps;
+                aiDiffs.push({
+                  label: 'Daily Step Goal',
+                  before: prevSteps.toLocaleString(),
+                  after: nextSteps.toLocaleString(),
+                });
+                mutatedDoc = true;
+                break;
+              }
+              case 'toggle_calorie_cycling': {
+                const prev = workingDoc.activePlan.calorieCyclingEnabled ? 'Shifted' : 'Even';
+                workingDoc.activePlan.calorieCyclingEnabled = act.enabled;
+                workingDoc.activePlan.trainingDayDeltaKcal = act.enabled ? 150 : 0;
+                workingDoc.activePlan.restDayDeltaKcal = act.enabled ? -150 : 0;
+                aiDiffs.push({
+                  label: 'Calorie Cycling',
+                  before: prev,
+                  after: act.enabled ? 'Shifted' : 'Even',
+                });
+                mutatedDoc = true;
+                break;
+              }
+              case 'set_checkin_day': {
+                const prevDay = workingDoc.activePlan.checkInDay;
+                workingDoc.activePlan.checkInDay = act.day;
+                aiDiffs.push({ label: 'Check-In Day', before: prevDay, after: act.day });
+                mutatedDoc = true;
+                break;
+              }
+              case 'set_unit_system': {
+                const prevUnit = workingDoc.profile.unitSystem;
+                workingDoc.profile.unitSystem = act.value;
+                aiDiffs.push({ label: 'Units', before: prevUnit, after: act.value });
+                mutatedDoc = true;
+                break;
+              }
+              case 'log_steps': {
+                const nextSteps = Math.max(0, Math.min(80000, Math.round(act.value)));
+                updateSteps(selectedDate, nextSteps);
+                aiDiffs.push({ label: 'Logged Steps', before: 'Today', after: nextSteps.toLocaleString() });
+                break;
+              }
+              case 'log_water_ml': {
+                const delta = Math.max(50, Math.min(4000, Math.round(act.value)));
+                updateWaterMl(selectedDate, delta);
+                aiDiffs.push({ label: 'Logged Water', before: 'Today', after: `+${delta} ml` });
+                break;
+              }
+              case 'log_weight_lb': {
+                const kg = parseWeightInputToKg(act.value, 'imperial');
+                const existing = biometrics[selectedDate];
+                const draft = {
+                  date: selectedDate,
+                  scaleWeightKg: kg,
+                  bodyFatPct: existing?.bodyFatPct,
+                  measurements: existing?.measurements || {},
+                  updatedAt: Date.now(),
+                };
+                const series = computeEmaWeightSeries(
+                  { ...biometrics, [selectedDate]: draft },
+                  selectedDate,
+                  30
+                );
+                const todayEma = series.find((p) => p.date === selectedDate)?.emaTrendWeightKg;
+                saveBiometricEntry({ ...draft, emaTrendWeightKg: todayEma ?? kg });
+                aiDiffs.push({
+                  label: 'Logged Weigh-In',
+                  before: 'Today',
+                  after: formatWeight(kg, workingDoc.profile.unitSystem),
+                });
+                break;
+              }
+            }
+          };
+
+          aiRes.actions.forEach(applyAction);
+          if (mutatedDoc) {
+            workingDoc.updatedAt = Date.now();
+            saveUserDocument(workingDoc);
+          }
+          if (aiDiffs.length > 0) {
+            appliedChanges = aiDiffs;
+          }
+        }
       }
     }
 
@@ -282,9 +441,9 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
       id: `a_${Date.now()}`,
       role: 'assistant',
       text: replyText,
-      changes: result.changes,
+      changes: appliedChanges,
       references: result.references,
-      undoSnapshot: result.nextUserDoc ? beforeSnapshot : undefined,
+      undoSnapshot: mutatedDoc ? beforeSnapshot : undefined,
       timestamp: Date.now(),
     };
     setMessages((prev) => [...prev, botBubble]);
@@ -439,7 +598,7 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
         <div className="flex items-center justify-between px-0.5 gap-2">
           <h2 className="text-[19px] font-bold text-white">Coach Assistant</h2>
           <span className="text-[11px] font-mono-telemetry text-[#9E9E9E] truncate">
-            {isGeminiConfigured ? GEMINI_MODEL : 'Ask or customize anything'}
+            {isChatGeminiConfigured ? GEMINI_MODEL : 'Ask or customize anything'}
           </span>
         </div>
 

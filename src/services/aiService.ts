@@ -1,25 +1,66 @@
-import type { FoodItem, MealEntry, RecipeIngredient } from '@/types';
+import type {
+  EquipmentId,
+  ExerciseDefinition,
+  FoodItem,
+  MealEntry,
+  PrimaryGoal,
+  RecipeIngredient,
+  SplitDayPlan,
+  UnitSystem,
+} from '@/types';
 import {
   STARTER_FOODS,
   STARTER_FOOD_BY_ID,
   violatesLactoVegetarianConstraint,
 } from '@/data/starterFoods';
+import { EXERCISE_BY_ID, isExerciseAvailableInGym } from '@/data/exercises';
 import { createMealEntryFromFood } from '@/services/foodService';
+import { buildSplitDays } from '@/lib/onboardingEngine';
 
-const GEMINI_API_KEY = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim();
+// ============================================================================
+// STRICT 3-KEY GEMINI CHANNEL ROUTER (SEPARATE QUOTAS, ZERO MIX-UPS)
+// 1. 'chat'         -> VITE_GEMINI_CHAT_API_KEY         (AI Coach & Workout Coach Chats)
+// 2. 'nutrition'    -> VITE_GEMINI_NUTRITION_API_KEY    (Food Tracking, Photos, Label OCR, Recipes, Gap Closer)
+// 3. 'intelligence' -> VITE_GEMINI_INTELLIGENCE_API_KEY (Split Architect, Check-In Brief, Readiness, Daily Digest)
+// ============================================================================
+
+export type GeminiChannel = 'chat' | 'nutrition' | 'intelligence';
+
+const FALLBACK_SHARED_KEY = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim();
+
+const CHANNEL_KEYS: Record<GeminiChannel, string | undefined> = {
+  chat:
+    (import.meta.env.VITE_GEMINI_CHAT_API_KEY as string | undefined)?.trim() ||
+    FALLBACK_SHARED_KEY,
+  nutrition:
+    (import.meta.env.VITE_GEMINI_NUTRITION_API_KEY as string | undefined)?.trim() ||
+    FALLBACK_SHARED_KEY,
+  intelligence:
+    (import.meta.env.VITE_GEMINI_INTELLIGENCE_API_KEY as string | undefined)?.trim() ||
+    FALLBACK_SHARED_KEY,
+};
 
 export const GEMINI_MODEL =
   (import.meta.env.VITE_GEMINI_MODEL as string | undefined)?.trim() || 'gemini-3.5-flash-lite';
 
-export const isGeminiConfigured = Boolean(GEMINI_API_KEY && GEMINI_API_KEY.length > 10);
+export function isGeminiChannelConfigured(channel: GeminiChannel): boolean {
+  const k = CHANNEL_KEYS[channel];
+  return Boolean(k && k.length > 10);
+}
+
+export const isChatGeminiConfigured = isGeminiChannelConfigured('chat');
+export const isNutritionGeminiConfigured = isGeminiChannelConfigured('nutrition');
+export const isIntelligenceGeminiConfigured = isGeminiChannelConfigured('intelligence');
+export const isGeminiConfigured =
+  isChatGeminiConfigured || isNutritionGeminiConfigured || isIntelligenceGeminiConfigured;
 
 const GEMINI_MODEL_FALLBACKS = Array.from(
   new Set([GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'])
 );
 
 type GeminiHost = 'studio' | 'vertex';
-let cachedWorkingHost: GeminiHost | null = null;
-let cachedWorkingModel: string | null = null;
+const cachedHostByChannel: Partial<Record<GeminiChannel, GeminiHost>> = {};
+const cachedModelByChannel: Partial<Record<GeminiChannel, string>> = {};
 
 function buildGeminiUrl(host: GeminiHost, model: string, apiKey: string): string {
   const key = encodeURIComponent(apiKey);
@@ -30,24 +71,28 @@ function buildGeminiUrl(host: GeminiHost, model: string, apiKey: string): string
 }
 
 async function callGeminiGenerateContent(
+  channel: GeminiChannel,
   payload: Record<string, unknown>,
-  timeoutMs = 12000
+  timeoutMs = 13000
 ): Promise<string | null> {
-  if (!isGeminiConfigured || !GEMINI_API_KEY) return null;
+  const apiKey = CHANNEL_KEYS[channel];
+  if (!apiKey || apiKey.length <= 10) return null;
 
-  const hosts: GeminiHost[] = cachedWorkingHost
-    ? [cachedWorkingHost, cachedWorkingHost === 'studio' ? 'vertex' : 'studio']
+  const cachedHost = cachedHostByChannel[channel];
+  const hosts: GeminiHost[] = cachedHost
+    ? [cachedHost, cachedHost === 'studio' ? 'vertex' : 'studio']
     : ['studio', 'vertex'];
 
-  const models = cachedWorkingModel
-    ? [cachedWorkingModel, ...GEMINI_MODEL_FALLBACKS.filter((m) => m !== cachedWorkingModel)]
+  const cachedModel = cachedModelByChannel[channel];
+  const models = cachedModel
+    ? [cachedModel, ...GEMINI_MODEL_FALLBACKS.filter((m) => m !== cachedModel)]
     : GEMINI_MODEL_FALLBACKS;
 
   for (const host of hosts) {
     let authRejected = false;
     for (const model of models) {
       try {
-        const res = await fetch(buildGeminiUrl(host, model, GEMINI_API_KEY), {
+        const res = await fetch(buildGeminiUrl(host, model, apiKey), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: AbortSignal.timeout(timeoutMs),
@@ -63,8 +108,8 @@ async function callGeminiGenerateContent(
             .join('')
             .trim();
           if (text) {
-            cachedWorkingHost = host;
-            cachedWorkingModel = model;
+            cachedHostByChannel[channel] = host;
+            cachedModelByChannel[channel] = model;
             return text;
           }
         } else if (res.status === 401 || res.status === 403) {
@@ -72,18 +117,35 @@ async function callGeminiGenerateContent(
           break;
         }
       } catch {
-        // Try next fallback model/host cleanly
+        // Fall through to next fallback model/host cleanly
       }
     }
-    if (!authRejected && cachedWorkingHost === host) break;
+    if (!authRejected && cachedHostByChannel[channel] === host) break;
   }
   return null;
 }
 
-/**
- * Compresses any uploaded meal photo or nutrition label image client-side
- * to a max-1024px JPEG data URL for fast, bandwidth-friendly multimodal inference.
- */
+function extractJsonBlock(raw: string): string {
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced && fenced[1]) return fenced[1].trim();
+  const objStart = raw.indexOf('{');
+  const arrStart = raw.indexOf('[');
+  if (objStart === -1 && arrStart === -1) return raw.trim();
+  const useArray = arrStart !== -1 && (objStart === -1 || arrStart < objStart);
+  const start = useArray ? arrStart : objStart;
+  const end = useArray ? raw.lastIndexOf(']') : raw.lastIndexOf('}');
+  if (end > start) return raw.slice(start, end + 1).trim();
+  return raw.trim();
+}
+
+function cleanPlainText(raw: string): string {
+  return raw.replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim();
+}
+
+// ============================================================================
+// IMAGE COMPRESSION UTILITY (1024px JPEG)
+// ============================================================================
+
 export async function compressImageToJpeg1024(file: File): Promise<{
   base64Data: string;
   dataUrl: string;
@@ -127,11 +189,11 @@ export async function compressImageToJpeg1024(file: File): Promise<{
   });
 }
 
-/**
- * Deterministic local natural-language meal parser enforcing lacto-vegetarian guardrails
- * (dairy allowed; zero meat, fish, or eggs — automatically substitutes tofu/paneer if requested
- * under strict lacto-veg mode, with transparent user notice).
- */
+// ============================================================================
+// CHANNEL 2: NUTRITION, AI FOOD TRACKING, MEAL PHOTOS, LABEL OCR & GAP CLOSER
+// (Uses VITE_GEMINI_NUTRITION_API_KEY exclusively)
+// ============================================================================
+
 export interface ParsedMealItem {
   food: FoodItem;
   grams: number;
@@ -215,13 +277,13 @@ export async function parseNaturalLanguageMeal(
 ): Promise<{ items: ParsedMealItem[]; guardrailNotice?: string; usedGemini: boolean }> {
   const guardrailHit = strictNoMeatFishEggs && violatesLactoVegetarianConstraint(text);
 
-  // Live Gemini API call when configured
-  if (isGeminiConfigured) {
+  if (isNutritionGeminiConfigured) {
     try {
       const systemNote = strictNoMeatFishEggs
         ? 'Strictly enforce a lacto-vegetarian diet: dairy is allowed, NEVER output meat, poultry, fish/seafood, or eggs. If mentioned, substitute with paneer, tofu, or Greek yogurt and explain in note.'
         : 'Parse accurately.';
       const rawText = await callGeminiGenerateContent(
+        'nutrition',
         {
           contents: [
             {
@@ -234,11 +296,10 @@ export async function parseNaturalLanguageMeal(
             },
           ],
         },
-        10000
+        11000
       );
       if (rawText) {
-        const cleaned = rawText.replace(/```json|```/g, '').trim();
-        const arr = JSON.parse(cleaned) as {
+        const arr = JSON.parse(extractJsonBlock(rawText)) as {
           name: string;
           grams: number;
           caloriesPer100g: number;
@@ -293,7 +354,6 @@ export async function parseNaturalLanguageMeal(
 
   for (const seg of segments) {
     if (strictNoMeatFishEggs && violatesLactoVegetarianConstraint(seg)) {
-      // Suggest clean lacto-vegetarian protein swap (paneer or extra-firm tofu)
       const swapFood = STARTER_FOOD_BY_ID.starter_lowfat_paneer;
       if (!usedIds.has(swapFood.id)) {
         usedIds.add(swapFood.id);
@@ -321,7 +381,6 @@ export async function parseNaturalLanguageMeal(
     }
   }
 
-  // If no exact keyword matched, return a sensible balanced lacto-veg bowl estimate
   if (items.length === 0 && text.trim().length > 0) {
     items.push({
       food: STARTER_FOOD_BY_ID.starter_greek_yogurt_0,
@@ -343,10 +402,6 @@ export async function parseNaturalLanguageMeal(
   };
 }
 
-/**
- * Analyzes a meal photo or nutrition label (1024px JPEG compressed client-side)
- * via Gemini multimodal API or deterministic local lacto-vegetarian fallback.
- */
 export async function analyzeFoodPhoto(
   file: File,
   mode: 'meal_photo' | 'nutrition_label',
@@ -359,7 +414,7 @@ export async function analyzeFoodPhoto(
 }> {
   const compressed = await compressImageToJpeg1024(file);
 
-  if (isGeminiConfigured) {
+  if (isNutritionGeminiConfigured) {
     try {
       const prompt =
         mode === 'nutrition_label'
@@ -371,6 +426,7 @@ export async function analyzeFoodPhoto(
             } Estimate the meal components in this photo and return ONLY JSON array [{"name": string, "grams": number, "caloriesPer100g": number, "proteinPer100g": number, "carbsPer100g": number, "fatPer100g": number}].`;
 
       const rawText = await callGeminiGenerateContent(
+        'nutrition',
         {
           contents: [
             {
@@ -382,12 +438,11 @@ export async function analyzeFoodPhoto(
             },
           ],
         },
-        14000
+        15000
       );
 
       if (rawText) {
-        const raw = rawText.replace(/```json|```/g, '').trim();
-        const arr = JSON.parse(raw) as {
+        const arr = JSON.parse(extractJsonBlock(rawText)) as {
           name: string;
           grams: number;
           caloriesPer100g: number;
@@ -419,7 +474,7 @@ export async function analyzeFoodPhoto(
             return {
               previewUrl: compressed.dataUrl,
               items,
-              summary: `Gemini Vision analyzed ${compressed.width}×${compressed.height}px JPEG (${items.length} item${items.length > 1 ? 's' : ''}).`,
+              summary: `Gemini Vision (${GEMINI_MODEL}) analyzed ${compressed.width}×${compressed.height}px JPEG (${items.length} item${items.length > 1 ? 's' : ''}).`,
               usedGemini: true,
             };
           }
@@ -430,7 +485,6 @@ export async function analyzeFoodPhoto(
     }
   }
 
-  // Deterministic Local Fallback (compressed 1024px JPEG confirmed)
   const fallbackItems: ParsedMealItem[] =
     mode === 'nutrition_label'
       ? [{ food: STARTER_FOOD_BY_ID.starter_greek_yogurt_0, grams: 170 }]
@@ -443,14 +497,11 @@ export async function analyzeFoodPhoto(
   return {
     previewUrl: compressed.dataUrl,
     items: fallbackItems,
-    summary: `Compressed to ${compressed.width}×${compressed.height}px JPEG • Local lacto-vegetarian estimator active (add VITE_GEMINI_API_KEY for live Vision OCR).`,
+    summary: `Compressed to ${compressed.width}×${compressed.height}px JPEG • Local lacto-vegetarian estimator active.`,
     usedGemini: false,
   };
 }
 
-/**
- * Parses freeform recipe text into structured RecipeIngredient rows enforcing lacto-vegetarian rules.
- */
 export async function parseRecipeIngredients(
   text: string,
   strictNoMeatFishEggs = true
@@ -477,21 +528,224 @@ export async function parseRecipeIngredients(
   return { ingredients, guardrailNotice };
 }
 
+/**
+ * Feature #3: One-Tap "Close Today's Gaps" Meal & Micronutrient Builder
+ * Exclusively uses the NUTRITION Gemini API key (VITE_GEMINI_NUTRITION_API_KEY).
+ */
+export interface GapCloserSuggestion {
+  id: string;
+  title: string;
+  rationale: string;
+  microsBoosted: string[];
+  totalCalories: number;
+  totalProteinG: number;
+  totalCarbsG: number;
+  totalFatG: number;
+  items: { food: FoodItem; grams: number }[];
+}
+
+export async function suggestGapCloserMeals(params: {
+  remainingCalories: number;
+  remainingProteinG: number;
+  remainingCarbsG: number;
+  remainingFatG: number;
+  lowestMicros: { key: string; name: string; percentOfDri: number }[];
+  strictNoMeatFishEggs: boolean;
+  allergies: string[];
+}): Promise<{ suggestions: GapCloserSuggestion[]; usedGemini: boolean }> {
+  const {
+    remainingCalories,
+    remainingProteinG,
+    remainingCarbsG,
+    remainingFatG,
+    lowestMicros,
+    strictNoMeatFishEggs,
+    allergies,
+  } = params;
+
+  const allowedFoods = STARTER_FOODS.filter((f) => {
+    if (strictNoMeatFishEggs && (f.containsMeatFishOrEggs || violatesLactoVegetarianConstraint(f.name))) {
+      return false;
+    }
+    const lowerName = f.name.toLowerCase();
+    for (const a of allergies) {
+      if (a.trim() && lowerName.includes(a.trim().toLowerCase())) return false;
+    }
+    return true;
+  });
+
+  const catalogLines = allowedFoods
+    .slice(0, 42)
+    .map(
+      (f) =>
+        `${f.id}|${f.name}|${f.caloriesPer100g}kcal|${f.proteinPer100g}P|${f.carbsPer100g}C|${f.fatPer100g}F`
+    )
+    .join('\n');
+
+  const computeTotals = (items: { food: FoodItem; grams: number }[]) => {
+    let kcal = 0;
+    let p = 0;
+    let c = 0;
+    let fat = 0;
+    for (const it of items) {
+      const m = it.grams / 100;
+      kcal += it.food.caloriesPer100g * m;
+      p += it.food.proteinPer100g * m;
+      c += it.food.carbsPer100g * m;
+      fat += it.food.fatPer100g * m;
+    }
+    return {
+      totalCalories: Math.round(kcal),
+      totalProteinG: Math.round(p),
+      totalCarbsG: Math.round(c),
+      totalFatG: Math.round(fat),
+    };
+  };
+
+  if (isNutritionGeminiConfigured) {
+    try {
+      const microStr = lowestMicros
+        .slice(0, 5)
+        .map((m) => `${m.name} (${m.percentOfDri}% DRI)`)
+        .join(', ');
+      const prompt = [
+        `Build 3 practical, delicious meal/snack combos to close today's remaining macro and micronutrient gaps.`,
+        `Remaining targets: ${Math.max(120, Math.round(remainingCalories))} kcal, ${Math.max(0, Math.round(remainingProteinG))}g protein, ${Math.max(0, Math.round(remainingCarbsG))}g carbs, ${Math.max(0, Math.round(remainingFatG))}g fat.`,
+        `Lowest micronutrients to boost: ${microStr || 'Fiber, Magnesium, Vitamin D, B12'}.`,
+        strictNoMeatFishEggs
+          ? 'STRICT LACTO-VEGETARIAN GUARDRAIL: Dairy is allowed; ZERO meat, fish, or eggs.'
+          : 'Balanced whole foods.',
+        allergies.length > 0 ? `Allergies/Exclusions: ${allergies.join(', ')}` : '',
+        `Choose ONLY foodIds from this verified 84-micronutrient catalog (id|name|per100g):`,
+        catalogLines,
+        `Return ONLY valid JSON array of 3 objects: [{"title": string, "rationale": string, "microsBoosted": string[], "items": [{"foodId": string, "grams": number}]}]. Plain text only, no markdown asterisks.`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const raw = await callGeminiGenerateContent(
+        'nutrition',
+        {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 700 },
+        },
+        13000
+      );
+
+      if (raw) {
+        const parsed = JSON.parse(extractJsonBlock(raw)) as {
+          title: string;
+          rationale: string;
+          microsBoosted?: string[];
+          items: { foodId: string; grams: number }[];
+        }[];
+
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const suggestions: GapCloserSuggestion[] = [];
+          parsed.slice(0, 3).forEach((entry, idx) => {
+            const validItems = (entry.items || [])
+              .map((it) => {
+                const food = STARTER_FOOD_BY_ID[it.foodId];
+                if (!food) return null;
+                if (
+                  strictNoMeatFishEggs &&
+                  (food.containsMeatFishOrEggs || violatesLactoVegetarianConstraint(food.name))
+                ) {
+                  return null;
+                }
+                return { food, grams: Math.max(10, Math.min(500, Math.round(it.grams || food.servingSizeG))) };
+              })
+              .filter((x): x is { food: FoodItem; grams: number } => x !== null);
+
+            if (validItems.length > 0) {
+              suggestions.push({
+                id: `gap_${Date.now()}_${idx}`,
+                title: cleanPlainText(entry.title || `Gap Closer ${idx + 1}`),
+                rationale: cleanPlainText(entry.rationale || 'Closes remaining protein and micronutrient targets.'),
+                microsBoosted: (entry.microsBoosted || []).slice(0, 3),
+                items: validItems,
+                ...computeTotals(validItems),
+              });
+            }
+          });
+          if (suggestions.length > 0) {
+            return { suggestions, usedGemini: true };
+          }
+        }
+      }
+    } catch {
+      // Fall through to deterministic gap closer
+    }
+  }
+
+  // Deterministic Lacto-Veg Gap Closer Fallback
+  const pick = (id: string, grams: number) =>
+    STARTER_FOOD_BY_ID[id] ? { food: STARTER_FOOD_BY_ID[id], grams } : null;
+
+  const combo1 = [
+    pick('starter_greek_yogurt_0', 200),
+    pick('starter_blueberries', 100),
+    pick('starter_chia_seeds', 15),
+  ].filter((x): x is { food: FoodItem; grams: number } => x !== null);
+
+  const combo2 = [
+    pick('starter_lowfat_paneer', 140),
+    pick('starter_spinach', 80),
+    pick('starter_basmati_rice', 140),
+  ].filter((x): x is { food: FoodItem; grams: number } => x !== null);
+
+  const combo3 = [
+    pick('starter_whey_isolate', 32),
+    pick('starter_fairlife_milk', 240),
+    pick('starter_banana', 118),
+  ].filter((x): x is { food: FoodItem; grams: number } => x !== null);
+
+  const fallbackList: GapCloserSuggestion[] = [
+    {
+      id: 'gap_fb_1',
+      title: 'High-Protein Greek Yogurt & Chia Bowl',
+      rationale: 'Dense dairy protein paired with omega-3 ALA, calcium, and soluble fiber.',
+      microsBoosted: ['Calcium', 'Vitamin B12', 'Fiber'],
+      items: combo1,
+      ...computeTotals(combo1),
+    },
+    {
+      id: 'gap_fb_2',
+      title: 'Palak Paneer & Steamed Basmati',
+      rationale: 'Balances slow-digesting casein protein with iron, folate, magnesium, and clean carbs.',
+      microsBoosted: ['Iron', 'Folate', 'Magnesium'],
+      items: combo2,
+      ...computeTotals(combo2),
+    },
+    {
+      id: 'gap_fb_3',
+      title: 'Post-Session Whey & Ultra-Filtered Shake',
+      rationale: 'Fast-absorbing leucine-rich protein plus potassium and vitamin D.',
+      microsBoosted: ['Vitamin D', 'Potassium', 'Calcium'],
+      items: combo3,
+      ...computeTotals(combo3),
+    },
+  ].filter((s) => s.items.length > 0);
+
+  return { suggestions: fallbackList, usedGemini: false };
+}
+
+// ============================================================================
+// CHANNEL 1: AI COACH & WORKOUT COACH CHATS + MULTI-STEP TOOL ACTIONS
+// (Uses VITE_GEMINI_CHAT_API_KEY exclusively)
+// ============================================================================
+
 export interface CoachHistoryTurn {
   role: 'user' | 'model';
   text: string;
 }
 
-/**
- * Live Gemini Flash-Lite coaching assistant (falls back seamlessly to deterministic engine when offline).
- * Supports multi-turn conversation history and full live app telemetry context.
- */
 export async function askGeminiWorkoutCoach(
   prompt: string,
   contextSummary: string,
   history: CoachHistoryTurn[] = []
 ): Promise<string | null> {
-  if (!isGeminiConfigured) return null;
+  if (!isChatGeminiConfigured) return null;
 
   const systemInstruction = [
     'You are Obsidian Coach, an adherence-neutral nutrition, expenditure, 84-micronutrient, and strength/hypertrophy coach inside Obsidian Macro OS.',
@@ -510,6 +764,7 @@ export async function askGeminiWorkoutCoach(
     }));
 
   const rawReply = await callGeminiGenerateContent(
+    'chat',
     {
       systemInstruction: {
         parts: [{ text: systemInstruction }],
@@ -522,15 +777,501 @@ export async function askGeminiWorkoutCoach(
         },
       ],
       generationConfig: {
-        maxOutputTokens: 420,
+        maxOutputTokens: 450,
       },
     },
     12000
   );
 
   if (!rawReply) return null;
-  // Strip any accidental markdown bold markers so mobile chat bubbles stay spotless
-  return rawReply.replace(/\*\*/g, '').trim();
+  return cleanPlainText(rawReply);
+}
+
+/**
+ * Feature #6: Structured Multi-Step Coach Actions (runs on CHAT API key).
+ * Allows complex real-world requests like "I'm traveling for 5 days with only dumbbells —
+ * switch me to maintenance, 3 full-body days, and 10k steps" to execute live with 1-tap Undo.
+ */
+export type CoachStructuredAction =
+  | { type: 'set_calories'; value: number }
+  | { type: 'delta_calories'; value: number }
+  | { type: 'set_protein'; value: number }
+  | { type: 'set_carbs'; value: number }
+  | { type: 'set_fat'; value: number }
+  | { type: 'set_goal'; value: PrimaryGoal }
+  | { type: 'set_goal_weight_lb'; value: number }
+  | { type: 'set_split'; split: 'upper_lower' | 'ppl' | 'full_body'; days: number }
+  | { type: 'set_steps_goal'; value: number }
+  | { type: 'toggle_calorie_cycling'; enabled: boolean }
+  | { type: 'set_checkin_day'; day: string }
+  | { type: 'set_unit_system'; value: UnitSystem }
+  | { type: 'log_steps'; value: number }
+  | { type: 'log_water_ml'; value: number }
+  | { type: 'log_weight_lb'; value: number };
+
+export async function askGeminiOmniCoachWithActions(
+  prompt: string,
+  contextSummary: string,
+  history: CoachHistoryTurn[] = []
+): Promise<{ reply: string; actions: CoachStructuredAction[] } | null> {
+  if (!isChatGeminiConfigured) return null;
+
+  const systemInstruction = [
+    'You are Obsidian Omni-Coach inside Obsidian Macro OS. You have live read/write access to the user’s entire app.',
+    'Always respond with ONLY a valid JSON object: {"reply": string, "actions": CoachAction[]}.',
+    'Set "actions" to [] when the user is just asking a question or seeking advice.',
+    'Include one or more action objects ONLY when the user clearly asks to change settings, switch goals/splits/macros/units, or log weight/steps/water.',
+    'Allowed action shapes:',
+    '- {"type":"set_calories","value":number}',
+    '- {"type":"delta_calories","value":number} (negative to lower, positive to raise)',
+    '- {"type":"set_protein","value":number}',
+    '- {"type":"set_carbs","value":number}',
+    '- {"type":"set_fat","value":number}',
+    '- {"type":"set_goal","value":"fat_loss"|"maintenance"|"muscle_gain"|"body_recomp"|"athletic"}',
+    '- {"type":"set_goal_weight_lb","value":number}',
+    '- {"type":"set_split","split":"upper_lower"|"ppl"|"full_body","days":number (2..6)}',
+    '- {"type":"set_steps_goal","value":number}',
+    '- {"type":"toggle_calorie_cycling","enabled":boolean}',
+    '- {"type":"set_checkin_day","day":"Sunday"|"Monday"|"Tuesday"|"Wednesday"|"Thursday"|"Friday"|"Saturday"}',
+    '- {"type":"set_unit_system","value":"imperial"|"metric"}',
+    '- {"type":"log_steps","value":number}',
+    '- {"type":"log_water_ml","value":number}',
+    '- {"type":"log_weight_lb","value":number}',
+    'Reply rules: concise, warm, adherence-neutral plain text (NO markdown asterisks ** or # headings). Strictly respect lacto-vegetarian guardrail if active (dairy OK, zero meat/fish/eggs).',
+    `LIVE APP TELEMETRY:\n${contextSummary}`,
+  ].join('\n');
+
+  const recentTurns = history
+    .slice(-8)
+    .filter((t) => t.text.trim().length > 0)
+    .map((t) => ({
+      role: t.role,
+      parts: [{ text: t.text }],
+    }));
+
+  const raw = await callGeminiGenerateContent(
+    'chat',
+    {
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents: [...recentTurns, { role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { maxOutputTokens: 520 },
+    },
+    13000
+  );
+
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(extractJsonBlock(raw)) as {
+      reply?: string;
+      actions?: CoachStructuredAction[];
+    };
+    if (parsed && typeof parsed.reply === 'string' && parsed.reply.trim().length > 0) {
+      return {
+        reply: cleanPlainText(parsed.reply),
+        actions: Array.isArray(parsed.actions) ? parsed.actions : [],
+      };
+    }
+  } catch {
+    return { reply: cleanPlainText(raw), actions: [] };
+  }
+  return null;
+}
+
+// ============================================================================
+// CHANNEL 3: GENERAL INTELLIGENCE & DYNAMIC AI ADD-ONS
+// (Uses VITE_GEMINI_INTELLIGENCE_API_KEY exclusively)
+// ============================================================================
+
+/**
+ * Feature #5: Daily Cross-Domain AI Briefing (cached per local YYYY-MM-DD in localStorage)
+ */
+export interface DailyBriefingData {
+  dateKey: string;
+  headline: string;
+  insight: string;
+  focusAction: string;
+  generatedAt: number;
+  usedGemini: boolean;
+}
+
+export async function generateDailyBriefing(params: {
+  uid: string;
+  dateKey: string;
+  telemetrySummary: string;
+  forceRefresh?: boolean;
+}): Promise<DailyBriefingData> {
+  const cacheKey = `obsidian_daily_brief_v1_${params.uid}_${params.dateKey}`;
+  if (!params.forceRefresh) {
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached) as DailyBriefingData;
+        if (parsed && parsed.dateKey === params.dateKey && parsed.headline) {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore cache read errors
+    }
+  }
+
+  if (isIntelligenceGeminiConfigured) {
+    try {
+      const prompt = [
+        'Synthesize a crisp daily coaching overview for the user’s Dashboard.',
+        'Connect their nutrition, weight trend / TDEE, training volume, and 84-micronutrient coverage.',
+        'Rules: adherence-neutral (never guilt/shame), respect dietary guardrails, plain text (NO markdown asterisks).',
+        'Return ONLY valid JSON: {"headline": string (max 7 words), "insight": string (1-2 concise sentences referencing exact live numbers), "focusAction": string (short actionable tip, max 12 words)}.',
+        `LIVE TELEMETRY:\n${params.telemetrySummary}`,
+      ].join('\n');
+
+      const raw = await callGeminiGenerateContent(
+        'intelligence',
+        {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 260 },
+        },
+        12000
+      );
+
+      if (raw) {
+        const parsed = JSON.parse(extractJsonBlock(raw)) as {
+          headline?: string;
+          insight?: string;
+          focusAction?: string;
+        };
+        if (parsed.headline && parsed.insight) {
+          const data: DailyBriefingData = {
+            dateKey: params.dateKey,
+            headline: cleanPlainText(parsed.headline),
+            insight: cleanPlainText(parsed.insight),
+            focusAction: cleanPlainText(parsed.focusAction || 'Hit protein & log your weigh-in.'),
+            generatedAt: Date.now(),
+            usedGemini: true,
+          };
+          try {
+            localStorage.setItem(cacheKey, JSON.stringify(data));
+          } catch {
+            // ignore quota errors
+          }
+          return data;
+        }
+      }
+    } catch {
+      // fall back cleanly
+    }
+  }
+
+  const fallback: DailyBriefingData = {
+    dateKey: params.dateKey,
+    headline: 'Steady Momentum Across Telemetry',
+    insight:
+      'Your adaptive expenditure, macro pacing, and weekly strength sets are tracking neutrally. Log meals and weigh-ins consistently to sharpen your 14-day TDEE confidence.',
+    focusAction: 'Prioritize protein + top low-DRI micronutrients today.',
+    generatedAt: Date.now(),
+    usedGemini: false,
+  };
+  return fallback;
+}
+
+/**
+ * Feature #2: Weekly Check-In AI Executive Brief
+ * Preserves 100% deterministic adaptive TDEE/macro math while adding personalized reasoning.
+ */
+export interface CheckInExecutiveBrief {
+  narrative: string;
+  nextWeekFocus: string;
+  usedGemini: boolean;
+}
+
+export async function generateCheckInBrief(params: {
+  previousTDEE: number;
+  newTDEE: number;
+  deltaCalories: number;
+  newCalories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  confidenceScore: number;
+  loggedDaysCount: number;
+  weighInDaysCount: number;
+  goal: PrimaryGoal;
+  avgSteps: number;
+  weeklyHardSets: number;
+  strictNoMeatFishEggs: boolean;
+}): Promise<CheckInExecutiveBrief> {
+  if (isIntelligenceGeminiConfigured) {
+    try {
+      const prompt = [
+        'Write a crisp, adherence-neutral Weekly Check-In executive brief explaining WHY the user’s adaptive expenditure and targets moved this week.',
+        'NEVER change the numbers below — explain them clearly and encourage steady execution.',
+        'Return ONLY valid JSON: {"narrative": string (2 concise sentences, plain text, no asterisks), "nextWeekFocus": string (1 short actionable priority for next week, max 14 words)}.',
+        `Data: Goal=${params.goal}, PrevTDEE=${params.previousTDEE} -> NewTDEE=${params.newTDEE} kcal, CalorieDelta=${params.deltaCalories >= 0 ? '+' : ''}${params.deltaCalories} kcal -> DailyTarget=${params.newCalories} kcal (${params.proteinG}P/${params.carbsG}C/${params.fatG}F), Confidence=${params.confidenceScore}%, LoggedDays=${params.loggedDaysCount}/14, WeighIns=${params.weighInDaysCount}/14, AvgSteps=${params.avgSteps}, WeeklyHardSets=${params.weeklyHardSets}, Diet=${params.strictNoMeatFishEggs ? 'Lacto-Vegetarian' : 'Standard'}.`,
+      ].join('\n');
+
+      const raw = await callGeminiGenerateContent(
+        'intelligence',
+        {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 240 },
+        },
+        11000
+      );
+
+      if (raw) {
+        const parsed = JSON.parse(extractJsonBlock(raw)) as {
+          narrative?: string;
+          nextWeekFocus?: string;
+        };
+        if (parsed.narrative) {
+          return {
+            narrative: cleanPlainText(parsed.narrative),
+            nextWeekFocus: cleanPlainText(
+              parsed.nextWeekFocus || 'Keep weigh-ins steady and hit your protein target.'
+            ),
+            usedGemini: true,
+          };
+        }
+      }
+    } catch {
+      // fallback cleanly
+    }
+  }
+
+  return {
+    narrative: `Your adaptive expenditure updated from ${params.previousTDEE} to ${params.newTDEE} kcal across ${params.loggedDaysCount} logged intake days and ${params.weeklyHardSets} weekly hard sets, setting your next target to ${params.newCalories} kcal.`,
+    nextWeekFocus: 'Log 4+ morning weigh-ins and keep protein consistent every day.',
+    usedGemini: false,
+  };
+}
+
+/**
+ * Feature #1: Dynamic AI Program & Split Architect
+ * Exclusively uses INTELLIGENCE Gemini key and strictly validates every exercise ID against EXERCISE_LIBRARY.
+ */
+export interface DynamicSplitResult {
+  splitName: string;
+  rationale: string;
+  splitDays: SplitDayPlan[];
+  usedGemini: boolean;
+}
+
+export async function generateDynamicSplitPlan(params: {
+  goal: PrimaryGoal;
+  daysPerWeek: number;
+  sessionMinutes: number;
+  focusMuscles: string[];
+  injuryNotes: string;
+  gymEquipment: EquipmentId[];
+  availableExercises: ExerciseDefinition[];
+}): Promise<DynamicSplitResult> {
+  const days = Math.max(2, Math.min(6, Math.round(params.daysPerWeek)));
+  const gymFiltered = params.availableExercises.filter((ex) =>
+    isExerciseAvailableInGym(ex, params.gymEquipment)
+  );
+  const pool = gymFiltered.length >= 12 ? gymFiltered : params.availableExercises;
+  const validIdSet = new Set(pool.map((e) => e.id));
+
+  const daySlotsMap: Record<number, number[]> = {
+    2: [1, 4],
+    3: [1, 3, 5],
+    4: [1, 2, 4, 5],
+    5: [1, 2, 3, 5, 6],
+    6: [1, 2, 3, 4, 5, 6],
+  };
+  const daySlots = daySlotsMap[days] || [1, 2, 4, 5];
+
+  if (isIntelligenceGeminiConfigured) {
+    try {
+      const exerciseCatalog = pool
+        .slice(0, 75)
+        .map(
+          (e) =>
+            `${e.id}|${e.name}|${e.primaryMuscle}|${e.movementPattern}|${e.isCompound ? 'compound' : 'iso'}`
+        )
+        .join('\n');
+
+      const prompt = [
+        `Design an optimal ${days}-day/week hypertrophy & strength split tailored to this athlete.`,
+        `Goal: ${params.goal}, Session Duration: ${params.sessionMinutes} min, Priority Muscles: ${params.focusMuscles.length > 0 ? params.focusMuscles.join(', ') : 'Balanced'}, Joint/Injury Notes: ${params.injuryNotes.trim() || 'None'}.`,
+        `Choose 4-6 exercises per workout day using ONLY exact exercise IDs from this active gym equipment catalog (id|name|muscle|pattern|type):`,
+        exerciseCatalog,
+        `Return ONLY valid JSON: {"splitName": string, "rationale": string (1-2 concise plain sentences), "days": [{"name": string, "focus": string, "exerciseIds": string[]}]}. Exactly ${days} days in "days".`,
+      ].join('\n');
+
+      const raw = await callGeminiGenerateContent(
+        'intelligence',
+        {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 900 },
+        },
+        15000
+      );
+
+      if (raw) {
+        const parsed = JSON.parse(extractJsonBlock(raw)) as {
+          splitName?: string;
+          rationale?: string;
+          days?: { name: string; focus: string; exerciseIds: string[] }[];
+        };
+        if (parsed.days && Array.isArray(parsed.days) && parsed.days.length >= 2) {
+          const builtDays: SplitDayPlan[] = parsed.days.slice(0, days).map((d, idx) => {
+            const validIds = (d.exerciseIds || []).filter(
+              (id) => validIdSet.has(id) && Boolean(EXERCISE_BY_ID[id])
+            );
+            const fallbackIds = pool
+              .slice((idx * 4) % Math.max(1, pool.length - 5), ((idx * 4) % Math.max(1, pool.length - 5)) + 5)
+              .map((e) => e.id);
+            const finalIds = Array.from(new Set(validIds.length >= 3 ? validIds : fallbackIds)).slice(0, 6);
+            return {
+              id: `ai_day_${idx + 1}_${Date.now()}`,
+              name: cleanPlainText(d.name || `Day ${idx + 1}`),
+              dayOfWeek: daySlots[idx] ?? ((idx + 1) % 7),
+              focus: cleanPlainText(d.focus || 'Compound strength & hypertrophy'),
+              targetExerciseIds: finalIds,
+              estimatedMinutes: params.sessionMinutes,
+            };
+          });
+
+          if (builtDays.length > 0) {
+            return {
+              splitName: cleanPlainText(parsed.splitName || `AI Custom ${days}-Day Split`),
+              rationale: cleanPlainText(
+                parsed.rationale ||
+                  `Tailored to your ${params.gymEquipment.length} gym equipment items and ${params.sessionMinutes}-minute sessions.`
+              ),
+              splitDays: builtDays,
+              usedGemini: true,
+            };
+          }
+        }
+      }
+    } catch {
+      // Fallback cleanly to deterministic split builder
+    }
+  }
+
+  const key = days >= 5 ? 'ppl' : days <= 3 ? 'full_body' : 'upper_lower';
+  const fallback = buildSplitDays(key, days);
+  return {
+    splitName: fallback.splitName,
+    rationale: `Built a balanced ${days}-day ${fallback.splitName} matched to your session length and active gym profile.`,
+    splitDays: fallback.splitDays.map((d) => ({ ...d, estimatedMinutes: params.sessionMinutes })),
+    usedGemini: false,
+  };
+}
+
+/**
+ * Feature #4: Auto-Regulation & Deload Readiness Coach
+ * Combines deterministic fatigue heuristics with INTELLIGENCE Gemini coaching guidance.
+ */
+export interface ReadinessAssessment {
+  status: 'push' | 'maintain' | 'deload';
+  readinessScore: number; // 0..100
+  headline: string;
+  guidance: string;
+  recommendedAction: 'progressive_overload' | 'maintain' | 'deload_week';
+  overMavCount: number;
+  deficitDepthKcal: number;
+  usedGemini: boolean;
+}
+
+export async function generateReadinessAssessment(params: {
+  estimatedTDEE: number;
+  targetCalories: number;
+  weeklyHardSets: number;
+  recentWorkoutCount7d: number;
+  overMavMuscles: string[];
+  underMevMuscles: string[];
+  goal: PrimaryGoal;
+}): Promise<ReadinessAssessment> {
+  const deficitDepthKcal = Math.max(0, Math.round(params.estimatedTDEE - params.targetCalories));
+  const overMavCount = params.overMavMuscles.length;
+
+  // Deterministic physiological fatigue & readiness model
+  let score = 84;
+  if (deficitDepthKcal > 550) score -= 18;
+  else if (deficitDepthKcal > 300) score -= 9;
+  if (overMavCount >= 4) score -= 24;
+  else if (overMavCount >= 2) score -= 12;
+  if (params.recentWorkoutCount7d >= 6) score -= 12;
+  if (params.weeklyHardSets > 110) score -= 14;
+  score = Math.max(38, Math.min(96, score));
+
+  const status: ReadinessAssessment['status'] =
+    score < 62 ? 'deload' : score >= 78 ? 'push' : 'maintain';
+  const recommendedAction: ReadinessAssessment['recommendedAction'] =
+    status === 'deload'
+      ? 'deload_week'
+      : status === 'push'
+        ? 'progressive_overload'
+        : 'maintain';
+
+  if (isIntelligenceGeminiConfigured) {
+    try {
+      const prompt = [
+        'Act as an evidence-based strength auto-regulation coach.',
+        `Computed Readiness: ${score}/100 (${status.toUpperCase()}).`,
+        `Stats: Goal=${params.goal}, Deficit=${deficitDepthKcal} kcal/day, 7dWorkouts=${params.recentWorkoutCount7d}, WeeklyHardSets=${params.weeklyHardSets}, HighVolumeMuscles=${params.overMavMuscles.join(', ') || 'None'}, UnderMEVMuscles=${params.underMevMuscles.slice(0, 4).join(', ') || 'None'}.`,
+        'Return ONLY valid JSON: {"headline": string (max 6 words), "guidance": string (1-2 concise plain sentences, zero markdown asterisks, adherence-neutral)}.',
+      ].join('\n');
+
+      const raw = await callGeminiGenerateContent(
+        'intelligence',
+        {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 200 },
+        },
+        11000
+      );
+
+      if (raw) {
+        const parsed = JSON.parse(extractJsonBlock(raw)) as {
+          headline?: string;
+          guidance?: string;
+        };
+        if (parsed.headline && parsed.guidance) {
+          return {
+            status,
+            readinessScore: score,
+            headline: cleanPlainText(parsed.headline),
+            guidance: cleanPlainText(parsed.guidance),
+            recommendedAction,
+            overMavCount,
+            deficitDepthKcal,
+            usedGemini: true,
+          };
+        }
+      }
+    } catch {
+      // Fallback cleanly
+    }
+  }
+
+  const fallbackHeadline =
+    status === 'deload'
+      ? 'High Fatigue — Smart Deload Recommended'
+      : status === 'push'
+        ? 'Primed for Progressive Overload'
+        : 'Steady Productive Training Zone';
+
+  const fallbackGuidance =
+    status === 'deload'
+      ? `You have ${overMavCount} muscle groups near MRV${deficitDepthKcal > 250 ? ` during a ${deficitDepthKcal} kcal deficit` : ''}. A 1-week deload (-30% sets at 3–4 RIR) will clear fatigue and unlock fresh PRs.`
+      : status === 'push'
+        ? 'Recovery capacity is high relative to weekly set load. Add 2.5–5 lb or +1 rep on top working sets at 1–2 RIR today.'
+        : 'Volume and energy availability are well balanced. Hold current loads and focus on crisp technique and target rep completion.';
+
+  return {
+    status,
+    readinessScore: score,
+    headline: fallbackHeadline,
+    guidance: fallbackGuidance,
+    recommendedAction,
+    overMavCount,
+    deficitDepthKcal,
+    usedGemini: false,
+  };
 }
 
 export { STARTER_FOODS };

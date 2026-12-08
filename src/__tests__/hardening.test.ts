@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   clampDobDate,
   getDaysInMonth,
@@ -19,6 +19,13 @@ import {
   SAFETY_CALORIE_FLOOR_FEMALE,
   SAFETY_CALORIE_FLOOR_MALE,
 } from '@/lib/onboardingEngine';
+import {
+  generateDynamicSplitPlan,
+  generateReadinessAssessment,
+  suggestGapCloserMeals,
+} from '@/services/aiService';
+import { EXERCISE_BY_ID, EXERCISE_LIBRARY } from '@/data/exercises';
+import { violatesLactoVegetarianConstraint } from '@/data/starterFoods';
 
 describe('Hardening — Calendar, Leap-Year & DOB Edge Cases', () => {
   it('identifies Gregorian leap years accurately including century exceptions', () => {
@@ -166,3 +173,88 @@ describe('Hardening — Strategy Collaborative/Manual Physiological Calorie Floo
     expect(result.macroTargets.calories).toBeGreaterThanOrEqual(result.safetyFloorKcal);
   });
 });
+
+describe('Hardening — Dynamic AI Feature Guardrails (Offline Deterministic Safety)', () => {
+  it('enforces lacto-vegetarian & allergy exclusions in Gap Closer suggestions', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
+    try {
+      const res = await suggestGapCloserMeals({
+        remainingCalories: 520,
+        remainingProteinG: 42,
+        remainingCarbsG: 50,
+        remainingFatG: 16,
+        lowestMicros: [{ key: 'vitamin_b12', name: 'Vitamin B12', percentOfDri: 20 }],
+        strictNoMeatFishEggs: true,
+        allergies: ['peanut'],
+      });
+      expect(res.suggestions.length).toBeGreaterThanOrEqual(2);
+      for (const combo of res.suggestions) {
+        expect(combo.totalCalories).toBeGreaterThan(0);
+        for (const item of combo.items) {
+          expect(item.food.containsMeatFishOrEggs).not.toBe(true);
+          expect(violatesLactoVegetarianConstraint(item.food.name)).toBe(false);
+          expect(item.food.name.toLowerCase()).not.toContain('peanut');
+        }
+      }
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('validates every exercise ID in Dynamic Split Architect against EXERCISE_BY_ID', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
+    try {
+      const res = await generateDynamicSplitPlan({
+        goal: 'muscle_gain',
+        daysPerWeek: 4,
+        sessionMinutes: 55,
+        focusMuscles: ['Chest', 'Back'],
+        injuryNotes: '',
+        gymEquipment: ['dumbbells', 'adjustable_bench', 'bodyweight'],
+        availableExercises: EXERCISE_LIBRARY,
+      });
+      expect(res.splitDays.length).toBe(4);
+      for (const day of res.splitDays) {
+        expect(day.targetExerciseIds.length).toBeGreaterThan(0);
+        for (const id of day.targetExerciseIds) {
+          expect(EXERCISE_BY_ID[id]).toBeDefined();
+        }
+      }
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('classifies high fatigue + steep deficit as deload readiness without shame language', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
+    try {
+      const fatigued = await generateReadinessAssessment({
+        estimatedTDEE: 2600,
+        targetCalories: 1950,
+        weeklyHardSets: 96,
+        recentWorkoutCount7d: 6,
+        overMavMuscles: ['Quads', 'Chest', 'Back'],
+        underMevMuscles: [],
+        goal: 'fat_loss',
+      });
+      expect(fatigued.status).toBe('deload');
+      expect(fatigued.readinessScore).toBeLessThan(65);
+      expect(fatigued.deficitDepthKcal).toBe(650);
+
+      const fresh = await generateReadinessAssessment({
+        estimatedTDEE: 2500,
+        targetCalories: 2650,
+        weeklyHardSets: 24,
+        recentWorkoutCount7d: 2,
+        overMavMuscles: [],
+        underMevMuscles: ['Glutes'],
+        goal: 'muscle_gain',
+      });
+      expect(fresh.status).toBe('push');
+      expect(fresh.readinessScore).toBeGreaterThanOrEqual(80);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+});
+

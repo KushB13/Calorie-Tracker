@@ -7,6 +7,7 @@ import {
   Footprints,
   Play,
   Plus,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
@@ -16,6 +17,8 @@ import { ExerciseLibraryModal } from '@/components/fitness/ExerciseLibraryModal'
 import { WorkoutCoachDrawer } from '@/components/fitness/WorkoutCoachDrawer';
 import { VolumeLandmarksCard } from '@/components/fitness/VolumeLandmarksCard';
 import { CardioLoggerModal } from '@/components/fitness/CardioLoggerModal';
+import { SplitArchitectModal } from '@/components/fitness/SplitArchitectModal';
+import { ReadinessCoachCard } from '@/components/fitness/ReadinessCoachCard';
 import { EXERCISE_BY_ID } from '@/data/exercises';
 import { computeWeeklyMuscleVolume, computeWorkoutMetrics } from '@/lib/fitnessEngine';
 import { formatShortDate } from '@/utils/date';
@@ -45,6 +48,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
   const [swapForExerciseId, setSwapForExerciseId] = useState<string | null>(null);
   const [coachOpen, setCoachOpen] = useState(false);
   const [cardioOpen, setCardioOpen] = useState(false);
+  const [splitArchitectOpen, setSplitArchitectOpen] = useState(false);
 
   const activeGym = useMemo(
     () =>
@@ -245,21 +249,31 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
             microLabel="START A SESSION"
             title="Scheduled Split"
             rightSlot={
-              <button
-                type="button"
-                onClick={() => launchSplitWorkout(undefined, false)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#242424] hover:bg-[#2B2B2B] border border-[#343434] text-[12px] text-white cursor-pointer transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5 text-[#5B9DF9]" />
-                Freeform
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSplitArchitectOpen(true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#383838] text-[11.5px] font-medium text-white cursor-pointer transition-colors"
+                >
+                  <Sparkles className="w-3 h-3 text-[#A882F6]" />
+                  AI Split
+                </button>
+                <button
+                  type="button"
+                  onClick={() => launchSplitWorkout(undefined, false)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#383838] text-[11.5px] font-medium text-white cursor-pointer transition-colors"
+                >
+                  <Plus className="w-3 h-3 text-[#5B9DF9]" />
+                  Freeform
+                </button>
+              </div>
             }
           >
             <div className="space-y-2.5">
               {userDoc.activePlan.splitDays.map((day) => (
                 <div
                   key={day.id}
-                  className="p-3.5 rounded-2xl bg-[#242424] border border-[#303030] flex flex-col justify-between gap-3"
+                  className="p-3.5 rounded-2xl bg-[#1B1B1B] border border-[#2E2E2E] flex flex-col justify-between gap-3"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -293,6 +307,9 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
             </div>
           </TelemetryCard>
         )}
+
+        {/* Feature #4: Auto-Regulation & Deload Readiness Coach (Intelligence Key) */}
+        <ReadinessCoachCard weeklyVolume={weeklyVolume} />
 
         {/* Weekly Muscle Volume Landmarks (MEV / MAV / MRV) */}
         <VolumeLandmarksCard landmarks={weeklyVolume} />
@@ -370,6 +387,10 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
       />
 
       <CardioLoggerModal open={cardioOpen} onClose={() => setCardioOpen(false)} />
+      <SplitArchitectModal
+        open={splitArchitectOpen}
+        onClose={() => setSplitArchitectOpen(false)}
+      />
     </div>
   );
 };
