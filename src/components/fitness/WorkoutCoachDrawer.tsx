@@ -1,10 +1,16 @@
-import React, { useState } from 'react';
-import { ArrowRightLeft, Bot, Send, Sparkles } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ArrowRight, ArrowRightLeft, Bot, CheckCircle2, RotateCcw, Send, Sparkles } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { useAppStore } from '@/store/useAppStore';
 import { buildRuleBasedCoachReply, type MuscleVolumeLandmark } from '@/lib/fitnessEngine';
+import { buildLiveAppTelemetry, type OmniChangeDiff } from '@/lib/omniCoachEngine';
 import {
-  askGeminiWorkoutCoach,
+  executeCoachActions,
+  restoreCoachUndoSnapshot,
+  type CoachUndoSnapshot,
+} from '@/lib/coachActionExecutor';
+import {
+  askGeminiOmniCoachWithActions,
   GEMINI_MODEL,
   isChatGeminiConfigured,
 } from '@/services/aiService';
@@ -19,9 +25,10 @@ export interface WorkoutCoachDrawerProps {
 }
 
 const QUICK_PROMPTS = [
-  'Suggest progressive overload targets for today',
-  'Swap my first exercise for missing equipment or joint comfort',
-  'Audit my weekly MEV / MAV / MRV volume & recovery',
+  'Start today’s scheduled workout now',
+  'Swap my first exercise for a dumbbell alternative',
+  'Drop all active workout weights by 10% for recovery',
+  'Audit my weekly MEV / MAV / MRV volume',
 ];
 
 export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
@@ -32,13 +39,50 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
   onApplySwap,
 }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
+  const selectedDate = useAppStore((s) => s.selectedDate);
+  const dailyLogs = useAppStore((s) => s.dailyLogs);
+  const biometrics = useAppStore((s) => s.biometrics);
+  const workouts = useAppStore((s) => s.workouts);
   const activeWorkout = useAppStore((s) => s.activeWorkout);
+  const checkIns = useAppStore((s) => s.checkIns);
+  const customFoods = useAppStore((s) => s.customFoods);
+  const customRecipes = useAppStore((s) => s.customRecipes);
   const customExercises = useAppStore((s) => s.customExercises);
   const coachMessages = useAppStore((s) => s.coachMessages);
   const appendCoachMessage = useAppStore((s) => s.appendCoachMessage);
 
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
+  const [msgMeta, setMsgMeta] = useState<
+    Record<string, { diffs?: OmniChangeDiff[]; snapshot?: CoachUndoSnapshot; undone?: boolean }>
+  >({});
+
+  const live = useMemo(
+    () =>
+      buildLiveAppTelemetry(userDoc, {
+        selectedDate,
+        dailyLogs,
+        biometrics,
+        workouts,
+        activeWorkout,
+        checkIns,
+        customFoods,
+        customRecipes,
+        customExercises,
+      }),
+    [
+      userDoc,
+      selectedDate,
+      dailyLogs,
+      biometrics,
+      workouts,
+      activeWorkout,
+      checkIns,
+      customFoods,
+      customRecipes,
+      customExercises,
+    ]
+  );
 
   const sendPrompt = async (promptText: string) => {
     const trimmed = promptText.trim();
@@ -67,51 +111,65 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
       customExercises: Object.values(customExercises),
     });
 
-    const activeExerciseSummary = activeWorkout
-      ? activeWorkout.exercises
-          .map((ex) => {
-            const done = ex.sets.filter((s) => s.completed).length;
-            return `${ex.name} (${done}/${ex.sets.length} sets done, target ${ex.targetRepRange[0]}-${ex.targetRepRange[1]} reps)`;
-          })
-          .join('; ')
-      : 'No active session started yet';
-
     const volumeSummary = weeklyVolume
       .map((v) => `${v.label}: ${v.completedSets} sets (MEV ${v.mev}, MAV ${v.mav}, MRV ${v.mrv})`)
       .join('; ');
 
     const workoutContext = [
-      `Athlete: ${userDoc.profile.displayName} (${userDoc.profile.age}y, goal: ${userDoc.activePlan.goal}, split: ${userDoc.activePlan.splitName}, units: ${userDoc.profile.unitSystem})`,
-      `Daily Targets: ${userDoc.macroTargets.calories} kcal (${userDoc.macroTargets.proteinG}P / ${userDoc.macroTargets.carbsG}C / ${userDoc.macroTargets.fatG}F), Diet: ${userDoc.profile.strictNoMeatFishEggs ? 'Strict lacto-vegetarian (dairy OK, zero meat/fish/eggs)' : userDoc.profile.dietaryPattern}`,
-      `Active Workout: ${activeWorkout?.splitDayName || 'None'} — Exercises: ${activeExerciseSummary}`,
+      live.llmSummary,
       `Available Gym Equipment: ${gymEquipment.join(', ')}`,
       `7-Day Volume Landmarks: ${volumeSummary}`,
-      localReply.suggestedSwap
-        ? `Recommended Equipment Swap Ready: ${localReply.suggestedSwap.toExercise.name}`
-        : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+    ].join('\n');
 
-    // Live Gemini Flash-Lite coaching with full workout telemetry & multi-turn memory
-    const aiText = await askGeminiWorkoutCoach(trimmed, workoutContext, history);
+    const aiRes = await askGeminiOmniCoachWithActions(trimmed, workoutContext, history);
+    const msgId = `c_${Date.now()}`;
 
-    appendCoachMessage({
-      id: `c_${Date.now()}`,
-      role: 'coach',
-      content: aiText || localReply.content,
-      timestamp: Date.now(),
-      suggestedAction: localReply.suggestedSwap
-        ? {
-            type: 'swap_exercise',
-            label: `Swap to ${localReply.suggestedSwap.toExercise.name}`,
-            payload: {
-              fromExerciseId: localReply.suggestedSwap.fromExerciseId,
-              toExercise: localReply.suggestedSwap.toExercise,
-            },
-          }
-        : undefined,
-    });
+    if (aiRes) {
+      let diffs: OmniChangeDiff[] = [];
+      let snapshot: CoachUndoSnapshot | undefined;
+      if (aiRes.actions.length > 0) {
+        const exec = executeCoachActions(aiRes.actions);
+        diffs = exec.diffs;
+        if (exec.snapshot) snapshot = exec.snapshot;
+      }
+      if (diffs.length > 0 || snapshot) {
+        setMsgMeta((prev) => ({ ...prev, [msgId]: { diffs, snapshot } }));
+      }
+      appendCoachMessage({
+        id: msgId,
+        role: 'coach',
+        content: aiRes.reply,
+        timestamp: Date.now(),
+        suggestedAction:
+          diffs.length === 0 && localReply.suggestedSwap
+            ? {
+                type: 'swap_exercise',
+                label: `Swap to ${localReply.suggestedSwap.toExercise.name}`,
+                payload: {
+                  fromExerciseId: localReply.suggestedSwap.fromExerciseId,
+                  toExercise: localReply.suggestedSwap.toExercise,
+                },
+              }
+            : undefined,
+      });
+    } else {
+      appendCoachMessage({
+        id: msgId,
+        role: 'coach',
+        content: localReply.content,
+        timestamp: Date.now(),
+        suggestedAction: localReply.suggestedSwap
+          ? {
+              type: 'swap_exercise',
+              label: `Swap to ${localReply.suggestedSwap.toExercise.name}`,
+              payload: {
+                fromExerciseId: localReply.suggestedSwap.fromExerciseId,
+                toExercise: localReply.suggestedSwap.toExercise,
+              },
+            }
+          : undefined,
+      });
+    }
     setThinking(false);
   };
 
@@ -122,7 +180,7 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
       title="Workout Coach"
       subtitle={
         isChatGeminiConfigured
-          ? `Powered by ${GEMINI_MODEL} • Live workout & MEV/MAV telemetry`
+          ? `Powered by ${GEMINI_MODEL} • Live workout, split & macro control`
           : 'Progressive overload + smart swaps • Solo override anytime'
       }
       maxWidthClass="md:max-w-xl"
@@ -144,43 +202,88 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
         </div>
 
         {/* Message Thread */}
-        <div className="max-h-[320px] overflow-y-auto space-y-2.5 pr-1">
-          {coachMessages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`p-3 rounded-2xl text-[13px] leading-relaxed whitespace-pre-line ${
-                msg.role === 'user'
-                  ? 'ml-8 bg-[#2B2B2B] border border-[#444444] text-white'
-                  : 'mr-4 bg-[#222222] border border-[#2E2E2E] text-[#F5F5F5]'
-              }`}
-            >
-              <div className="flex items-center gap-1.5 text-[10px] font-mono-telemetry uppercase text-[#9E9E9E] mb-1">
-                {msg.role === 'coach' && <Bot className="w-3 h-3 text-white" />}
-                <span>{msg.role === 'coach' ? 'Obsidian Coach' : 'You'}</span>
+        <div className="max-h-[340px] overflow-y-auto space-y-2.5 pr-1">
+          {coachMessages.map((msg) => {
+            const meta = msgMeta[msg.id];
+            return (
+              <div
+                key={msg.id}
+                className={`p-3 rounded-2xl text-[13px] leading-relaxed whitespace-pre-line ${
+                  msg.role === 'user'
+                    ? 'ml-8 bg-[#2B2B2B] border border-[#444444] text-white'
+                    : 'mr-4 bg-[#222222] border border-[#2E2E2E] text-[#F5F5F5]'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 text-[10px] font-mono-telemetry uppercase text-[#9E9E9E] mb-1">
+                  {msg.role === 'coach' && <Bot className="w-3 h-3 text-white" />}
+                  <span>{msg.role === 'coach' ? 'Obsidian Coach' : 'You'}</span>
+                </div>
+                <div>{msg.content}</div>
+
+                {/* Live Applied Diffs + 1-Tap Undo */}
+                {meta?.diffs && meta.diffs.length > 0 && (
+                  <div className="mt-2.5 pt-2 border-t border-[#2E2E2E] space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#50B87F]">
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>{meta.undone ? 'Reverted' : 'Applied Live'}</span>
+                      </span>
+                      {meta.snapshot && !meta.undone && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            restoreCoachUndoSnapshot(meta.snapshot!);
+                            setMsgMeta((prev) => ({
+                              ...prev,
+                              [msg.id]: { ...prev[msg.id], undone: true },
+                            }));
+                          }}
+                          className="px-2.5 py-0.5 rounded-full bg-white text-[#121212] text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <RotateCcw className="w-2.5 h-2.5" />
+                          <span>Undo</span>
+                        </button>
+                      )}
+                    </div>
+                    {meta.diffs.map((d, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] text-[11px]"
+                      >
+                        <span className="text-[#9E9E9E] truncate">{d.label}</span>
+                        <span className="inline-flex items-center gap-1 font-mono-telemetry text-white shrink-0">
+                          <span className="text-[#8A8A8A]">{d.before}</span>
+                          <ArrowRight className="w-2.5 h-2.5 text-[#50B87F]" />
+                          <span className="font-semibold">{d.after}</span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {msg.suggestedAction?.type === 'swap_exercise' && onApplySwap && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const p = msg.suggestedAction!.payload as {
+                        fromExerciseId: string;
+                        toExercise: ExerciseDefinition;
+                      };
+                      onApplySwap(p.fromExerciseId, p.toExercise);
+                      onClose();
+                    }}
+                    className="mt-2.5 px-3 py-1.5 mf-btn-white text-[12px] inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                    <span>{msg.suggestedAction.label}</span>
+                  </button>
+                )}
               </div>
-              <div>{msg.content}</div>
-              {msg.suggestedAction?.type === 'swap_exercise' && onApplySwap && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const p = msg.suggestedAction!.payload as {
-                      fromExerciseId: string;
-                      toExercise: ExerciseDefinition;
-                    };
-                    onApplySwap(p.fromExerciseId, p.toExercise);
-                    onClose();
-                  }}
-                  className="mt-2.5 px-3 py-1.5 mf-btn-white text-[12px] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <ArrowRightLeft className="w-3.5 h-3.5" />
-                  <span>{msg.suggestedAction.label}</span>
-                </button>
-              )}
-            </div>
-          ))}
+            );
+          })}
           {thinking && (
             <div className="text-[12px] font-mono-telemetry text-[#A882F6] animate-pulse px-2">
-              Analyzing telemetry & progression...
+              Applying live telemetry &amp; coaching...
             </div>
           )}
         </div>
@@ -195,7 +298,7 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
         >
           <input
             type="text"
-            placeholder="Ask about overload, swaps, warm-ups, or recovery..."
+            placeholder="Edit sets, swap exercises, log meals, adjust macros..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
             className="flex-1 h-11 px-4 rounded-full bg-[#2B2B2B] border border-[#363636] text-[13px] text-white placeholder:text-[#8A8A8A]"

@@ -161,14 +161,58 @@ export function buildLiveAppTelemetry(userDoc: UserDocument, ctx?: OmniAppContex
     0
   );
 
+  const mealLines = (todayLog?.meals || [])
+    .slice(0, 15)
+    .map(
+      (m) =>
+        `${m.name} (${m.grams}g, ${m.calories}kcal, ${Math.round(m.proteinG)}P/${Math.round(m.carbsG)}C/${Math.round(m.fatG)}F, ${m.mealSlot})`
+    )
+    .join('; ');
+
+  const quickAddLines = (todayLog?.quickAdds || [])
+    .slice(0, 8)
+    .map((q) => `${q.label} (${q.calories}kcal, ${q.proteinG}P/${q.carbsG}C/${q.fatG}F)`)
+    .join('; ');
+
+  const splitDayLines = userDoc.activePlan.splitDays
+    .map((d, idx) => `#${idx + 1} ${d.name} (day ${d.dayOfWeek ?? 'flex'}, ${d.estimatedMinutes}m): ${d.targetExerciseIds.join(', ')}`)
+    .join(' | ');
+
+  const activeWorkoutSummary = ctx?.activeWorkout
+    ? `${ctx.activeWorkout.splitDayName} — ${ctx.activeWorkout.exercises
+        .map((ex) => {
+          const setsText = ex.sets
+            .map(
+              (s, i) =>
+                `S${i + 1}:${unitSystem === 'imperial' ? `${Math.round(s.weightKg * KG_TO_LBS)}lb` : `${Math.round(s.weightKg)}kg`}x${s.reps}${s.completed ? '✓' : ''}`
+            )
+            .join(',');
+          return `${ex.name} [${setsText}]`;
+        })
+        .join('; ')}`
+    : 'None active';
+
+  const recentWorkoutLines = recentWorkouts
+    .slice(0, 4)
+    .map((w) => `${w.date}: ${w.splitDayName} (${w.hardSetsCount} sets, id=${w.id})`)
+    .join('; ');
+
   const llmSummary = [
-    `Date: ${dateKey} | User: ${userDoc.profile.displayName} (${userDoc.profile.age}y, ${userDoc.profile.sex}, ${formatHeight(userDoc.profile.heightCm, unitSystem)})`,
-    `Goal: ${GOAL_LABELS[userDoc.activePlan.goal]} (${userDoc.programMode}) | Check-In: ${userDoc.activePlan.checkInDay} | Diet: ${userDoc.profile.dietaryPattern} (No meat/fish/eggs: ${userDoc.profile.strictNoMeatFishEggs})`,
-    `Today Nutrition: ${totals.calories}/${targetMacros.calories} kcal, ${Math.round(totals.proteinG)}/${targetMacros.proteinG}g P, ${Math.round(totals.carbsG)}/${targetMacros.carbsG}g C, ${Math.round(totals.fatG)}/${targetMacros.fatG}g F | Meals logged: ${todayLog?.meals.length || 0}`,
-    `Weight & TDEE: Scale ${formatWeight(latestWeightKg, unitSystem)}, EMA Trend ${formatWeight(latestTrendKg, unitSystem)} (delta ${trendDeltaKg >= 0 ? '+' : ''}${(unitSystem === 'imperial' ? trendDeltaKg * KG_TO_LBS : trendDeltaKg).toFixed(1)} ${unitSystem === 'imperial' ? 'lb' : 'kg'}), Adaptive TDEE ${adaptive.estimatedTDEE} kcal (${adaptive.confidenceScore}% conf)`,
-    `84 Micronutrients: ${microReport.overallCoveragePct}% overall DRI coverage | Pinned: ${pinnedMicroRows.map((r) => `${r.definition.shortName} ${r.percentOfDri}%`).join(', ')}`,
-    `Fitness: Split ${userDoc.activePlan.splitName}, Gym ${activeGym?.name || 'Default'}, Weekly Hard Sets ${weeklyHardSets}, Steps ${todaySteps}, Water ${todayWaterMl}ml, Cardio ${todayCardioMins}m, Recent PRs: ${allPrs.slice(0, 3).join('; ') || 'None yet'}`,
-  ].join('\n');
+    `Date: ${dateKey} | User: ${userDoc.profile.displayName} (${userDoc.profile.age}y, ${userDoc.profile.sex}, ${formatHeight(userDoc.profile.heightCm, unitSystem)}, units=${unitSystem})`,
+    `Goal: ${GOAL_LABELS[userDoc.activePlan.goal]} (${userDoc.activePlan.goal}), Mode: ${userDoc.programMode}, WeeklyRate: ${userDoc.activePlan.weeklyRatePctBW}%/wk, Cycling: ${userDoc.activePlan.calorieCyclingEnabled ? `ON (+${userDoc.activePlan.trainingDayDeltaKcal}/${userDoc.activePlan.restDayDeltaKcal})` : 'OFF'}, Check-In: ${userDoc.activePlan.checkInDay}`,
+    `Diet: ${userDoc.profile.dietaryPattern} (Strict no meat/fish/eggs: ${userDoc.profile.strictNoMeatFishEggs}), Allergies: ${userDoc.profile.allergies.join(', ') || 'None'}`,
+    `Today Nutrition: ${totals.calories}/${targetMacros.calories} kcal, ${Math.round(totals.proteinG)}/${targetMacros.proteinG}g P, ${Math.round(totals.carbsG)}/${targetMacros.carbsG}g C, ${Math.round(totals.fatG)}/${targetMacros.fatG}g F | QuickEstimate: ${todayLog?.dayQuickEstimateKcal ?? 'off'}`,
+    `Today Meals (${todayLog?.meals.length || 0}): ${mealLines || 'None logged'}`,
+    quickAddLines ? `Today Quick-Adds: ${quickAddLines}` : '',
+    `Weight & TDEE: Scale ${formatWeight(latestWeightKg, unitSystem)}, Goal ${userDoc.profile.goalWeightKg ? formatWeight(userDoc.profile.goalWeightKg, unitSystem) : 'unset'}, EMA Trend ${formatWeight(latestTrendKg, unitSystem)} (delta ${trendDeltaKg >= 0 ? '+' : ''}${(unitSystem === 'imperial' ? trendDeltaKg * KG_TO_LBS : trendDeltaKg).toFixed(1)} ${unitSystem === 'imperial' ? 'lb' : 'kg'}), Adaptive TDEE ${adaptive.estimatedTDEE} kcal (${adaptive.confidenceScore}% conf)`,
+    `84 Micronutrients: ${microReport.overallCoveragePct}% overall DRI | Pinned: ${pinnedMicroRows.map((r) => `${r.definition.shortName} ${r.percentOfDri}%`).join(', ')} | Lowest: ${lowestMicroRows.map((r) => `${r.definition.shortName} ${r.percentOfDri}%`).join(', ')}`,
+    `Training Split (${userDoc.activePlan.splitName}): ${splitDayLines}`,
+    `Active Workout: ${activeWorkoutSummary}`,
+    `Gyms: active="${activeGym?.name || 'Default'}" | available: ${userDoc.gymProfiles.map((g) => g.name).join(', ')}`,
+    `Activity: Weekly Hard Sets ${weeklyHardSets}, Steps ${todaySteps}/${userDoc.expenditureModifiers.baselineSteps || 8000}, Water ${todayWaterMl}ml, Cardio ${todayCardioMins}m | Recent Workouts: ${recentWorkoutLines || 'None'} | PRs: ${allPrs.slice(0, 3).join('; ') || 'None'}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   return {
     dateKey,

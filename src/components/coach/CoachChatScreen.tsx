@@ -18,17 +18,19 @@ import {
   type OmniChangeDiff,
   type OmniReferencePill,
 } from '@/lib/omniCoachEngine';
-import { computeEmaWeightSeries, reconcileSafeMacroTargets } from '@/lib/adaptiveEngine';
+import { computeEmaWeightSeries } from '@/lib/adaptiveEngine';
 import { CARDIO_MODALITIES, estimateCardioCalories } from '@/lib/fitnessEngine';
-import { buildSplitDays } from '@/lib/onboardingEngine';
+import {
+  executeCoachActions,
+  restoreCoachUndoSnapshot,
+  type CoachUndoSnapshot,
+} from '@/lib/coachActionExecutor';
 import {
   askGeminiOmniCoachWithActions,
   GEMINI_MODEL,
   isChatGeminiConfigured,
-  type CoachStructuredAction,
 } from '@/services/aiService';
-import { formatWeight, parseWeightInputToKg } from '@/utils/units';
-import type { UserDocument } from '@/types';
+import { formatWeight } from '@/utils/units';
 
 export interface CoachChatScreenProps {
   onBack?: () => void;
@@ -41,7 +43,7 @@ interface OmniChatBubble {
   text: string;
   changes?: OmniChangeDiff[];
   references?: OmniReferencePill[];
-  undoSnapshot?: UserDocument;
+  undoSnapshot?: CoachUndoSnapshot;
   undone?: boolean;
   timestamp: number;
 }
@@ -64,32 +66,32 @@ const CUSTOMIZE_CATEGORIES: {
   },
   {
     id: 'macros',
-    label: 'Macros',
+    label: 'Macros & Meals',
     prompts: [
+      'Log 200g Greek yogurt and 80g oats for breakfast',
       'Set calories to 2300 and protein to 175g',
-      'Drop calories by 150 kcal',
-      'Switch to high protein macro split',
-      'Enable calorie cycling',
+      'Remove my last logged meal',
+      'Enable calorie cycling (+200 training / -150 rest)',
+    ],
+  },
+  {
+    id: 'training',
+    label: 'Workouts',
+    prompts: [
+      'Start today’s workout now',
+      'Add lateral raises to my first split day',
+      'Switch split to Push Pull Legs 5 days a week',
+      'Apply a deload week to my split',
     ],
   },
   {
     id: 'goals',
     label: 'Goals',
     prompts: [
-      'Switch goal to lose weight',
+      'Switch goal to lose weight & set goal weight to 170 lb',
       'Switch goal to body recomp',
-      'Set goal weight to 170 lb',
+      'Switch program mode to Collaborative',
       'Change check-in day to Sunday',
-    ],
-  },
-  {
-    id: 'training',
-    label: 'Training',
-    prompts: [
-      'Switch split to Push Pull Legs 5 days a week',
-      'Switch split to Upper Lower 4 days a week',
-      'Switch gym to Home Garage',
-      'Set step goal to 10000',
     ],
   },
   {
@@ -97,8 +99,8 @@ const CUSTOMIZE_CATEGORIES: {
     label: 'Diet & Micros',
     prompts: [
       'Pin Vitamin D, Magnesium, Iron, and B12',
-      'Check my Vitamin B12 intake',
       'Add allergy peanuts',
+      'Switch gym to Home Garage',
       'Switch to metric units',
     ],
   },
@@ -107,8 +109,8 @@ const CUSTOMIZE_CATEGORIES: {
     label: 'Quick Log',
     prompts: [
       'Log weight 173.5 lb',
-      'Log 9500 steps',
-      'Log 500ml water',
+      'Log 9500 steps and 500ml water',
+      'Log 30 min incline walk cardio',
       'Quick add 320 kcal 28p 35c 8f',
     ],
   },
@@ -167,7 +169,7 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
     {
       id: 'omni-welcome',
       role: 'assistant',
-      text: `Hey ${userDoc.profile.displayName.split(' ')[0]} — I have live access to your entire app: Food Log (${live.totals.calories}/${live.targetMacros.calories} kcal), 84 Micronutrients (${live.microReport.overallCoveragePct}% DRI), Weight Trend (${formatWeight(live.latestTrendKg, live.unitSystem)}), TDEE (${live.adaptive.estimatedTDEE} kcal), Workouts (${live.weeklyHardSets} hard sets/wk), and Profile.\n\nAsk me about any of your stats, or tell me to customize anything live.`,
+      text: `Hey ${userDoc.profile.displayName.split(' ')[0]} — I have full read & write control over your entire app: Food Log & Meals (${live.totals.calories}/${live.targetMacros.calories} kcal), 84 Micronutrients (${live.microReport.overallCoveragePct}% DRI), Workouts & Splits (${live.weeklyHardSets} hard sets/wk), Weight Trend (${formatWeight(live.latestTrendKg, live.unitSystem)}), TDEE (${live.adaptive.estimatedTDEE} kcal), Gym Profiles, and Settings.\n\nTell me to log, edit, swap, or delete anything — every edit applies live with 1-tap Undo.`,
       references: [
         { label: 'Today', value: `${live.totals.calories}/${live.targetMacros.calories} kcal`, accent: '#5B9DF9' },
         { label: 'EMA', value: formatWeight(live.latestTrendKg, live.unitSystem), accent: '#A882F6' },
@@ -197,78 +199,14 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
     setMessages((prev) => [...prev, userBubble]);
     setThinking(true);
 
-    const beforeSnapshot = JSON.parse(JSON.stringify(userDoc)) as UserDocument;
-    const result = executeOmniCoachCommand(trimmed, userDoc, appContext);
+    let replyText = '';
+    let appliedChanges: OmniChangeDiff[] = [];
+    let undoSnapshot: CoachUndoSnapshot | undefined;
+    let references: OmniReferencePill[] | undefined;
 
-    if (result.nextUserDoc) {
-      saveUserDocument(result.nextUserDoc);
-    }
-
-    if (result.logActions) {
-      if (typeof result.logActions.weighInKg === 'number') {
-        const existing = biometrics[selectedDate];
-        const draft = {
-          date: selectedDate,
-          scaleWeightKg: result.logActions.weighInKg,
-          bodyFatPct: existing?.bodyFatPct,
-          measurements: existing?.measurements || {},
-          updatedAt: Date.now(),
-        };
-        const series = computeEmaWeightSeries(
-          { ...biometrics, [selectedDate]: draft },
-          selectedDate,
-          30
-        );
-        const todayEma = series.find((p) => p.date === selectedDate)?.emaTrendWeightKg;
-        saveBiometricEntry({
-          ...draft,
-          emaTrendWeightKg: todayEma ?? result.logActions.weighInKg,
-        });
-      }
-      if (typeof result.logActions.steps === 'number') {
-        updateSteps(selectedDate, result.logActions.steps);
-      }
-      if (typeof result.logActions.waterDeltaMl === 'number') {
-        updateWaterMl(selectedDate, result.logActions.waterDeltaMl);
-      }
-      if (result.logActions.quickAdd) {
-        addQuickAddEntry(selectedDate, {
-          id: `qa_${Date.now()}`,
-          label: result.logActions.quickAdd.label,
-          timestamp: Date.now(),
-          loggedHour: new Date().getHours(),
-          calories: result.logActions.quickAdd.calories,
-          proteinG: result.logActions.quickAdd.proteinG,
-          carbsG: result.logActions.quickAdd.carbsG,
-          fatG: result.logActions.quickAdd.fatG,
-        });
-      }
-      if (result.logActions.cardio) {
-        const preview = estimateCardioCalories({
-          modality: result.logActions.cardio.modality,
-          intensity: 'moderate',
-          durationMinutes: result.logActions.cardio.durationMinutes,
-          weightKg: userDoc.profile.currentWeightKg,
-        });
-        addCardioSession(selectedDate, {
-          id: `cardio_${Date.now()}`,
-          modality: result.logActions.cardio.modality,
-          label: CARDIO_MODALITIES[result.logActions.cardio.modality].label,
-          durationMinutes: result.logActions.cardio.durationMinutes,
-          intensity: 'moderate',
-          metValue: preview.metValue,
-          estimatedCaloriesBurned: preview.estimatedCaloriesBurned,
-          timestamp: Date.now(),
-        });
-      }
-    }
-
-    let replyText = result.reply;
-    let appliedChanges: OmniChangeDiff[] = [...result.changes];
-    let mutatedDoc = Boolean(result.nextUserDoc);
-
-    // Feature #6: Complex Multi-Step AI Coach Actions + Multi-Turn Conversational Chat (CHAT API Key)
-    if (result.changes.length === 0 && !result.logActions && isChatGeminiConfigured) {
+    // 1. Primary path: Live Gemini Omni-Coach with FULL read/write app actions (CHAT API Key)
+    let handledByGemini = false;
+    if (isChatGeminiConfigured) {
       const history = messages
         .filter((m) => m.id !== 'omni-welcome')
         .slice(-8)
@@ -278,161 +216,93 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
         }));
       const aiRes = await askGeminiOmniCoachWithActions(trimmed, live.llmSummary, history);
       if (aiRes) {
+        handledByGemini = true;
         replyText = aiRes.reply;
         if (aiRes.actions.length > 0) {
-          let workingDoc = JSON.parse(JSON.stringify(userDoc)) as UserDocument;
-          const aiDiffs: OmniChangeDiff[] = [];
+          const exec = executeCoachActions(aiRes.actions);
+          appliedChanges = exec.diffs;
+          if (exec.snapshot) undoSnapshot = exec.snapshot;
+        }
+      }
+    }
 
-          const applyAction = (act: CoachStructuredAction) => {
-            switch (act.type) {
-              case 'set_calories':
-              case 'delta_calories':
-              case 'set_protein':
-              case 'set_carbs':
-              case 'set_fat': {
-                const patch: Partial<Pick<UserDocument['macroTargets'], 'calories' | 'proteinG' | 'carbsG' | 'fatG'>> = {};
-                if (act.type === 'set_calories') patch.calories = act.value;
-                if (act.type === 'delta_calories')
-                  patch.calories = workingDoc.macroTargets.calories + act.value;
-                if (act.type === 'set_protein') patch.proteinG = act.value;
-                if (act.type === 'set_carbs') patch.carbsG = act.value;
-                if (act.type === 'set_fat') patch.fatG = act.value;
-                const beforeCal = workingDoc.macroTargets.calories;
-                const beforeP = workingDoc.macroTargets.proteinG;
-                const { macroTargets } = reconcileSafeMacroTargets(workingDoc, patch);
-                workingDoc = { ...workingDoc, macroTargets };
-                if (macroTargets.calories !== beforeCal) {
-                  aiDiffs.push({
-                    label: 'Daily Calories',
-                    before: `${beforeCal} kcal`,
-                    after: `${macroTargets.calories} kcal`,
-                  });
-                }
-                if (macroTargets.proteinG !== beforeP) {
-                  aiDiffs.push({
-                    label: 'Protein Target',
-                    before: `${beforeP}g`,
-                    after: `${macroTargets.proteinG}g`,
-                  });
-                }
-                mutatedDoc = true;
-                break;
-              }
-              case 'set_goal': {
-                const prev = workingDoc.activePlan.goal;
-                workingDoc.activePlan.goal = act.value;
-                aiDiffs.push({ label: 'Primary Goal', before: prev, after: act.value });
-                mutatedDoc = true;
-                break;
-              }
-              case 'set_goal_weight_lb': {
-                const prevKg = workingDoc.profile.goalWeightKg || workingDoc.profile.currentWeightKg;
-                const nextKg = parseWeightInputToKg(act.value, 'imperial');
-                workingDoc.profile.goalWeightKg = nextKg;
-                aiDiffs.push({
-                  label: 'Goal Weight',
-                  before: formatWeight(prevKg, workingDoc.profile.unitSystem),
-                  after: formatWeight(nextKg, workingDoc.profile.unitSystem),
-                });
-                mutatedDoc = true;
-                break;
-              }
-              case 'set_split': {
-                const prevName = workingDoc.activePlan.splitName;
-                const built = buildSplitDays(act.split, Math.max(2, Math.min(6, Math.round(act.days || 4))));
-                workingDoc.profile.weeklyLiftingDays = built.splitDays.length;
-                workingDoc.activePlan.splitName = built.splitName;
-                workingDoc.activePlan.splitDays = built.splitDays;
-                aiDiffs.push({ label: 'Training Split', before: prevName, after: built.splitName });
-                mutatedDoc = true;
-                break;
-              }
-              case 'set_steps_goal': {
-                const prevSteps = workingDoc.expenditureModifiers.baselineSteps || 8000;
-                const nextSteps = Math.max(2000, Math.min(35000, Math.round(act.value)));
-                workingDoc.expenditureModifiers.baselineSteps = nextSteps;
-                aiDiffs.push({
-                  label: 'Daily Step Goal',
-                  before: prevSteps.toLocaleString(),
-                  after: nextSteps.toLocaleString(),
-                });
-                mutatedDoc = true;
-                break;
-              }
-              case 'toggle_calorie_cycling': {
-                const prev = workingDoc.activePlan.calorieCyclingEnabled ? 'Shifted' : 'Even';
-                workingDoc.activePlan.calorieCyclingEnabled = act.enabled;
-                workingDoc.activePlan.trainingDayDeltaKcal = act.enabled ? 150 : 0;
-                workingDoc.activePlan.restDayDeltaKcal = act.enabled ? -150 : 0;
-                aiDiffs.push({
-                  label: 'Calorie Cycling',
-                  before: prev,
-                  after: act.enabled ? 'Shifted' : 'Even',
-                });
-                mutatedDoc = true;
-                break;
-              }
-              case 'set_checkin_day': {
-                const prevDay = workingDoc.activePlan.checkInDay;
-                workingDoc.activePlan.checkInDay = act.day;
-                aiDiffs.push({ label: 'Check-In Day', before: prevDay, after: act.day });
-                mutatedDoc = true;
-                break;
-              }
-              case 'set_unit_system': {
-                const prevUnit = workingDoc.profile.unitSystem;
-                workingDoc.profile.unitSystem = act.value;
-                aiDiffs.push({ label: 'Units', before: prevUnit, after: act.value });
-                mutatedDoc = true;
-                break;
-              }
-              case 'log_steps': {
-                const nextSteps = Math.max(0, Math.min(80000, Math.round(act.value)));
-                updateSteps(selectedDate, nextSteps);
-                aiDiffs.push({ label: 'Logged Steps', before: 'Today', after: nextSteps.toLocaleString() });
-                break;
-              }
-              case 'log_water_ml': {
-                const delta = Math.max(50, Math.min(4000, Math.round(act.value)));
-                updateWaterMl(selectedDate, delta);
-                aiDiffs.push({ label: 'Logged Water', before: 'Today', after: `+${delta} ml` });
-                break;
-              }
-              case 'log_weight_lb': {
-                const kg = parseWeightInputToKg(act.value, 'imperial');
-                const existing = biometrics[selectedDate];
-                const draft = {
-                  date: selectedDate,
-                  scaleWeightKg: kg,
-                  bodyFatPct: existing?.bodyFatPct,
-                  measurements: existing?.measurements || {},
-                  updatedAt: Date.now(),
-                };
-                const series = computeEmaWeightSeries(
-                  { ...biometrics, [selectedDate]: draft },
-                  selectedDate,
-                  30
-                );
-                const todayEma = series.find((p) => p.date === selectedDate)?.emaTrendWeightKg;
-                saveBiometricEntry({ ...draft, emaTrendWeightKg: todayEma ?? kg });
-                aiDiffs.push({
-                  label: 'Logged Weigh-In',
-                  before: 'Today',
-                  after: formatWeight(kg, workingDoc.profile.unitSystem),
-                });
-                break;
-              }
-            }
+    // 2. Deterministic offline fallback if Gemini is unavailable
+    if (!handledByGemini) {
+      const beforeSnapshot: CoachUndoSnapshot = {
+        dateKey: selectedDate,
+        userDoc: JSON.parse(JSON.stringify(userDoc)),
+        dailyLog: dailyLogs[selectedDate] ? JSON.parse(JSON.stringify(dailyLogs[selectedDate])) : undefined,
+        biometric: biometrics[selectedDate] ? JSON.parse(JSON.stringify(biometrics[selectedDate])) : undefined,
+        activeWorkout: activeWorkout ? JSON.parse(JSON.stringify(activeWorkout)) : null,
+        workouts: JSON.parse(JSON.stringify(workouts)),
+      };
+      const result = executeOmniCoachCommand(trimmed, userDoc, appContext);
+      replyText = result.reply;
+      appliedChanges = [...result.changes];
+      references = result.references;
+
+      if (result.nextUserDoc) {
+        saveUserDocument(result.nextUserDoc);
+        undoSnapshot = beforeSnapshot;
+      }
+
+      if (result.logActions) {
+        undoSnapshot = beforeSnapshot;
+        if (typeof result.logActions.weighInKg === 'number') {
+          const existing = biometrics[selectedDate];
+          const draft = {
+            date: selectedDate,
+            scaleWeightKg: result.logActions.weighInKg,
+            bodyFatPct: existing?.bodyFatPct,
+            measurements: existing?.measurements || {},
+            updatedAt: Date.now(),
           };
-
-          aiRes.actions.forEach(applyAction);
-          if (mutatedDoc) {
-            workingDoc.updatedAt = Date.now();
-            saveUserDocument(workingDoc);
-          }
-          if (aiDiffs.length > 0) {
-            appliedChanges = aiDiffs;
-          }
+          const series = computeEmaWeightSeries(
+            { ...biometrics, [selectedDate]: draft },
+            selectedDate,
+            30
+          );
+          const todayEma = series.find((p) => p.date === selectedDate)?.emaTrendWeightKg;
+          saveBiometricEntry({
+            ...draft,
+            emaTrendWeightKg: todayEma ?? result.logActions.weighInKg,
+          });
+        }
+        if (typeof result.logActions.steps === 'number') {
+          updateSteps(selectedDate, result.logActions.steps);
+        }
+        if (typeof result.logActions.waterDeltaMl === 'number') {
+          updateWaterMl(selectedDate, result.logActions.waterDeltaMl);
+        }
+        if (result.logActions.quickAdd) {
+          addQuickAddEntry(selectedDate, {
+            id: `qa_${Date.now()}`,
+            label: result.logActions.quickAdd.label,
+            timestamp: Date.now(),
+            loggedHour: new Date().getHours(),
+            calories: result.logActions.quickAdd.calories,
+            proteinG: result.logActions.quickAdd.proteinG,
+            carbsG: result.logActions.quickAdd.carbsG,
+            fatG: result.logActions.quickAdd.fatG,
+          });
+        }
+        if (result.logActions.cardio) {
+          const preview = estimateCardioCalories({
+            modality: result.logActions.cardio.modality,
+            intensity: 'moderate',
+            durationMinutes: result.logActions.cardio.durationMinutes,
+            weightKg: userDoc.profile.currentWeightKg,
+          });
+          addCardioSession(selectedDate, {
+            id: `cardio_${Date.now()}`,
+            modality: result.logActions.cardio.modality,
+            label: CARDIO_MODALITIES[result.logActions.cardio.modality].label,
+            durationMinutes: result.logActions.cardio.durationMinutes,
+            intensity: 'moderate',
+            metValue: preview.metValue,
+            estimatedCaloriesBurned: preview.estimatedCaloriesBurned,
+            timestamp: Date.now(),
+          });
         }
       }
     }
@@ -442,16 +312,16 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
       role: 'assistant',
       text: replyText,
       changes: appliedChanges,
-      references: result.references,
-      undoSnapshot: mutatedDoc ? beforeSnapshot : undefined,
+      references,
+      undoSnapshot,
       timestamp: Date.now(),
     };
     setMessages((prev) => [...prev, botBubble]);
     setThinking(false);
   };
 
-  const handleUndo = (bubbleId: string, snapshot: UserDocument) => {
-    saveUserDocument(snapshot);
+  const handleUndo = (bubbleId: string, snapshot: CoachUndoSnapshot) => {
+    restoreCoachUndoSnapshot(snapshot);
     setMessages((prev) => prev.map((m) => (m.id === bubbleId ? { ...m, undone: true } : m)));
   };
 

@@ -788,26 +788,186 @@ export async function askGeminiWorkoutCoach(
 }
 
 /**
- * Feature #6: Structured Multi-Step Coach Actions (runs on CHAT API key).
- * Allows complex real-world requests like "I'm traveling for 5 days with only dumbbells —
- * switch me to maintenance, 3 full-body days, and 10k steps" to execute live with 1-tap Undo.
+ * Feature #6 (Upgraded): Full-App Omni-Coach Structured Actions (runs exclusively on CHAT API key).
+ * Gives AI Coach & Workout Coach complete read/write control over EVERYTHING editable by hand:
+ * Calories, Macros, Food Log, Custom Foods, 84 Micronutrients, Workouts, Splits, Exercises,
+ * Sets, Rest Timer, Gym Profiles, Cardio, Biometrics, Goals, Strategy, Profile, Shortcuts, Dates & Navigation.
  */
 export type CoachStructuredAction =
+  // --- Calories & Macros ---
   | { type: 'set_calories'; value: number }
   | { type: 'delta_calories'; value: number }
   | { type: 'set_protein'; value: number }
   | { type: 'set_carbs'; value: number }
   | { type: 'set_fat'; value: number }
-  | { type: 'set_goal'; value: PrimaryGoal }
-  | { type: 'set_goal_weight_lb'; value: number }
+  | { type: 'set_macros'; calories?: number; proteinG?: number; carbsG?: number; fatG?: number }
+  | { type: 'toggle_calorie_cycling'; enabled: boolean; trainingDeltaKcal?: number; restDeltaKcal?: number }
+  // --- Food Log, Meals, Quick-Add, Custom Foods & Hydration ---
+  | {
+      type: 'log_meal';
+      foodName: string;
+      grams?: number;
+      mealSlot?: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+      calories?: number;
+      proteinG?: number;
+      carbsG?: number;
+      fatG?: number;
+    }
+  | { type: 'edit_meal_grams'; foodName: string; grams: number }
+  | { type: 'remove_meal'; foodName: string }
+  | { type: 'clear_meals'; mealSlot?: 'breakfast' | 'lunch' | 'dinner' | 'snack' }
+  | { type: 'copy_meals'; fromDate?: string; mode?: 'copy' | 'move' }
+  | {
+      type: 'quick_add';
+      label: string;
+      calories: number;
+      proteinG?: number;
+      carbsG?: number;
+      fatG?: number;
+    }
+  | { type: 'remove_quick_add'; label: string }
+  | { type: 'set_day_estimate'; kcal: number | null }
+  | {
+      type: 'create_custom_food';
+      name: string;
+      servingSizeG?: number;
+      servingLabel?: string;
+      caloriesPer100g: number;
+      proteinPer100g: number;
+      carbsPer100g: number;
+      fatPer100g: number;
+      alsoLogGrams?: number;
+    }
+  | { type: 'log_water_ml'; value: number }
+  | { type: 'set_water_ml'; value: number }
+  // --- 84 Micronutrients & Diet Guardrails ---
+  | { type: 'pin_micronutrients'; names: string[] }
+  | { type: 'unpin_micronutrients'; names: string[] }
+  | { type: 'set_pinned_micronutrients'; names: string[] }
+  | { type: 'set_dietary_pattern'; value: 'vegetarian_dairy' | 'vegan' | 'pescatarian' | 'omnivore' | 'custom' }
+  | { type: 'set_strict_no_meat_fish_eggs'; enabled: boolean }
+  | { type: 'add_allergy'; value: string }
+  | { type: 'remove_allergy'; value: string }
+  // --- Workouts, Splits, Exercises, Sets & Cardio ---
   | { type: 'set_split'; split: 'upper_lower' | 'ppl' | 'full_body'; days: number }
+  | {
+      type: 'set_custom_split';
+      splitName: string;
+      days: { name: string; focus?: string; dayOfWeek?: number; estimatedMinutes?: number; exercises: string[] }[];
+    }
+  | {
+      type: 'edit_split_day';
+      dayMatch: string;
+      newName?: string;
+      focus?: string;
+      dayOfWeek?: number;
+      estimatedMinutes?: number;
+      exercises?: string[];
+    }
+  | { type: 'add_exercise_to_split_day'; dayMatch: string; exerciseName: string }
+  | { type: 'remove_exercise_from_split_day'; dayMatch: string; exerciseName: string }
+  | { type: 'swap_exercise_in_split_day'; dayMatch: string; fromExercise: string; toExercise: string }
+  | { type: 'apply_deload_week' }
+  | { type: 'start_workout'; splitDayMatch?: string; title?: string; exercises?: string[] }
+  | { type: 'add_exercise_to_workout'; exerciseName: string; sets?: number; targetReps?: number }
+  | { type: 'remove_exercise_from_workout'; exerciseName: string }
+  | { type: 'swap_exercise_in_workout'; fromExercise: string; toExercise: string }
+  | {
+      type: 'log_workout_set';
+      exerciseName: string;
+      setNumber?: number;
+      weight?: number;
+      unit?: 'lb' | 'kg';
+      reps: number;
+      rir?: number;
+      setType?: 'warmup' | 'working' | 'drop' | 'superset' | 'myoreps' | 'partial';
+      completed?: boolean;
+    }
+  | {
+      type: 'update_workout_sets';
+      exerciseName: string;
+      setsCount?: number;
+      weight?: number;
+      weightDeltaPct?: number;
+      unit?: 'lb' | 'kg';
+      reps?: number;
+      rir?: number;
+      markCompleted?: boolean;
+    }
+  | { type: 'finish_workout' }
+  | { type: 'discard_workout' }
+  | { type: 'delete_workout'; workoutMatch: string }
+  | {
+      type: 'create_custom_exercise';
+      name: string;
+      primaryMuscle: 'chest' | 'back' | 'quads' | 'hamstrings' | 'glutes' | 'shoulders' | 'biceps' | 'triceps' | 'calves' | 'core' | 'forearms';
+      equipment?: EquipmentId[];
+    }
+  | { type: 'start_rest_timer'; seconds: number }
+  | { type: 'switch_gym_profile'; name: string }
+  | { type: 'create_gym_profile'; name: string; equipment: EquipmentId[]; setActive?: boolean }
+  | { type: 'update_gym_equipment'; gymName?: string; add?: EquipmentId[]; remove?: EquipmentId[] }
+  | {
+      type: 'log_cardio';
+      modality: 'incline_walk' | 'indoor_cycling' | 'running' | 'rowing' | 'elliptical' | 'pickup_sports' | 'hiit' | 'yoga_mobility';
+      durationMinutes: number;
+      intensity?: 'low' | 'moderate' | 'vigorous';
+    }
+  | { type: 'remove_cardio'; label?: string }
+  // --- Goals, Strategy, Profile, Biometrics, Shortcuts & Navigation ---
+  | { type: 'set_goal'; value: PrimaryGoal }
+  | { type: 'set_program_mode'; value: 'coached' | 'collaborative' | 'manual' }
+  | { type: 'set_weekly_rate_pct'; value: number }
+  | { type: 'set_goal_weight_lb'; value: number }
+  | { type: 'set_goal_weight_kg'; value: number }
   | { type: 'set_steps_goal'; value: number }
-  | { type: 'toggle_calorie_cycling'; enabled: boolean }
   | { type: 'set_checkin_day'; day: string }
   | { type: 'set_unit_system'; value: UnitSystem }
+  | {
+      type: 'update_profile';
+      displayName?: string;
+      age?: number;
+      sex?: 'male' | 'female';
+      heightCm?: number;
+      heightInches?: number;
+      bodyFatPct?: number;
+      weeklyLiftingDays?: number;
+      trainingMode?: 'strength_hypertrophy' | 'sports_endurance' | 'hybrid' | 'none';
+      dailyStepBracket?: '<4k' | '4k-7k' | '7k-10k' | '10k+';
+    }
   | { type: 'log_steps'; value: number }
-  | { type: 'log_water_ml'; value: number }
-  | { type: 'log_weight_lb'; value: number };
+  | {
+      type: 'log_weight_lb';
+      value: number;
+      bodyFatPct?: number;
+      waistCm?: number;
+      chestCm?: number;
+      armsCm?: number;
+      thighsCm?: number;
+    }
+  | {
+      type: 'log_weight_kg';
+      value: number;
+      bodyFatPct?: number;
+      waistCm?: number;
+      chestCm?: number;
+      armsCm?: number;
+      thighsCm?: number;
+    }
+  | { type: 'toggle_cycle_tracking'; enabled: boolean }
+  | { type: 'set_cycle_phase'; phase: 'menstrual' | 'follicular' | 'ovulatory' | 'luteal' | null }
+  | {
+      type: 'update_shortcuts';
+      showBarcode?: boolean;
+      showAiPhoto?: boolean;
+      showAiText?: boolean;
+      showQuickAdd?: boolean;
+      showWorkout?: boolean;
+      showCardio?: boolean;
+      showWeight?: boolean;
+    }
+  | { type: 'set_selected_date'; date: string }
+  | { type: 'navigate_tab'; tab: 'hub' | 'nutrition' | 'fitness' | 'analytics' | 'profile' };
 
 export async function askGeminiOmniCoachWithActions(
   prompt: string,
@@ -817,26 +977,52 @@ export async function askGeminiOmniCoachWithActions(
   if (!isChatGeminiConfigured) return null;
 
   const systemInstruction = [
-    'You are Obsidian Omni-Coach inside Obsidian Macro OS. You have live read/write access to the user’s entire app.',
+    'You are Obsidian Omni-Coach inside Obsidian Macro OS. You have FULL LIVE READ/WRITE ACCESS to change, create, log, edit, or delete ANYTHING in the user’s app.',
     'Always respond with ONLY a valid JSON object: {"reply": string, "actions": CoachAction[]}.',
-    'Set "actions" to [] when the user is just asking a question or seeking advice.',
-    'Include one or more action objects ONLY when the user clearly asks to change settings, switch goals/splits/macros/units, or log weight/steps/water.',
-    'Allowed action shapes:',
-    '- {"type":"set_calories","value":number}',
-    '- {"type":"delta_calories","value":number} (negative to lower, positive to raise)',
-    '- {"type":"set_protein","value":number}',
-    '- {"type":"set_carbs","value":number}',
-    '- {"type":"set_fat","value":number}',
+    'Set "actions" to [] ONLY when the user is purely asking a question or seeking advice without requesting any change or log.',
+    'Whenever the user asks to change, edit, add, remove, swap, log, start, finish, pin, unpin, deload, switch, or update ANYTHING (even multi-step requests!), emit ALL needed actions in "actions" in logical order, and confirm what you changed in "reply". NEVER say you cannot edit workouts, meals, macros, nutrients, or settings — you CAN!',
+    'Allowed action types (use exact keys):',
+    'NUTRITION & MACROS:',
+    '- {"type":"set_calories","value":number} | {"type":"delta_calories","value":number}',
+    '- {"type":"set_protein","value":number} | {"type":"set_carbs","value":number} | {"type":"set_fat","value":number}',
+    '- {"type":"set_macros","calories"?:number,"proteinG"?:number,"carbsG"?:number,"fatG"?:number}',
+    '- {"type":"toggle_calorie_cycling","enabled":boolean,"trainingDeltaKcal"?:number,"restDeltaKcal"?:number}',
+    '- {"type":"log_meal","foodName":string,"grams"?:number,"mealSlot"?:"breakfast"|"lunch"|"dinner"|"snack","calories"?:number,"proteinG"?:number,"carbsG"?:number,"fatG"?:number}',
+    '- {"type":"edit_meal_grams","foodName":string,"grams":number} | {"type":"remove_meal","foodName":string} | {"type":"clear_meals","mealSlot"?:"breakfast"|"lunch"|"dinner"|"snack"}',
+    '- {"type":"copy_meals","fromDate"?:string,"mode"?:"copy"|"move"}',
+    '- {"type":"quick_add","label":string,"calories":number,"proteinG"?:number,"carbsG"?:number,"fatG"?:number} | {"type":"remove_quick_add","label":string}',
+    '- {"type":"set_day_estimate","kcal":number|null}',
+    '- {"type":"create_custom_food","name":string,"servingSizeG"?:number,"servingLabel"?:string,"caloriesPer100g":number,"proteinPer100g":number,"carbsPer100g":number,"fatPer100g":number,"alsoLogGrams"?:number}',
+    '- {"type":"log_water_ml","value":number} | {"type":"set_water_ml","value":number}',
+    'MICRONUTRIENTS & DIET:',
+    '- {"type":"pin_micronutrients","names":string[]} | {"type":"unpin_micronutrients","names":string[]} | {"type":"set_pinned_micronutrients","names":string[]}',
+    '- {"type":"set_dietary_pattern","value":"vegetarian_dairy"|"vegan"|"pescatarian"|"omnivore"|"custom"} | {"type":"set_strict_no_meat_fish_eggs","enabled":boolean}',
+    '- {"type":"add_allergy","value":string} | {"type":"remove_allergy","value":string}',
+    'WORKOUTS, SPLITS, EXERCISES & CARDIO:',
+    '- {"type":"set_split","split":"upper_lower"|"ppl"|"full_body","days":2..6}',
+    '- {"type":"set_custom_split","splitName":string,"days":[{"name":string,"focus"?:string,"dayOfWeek"?:0..6,"estimatedMinutes"?:number,"exercises":string[]}]}',
+    '- {"type":"edit_split_day","dayMatch":string,"newName"?:string,"focus"?:string,"dayOfWeek"?:0..6,"estimatedMinutes"?:number,"exercises"?:string[]}',
+    '- {"type":"add_exercise_to_split_day","dayMatch":string,"exerciseName":string} | {"type":"remove_exercise_from_split_day","dayMatch":string,"exerciseName":string} | {"type":"swap_exercise_in_split_day","dayMatch":string,"fromExercise":string,"toExercise":string}',
+    '- {"type":"apply_deload_week"}',
+    '- {"type":"start_workout","splitDayMatch"?:string,"title"?:string,"exercises"?:string[]}',
+    '- {"type":"add_exercise_to_workout","exerciseName":string,"sets"?:number,"targetReps"?:number} | {"type":"remove_exercise_from_workout","exerciseName":string} | {"type":"swap_exercise_in_workout","fromExercise":string,"toExercise":string}',
+    '- {"type":"log_workout_set","exerciseName":string,"setNumber"?:number,"weight"?:number,"unit"?:"lb"|"kg","reps":number,"rir"?:number,"setType"?:"normal"|"warmup"|"dropset"|"failure"|"myo","completed"?:boolean}',
+    '- {"type":"update_workout_sets","exerciseName":string,"setsCount"?:number,"weight"?:number,"weightDeltaPct"?:number,"unit"?:"lb"|"kg","reps"?:number,"rir"?:number,"markCompleted"?:boolean}',
+    '- {"type":"finish_workout"} | {"type":"discard_workout"} | {"type":"delete_workout","workoutMatch":string}',
+    '- {"type":"create_custom_exercise","name":string,"primaryMuscle":"chest"|"back"|"quads"|"hamstrings"|"glutes"|"shoulders"|"biceps"|"triceps"|"calves"|"abs"|"forearms","equipment"?:string[]}',
+    '- {"type":"start_rest_timer","seconds":number}',
+    '- {"type":"switch_gym_profile","name":string} | {"type":"create_gym_profile","name":string,"equipment":string[],"setActive"?:boolean} | {"type":"update_gym_equipment","gymName"?:string,"add"?:string[],"remove"?:string[]}',
+    '- {"type":"log_cardio","modality":"incline_walk"|"run"|"cycle"|"swim"|"hiit"|"sports"|"rowing"|"elliptical","durationMinutes":number,"intensity"?:"easy"|"moderate"|"vigorous"} | {"type":"remove_cardio","label"?:string}',
+    'GOALS, STRATEGY, PROFILE, BIOMETRICS & NAVIGATION:',
     '- {"type":"set_goal","value":"fat_loss"|"maintenance"|"muscle_gain"|"body_recomp"|"athletic"}',
-    '- {"type":"set_goal_weight_lb","value":number}',
-    '- {"type":"set_split","split":"upper_lower"|"ppl"|"full_body","days":number (2..6)}',
-    '- {"type":"set_steps_goal","value":number}',
-    '- {"type":"toggle_calorie_cycling","enabled":boolean}',
-    '- {"type":"set_checkin_day","day":"Sunday"|"Monday"|"Tuesday"|"Wednesday"|"Thursday"|"Friday"|"Saturday"}',
-    '- {"type":"set_unit_system","value":"imperial"|"metric"}',
-    '- {"type":"log_steps","value":number}',
-    '- {"type":"log_water_ml","value":number}',
-    '- {"type":"log_weight_lb","value":number}',
+    '- {"type":"set_program_mode","value":"coached"|"collaborative"|"manual"} | {"type":"set_weekly_rate_pct","value":number}',
+    '- {"type":"set_goal_weight_lb","value":number} | {"type":"set_goal_weight_kg","value":number}',
+    '- {"type":"set_steps_goal","value":number} | {"type":"set_checkin_day","day":string} | {"type":"set_unit_system","value":"imperial"|"metric"}',
+    '- {"type":"update_profile","displayName"?:string,"age"?:number,"sex"?:"male"|"female","heightCm"?:number,"heightInches"?:number,"bodyFatPct"?:number,"weeklyLiftingDays"?:number,"trainingMode"?:"strength_hypertrophy"|"sports_endurance"|"hybrid"|"none","dailyStepBracket"?:string}',
+    '- {"type":"log_steps","value":number} | {"type":"log_weight_lb","value":number,"bodyFatPct"?:number,"waistCm"?:number} | {"type":"log_weight_kg","value":number,"bodyFatPct"?:number,"waistCm"?:number}',
+    '- {"type":"toggle_cycle_tracking","enabled":boolean} | {"type":"set_cycle_phase","phase":"menstrual"|"follicular"|"ovulatory"|"luteal"|null}',
+    '- {"type":"update_shortcuts","showBarcode"?:boolean,"showAiPhoto"?:boolean,"showAiText"?:boolean,"showQuickAdd"?:boolean,"showWorkout"?:boolean,"showCardio"?:boolean,"showWeight"?:boolean}',
+    '- {"type":"set_selected_date","date":string} | {"type":"navigate_tab","tab":"hub"|"nutrition"|"fitness"|"analytics"|"profile"}',
     'Reply rules: concise, warm, adherence-neutral plain text (NO markdown asterisks ** or # headings). Strictly respect lacto-vegetarian guardrail if active (dairy OK, zero meat/fish/eggs).',
     `LIVE APP TELEMETRY:\n${contextSummary}`,
   ].join('\n');
@@ -854,9 +1040,9 @@ export async function askGeminiOmniCoachWithActions(
     {
       systemInstruction: { parts: [{ text: systemInstruction }] },
       contents: [...recentTurns, { role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { maxOutputTokens: 520 },
+      generationConfig: { maxOutputTokens: 1200 },
     },
-    13000
+    16000
   );
 
   if (!raw) return null;
