@@ -3,6 +3,7 @@ import {
   buildOfflineBuddyReply,
   inferBuddyVisualCard,
   isBuddyDestination,
+  isBuddyVisualCard,
   routeBuddyIntent,
   type BuddyLiveSnapshot,
 } from '@/lib/buddyEngine';
@@ -41,16 +42,27 @@ describe('buddyEngine routing', () => {
     expect(routeBuddyIntent('how much protein today')).toBeUndefined();
   });
 
-  it('validates destinations', () => {
+  it('validates destinations and visual card kinds', () => {
     expect(isBuddyDestination('food_log')).toBe(true);
     expect(isBuddyDestination('nope')).toBe(false);
+    expect(isBuddyVisualCard('macros')).toBe(true);
+    expect(isBuddyVisualCard('micros')).toBe(true);
+    expect(isBuddyVisualCard('fitness')).toBe(true);
+    expect(isBuddyVisualCard('trend')).toBe(true);
+    expect(isBuddyVisualCard('unknown')).toBe(false);
   });
 
-  it('infers visual telemetry cards for data topics', () => {
+  it('infers visual telemetry cards selectively only for explicit telemetry checks', () => {
     expect(inferBuddyVisualCard("how's my day looking?")).toBe('macros');
     expect(inferBuddyVisualCard('how are my 84 micros?')).toBe('micros');
     expect(inferBuddyVisualCard('how many sets did I lift this week?')).toBe('fitness');
     expect(inferBuddyVisualCard('where is my weight trend?')).toBe('trend');
+
+    expect(inferBuddyVisualCard('hey!')).toBeUndefined();
+    expect(inferBuddyVisualCard('explain progressive overload')).toBeUndefined();
+    expect(inferBuddyVisualCard('what is a good vegetarian dinner idea?')).toBeUndefined();
+    expect(inferBuddyVisualCard('set my calories to 2200')).toBeUndefined();
+    expect(inferBuddyVisualCard('switch split to PPL')).toBeUndefined();
   });
 });
 
@@ -61,10 +73,16 @@ describe('buddyEngine offline replies', () => {
     expect(r.visualCard).toBe('macros');
   });
 
+  it('greets naturally in English without forcing a visual card', () => {
+    const r = buildOfflineBuddyReply('hey!', live, 'Byte');
+    expect(r.reply).toContain('Byte');
+    expect(r.visualCard).toBeUndefined();
+  });
+
   it('never uses shame language when over target', () => {
     const r = buildOfflineBuddyReply('what should I eat', { ...live, remainingKcal: -300 }, 'Byte');
     expect(r.reply.toLowerCase()).not.toMatch(/over|bad|fail|exceed/);
-    expect(r.visualCard).toBe('macros');
+    expect(r.visualCard).toBeUndefined();
   });
 
   it('offers to navigate when it finds something', () => {

@@ -679,8 +679,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 </button>
               </div>
               <p className="text-[12px] text-[#9E9E9E]">
-                Choose your 2D pixel companion. Tap your buddy on any screen to chat or get help
-                finding tools (powered by the Intelligence AI key).
+                Choose your 2D pixel companion. Tap your buddy on any screen to chat, ask coaching
+                questions, or update your plan directly.
               </p>
               <BuddyPickerGrid selected={buddySpecies} onSelect={setBuddySpecies} />
             </div>

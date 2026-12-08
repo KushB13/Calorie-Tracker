@@ -1,16 +1,41 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Compass, Footprints, Pause, Send, Sparkles, User, X } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Compass,
+  Footprints,
+  Pause,
+  RotateCcw,
+  Send,
+  Sparkles,
+  User,
+  X,
+} from 'lucide-react';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { BUDDY_SPRITES, type BuddySpecies } from '@/components/buddy/buddySprites';
 import { PixelBuddy, type BuddyMood } from '@/components/buddy/PixelBuddy';
 import { BuddyPickerGrid } from '@/components/buddy/BuddyPickerGrid';
 import {
   BUDDY_DESTINATIONS,
+  inferBuddyVisualCard,
+  routeBuddyIntent,
   type BuddyDestination,
   type BuddyLiveSnapshot,
   type BuddyVisualCardKind,
 } from '@/lib/buddyEngine';
-import { buildLiveAppTelemetry } from '@/lib/omniCoachEngine';
+import {
+  executeCoachActions,
+  restoreCoachUndoSnapshot,
+  type CoachUndoSnapshot,
+} from '@/lib/coachActionExecutor';
+import {
+  buildLiveAppTelemetry,
+  executeOmniCoachCommand,
+  type OmniAppContext,
+  type OmniChangeDiff,
+} from '@/lib/omniCoachEngine';
+import { computeEmaWeightSeries } from '@/lib/adaptiveEngine';
+import { CARDIO_MODALITIES, estimateCardioCalories } from '@/lib/fitnessEngine';
 import {
   askObsidianBuddy,
   type CoachHistoryTurn,
@@ -30,6 +55,9 @@ interface BuddyMessage {
   text: string;
   destination?: BuddyDestination;
   visualCard?: BuddyVisualCardKind;
+  changes?: OmniChangeDiff[];
+  undoSnapshot?: CoachUndoSnapshot;
+  undone?: boolean;
   apiError?: string;
   retryPrompt?: string;
   timestamp: number;
@@ -38,10 +66,10 @@ interface BuddyMessage {
 const BUDDY_QUICK_PROMPTS = [
   "How's my day looking?",
   'What should I eat next?',
-  "Where's my weight trend?",
-  'Take me to Check-In',
+  'Set protein to 170g',
+  'Switch split to Upper/Lower 4 days',
+  'Log 500ml water',
   'How are my 84 micros?',
-  'Start a workout',
 ];
 
 /** Compact visual telemetry block embedded directly inside buddy chat bubbles (docs/design.md §10). */
@@ -205,8 +233,8 @@ const BuddyInlineVisualCard: React.FC<{
 /**
  * Personalized Pixel Buddy Chat View (strictly docs/design.md):
  * - Upper #1B1B1B hero stage with wide Unbounded header, animated Buddy Showcase, 4-channel macro strip, and 5-avatar switcher
- * - Lower #121212 chat stage powered by the Intelligence API key (VITE_GEMINI_INTELLIGENCE_API_KEY)
- * - Concise 1-2 sentence replies paired with inline visual telemetry cards + 1-tap navigation pills
+ * - Lower #121212 chat stage powered exclusively by the Coach AI key (VITE_GEMINI_CHAT_API_KEY)
+ * - Natural English conversation, selective visual telemetry cards, and full live plan control with 1-tap Undo
  */
 export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
   onBack,
@@ -223,6 +251,13 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
   const customRecipes = useAppStore((s) => s.customRecipes);
   const customExercises = useAppStore((s) => s.customExercises);
 
+  const saveUserDocument = useAppStore((s) => s.saveUserDocument);
+  const saveBiometricEntry = useAppStore((s) => s.saveBiometricEntry);
+  const updateSteps = useAppStore((s) => s.updateSteps);
+  const updateWaterMl = useAppStore((s) => s.updateWaterMl);
+  const addQuickAddEntry = useAppStore((s) => s.addQuickAddEntry);
+  const addCardioSession = useAppStore((s) => s.addCardioSession);
+
   const species = useBuddyStore((s) => s.species);
   const roamEnabled = useBuddyStore((s) => s.roamEnabled);
   const setSpecies = useBuddyStore((s) => s.setSpecies);
@@ -231,21 +266,19 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
   const def = BUDDY_SPRITES[species];
 
-  const live = useMemo(
-    () =>
-      buildLiveAppTelemetry(userDoc, {
-        selectedDate,
-        dailyLogs,
-        biometrics,
-        workouts,
-        activeWorkout,
-        checkIns,
-        customFoods,
-        customRecipes,
-        customExercises,
-      }),
+  const appContext: OmniAppContext = useMemo(
+    () => ({
+      selectedDate,
+      dailyLogs,
+      biometrics,
+      workouts,
+      activeWorkout,
+      checkIns,
+      customFoods,
+      customRecipes,
+      customExercises,
+    }),
     [
-      userDoc,
       selectedDate,
       dailyLogs,
       biometrics,
@@ -257,6 +290,8 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
       customExercises,
     ]
   );
+
+  const live = useMemo(() => buildLiveAppTelemetry(userDoc, appContext), [userDoc, appContext]);
 
   const liveSnapshot: BuddyLiveSnapshot = useMemo(
     () => ({
@@ -293,8 +328,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
     {
       id: 'buddy-welcome',
       role: 'buddy',
-      text: `Hey ${firstName}! I'm ${def.name}. Here is today at a glance — ask me anything or where to find a screen.`,
-      visualCard: 'macros',
+      text: `Hey ${firstName}! I'm ${def.name}. Talk to me about your nutrition or training anytime, or tell me what to change in your plan — calories, macros, workout split, meals, or weigh-ins — and I'll update it live.`,
       timestamp: Date.now(),
     },
   ]);
@@ -319,6 +353,11 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
   const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
     window.requestAnimationFrame(() => {
       bottomAnchorRef.current?.scrollIntoView({ behavior, block: 'end' });
+      const docHeight = Math.max(
+        document.body.scrollHeight,
+        document.documentElement.scrollHeight
+      );
+      window.scrollTo({ top: docHeight, behavior });
     });
   };
 
@@ -336,10 +375,18 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
       {
         id: `swap_${Date.now()}`,
         role: 'buddy',
-        text: `Hi ${firstName}! ${nextDef.name} here. What can I help you with?`,
+        text: `Hi ${firstName}! ${nextDef.name} here. What would you like to chat about or update in your plan?`,
         timestamp: Date.now(),
       },
     ]);
+  };
+
+  const handleUndo = (msgId: string, snapshot: CoachUndoSnapshot) => {
+    restoreCoachUndoSnapshot(snapshot);
+    setMessages((prev) =>
+      prev.map((m) => (m.id === msgId ? { ...m, undone: true } : m))
+    );
+    announce('Changes reverted');
   };
 
   const handleSend = async (rawText: string) => {
@@ -354,7 +401,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
       timestamp: Date.now(),
     };
     const nextHistory: CoachHistoryTurn[] = messages
-      .filter((m) => m.id !== 'buddy-welcome' && !m.id.startsWith('swap_'))
+      .filter((m) => m.id !== 'buddy-welcome' && !m.id.startsWith('swap_') && !m.apiError)
       .slice(-8)
       .map((m) => ({
         role: m.role === 'user' ? 'user' : 'model',
@@ -365,31 +412,173 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
     setThinking(true);
     setStageMood('thinking');
 
-    const res = await askObsidianBuddy({
-      prompt: trimmed,
-      buddyName: def.name,
-      buddyKind: def.kind,
-      buddyTagline: def.tagline,
-      telemetrySummary: live.llmSummary,
-      liveSnapshot,
-      history: nextHistory,
-    });
+    try {
+      const res = await askObsidianBuddy({
+        prompt: trimmed,
+        buddyName: def.name,
+        buddyKind: def.kind,
+        buddyTagline: def.tagline,
+        telemetrySummary: live.llmSummary,
+        liveSnapshot,
+        history: nextHistory,
+      });
 
-    const botMsg: BuddyMessage = {
-      id: `b_${Date.now()}`,
-      role: 'buddy',
-      text: res.reply,
-      destination: res.destination,
-      visualCard: res.visualCard,
-      apiError: res.apiError,
-      retryPrompt: res.apiError ? trimmed : undefined,
-      timestamp: Date.now(),
-    };
+      let replyText = res.reply;
+      let appliedChanges: OmniChangeDiff[] = [];
+      let undoSnapshot: CoachUndoSnapshot | undefined;
+      let destination = res.destination;
+      let visualCard = res.visualCard;
+      const apiError = res.apiError;
 
-    setMessages((prev) => [...prev, botMsg]);
-    setThinking(false);
-    setStageMood('happy');
-    window.setTimeout(() => setStageMood('idle'), 520);
+      if (res.usedGemini) {
+        if (res.actions.length > 0) {
+          const exec = executeCoachActions(res.actions, { deferNavigation: true });
+          appliedChanges = exec.diffs;
+          if (exec.snapshot) undoSnapshot = exec.snapshot;
+          if (!destination && exec.suggestedDestination) {
+            destination = exec.suggestedDestination;
+          }
+          if (!destination && res.actions.some((a) => a.type === 'start_workout')) {
+            destination = 'fitness';
+          }
+          if (exec.mutated) {
+            visualCard = undefined;
+          }
+        }
+      } else {
+        const curState = useAppStore.getState();
+        const beforeSnapshot: CoachUndoSnapshot = {
+          dateKey: curState.selectedDate,
+          userDoc: JSON.parse(JSON.stringify(curState.userDoc || userDoc)),
+          dailyLog: curState.dailyLogs[curState.selectedDate]
+            ? JSON.parse(JSON.stringify(curState.dailyLogs[curState.selectedDate]))
+            : undefined,
+          biometric: curState.biometrics[curState.selectedDate]
+            ? JSON.parse(JSON.stringify(curState.biometrics[curState.selectedDate]))
+            : undefined,
+          activeWorkout: curState.activeWorkout
+            ? JSON.parse(JSON.stringify(curState.activeWorkout))
+            : null,
+          workouts: JSON.parse(JSON.stringify(curState.workouts)),
+        };
+
+        const result = executeOmniCoachCommand(trimmed, userDoc, appContext);
+        if (result.nextUserDoc || result.logActions) {
+          replyText = result.reply;
+          appliedChanges = [...result.changes];
+          undoSnapshot = beforeSnapshot;
+
+          if (result.nextUserDoc) {
+            saveUserDocument(result.nextUserDoc);
+          }
+
+          if (result.logActions) {
+            if (typeof result.logActions.weighInKg === 'number') {
+              const existing = biometrics[selectedDate];
+              const draft = {
+                date: selectedDate,
+                scaleWeightKg: result.logActions.weighInKg,
+                bodyFatPct: existing?.bodyFatPct,
+                measurements: existing?.measurements || {},
+                updatedAt: Date.now(),
+              };
+              const series = computeEmaWeightSeries(
+                { ...biometrics, [selectedDate]: draft },
+                selectedDate,
+                30
+              );
+              const todayEma = series.find((p) => p.date === selectedDate)?.emaTrendWeightKg;
+              saveBiometricEntry({
+                ...draft,
+                emaTrendWeightKg: todayEma ?? result.logActions.weighInKg,
+              });
+            }
+            if (typeof result.logActions.steps === 'number') {
+              updateSteps(selectedDate, result.logActions.steps);
+            }
+            if (typeof result.logActions.waterDeltaMl === 'number') {
+              updateWaterMl(selectedDate, result.logActions.waterDeltaMl);
+            }
+            if (result.logActions.quickAdd) {
+              addQuickAddEntry(selectedDate, {
+                id: `qa_${Date.now()}`,
+                label: result.logActions.quickAdd.label,
+                timestamp: Date.now(),
+                loggedHour: new Date().getHours(),
+                calories: result.logActions.quickAdd.calories,
+                proteinG: result.logActions.quickAdd.proteinG,
+                carbsG: result.logActions.quickAdd.carbsG,
+                fatG: result.logActions.quickAdd.fatG,
+              });
+            }
+            if (result.logActions.cardio) {
+              const preview = estimateCardioCalories({
+                modality: result.logActions.cardio.modality,
+                intensity: 'moderate',
+                durationMinutes: result.logActions.cardio.durationMinutes,
+                weightKg: userDoc.profile.currentWeightKg,
+              });
+              addCardioSession(selectedDate, {
+                id: `cardio_${Date.now()}`,
+                modality: result.logActions.cardio.modality,
+                label: CARDIO_MODALITIES[result.logActions.cardio.modality].label,
+                durationMinutes: result.logActions.cardio.durationMinutes,
+                intensity: 'moderate',
+                metValue: preview.metValue,
+                estimatedCaloriesBurned: preview.estimatedCaloriesBurned,
+                timestamp: Date.now(),
+              });
+            }
+          }
+
+          destination = undefined;
+          visualCard = undefined;
+        } else {
+          const matchedDest = routeBuddyIntent(trimmed);
+          const isGreeting = /\b(hi|hey|hello|yo|sup)\b/i.test(trimmed) || trimmed.length < 3;
+          const isGenericFallback = result.reply.startsWith('I have full access');
+
+          if (matchedDest) {
+            destination = matchedDest;
+          } else if (!isGreeting && !isGenericFallback) {
+            replyText = result.reply;
+          }
+          visualCard = inferBuddyVisualCard(trimmed, destination);
+        }
+      }
+
+      const botMsg: BuddyMessage = {
+        id: `b_${Date.now()}`,
+        role: 'buddy',
+        text: replyText,
+        changes: appliedChanges.length > 0 ? appliedChanges : undefined,
+        undoSnapshot,
+        destination,
+        visualCard,
+        apiError,
+        retryPrompt: apiError ? trimmed : undefined,
+        timestamp: Date.now(),
+      };
+
+      setMessages((prev) => [...prev, botMsg]);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unexpected error while answering.';
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b_err_${Date.now()}`,
+          role: 'buddy',
+          text: 'I hit a snag trying to respond just now. Tap Retry and I will try again.',
+          apiError: msg,
+          retryPrompt: trimmed,
+          timestamp: Date.now(),
+        },
+      ]);
+    } finally {
+      setThinking(false);
+      setStageMood('happy');
+      window.setTimeout(() => setStageMood('idle'), 520);
+    }
   };
 
   const handleFollowDestination = (dest: BuddyDestination) => {
@@ -400,14 +589,14 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
   const heroMacros = [
     {
-      label: 'Cal',
+      label: 'Calories',
       val: liveSnapshot.calories,
       target: Math.max(1, liveSnapshot.calorieTarget),
       unit: '',
       color: '#5B9DF9',
     },
     {
-      label: 'Pro',
+      label: 'Protein',
       val: liveSnapshot.proteinG,
       target: Math.max(1, liveSnapshot.proteinTarget),
       unit: 'g',
@@ -421,7 +610,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
       color: '#F8D053',
     },
     {
-      label: 'Carb',
+      label: 'Carbs',
       val: liveSnapshot.carbsG,
       target: Math.max(1, liveSnapshot.carbsTarget || 220),
       unit: 'g',
@@ -536,13 +725,11 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
             {heroMacros.map((m) => {
               const pct = Math.min(100, Math.round((m.val / m.target) * 100));
               return (
-                <div key={m.label} className="space-y-1.5">
-                  <div className="flex items-baseline justify-between gap-1">
-                    <span className="text-[12px] font-medium text-[#9E9E9E]">{m.label}</span>
-                    <span className="text-[12px] font-mono-telemetry font-semibold text-white">
-                      {m.val}
-                      {m.unit}
-                    </span>
+                <div key={m.label} className="space-y-1">
+                  <div className="text-[11.5px] font-medium text-[#9E9E9E] truncate">{m.label}</div>
+                  <div className="text-[12.5px] font-mono-telemetry font-semibold text-white truncate">
+                    {m.val}
+                    {m.unit}
                   </div>
                   <div className="h-2 rounded-full bg-[#1B1B1B] overflow-hidden">
                     <div
@@ -575,7 +762,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
       </div>
 
       {/* LOWER DEEP DARK CHAT STAGE (#121212) */}
-      <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-5 pb-44 space-y-4">
+      <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-5 pb-52 space-y-4">
         <div className="px-0.5">
           <h2 className="text-[19px] font-bold text-white">Chat with {def.name}</h2>
         </div>
@@ -625,7 +812,44 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
                 <div>{msg.text}</div>
 
-                {/* Inline Visual Telemetry Card (bars/readouts instead of verbose text) */}
+                {/* Applied Live Plan Diff Card with 1-Tap Undo */}
+                {msg.changes && msg.changes.length > 0 && (
+                  <div className="mt-3 pt-2.5 border-t border-[#2E2E2E] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#50B87F]">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>{msg.undone ? 'Reverted' : 'Applied Live'}</span>
+                      </span>
+                      {msg.undoSnapshot && !msg.undone && (
+                        <button
+                          type="button"
+                          onClick={() => handleUndo(msg.id, msg.undoSnapshot!)}
+                          className="mf-press inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white text-[#121212] text-[12px] font-semibold cursor-pointer"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Undo</span>
+                        </button>
+                      )}
+                    </div>
+                    {msg.changes.map((c, idx) => (
+                      <div
+                        key={idx}
+                        className={`px-3 py-2 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] flex items-center justify-between gap-2 text-[12.5px] ${
+                          msg.undone ? 'opacity-50 line-through' : ''
+                        }`}
+                      >
+                        <span className="text-[#9E9E9E] shrink-0">{c.label}</span>
+                        <span className="font-mono-telemetry text-white flex items-center gap-1.5 truncate">
+                          <span className="text-[#8A8A8A] truncate max-w-[90px]">{c.before}</span>
+                          <ArrowRight className="w-3.5 h-3.5 text-[#50B87F] shrink-0" />
+                          <span className="text-[#50B87F] font-semibold truncate">{c.after}</span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Inline Visual Telemetry Card (shown selectively only when checking telemetry) */}
                 {msg.role === 'buddy' && msg.visualCard && (
                   <BuddyInlineVisualCard kind={msg.visualCard} snapshot={liveSnapshot} />
                 )}
@@ -654,7 +878,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               <span>{def.name} is thinking...</span>
             </div>
           )}
-          <div ref={bottomAnchorRef} className="h-1 scroll-mb-[190px]" />
+          <div ref={bottomAnchorRef} className="h-1 scroll-mb-[210px]" />
         </div>
       </div>
 
@@ -684,7 +908,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={`Ask ${def.name} anything or find a screen...`}
+            placeholder={`Ask ${def.name} anything or update your plan...`}
             className="flex-1 h-[46px] px-4 rounded-full bg-[#2A2A2A] border border-[#363636] text-[14px] text-white placeholder:text-[#9E9E9E]"
           />
           <button

@@ -200,6 +200,7 @@ export function buildLiveAppTelemetry(userDoc: UserDocument, ctx?: OmniAppContex
   const llmSummary = [
     `Date: ${dateKey} | User: ${userDoc.profile.displayName} (${userDoc.profile.age}y, ${userDoc.profile.sex}, ${formatHeight(userDoc.profile.heightCm, unitSystem)}, units=${unitSystem})`,
     `Goal: ${GOAL_LABELS[userDoc.activePlan.goal]} (${userDoc.activePlan.goal}), Mode: ${userDoc.programMode}, WeeklyRate: ${userDoc.activePlan.weeklyRatePctBW}%/wk, Cycling: ${userDoc.activePlan.calorieCyclingEnabled ? `ON (+${userDoc.activePlan.trainingDayDeltaKcal}/${userDoc.activePlan.restDayDeltaKcal})` : 'OFF'}, Check-In: ${userDoc.activePlan.checkInDay}`,
+    `Plan Targets: ${userDoc.macroTargets.calories} kcal (${userDoc.macroTargets.proteinG}P/${userDoc.macroTargets.carbsG}C/${userDoc.macroTargets.fatG}F)`,
     `Diet: ${userDoc.profile.dietaryPattern} (Strict no meat/fish/eggs: ${userDoc.profile.strictNoMeatFishEggs}), Allergies: ${userDoc.profile.allergies.join(', ') || 'None'}`,
     `Today Nutrition: ${totals.calories}/${targetMacros.calories} kcal, ${Math.round(totals.proteinG)}/${targetMacros.proteinG}g P, ${Math.round(totals.carbsG)}/${targetMacros.carbsG}g C, ${Math.round(totals.fatG)}/${targetMacros.fatG}g F | QuickEstimate: ${todayLog?.dayQuickEstimateKcal ?? 'off'}`,
     `Today Meals (${todayLog?.meals.length || 0}): ${mealLines || 'None logged'}`,
@@ -209,7 +210,7 @@ export function buildLiveAppTelemetry(userDoc: UserDocument, ctx?: OmniAppContex
     `Training Split (${userDoc.activePlan.splitName}): ${splitDayLines}`,
     `Active Workout: ${activeWorkoutSummary}`,
     `Gyms: active="${activeGym?.name || 'Default'}" | available: ${userDoc.gymProfiles.map((g) => g.name).join(', ')}`,
-    `Activity: Weekly Hard Sets ${weeklyHardSets}, Steps ${todaySteps}/${userDoc.expenditureModifiers.baselineSteps || 8000}, Water ${todayWaterMl}ml, Cardio ${todayCardioMins}m | Recent Workouts: ${recentWorkoutLines || 'None'} | PRs: ${allPrs.slice(0, 3).join('; ') || 'None'}`,
+    `Activity: Weekly Hard Sets ${weeklyHardSets}, Steps ${todaySteps}/${userDoc.expenditureModifiers.baselineSteps || 8000}, Water ${todayWaterMl}ml, Cardio ${todayCardioMins}m | Below-MEV Muscles: ${belowMevMuscles.slice(0, 6).map((m) => `${m.label}(${m.completedSets}/${m.mev})`).join(', ') || 'None'} | Recent Workouts: ${recentWorkoutLines || 'None'} | PRs: ${allPrs.slice(0, 3).join('; ') || 'None'}`,
   ]
     .filter(Boolean)
     .join('\n');

@@ -19,8 +19,8 @@ import { buildSplitDays } from '@/lib/onboardingEngine';
 import {
   buildBuddyAppMap,
   buildOfflineBuddyReply,
-  inferBuddyVisualCard,
   isBuddyDestination,
+  isBuddyVisualCard,
   type BuddyDestination,
   type BuddyLiveSnapshot,
   type BuddyVisualCardKind,
@@ -28,7 +28,7 @@ import {
 
 // ============================================================================
 // STRICT 3-KEY GEMINI CHANNEL ROUTER (SEPARATE QUOTAS, ZERO MIX-UPS)
-// 1. 'chat'         -> VITE_GEMINI_CHAT_API_KEY         (AI Coach & Workout Coach Chats)
+// 1. 'chat'         -> VITE_GEMINI_CHAT_API_KEY         (Pixel Buddy & Coach Chat)
 // 2. 'nutrition'    -> VITE_GEMINI_NUTRITION_API_KEY    (Food Tracking, Photos, Label OCR, Recipes, Gap Closer)
 // 3. 'intelligence' -> VITE_GEMINI_INTELLIGENCE_API_KEY (Split Architect, Check-In Brief, Readiness, Daily Digest)
 // ============================================================================
@@ -40,6 +40,7 @@ const FALLBACK_SHARED_KEY = (import.meta.env.VITE_GEMINI_API_KEY as string | und
 const CHANNEL_KEYS: Record<GeminiChannel, string | undefined> = {
   chat:
     (import.meta.env.VITE_GEMINI_CHAT_API_KEY as string | undefined)?.trim() ||
+    (import.meta.env.VITE_GEMINI_COACH_API_KEY as string | undefined)?.trim() ||
     FALLBACK_SHARED_KEY,
   nutrition:
     (import.meta.env.VITE_GEMINI_NUTRITION_API_KEY as string | undefined)?.trim() ||
@@ -84,7 +85,7 @@ export const isGeminiConfigured =
   isChatGeminiConfigured || isNutritionGeminiConfigured || isIntelligenceGeminiConfigured;
 
 const CHANNEL_LABELS: Record<GeminiChannel, { name: string; envVar: string }> = {
-  chat: { name: 'Chat AI key', envVar: 'VITE_GEMINI_CHAT_API_KEY' },
+  chat: { name: 'Coach AI key', envVar: 'VITE_GEMINI_CHAT_API_KEY' },
   nutrition: { name: 'Nutrition & Photo AI key', envVar: 'VITE_GEMINI_NUTRITION_API_KEY' },
   intelligence: { name: 'Intelligence AI key', envVar: 'VITE_GEMINI_INTELLIGENCE_API_KEY' },
 };
@@ -171,13 +172,13 @@ interface RawGeminiContent {
  */
 export function sanitizeGeminiPayload(
   payload: Record<string, unknown>,
-  opts?: { stripResponseMimeType?: boolean }
+  opts?: { stripResponseMimeType?: boolean; foldSystemInstruction?: boolean }
 ): Record<string, unknown> {
   const next: Record<string, unknown> = { ...payload };
 
-  if (Array.isArray(payload.contents)) {
-    const normalized: { role: 'user' | 'model'; parts: Record<string, unknown>[] }[] = [];
+  let normalizedContents: { role: 'user' | 'model'; parts: Record<string, unknown>[] }[] = [];
 
+  if (Array.isArray(payload.contents)) {
     for (const rawTurn of payload.contents as RawGeminiContent[]) {
       if (!rawTurn || !Array.isArray(rawTurn.parts)) continue;
       const role: 'user' | 'model' = rawTurn.role === 'model' ? 'model' : 'user';
@@ -205,22 +206,46 @@ export function sanitizeGeminiPayload(
       }
 
       if (cleanParts.length === 0) continue;
-      const prev = normalized[normalized.length - 1];
+      const prev = normalizedContents[normalizedContents.length - 1];
       if (prev && prev.role === role) {
         prev.parts.push(...cleanParts);
       } else {
-        normalized.push({ role, parts: cleanParts });
+        normalizedContents.push({ role, parts: cleanParts });
       }
     }
 
     // Gemini strictly requires the first turn in contents to have role 'user'
-    while (normalized.length > 0 && normalized[0].role !== 'user') {
-      normalized.shift();
+    while (normalizedContents.length > 0 && normalizedContents[0].role !== 'user') {
+      normalizedContents.shift();
     }
+  }
 
-    if (normalized.length > 0) {
-      next.contents = normalized;
+  if (opts?.foldSystemInstruction && payload.systemInstruction && typeof payload.systemInstruction === 'object') {
+    const sysParts = (payload.systemInstruction as { parts?: RawGeminiPart[] }).parts;
+    const sysText = Array.isArray(sysParts)
+      ? sysParts
+          .map((p) => (typeof p?.text === 'string' ? p.text.trim() : ''))
+          .filter(Boolean)
+          .join('\n\n')
+      : '';
+    delete next.systemInstruction;
+    if (sysText) {
+      if (normalizedContents.length === 0) {
+        normalizedContents = [{ role: 'user', parts: [{ text: sysText }] }];
+      } else {
+        const firstUser = normalizedContents[0];
+        const firstPart = firstUser.parts[0];
+        if (firstPart && typeof firstPart.text === 'string') {
+          firstUser.parts[0] = { text: `${sysText}\n\n${firstPart.text}` };
+        } else {
+          firstUser.parts = [{ text: sysText }, ...firstUser.parts];
+        }
+      }
     }
+  }
+
+  if (normalizedContents.length > 0) {
+    next.contents = normalizedContents;
   }
 
   if (payload.generationConfig && typeof payload.generationConfig === 'object') {
@@ -322,8 +347,10 @@ async function executeGeminiGenerateContent(
       const modelKey = `${host}:${model}`;
       let activePayload = sanitizedPayload;
       let retriedWithoutJsonMime = false;
+      let retriedWithoutSystemInstruction = false;
+      let retriedTransient = false;
 
-      for (let attempt = 0; attempt < 2; attempt++) {
+      for (let attempt = 0; attempt < 3; attempt++) {
         try {
           const res = await fetch(buildGeminiUrl(host, model, apiKey), {
             method: 'POST',
@@ -368,14 +395,41 @@ async function executeGeminiGenerateContent(
             }
             break;
           }
-          if (res.status === 400 && hasJsonMime && !retriedWithoutJsonMime) {
-            // Some model aliases reject responseMimeType on multimodal/complex payloads — retry cleanly
-            retriedWithoutJsonMime = true;
-            activePayload = sanitizeGeminiPayload(rawPayload, { stripResponseMimeType: true });
-            continue;
+          if (res.status === 400) {
+            if (
+              Boolean(activePayload.systemInstruction) &&
+              !retriedWithoutSystemInstruction &&
+              /system|developer\s*instruction/i.test(lastDetail)
+            ) {
+              retriedWithoutSystemInstruction = true;
+              activePayload = sanitizeGeminiPayload(rawPayload, {
+                stripResponseMimeType: retriedWithoutJsonMime,
+                foldSystemInstruction: true,
+              });
+              continue;
+            }
+            if (hasJsonMime && !retriedWithoutJsonMime) {
+              // Some model aliases reject responseMimeType on multimodal/complex payloads — retry cleanly
+              retriedWithoutJsonMime = true;
+              activePayload = sanitizeGeminiPayload(rawPayload, {
+                stripResponseMimeType: true,
+                foldSystemInstruction: retriedWithoutSystemInstruction,
+              });
+              continue;
+            }
+            if (Boolean(activePayload.systemInstruction) && !retriedWithoutSystemInstruction) {
+              // Some endpoints/models reject top-level systemInstruction — fold into first user turn cleanly
+              retriedWithoutSystemInstruction = true;
+              activePayload = sanitizeGeminiPayload(rawPayload, {
+                stripResponseMimeType: retriedWithoutJsonMime,
+                foldSystemInstruction: true,
+              });
+              continue;
+            }
           }
           if (res.status === 429 || res.status === 500 || res.status === 502 || res.status === 503 || res.status === 504) {
-            if (attempt === 0) {
+            if (!retriedTransient) {
+              retriedTransient = true;
               const jitter = Math.floor(Math.random() * 250);
               await sleep(700 + jitter);
               continue;
@@ -393,7 +447,8 @@ async function executeGeminiGenerateContent(
           const isTimeout =
             err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
           lastDetail = isTimeout ? 'timeout' : err instanceof Error ? err.message : 'network error';
-          if (attempt === 0 && !isTimeout) {
+          if (!retriedTransient && !isTimeout) {
+            retriedTransient = true;
             await sleep(500);
             continue;
           }
@@ -410,12 +465,25 @@ async function executeGeminiGenerateContent(
   return null;
 }
 
+function hashString(str: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= c;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return `${(h1 >>> 0).toString(36)}_${(h2 >>> 0).toString(36)}_${str.length}`;
+}
+
 async function callGeminiGenerateContent(
   channel: GeminiChannel,
   rawPayload: Record<string, unknown>,
   timeoutMs = 24000
 ): Promise<string | null> {
-  const sig = `${channel}:${JSON.stringify(rawPayload).slice(0, 220)}`;
+  const sig = `${channel}:${hashString(JSON.stringify(rawPayload))}`;
   return dedupeInFlight(sig, () => executeGeminiGenerateContent(channel, rawPayload, timeoutMs));
 }
 
@@ -1698,13 +1766,13 @@ export async function askGeminiOmniCoachWithActions(
     '- {"type":"apply_deload_week"}',
     '- {"type":"start_workout","splitDayMatch"?:string,"title"?:string,"exercises"?:string[]}',
     '- {"type":"add_exercise_to_workout","exerciseName":string,"sets"?:number,"targetReps"?:number} | {"type":"remove_exercise_from_workout","exerciseName":string} | {"type":"swap_exercise_in_workout","fromExercise":string,"toExercise":string}',
-    '- {"type":"log_workout_set","exerciseName":string,"setNumber"?:number,"weight"?:number,"unit"?:"lb"|"kg","reps":number,"rir"?:number,"setType"?:"normal"|"warmup"|"dropset"|"failure"|"myo","completed"?:boolean}',
+    '- {"type":"log_workout_set","exerciseName":string,"setNumber"?:number,"weight"?:number,"unit"?:"lb"|"kg","reps":number,"rir"?:number,"setType"?:"working"|"warmup"|"drop"|"superset"|"myoreps"|"partial","completed"?:boolean}',
     '- {"type":"update_workout_sets","exerciseName":string,"setsCount"?:number,"weight"?:number,"weightDeltaPct"?:number,"unit"?:"lb"|"kg","reps"?:number,"rir"?:number,"markCompleted"?:boolean}',
     '- {"type":"finish_workout"} | {"type":"discard_workout"} | {"type":"delete_workout","workoutMatch":string}',
-    '- {"type":"create_custom_exercise","name":string,"primaryMuscle":"chest"|"back"|"quads"|"hamstrings"|"glutes"|"shoulders"|"biceps"|"triceps"|"calves"|"abs"|"forearms","equipment"?:string[]}',
+    '- {"type":"create_custom_exercise","name":string,"primaryMuscle":"chest"|"back"|"quads"|"hamstrings"|"glutes"|"shoulders"|"biceps"|"triceps"|"calves"|"core"|"forearms","equipment"?:string[]}',
     '- {"type":"start_rest_timer","seconds":number}',
     '- {"type":"switch_gym_profile","name":string} | {"type":"create_gym_profile","name":string,"equipment":string[],"setActive"?:boolean} | {"type":"update_gym_equipment","gymName"?:string,"add"?:string[],"remove"?:string[]}',
-    '- {"type":"log_cardio","modality":"incline_walk"|"run"|"cycle"|"swim"|"hiit"|"sports"|"rowing"|"elliptical","durationMinutes":number,"intensity"?:"easy"|"moderate"|"vigorous"} | {"type":"remove_cardio","label"?:string}',
+    '- {"type":"log_cardio","modality":"incline_walk"|"indoor_cycling"|"running"|"rowing"|"elliptical"|"pickup_sports"|"hiit"|"yoga_mobility","durationMinutes":number,"intensity"?:"low"|"moderate"|"vigorous"} | {"type":"remove_cardio","label"?:string}',
     'GOALS, STRATEGY, PROFILE, BIOMETRICS & NAVIGATION:',
     '- {"type":"set_goal","value":"fat_loss"|"maintenance"|"muscle_gain"|"body_recomp"|"athletic"}',
     '- {"type":"set_program_mode","value":"coached"|"collaborative"|"manual"} | {"type":"set_weekly_rate_pct","value":number}',
@@ -2693,16 +2761,151 @@ export async function generateTrendForecast(params: {
 }
 
 /**
- * Obsidian Buddy (pixel companion) — runs exclusively on the INTELLIGENCE API key.
- * Returns a short in-character reply plus an optional in-app destination so the buddy
- * can "walk" the user to the right screen. Falls back to the deterministic buddyEngine.
+ * Obsidian Buddy (avatar companion & coach) — runs exclusively on the COACH/CHAT API key ('chat' channel).
+ * Converses naturally in English, attaches visual cards selectively only for telemetry summaries,
+ * and exercises full live read/write control over the user's plan, logs, workouts, and settings.
  */
 export interface BuddyAskResult {
   reply: string;
+  actions: CoachStructuredAction[];
   destination?: BuddyDestination;
   visualCard?: BuddyVisualCardKind;
   usedGemini: boolean;
   apiError?: string;
+}
+
+export interface ParsedBuddyResponse {
+  reply: string;
+  actions: CoachStructuredAction[];
+  destination?: BuddyDestination;
+  visualCard?: BuddyVisualCardKind;
+}
+
+function extractBalancedJsonArray(source: string, keyPattern: RegExp): string | null {
+  const match = keyPattern.exec(source);
+  if (!match) return null;
+  const openIdx = source.indexOf('[', match.index);
+  if (openIdx === -1) return null;
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = openIdx; i < source.length; i++) {
+    const ch = source[i];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '[') {
+      depth++;
+    } else if (ch === ']') {
+      depth--;
+      if (depth === 0) {
+        return source.slice(openIdx, i + 1);
+      }
+    }
+  }
+  return null;
+}
+
+export function parseBuddyResponseText(raw: string): ParsedBuddyResponse | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  try {
+    const parsed = JSON.parse(extractJsonBlock(trimmed)) as Record<string, unknown>;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const reply = typeof parsed.reply === 'string' ? cleanPlainText(parsed.reply) : '';
+      const actions = Array.isArray(parsed.actions)
+        ? (parsed.actions.filter(
+            (a) => a && typeof a === 'object' && typeof (a as { type?: unknown }).type === 'string'
+          ) as CoachStructuredAction[])
+        : [];
+      const destination = isBuddyDestination(parsed.destination) ? parsed.destination : undefined;
+      const visualCard = isBuddyVisualCard(parsed.visualCard) ? parsed.visualCard : undefined;
+
+      if (reply) {
+        return { reply, actions, destination, visualCard };
+      }
+      if (actions.length > 0) {
+        return {
+          reply: "Done! I've updated your plan.",
+          actions,
+          destination,
+          visualCard,
+        };
+      }
+    }
+  } catch {
+    // Fall through to truncated-JSON or plain-English salvage
+  }
+
+  // Salvage "reply" and any complete "actions" / "destination" / "visualCard" from truncated JSON
+  const replyMatch = trimmed.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+  if (replyMatch) {
+    let decodedReply = replyMatch[1];
+    try {
+      decodedReply = JSON.parse(`"${replyMatch[1]}"`) as string;
+    } catch {
+      decodedReply = replyMatch[1]
+        .replace(/\\n/g, '\n')
+        .replace(/\\"/g, '"')
+        .replace(/\\\\/g, '\\');
+    }
+    const cleanReply = cleanPlainText(decodedReply);
+
+    let actions: CoachStructuredAction[] = [];
+    const actionsRaw = extractBalancedJsonArray(trimmed, /"actions"\s*:\s*\[/);
+    if (actionsRaw) {
+      try {
+        const arr = JSON.parse(actionsRaw) as unknown;
+        if (Array.isArray(arr)) {
+          actions = arr.filter(
+            (a) => a && typeof a === 'object' && typeof (a as { type?: unknown }).type === 'string'
+          ) as CoachStructuredAction[];
+        }
+      } catch {
+        // Ignore partial actions array
+      }
+    }
+
+    const destMatch = trimmed.match(/"destination"\s*:\s*"([^"]+)"/);
+    const cardMatch = trimmed.match(/"visualCard"\s*:\s*"([^"]+)"/);
+    const destination = destMatch && isBuddyDestination(destMatch[1]) ? destMatch[1] : undefined;
+    const visualCard = cardMatch && isBuddyVisualCard(cardMatch[1]) ? cardMatch[1] : undefined;
+
+    if (cleanReply) {
+      return { reply: cleanReply, actions, destination, visualCard };
+    }
+    if (actions.length > 0) {
+      return {
+        reply: "Done! I've updated your plan.",
+        actions,
+        destination,
+        visualCard,
+      };
+    }
+  }
+
+  // Preserve plain-English non-JSON responses (e.g. after stripping responseMimeType)
+  const unfenced = trimmed.replace(/^```[\w]*\s*/i, '').replace(/```$/i, '').trim();
+  if (unfenced && !unfenced.startsWith('{') && !unfenced.startsWith('[')) {
+    const plain = cleanPlainText(unfenced);
+    if (plain) {
+      return { reply: plain, actions: [] };
+    }
+  }
+
+  return null;
 }
 
 export async function askObsidianBuddy(params: {
@@ -2716,22 +2919,67 @@ export async function askObsidianBuddy(params: {
 }): Promise<BuddyAskResult> {
   const offline = () => buildOfflineBuddyReply(params.prompt, params.liveSnapshot, params.buddyName);
 
-  if (!isIntelligenceGeminiConfigured) {
+  if (!isChatGeminiConfigured) {
     return {
       ...offline(),
+      actions: [],
       usedGemini: false,
-      apiError: 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY). Running offline buddy.',
+      apiError: 'Coach AI key is not configured (missing VITE_GEMINI_CHAT_API_KEY).',
     };
   }
 
   const systemInstruction = [
-    `You are ${params.buddyName}, a tiny pixel-art ${params.buddyKind.toLowerCase()} companion inside Obsidian Macro OS. Personality: ${params.buddyTagline}`,
-    'Be ultra-concise and visual-first: reply in 1-2 short, punchy sentences max (under 35 words). Never write paragraphs or repeat raw numbers already shown on the live visual card. Plain text only — no markdown, no asterisks, no bullet lists, at most one emoji.',
-    'Adherence-neutral: never shame or guilt about calories, exceeded macros, missed days, or weight fluctuations. Respect dietary guardrails strictly (if strict no meat/fish/eggs, never suggest them).',
-    'Help the user FIND screens. If their request maps to a place in the app, set "destination" to one of these ids, otherwise null:',
+    `You are ${params.buddyName}, a friendly, knowledgeable pixel-art ${params.buddyKind.toLowerCase()} companion and personal coach inside Obsidian Macro OS. Personality: ${params.buddyTagline}`,
+    'CONVERSATION STYLE: Speak clearly and naturally in warm, practical English. Answer whatever the user asks with the right depth — concise for simple check-ins, or thoughtful and detailed for meal ideas, coaching advice, explanations, or multi-step plan discussions. Plain text only (no ** markdown asterisks, no # headings, no code fences).',
+    'COACHING PRINCIPLES: Always stay adherence-neutral — never shame or guilt about calories, exceeded macros, missed days, or weight fluctuations. Strictly respect dietary guardrails (if strict lacto-vegetarian / no meat, fish, or eggs is active, NEVER suggest or log meat, poultry, fish, seafood, or eggs; dairy and plant proteins are welcome).',
+    'FULL LIVE READ/WRITE ACCESS: You have complete live read and write access to the user’s entire app and plan. Whenever the user asks to view, change, edit, add, remove, swap, log, start, finish, pin, unpin, deload, or switch ANYTHING (calories, macros, calorie cycling, meals, hydration, 84 micronutrients, dietary guardrails, training splits, split days, workouts, sets, rest timer, gym profiles, cardio, weigh-ins, steps, goals, check-in day, units, shortcuts, or profile), emit ALL required actions in "actions" in logical order and clearly confirm what you changed in English in "reply". NEVER say you cannot edit their plan and NEVER tell the user to do it themselves.',
+    'Set "actions" to [] when the user is only chatting, asking for advice/explanations, or checking telemetry without requesting a change or log.',
+    'ALLOWED ACTION TYPES (use exact keys):',
+    'NUTRITION & MACROS:',
+    '- {"type":"set_calories","value":number} | {"type":"delta_calories","value":number}',
+    '- {"type":"set_protein","value":number} | {"type":"set_carbs","value":number} | {"type":"set_fat","value":number}',
+    '- {"type":"set_macros","calories"?:number,"proteinG"?:number,"carbsG"?:number,"fatG"?:number}',
+    '- {"type":"toggle_calorie_cycling","enabled":boolean,"trainingDeltaKcal"?:number,"restDeltaKcal"?:number}',
+    '- {"type":"log_meal","foodName":string,"grams"?:number,"mealSlot"?:"breakfast"|"lunch"|"dinner"|"snack","calories"?:number,"proteinG"?:number,"carbsG"?:number,"fatG"?:number}',
+    '- {"type":"edit_meal_grams","foodName":string,"grams":number} | {"type":"remove_meal","foodName":string} | {"type":"clear_meals","mealSlot"?:"breakfast"|"lunch"|"dinner"|"snack"}',
+    '- {"type":"copy_meals","fromDate"?:string,"mode"?:"copy"|"move"}',
+    '- {"type":"quick_add","label":string,"calories":number,"proteinG"?:number,"carbsG"?:number,"fatG"?:number} | {"type":"remove_quick_add","label":string}',
+    '- {"type":"set_day_estimate","kcal":number|null}',
+    '- {"type":"create_custom_food","name":string,"servingSizeG"?:number,"servingLabel"?:string,"caloriesPer100g":number,"proteinPer100g":number,"carbsPer100g":number,"fatPer100g":number,"alsoLogGrams"?:number}',
+    '- {"type":"log_water_ml","value":number} | {"type":"set_water_ml","value":number}',
+    'MICRONUTRIENTS & DIET:',
+    '- {"type":"pin_micronutrients","names":string[]} | {"type":"unpin_micronutrients","names":string[]} | {"type":"set_pinned_micronutrients","names":string[]}',
+    '- {"type":"set_dietary_pattern","value":"vegetarian_dairy"|"vegan"|"pescatarian"|"omnivore"|"custom"} | {"type":"set_strict_no_meat_fish_eggs","enabled":boolean}',
+    '- {"type":"add_allergy","value":string} | {"type":"remove_allergy","value":string}',
+    'WORKOUTS, SPLITS, EXERCISES & CARDIO:',
+    '- {"type":"set_split","split":"upper_lower"|"ppl"|"full_body","days":2..6}',
+    '- {"type":"set_custom_split","splitName":string,"days":[{"name":string,"focus"?:string,"dayOfWeek"?:0..6,"estimatedMinutes"?:number,"exercises":string[]}]}',
+    '- {"type":"edit_split_day","dayMatch":string,"newName"?:string,"focus"?:string,"dayOfWeek"?:0..6,"estimatedMinutes"?:number,"exercises"?:string[]}',
+    '- {"type":"add_exercise_to_split_day","dayMatch":string,"exerciseName":string} | {"type":"remove_exercise_from_split_day","dayMatch":string,"exerciseName":string} | {"type":"swap_exercise_in_split_day","dayMatch":string,"fromExercise":string,"toExercise":string}',
+    '- {"type":"apply_deload_week"}',
+    '- {"type":"start_workout","splitDayMatch"?:string,"title"?:string,"exercises"?:string[]}',
+    '- {"type":"add_exercise_to_workout","exerciseName":string,"sets"?:number,"targetReps"?:number} | {"type":"remove_exercise_from_workout","exerciseName":string} | {"type":"swap_exercise_in_workout","fromExercise":string,"toExercise":string}',
+    '- {"type":"log_workout_set","exerciseName":string,"setNumber"?:number,"weight"?:number,"unit"?:"lb"|"kg","reps":number,"rir"?:number,"setType"?:"working"|"warmup"|"drop"|"superset"|"myoreps"|"partial","completed"?:boolean}',
+    '- {"type":"update_workout_sets","exerciseName":string,"setsCount"?:number,"weight"?:number,"weightDeltaPct"?:number,"unit"?:"lb"|"kg","reps"?:number,"rir"?:number,"markCompleted"?:boolean}',
+    '- {"type":"finish_workout"} | {"type":"discard_workout"} | {"type":"delete_workout","workoutMatch":string}',
+    '- {"type":"create_custom_exercise","name":string,"primaryMuscle":"chest"|"back"|"quads"|"hamstrings"|"glutes"|"shoulders"|"biceps"|"triceps"|"calves"|"core"|"forearms","equipment"?:string[]}',
+    '- {"type":"start_rest_timer","seconds":number}',
+    '- {"type":"switch_gym_profile","name":string} | {"type":"create_gym_profile","name":string,"equipment":string[],"setActive"?:boolean} | {"type":"update_gym_equipment","gymName"?:string,"add"?:string[],"remove"?:string[]}',
+    '- {"type":"log_cardio","modality":"incline_walk"|"indoor_cycling"|"running"|"rowing"|"elliptical"|"pickup_sports"|"hiit"|"yoga_mobility","durationMinutes":number,"intensity"?:"low"|"moderate"|"vigorous"} | {"type":"remove_cardio","label"?:string}',
+    'GOALS, STRATEGY, PROFILE, BIOMETRICS & NAVIGATION:',
+    '- {"type":"set_goal","value":"fat_loss"|"maintenance"|"muscle_gain"|"body_recomp"|"athletic"}',
+    '- {"type":"set_program_mode","value":"coached"|"collaborative"|"manual"} | {"type":"set_weekly_rate_pct","value":number}',
+    '- {"type":"set_goal_weight_lb","value":number} | {"type":"set_goal_weight_kg","value":number}',
+    '- {"type":"set_steps_goal","value":number} | {"type":"set_checkin_day","day":string} | {"type":"set_unit_system","value":"imperial"|"metric"}',
+    '- {"type":"update_profile","displayName"?:string,"age"?:number,"sex"?:"male"|"female","heightCm"?:number,"heightInches"?:number,"bodyFatPct"?:number,"weeklyLiftingDays"?:number,"trainingMode"?:"strength_hypertrophy"|"sports_endurance"|"hybrid"|"none","dailyStepBracket"?:string}',
+    '- {"type":"log_steps","value":number} | {"type":"log_weight_lb","value":number,"bodyFatPct"?:number,"waistCm"?:number} | {"type":"log_weight_kg","value":number,"bodyFatPct"?:number,"waistCm"?:number}',
+    '- {"type":"toggle_cycle_tracking","enabled":boolean} | {"type":"set_cycle_phase","phase":"menstrual"|"follicular"|"ovulatory"|"luteal"|null}',
+    '- {"type":"update_shortcuts","showBarcode"?:boolean,"showAiPhoto"?:boolean,"showAiText"?:boolean,"showQuickAdd"?:boolean,"showWorkout"?:boolean,"showCardio"?:boolean,"showWeight"?:boolean}',
+    '- {"type":"set_selected_date","date":string} | {"type":"navigate_tab","tab":"hub"|"nutrition"|"fitness"|"analytics"|"profile"}',
+    'SELECTIVE VISUAL CARDS ("visualCard": "macros" | "micros" | "fitness" | "trend" | null): Default to null! Talk in natural English instead of attaching visuals to every message. ONLY set "visualCard" when the user explicitly asks to see or check their live telemetry breakdown or progress summary (for example: "how is my day looking?", "show my macros", "how are my 84 micros?", "check my weight trend", "weekly volume summary"). Never set "visualCard" for greetings, normal conversation, meal brainstorming, coaching explanations, or plan edits.',
+    'SCREEN NAVIGATION ("destination"): Default to null. Only set "destination" to one of these ids when the user asks where a screen/tool lives or asks to jump there (never as an excuse to avoid making a requested edit):',
     buildBuddyAppMap(),
-    'You cannot edit plans or log data yourself — point the user to "strategy", "profile", or the matching logger destination.',
-    'Return ONLY valid JSON: {"reply": string, "destination": string | null}.',
+    'Return ONLY a valid JSON object: {"reply": string, "actions": CoachAction[], "destination": string | null, "visualCard": "macros" | "micros" | "fitness" | "trend" | null}.',
     `LIVE APP TELEMETRY:\n${params.telemetrySummary}`,
   ].join('\n\n');
 
@@ -2741,43 +2989,38 @@ export async function askObsidianBuddy(params: {
     .map((t) => ({ role: t.role, parts: [{ text: t.text }] }));
 
   let parseFailureMsg: string | undefined;
-  try {
-    const raw = await callGeminiGenerateContent(
-      'intelligence',
-      {
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [...recentTurns, { role: 'user', parts: [{ text: params.prompt }] }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          maxOutputTokens: 400,
-        },
+  const raw = await callGeminiGenerateContent(
+    'chat',
+    {
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents: [...recentTurns, { role: 'user', parts: [{ text: params.prompt }] }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        maxOutputTokens: 2400,
       },
-      14000
-    );
-    if (raw) {
-      const parsed = JSON.parse(extractJsonBlock(raw)) as {
-        reply?: string;
-        destination?: string | null;
+    },
+    26000
+  );
+
+  if (raw) {
+    const parsed = parseBuddyResponseText(raw);
+    if (parsed) {
+      return {
+        reply: parsed.reply,
+        actions: parsed.actions,
+        destination: parsed.destination,
+        visualCard: parsed.visualCard,
+        usedGemini: true,
       };
-      if (parsed.reply && parsed.reply.trim()) {
-        const dest = isBuddyDestination(parsed.destination) ? parsed.destination : undefined;
-        return {
-          reply: cleanPlainText(parsed.reply),
-          destination: dest,
-          visualCard: inferBuddyVisualCard(params.prompt, dest),
-          usedGemini: true,
-        };
-      }
-      parseFailureMsg = 'Intelligence AI key returned an empty buddy reply.';
     }
-  } catch {
-    parseFailureMsg = 'Intelligence AI key returned incomplete JSON for the buddy.';
+    parseFailureMsg = 'Coach AI key returned an unreadable buddy reply.';
   }
 
   return {
     ...offline(),
+    actions: [],
     usedGemini: false,
-    apiError: getLastGeminiChannelError('intelligence') || parseFailureMsg,
+    apiError: getLastGeminiChannelError('chat') || parseFailureMsg,
   };
 }
 
