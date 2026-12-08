@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Sparkles } from 'lucide-react';
+import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { useAppStore } from '@/store/useAppStore';
 import { buildLiveAppTelemetry } from '@/lib/omniCoachEngine';
 import {
@@ -132,6 +133,14 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = ({
         </div>
       ) : brief ? (
         <>
+          {brief.apiError && (
+            <AiErrorBanner
+              compact
+              message={brief.apiError}
+              onRetry={() => void fetchBrief(true)}
+              retrying={loading}
+            />
+          )}
           <p className="text-[12.5px] text-[#CFCFCF] leading-relaxed">{brief.insight}</p>
 
           <div className="pt-1 flex items-center justify-between gap-2 flex-wrap">

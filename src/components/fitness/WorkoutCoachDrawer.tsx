@@ -12,8 +12,10 @@ import {
 import {
   askGeminiOmniCoachWithActions,
   GEMINI_MODEL,
+  getLastGeminiChannelError,
   isChatGeminiConfigured,
 } from '@/services/aiService';
+import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import type { EquipmentId, ExerciseDefinition } from '@/types';
 
 export interface WorkoutCoachDrawerProps {
@@ -54,7 +56,16 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
   const [msgMeta, setMsgMeta] = useState<
-    Record<string, { diffs?: OmniChangeDiff[]; snapshot?: CoachUndoSnapshot; undone?: boolean }>
+    Record<
+      string,
+      {
+        diffs?: OmniChangeDiff[];
+        snapshot?: CoachUndoSnapshot;
+        undone?: boolean;
+        apiError?: string;
+        retryPrompt?: string;
+      }
+    >
   >({});
   const threadRef = useRef<HTMLDivElement>(null);
 
@@ -169,6 +180,15 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
             : undefined,
       });
     } else {
+      const errMsg =
+        getLastGeminiChannelError('chat') ||
+        (!isChatGeminiConfigured
+          ? 'Chat AI key is not configured (missing VITE_GEMINI_CHAT_API_KEY). Using offline workout coach.'
+          : 'Chat AI key failed to reply. Using offline workout coach — tap Retry.');
+      setMsgMeta((prev) => ({
+        ...prev,
+        [msgId]: { apiError: errMsg, retryPrompt: trimmed },
+      }));
       appendCoachMessage({
         id: msgId,
         role: 'coach',
@@ -234,6 +254,16 @@ export const WorkoutCoachDrawer: React.FC<WorkoutCoachDrawerProps> = ({
                   {msg.role === 'coach' && <Bot className="w-3 h-3 text-white" />}
                   <span>{msg.role === 'coach' ? 'Obsidian Coach' : 'You'}</span>
                 </div>
+                {meta?.apiError && (
+                  <div className="mb-2">
+                    <AiErrorBanner
+                      compact
+                      message={meta.apiError}
+                      onRetry={meta.retryPrompt ? () => void sendPrompt(meta.retryPrompt!) : undefined}
+                      retrying={thinking}
+                    />
+                  </div>
+                )}
                 <div>{msg.content}</div>
 
                 {/* Live Applied Diffs + 1-Tap Undo */}

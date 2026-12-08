@@ -12,6 +12,7 @@ import { AnalyticsScreen } from '@/components/analytics/AnalyticsScreen';
 import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
 import { CoachChatScreen } from '@/components/coach/CoachChatScreen';
 import { WeighInModal } from '@/components/profile/WeighInModal';
+import { AppErrorBoundary } from '@/components/ui/AppErrorBoundary';
 import { useAppStore } from '@/store/useAppStore';
 import { diffLocalDateKeys, toLocalDateKey } from '@/utils/date';
 
@@ -87,7 +88,8 @@ export const App: React.FC = () => {
   }, [activeTab]);
 
   return (
-    <AuthGate
+    <AppErrorBoundary>
+      <AuthGate
       renderOnboarding={() => (
         <OnboardingWizard
           uid={authUid || ''}
@@ -182,7 +184,8 @@ export const App: React.FC = () => {
           </AppShell>
         )
       }
-    />
+      />
+    </AppErrorBoundary>
   );
 };
 

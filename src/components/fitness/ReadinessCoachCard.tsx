@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Activity, Check, RefreshCw, Sparkles } from 'lucide-react';
+import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { useAppStore } from '@/store/useAppStore';
 import { computeAdaptiveTDEE } from '@/lib/adaptiveEngine';
 import type { MuscleVolumeLandmark } from '@/lib/fitnessEngine';
@@ -220,6 +221,14 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
 
       {assessment && (
         <>
+          {assessment.apiError && (
+            <AiErrorBanner
+              compact
+              message={assessment.apiError}
+              onRetry={() => void runAssessment(true)}
+              retrying={loading}
+            />
+          )}
           <p className="text-[12.5px] text-[#CFCFCF] leading-relaxed">{assessment.guidance}</p>
 
           <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">

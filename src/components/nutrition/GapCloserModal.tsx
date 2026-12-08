@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
+import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { useAppStore } from '@/store/useAppStore';
 import { getTargetMacrosForDate } from '@/lib/adaptiveEngine';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
@@ -32,6 +33,7 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
   const [suggestions, setSuggestions] = useState<GapCloserSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
   const [usedGemini, setUsedGemini] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [loggedId, setLoggedId] = useState<string | null>(null);
 
   const todayLog = dailyLogs[selectedDate];
@@ -90,6 +92,7 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
     });
     setSuggestions(res.suggestions);
     setUsedGemini(res.usedGemini);
+    setApiError(res.apiError || null);
     setLoading(false);
   }, [
     remKcal,
@@ -190,6 +193,14 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
             </div>
           )}
         </div>
+
+        {apiError && !loading && (
+          <AiErrorBanner
+            message={apiError}
+            onRetry={() => void loadSuggestions()}
+            retrying={loading}
+          />
+        )}
 
         {/* AI Meal Suggestions */}
         {loading ? (

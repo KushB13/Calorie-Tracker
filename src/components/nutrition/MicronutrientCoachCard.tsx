@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pill, RefreshCw, Sparkles } from 'lucide-react';
+import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { useAppStore } from '@/store/useAppStore';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
 import {
@@ -115,6 +116,14 @@ export const MicronutrientCoachCard: React.FC = () => {
 
       {brief && (
         <>
+          {brief.apiError && (
+            <AiErrorBanner
+              compact
+              message={brief.apiError}
+              onRetry={() => void loadBrief(true)}
+              retrying={loading}
+            />
+          )}
           <p className="text-[12.5px] text-[#CFCFCF] leading-relaxed">{brief.summary}</p>
 
           {brief.priorityGaps.length > 0 && (

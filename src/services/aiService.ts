@@ -54,13 +54,24 @@ export const isIntelligenceGeminiConfigured = isGeminiChannelConfigured('intelli
 export const isGeminiConfigured =
   isChatGeminiConfigured || isNutritionGeminiConfigured || isIntelligenceGeminiConfigured;
 
+const CHANNEL_LABELS: Record<GeminiChannel, { name: string; envVar: string }> = {
+  chat: { name: 'Chat AI key', envVar: 'VITE_GEMINI_CHAT_API_KEY' },
+  nutrition: { name: 'Nutrition & Photo AI key', envVar: 'VITE_GEMINI_NUTRITION_API_KEY' },
+  intelligence: { name: 'Intelligence AI key', envVar: 'VITE_GEMINI_INTELLIGENCE_API_KEY' },
+};
+
 const GEMINI_MODEL_FALLBACKS = Array.from(
-  new Set([GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'])
+  new Set([GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash'])
 );
 
 type GeminiHost = 'studio' | 'vertex';
 const cachedHostByChannel: Partial<Record<GeminiChannel, GeminiHost>> = {};
 const cachedModelByChannel: Partial<Record<GeminiChannel, string>> = {};
+const lastErrorByChannel: Partial<Record<GeminiChannel, string>> = {};
+
+export function getLastGeminiChannelError(channel: GeminiChannel): string | undefined {
+  return lastErrorByChannel[channel];
+}
 
 function buildGeminiUrl(host: GeminiHost, model: string, apiKey: string): string {
   const key = encodeURIComponent(apiKey);
@@ -70,13 +81,43 @@ function buildGeminiUrl(host: GeminiHost, model: string, apiKey: string): string
   return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function formatChannelFailure(channel: GeminiChannel, status: number | null, detail?: string): string {
+  const meta = CHANNEL_LABELS[channel];
+  if (status === 401 || status === 403) {
+    return `${meta.name} was rejected (HTTP ${status}). Verify ${meta.envVar} permissions and API restrictions.`;
+  }
+  if (status === 429) {
+    return `${meta.name} hit a temporary rate limit (HTTP 429). Wait a few seconds and tap Retry.`;
+  }
+  if (status === 500 || status === 502 || status === 503 || status === 504) {
+    return `${meta.name}: Gemini is temporarily overloaded (HTTP ${status}). Tap Retry in a moment.`;
+  }
+  if (status === 400) {
+    return `${meta.name} request was rejected (HTTP 400${detail ? `: ${detail.slice(0, 80)}` : ''}).`;
+  }
+  if (detail === 'timeout') {
+    return `${meta.name} timed out before Gemini replied. Tap Retry.`;
+  }
+  return `${meta.name} could not reach Gemini right now (${detail || 'network error'}). Tap Retry.`;
+}
+
 async function callGeminiGenerateContent(
   channel: GeminiChannel,
   payload: Record<string, unknown>,
-  timeoutMs = 13000
+  timeoutMs = 24000
 ): Promise<string | null> {
+  const meta = CHANNEL_LABELS[channel];
   const apiKey = CHANNEL_KEYS[channel];
-  if (!apiKey || apiKey.length <= 10) return null;
+  if (!apiKey || apiKey.length <= 10) {
+    lastErrorByChannel[channel] = `${meta.name} is not configured (missing ${meta.envVar}).`;
+    return null;
+  }
+
+  delete lastErrorByChannel[channel];
 
   const cachedHost = cachedHostByChannel[channel];
   const hosts: GeminiHost[] = cachedHost
@@ -88,40 +129,81 @@ async function callGeminiGenerateContent(
     ? [cachedModel, ...GEMINI_MODEL_FALLBACKS.filter((m) => m !== cachedModel)]
     : GEMINI_MODEL_FALLBACKS;
 
+  let lastStatus: number | null = null;
+  let lastDetail = '';
+
   for (const host of hosts) {
     let authRejected = false;
     for (const model of models) {
-      try {
-        const res = await fetch(buildGeminiUrl(host, model, apiKey), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(timeoutMs),
-          body: JSON.stringify(payload),
-        });
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch(buildGeminiUrl(host, model, apiKey), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(timeoutMs),
+            body: JSON.stringify(payload),
+          });
 
-        if (res.ok) {
-          const json = (await res.json()) as {
-            candidates?: { content?: { parts?: { text?: string }[] } }[];
-          };
-          const text = json.candidates?.[0]?.content?.parts
-            ?.map((p) => p.text || '')
-            .join('')
-            .trim();
-          if (text) {
-            cachedHostByChannel[channel] = host;
-            cachedModelByChannel[channel] = model;
-            return text;
+          if (res.ok) {
+            const json = (await res.json()) as {
+              candidates?: { content?: { parts?: { text?: string }[] } }[];
+            };
+            const text = json.candidates?.[0]?.content?.parts
+              ?.map((p) => p.text || '')
+              .join('')
+              .trim();
+            if (text) {
+              cachedHostByChannel[channel] = host;
+              cachedModelByChannel[channel] = model;
+              delete lastErrorByChannel[channel];
+              return text;
+            }
+            lastDetail = 'empty response';
+            break;
           }
-        } else if (res.status === 401 || res.status === 403) {
-          authRejected = true;
+
+          lastStatus = res.status;
+          try {
+            const errJson = (await res.json()) as { error?: { message?: string } };
+            if (errJson?.error?.message) lastDetail = errJson.error.message;
+          } catch {
+            // ignore body parse errors
+          }
+
+          if (res.status === 401 || res.status === 403) {
+            authRejected = true;
+            break;
+          }
+          if (res.status === 429 || res.status === 500 || res.status === 503) {
+            if (attempt === 0) {
+              await sleep(650);
+              continue;
+            }
+            break; // try next fallback model
+          }
+          if (res.status === 404) {
+            break; // model unavailable, try next model immediately
+          }
+          // Other 4xx
+          break;
+        } catch (err) {
+          const isTimeout =
+            err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+          lastDetail = isTimeout ? 'timeout' : err instanceof Error ? err.message : 'network error';
+          if (attempt === 0 && !isTimeout) {
+            await sleep(500);
+            continue;
+          }
           break;
         }
-      } catch {
-        // Fall through to next fallback model/host cleanly
       }
+      if (authRejected) break;
     }
-    if (!authRejected && cachedHostByChannel[channel] === host) break;
+    // Only fall back to vertex host if studio explicitly rejected auth (401/403)
+    if (!authRejected) break;
   }
+
+  lastErrorByChannel[channel] = formatChannelFailure(channel, lastStatus, lastDetail);
   return null;
 }
 
@@ -274,8 +356,14 @@ function parseQuantityGrams(segment: string, defaultGrams: number): number {
 export async function parseNaturalLanguageMeal(
   text: string,
   strictNoMeatFishEggs = true
-): Promise<{ items: ParsedMealItem[]; guardrailNotice?: string; usedGemini: boolean }> {
+): Promise<{
+  items: ParsedMealItem[];
+  guardrailNotice?: string;
+  usedGemini: boolean;
+  apiError?: string;
+}> {
   const guardrailHit = strictNoMeatFishEggs && violatesLactoVegetarianConstraint(text);
+  let parseFailureMsg: string | undefined;
 
   if (isNutritionGeminiConfigured) {
     try {
@@ -295,8 +383,12 @@ export async function parseNaturalLanguageMeal(
               ],
             },
           ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            maxOutputTokens: 1200,
+          },
         },
-        11000
+        24000
       );
       if (rawText) {
         const arr = JSON.parse(extractJsonBlock(rawText)) as {
@@ -337,9 +429,10 @@ export async function parseNaturalLanguageMeal(
             };
           }
         }
+        parseFailureMsg = 'Nutrition & Photo AI key returned an unreadable meal response. Showing local estimate instead.';
       }
     } catch {
-      // Fall through cleanly to deterministic local parser
+      parseFailureMsg = 'Nutrition & Photo AI key returned incomplete JSON. Showing local estimate instead.';
     }
   }
 
@@ -399,6 +492,12 @@ export async function parseNaturalLanguageMeal(
       ? 'Lacto-vegetarian guardrail active: meat, fish, and egg items were substituted with dairy/plant protein.'
       : undefined,
     usedGemini: false,
+    apiError:
+      getLastGeminiChannelError('nutrition') ||
+      parseFailureMsg ||
+      (!isNutritionGeminiConfigured
+        ? 'Nutrition & Photo AI key is not configured (missing VITE_GEMINI_NUTRITION_API_KEY).'
+        : undefined),
   };
 }
 
@@ -620,6 +719,7 @@ export async function analyzeFoodPhoto(
   foodScore: FoodPlanScore;
   summary: string;
   usedGemini: boolean;
+  apiError?: string;
 }> {
   const compressed = options?.existingCompressed
     ? options.existingCompressed
@@ -629,6 +729,7 @@ export async function analyzeFoodPhoto(
 
   const planCtx = options?.planContext;
   const userContext = options?.userContext?.trim();
+  let parseFailureMsg: string | undefined;
 
   if (isNutritionGeminiConfigured && compressed.base64Data) {
     try {
@@ -663,9 +764,12 @@ export async function analyzeFoodPhoto(
               ],
             },
           ],
-          generationConfig: { maxOutputTokens: 1100 },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            maxOutputTokens: 2048,
+          },
         },
-        18000
+        28000
       );
 
       if (rawText) {
@@ -771,9 +875,10 @@ export async function analyzeFoodPhoto(
             };
           }
         }
+        parseFailureMsg = 'Nutrition & Photo AI key could not read this image cleanly. Try adding context or tapping Retry.';
       }
     } catch {
-      // Fallback cleanly
+      parseFailureMsg = 'Nutrition & Photo AI key returned an incomplete scan. Tap Retry or add brief meal context.';
     }
   }
 
@@ -794,8 +899,14 @@ export async function analyzeFoodPhoto(
     items: fallbackItems,
     nutritionFacts: fallbackFacts,
     foodScore: fallbackScore,
-    summary: `Compressed to ${compressed.width}×${compressed.height}px JPEG • Local nutrition estimator active.`,
+    summary: `Compressed to ${compressed.width}×${compressed.height}px JPEG • Local fallback estimate loaded.`,
     usedGemini: false,
+    apiError:
+      getLastGeminiChannelError('nutrition') ||
+      parseFailureMsg ||
+      (!isNutritionGeminiConfigured
+        ? 'Nutrition & Photo AI key is not configured (missing VITE_GEMINI_NUTRITION_API_KEY).'
+        : undefined),
   };
 }
 
@@ -849,7 +960,7 @@ export async function suggestGapCloserMeals(params: {
   lowestMicros: { key: string; name: string; percentOfDri: number }[];
   strictNoMeatFishEggs: boolean;
   allergies: string[];
-}): Promise<{ suggestions: GapCloserSuggestion[]; usedGemini: boolean }> {
+}): Promise<{ suggestions: GapCloserSuggestion[]; usedGemini: boolean; apiError?: string }> {
   const {
     remainingCalories,
     remainingProteinG,
@@ -899,6 +1010,8 @@ export async function suggestGapCloserMeals(params: {
     };
   };
 
+  let parseFailureMsg: string | undefined;
+
   if (isNutritionGeminiConfigured) {
     try {
       const microStr = lowestMicros
@@ -924,9 +1037,12 @@ export async function suggestGapCloserMeals(params: {
         'nutrition',
         {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 700 },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            maxOutputTokens: 1400,
+          },
         },
-        13000
+        24000
       );
 
       if (raw) {
@@ -969,9 +1085,10 @@ export async function suggestGapCloserMeals(params: {
             return { suggestions, usedGemini: true };
           }
         }
+        parseFailureMsg = 'Nutrition & Photo AI key returned an incomplete meal list. Showing curated options below.';
       }
     } catch {
-      // Fall through to deterministic gap closer
+      parseFailureMsg = 'Nutrition & Photo AI key returned incomplete JSON. Showing curated options below.';
     }
   }
 
@@ -1024,7 +1141,16 @@ export async function suggestGapCloserMeals(params: {
     },
   ].filter((s) => s.items.length > 0);
 
-  return { suggestions: fallbackList, usedGemini: false };
+  return {
+    suggestions: fallbackList,
+    usedGemini: false,
+    apiError:
+      getLastGeminiChannelError('nutrition') ||
+      parseFailureMsg ||
+      (!isNutritionGeminiConfigured
+        ? 'Nutrition & Photo AI key is not configured (missing VITE_GEMINI_NUTRITION_API_KEY).'
+        : undefined),
+  };
 }
 
 // ============================================================================
@@ -1337,9 +1463,12 @@ export async function askGeminiOmniCoachWithActions(
     {
       systemInstruction: { parts: [{ text: systemInstruction }] },
       contents: [...recentTurns, { role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { maxOutputTokens: 1200 },
+      generationConfig: {
+        responseMimeType: 'application/json',
+        maxOutputTokens: 1800,
+      },
     },
-    16000
+    26000
   );
 
   if (!raw) return null;
@@ -1375,6 +1504,7 @@ export interface DailyBriefingData {
   focusAction: string;
   generatedAt: number;
   usedGemini: boolean;
+  apiError?: string;
 }
 
 export async function generateDailyBriefing(params: {
@@ -1398,6 +1528,8 @@ export async function generateDailyBriefing(params: {
     }
   }
 
+  let parseFailureMsg: string | undefined;
+
   if (isIntelligenceGeminiConfigured) {
     try {
       const prompt = [
@@ -1412,9 +1544,12 @@ export async function generateDailyBriefing(params: {
         'intelligence',
         {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 260 },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            maxOutputTokens: 1024,
+          },
         },
-        12000
+        24000
       );
 
       if (raw) {
@@ -1439,9 +1574,10 @@ export async function generateDailyBriefing(params: {
           }
           return data;
         }
+        parseFailureMsg = 'Intelligence AI key returned an incomplete daily overview. Tap Retry.';
       }
     } catch {
-      // fall back cleanly
+      parseFailureMsg = 'Intelligence AI key returned incomplete JSON. Tap Retry.';
     }
   }
 
@@ -1453,6 +1589,12 @@ export async function generateDailyBriefing(params: {
     focusAction: 'Prioritize protein + top low-DRI micronutrients today.',
     generatedAt: Date.now(),
     usedGemini: false,
+    apiError:
+      getLastGeminiChannelError('intelligence') ||
+      parseFailureMsg ||
+      (!isIntelligenceGeminiConfigured
+        ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
+        : undefined),
   };
   return fallback;
 }
@@ -1465,6 +1607,7 @@ export interface CheckInExecutiveBrief {
   narrative: string;
   nextWeekFocus: string;
   usedGemini: boolean;
+  apiError?: string;
 }
 
 export async function generateCheckInBrief(params: {
@@ -1483,6 +1626,8 @@ export async function generateCheckInBrief(params: {
   weeklyHardSets: number;
   strictNoMeatFishEggs: boolean;
 }): Promise<CheckInExecutiveBrief> {
+  let parseFailureMsg: string | undefined;
+
   if (isIntelligenceGeminiConfigured) {
     try {
       const prompt = [
@@ -1496,9 +1641,12 @@ export async function generateCheckInBrief(params: {
         'intelligence',
         {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 240 },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            maxOutputTokens: 1024,
+          },
         },
-        11000
+        24000
       );
 
       if (raw) {
@@ -1515,9 +1663,10 @@ export async function generateCheckInBrief(params: {
             usedGemini: true,
           };
         }
+        parseFailureMsg = 'Intelligence AI key returned an incomplete check-in brief.';
       }
     } catch {
-      // fallback cleanly
+      parseFailureMsg = 'Intelligence AI key returned incomplete JSON for the check-in brief.';
     }
   }
 
@@ -1525,6 +1674,12 @@ export async function generateCheckInBrief(params: {
     narrative: `Your adaptive expenditure updated from ${params.previousTDEE} to ${params.newTDEE} kcal across ${params.loggedDaysCount} logged intake days and ${params.weeklyHardSets} weekly hard sets, setting your next target to ${params.newCalories} kcal.`,
     nextWeekFocus: 'Log 4+ morning weigh-ins and keep protein consistent every day.',
     usedGemini: false,
+    apiError:
+      getLastGeminiChannelError('intelligence') ||
+      parseFailureMsg ||
+      (!isIntelligenceGeminiConfigured
+        ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
+        : undefined),
   };
 }
 
@@ -1537,6 +1692,7 @@ export interface DynamicSplitResult {
   rationale: string;
   splitDays: SplitDayPlan[];
   usedGemini: boolean;
+  apiError?: string;
 }
 
 export async function generateDynamicSplitPlan(params: {
@@ -1563,6 +1719,7 @@ export async function generateDynamicSplitPlan(params: {
     6: [1, 2, 3, 4, 5, 6],
   };
   const daySlots = daySlotsMap[days] || [1, 2, 4, 5];
+  let parseFailureMsg: string | undefined;
 
   if (isIntelligenceGeminiConfigured) {
     try {
@@ -1586,9 +1743,12 @@ export async function generateDynamicSplitPlan(params: {
         'intelligence',
         {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 900 },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            maxOutputTokens: 1800,
+          },
         },
-        15000
+        26000
       );
 
       if (raw) {
@@ -1628,9 +1788,10 @@ export async function generateDynamicSplitPlan(params: {
             };
           }
         }
+        parseFailureMsg = 'Intelligence AI key returned an incomplete split. Showing structured blueprint instead.';
       }
     } catch {
-      // Fallback cleanly to deterministic split builder
+      parseFailureMsg = 'Intelligence AI key returned incomplete JSON. Showing structured blueprint instead.';
     }
   }
 
@@ -1641,6 +1802,12 @@ export async function generateDynamicSplitPlan(params: {
     rationale: `Built a balanced ${days}-day ${fallback.splitName} matched to your session length and active gym profile.`,
     splitDays: fallback.splitDays.map((d) => ({ ...d, estimatedMinutes: params.sessionMinutes })),
     usedGemini: false,
+    apiError:
+      getLastGeminiChannelError('intelligence') ||
+      parseFailureMsg ||
+      (!isIntelligenceGeminiConfigured
+        ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
+        : undefined),
   };
 }
 
@@ -1657,6 +1824,7 @@ export interface ReadinessAssessment {
   overMavCount: number;
   deficitDepthKcal: number;
   usedGemini: boolean;
+  apiError?: string;
 }
 
 export async function generateReadinessAssessment(params: {
@@ -1690,6 +1858,8 @@ export async function generateReadinessAssessment(params: {
         ? 'progressive_overload'
         : 'maintain';
 
+  let parseFailureMsg: string | undefined;
+
   if (isIntelligenceGeminiConfigured) {
     try {
       const prompt = [
@@ -1703,9 +1873,12 @@ export async function generateReadinessAssessment(params: {
         'intelligence',
         {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 200 },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            maxOutputTokens: 1024,
+          },
         },
-        11000
+        24000
       );
 
       if (raw) {
@@ -1725,9 +1898,10 @@ export async function generateReadinessAssessment(params: {
             usedGemini: true,
           };
         }
+        parseFailureMsg = 'Intelligence AI key returned incomplete readiness guidance.';
       }
     } catch {
-      // Fallback cleanly
+      parseFailureMsg = 'Intelligence AI key returned incomplete JSON for readiness.';
     }
   }
 
@@ -1754,6 +1928,12 @@ export async function generateReadinessAssessment(params: {
     overMavCount,
     deficitDepthKcal,
     usedGemini: false,
+    apiError:
+      getLastGeminiChannelError('intelligence') ||
+      parseFailureMsg ||
+      (!isIntelligenceGeminiConfigured
+        ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
+        : undefined),
   };
 }
 
@@ -1780,6 +1960,7 @@ export interface BodyHealthReport {
   actionSteps: string[];
   pillars: BodyHealthPillar[];
   usedGemini: boolean;
+  apiError?: string;
 }
 
 export async function generateBodyHealthScore(params: {
@@ -1871,6 +2052,7 @@ export async function generateBodyHealthScore(params: {
   const sortedPillars = [...pillars].sort((a, b) => b.score - a.score);
   const strongest = sortedPillars[0];
   const weakest = sortedPillars[sortedPillars.length - 1];
+  let parseFailureMsg: string | undefined;
 
   if (isIntelligenceGeminiConfigured) {
     try {
@@ -1885,9 +2067,12 @@ export async function generateBodyHealthScore(params: {
         'intelligence',
         {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 320 },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            maxOutputTokens: 1200,
+          },
         },
-        12000
+        24000
       );
 
       if (raw) {
@@ -1926,9 +2111,10 @@ export async function generateBodyHealthScore(params: {
           }
           return result;
         }
+        parseFailureMsg = 'Intelligence AI key returned an incomplete Body Health briefing.';
       }
     } catch {
-      // Fallback cleanly
+      parseFailureMsg = 'Intelligence AI key returned incomplete JSON for Body Health.';
     }
   }
 
@@ -1947,6 +2133,12 @@ export async function generateBodyHealthScore(params: {
     ],
     pillars,
     usedGemini: false,
+    apiError:
+      getLastGeminiChannelError('intelligence') ||
+      parseFailureMsg ||
+      (!isIntelligenceGeminiConfigured
+        ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
+        : undefined),
   };
 }
 
@@ -1961,6 +2153,7 @@ export interface MicronutrientCoachBrief {
   priorityGaps: { nutrient: string; whyItMatters: string; bestFoodFix: string }[];
   synergyTip: string;
   usedGemini: boolean;
+  apiError?: string;
 }
 
 export async function generateMicronutrientCoachBrief(params: {
@@ -1989,6 +2182,7 @@ export async function generateMicronutrientCoachBrief(params: {
   }
 
   const topGaps = params.lowestMicros.slice(0, 4);
+  let parseFailureMsg: string | undefined;
 
   if (isIntelligenceGeminiConfigured) {
     try {
@@ -2009,9 +2203,12 @@ export async function generateMicronutrientCoachBrief(params: {
         'intelligence',
         {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 380 },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            maxOutputTokens: 1200,
+          },
         },
-        12000
+        24000
       );
 
       if (raw) {
@@ -2049,9 +2246,10 @@ export async function generateMicronutrientCoachBrief(params: {
           }
           return result;
         }
+        parseFailureMsg = 'Intelligence AI key returned an incomplete micronutrient audit.';
       }
     } catch {
-      // Fallback cleanly
+      parseFailureMsg = 'Intelligence AI key returned incomplete JSON for micronutrient audit.';
     }
   }
 
@@ -2068,6 +2266,12 @@ export async function generateMicronutrientCoachBrief(params: {
     })),
     synergyTip: 'Pair plant iron sources (lentils, spinach) with Vitamin C (lemon, bell pepper, berries) to multiply absorption.',
     usedGemini: false,
+    apiError:
+      getLastGeminiChannelError('intelligence') ||
+      parseFailureMsg ||
+      (!isIntelligenceGeminiConfigured
+        ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
+        : undefined),
   };
 }
 
@@ -2083,6 +2287,7 @@ export interface TrendForecast {
   forecastNote: string;
   recommendation: string;
   usedGemini: boolean;
+  apiError?: string;
 }
 
 export async function generateTrendForecast(params: {
@@ -2137,6 +2342,8 @@ export async function generateTrendForecast(params: {
         ? 'Watch'
         : 'Low';
 
+  let parseFailureMsg: string | undefined;
+
   if (isIntelligenceGeminiConfigured) {
     try {
       const unit = params.unitSystem === 'imperial' ? 'lb' : 'kg';
@@ -2154,9 +2361,12 @@ export async function generateTrendForecast(params: {
         'intelligence',
         {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 240 },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            maxOutputTokens: 1024,
+          },
         },
-        11000
+        24000
       );
 
       if (raw) {
@@ -2186,9 +2396,10 @@ export async function generateTrendForecast(params: {
           }
           return result;
         }
+        parseFailureMsg = 'Intelligence AI key returned an incomplete trend forecast.';
       }
     } catch {
-      // Fallback cleanly
+      parseFailureMsg = 'Intelligence AI key returned incomplete JSON for trend forecast.';
     }
   }
 
@@ -2203,6 +2414,12 @@ export async function generateTrendForecast(params: {
         ? 'Consider a 5–7 day maintenance refeed or +1,500 daily steps before cutting further.'
         : 'Stay steady on current macros and complete your next Weekly Check-In.',
     usedGemini: false,
+    apiError:
+      getLastGeminiChannelError('intelligence') ||
+      parseFailureMsg ||
+      (!isIntelligenceGeminiConfigured
+        ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
+        : undefined),
   };
 }
 

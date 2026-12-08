@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Check, Pause, ShieldCheck, Sparkles } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
+import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { MacroRing } from '@/components/ui/MacroRing';
 import { useAppStore } from '@/store/useAppStore';
 import { generateWeeklyCheckIn } from '@/lib/adaptiveEngine';
@@ -27,6 +28,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
 
   const [brief, setBrief] = useState<CheckInExecutiveBrief | null>(null);
   const [briefLoading, setBriefLoading] = useState(false);
+  const [briefRetryTick, setBriefRetryTick] = useState(0);
 
   const proposal = useMemo(() => {
     if (!userDoc) return null;
@@ -82,7 +84,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
     return () => {
       active = false;
     };
-  }, [open, proposal, userDoc, weeklyContext.avgSteps, weeklyContext.weeklyHardSets]);
+  }, [open, proposal, userDoc, weeklyContext.avgSteps, weeklyContext.weeklyHardSets, briefRetryTick]);
 
   if (!proposal || !userDoc) return null;
 
@@ -173,6 +175,14 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
             </div>
           ) : brief ? (
             <>
+              {brief.apiError && (
+                <AiErrorBanner
+                  compact
+                  message={brief.apiError}
+                  onRetry={() => setBriefRetryTick((t) => t + 1)}
+                  retrying={briefLoading}
+                />
+              )}
               <p className="text-[12.5px] text-[#D4D4D4] leading-relaxed">{brief.narrative}</p>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1B1B1B] border border-[#2E2E2E] text-[11px] text-[#E5E5E5]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#50B87F]" />

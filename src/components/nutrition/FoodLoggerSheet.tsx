@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
+import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { BarcodeScanner } from '@/components/nutrition/BarcodeScanner';
 import { useAppStore } from '@/store/useAppStore';
 import {
@@ -114,6 +115,8 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [photoContextPrompt, setPhotoContextPrompt] = useState('');
   const [editingPhotoIdx, setEditingPhotoIdx] = useState<number | null>(null);
   const [photoSummary, setPhotoSummary] = useState<string | null>(null);
+  const [aiTextError, setAiTextError] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   // Recipe & Custom Food Builder
   const [recipeName, setRecipeName] = useState('');
@@ -177,6 +180,33 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     };
   }, [open, tab, query, customFoods, strictLactoVeg]);
 
+  const todayTotals = dailyLogs[selectedDate]?.dailyTotals || {
+    calories: 0,
+    proteinG: 0,
+    carbsG: 0,
+    fatG: 0,
+    fiberG: 0,
+  };
+
+  const photoPlanContext: FoodPhotoPlanContext = useMemo(() => {
+    const hasSplit = userDoc.activePlan.splitDays.some(
+      (d) => d.dayOfWeek === getDayOfWeekIndex(selectedDate)
+    );
+    const hasWorkout = Object.values(workouts).some((w) => w.date === selectedDate);
+    const t = getTargetMacrosForDate(userDoc, hasSplit || hasWorkout);
+    return {
+      goal: userDoc.activePlan.goal,
+      remainingCalories: Math.max(0, t.calories - todayTotals.calories),
+      remainingProteinG: Math.max(0, t.proteinG - todayTotals.proteinG),
+      remainingCarbsG: Math.max(0, t.carbsG - todayTotals.carbsG),
+      remainingFatG: Math.max(0, t.fatG - todayTotals.fatG),
+      strictNoMeatFishEggs: strictLactoVeg,
+      allergies: userDoc.profile.allergies,
+    };
+  }, [userDoc, selectedDate, workouts, todayTotals, strictLactoVeg]);
+
+  const livePhotoFacts = useMemo(() => computeFoodNutritionFacts(photoItems), [photoItems]);
+
   if (!open) return null;
 
   const isTrainingDay =
@@ -213,57 +243,41 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     if (!aiText.trim()) return;
     setAiLoading(true);
     setAiNotice(null);
-    const res = await parseNaturalLanguageMeal(aiText, strictLactoVeg);
-    setAiParsed(res.items);
-    setAiNotice(
-      res.guardrailNotice ||
-        (res.usedGemini
-          ? 'Parsed with Gemini API.'
-          : 'Parsed locally with full 84-micronutrient lacto-vegetarian lab data.')
-    );
-    setAiLoading(false);
+    setAiTextError(null);
+    try {
+      const res = await parseNaturalLanguageMeal(aiText, strictLactoVeg);
+      setAiParsed(res.items);
+      setAiTextError(res.apiError || null);
+      setAiNotice(
+        res.guardrailNotice ||
+          (res.usedGemini
+            ? 'Parsed with Gemini Nutrition AI.'
+            : 'Showing local 84-micronutrient fallback estimate.')
+      );
+    } catch {
+      setAiTextError('Nutrition & Photo AI key failed unexpectedly. Tap Retry.');
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const handleCommitParsedItems = (items: ParsedMealItem[]) => {
     items.forEach((it) => quickLogFood(it.food, it.grams));
     setAiParsed([]);
     setPhotoItems([]);
+    setPhotoScore(null);
+    setPhotoError(null);
     setAiText('');
     onClose();
   };
 
-  const todayTotals = dailyLogs[selectedDate]?.dailyTotals || {
-    calories: 0,
-    proteinG: 0,
-    carbsG: 0,
-    fatG: 0,
-    fiberG: 0,
-  };
-
-  const photoPlanContext: FoodPhotoPlanContext = useMemo(() => {
-    const hasSplit = userDoc.activePlan.splitDays.some(
-      (d) => d.dayOfWeek === getDayOfWeekIndex(selectedDate)
-    );
-    const hasWorkout = Object.values(workouts).some((w) => w.date === selectedDate);
-    const t = getTargetMacrosForDate(userDoc, hasSplit || hasWorkout);
-    return {
-      goal: userDoc.activePlan.goal,
-      remainingCalories: Math.max(0, t.calories - todayTotals.calories),
-      remainingProteinG: Math.max(0, t.proteinG - todayTotals.proteinG),
-      remainingCarbsG: Math.max(0, t.carbsG - todayTotals.carbsG),
-      remainingFatG: Math.max(0, t.fatG - todayTotals.fatG),
-      strictNoMeatFishEggs: strictLactoVeg,
-      allergies: userDoc.profile.allergies,
-    };
-  }, [userDoc, selectedDate, workouts, todayTotals, strictLactoVeg]);
-
-  const livePhotoFacts = useMemo(() => computeFoodNutritionFacts(photoItems), [photoItems]);
-
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setAiLoading(true);
     setEditingPhotoIdx(null);
+    setPhotoError(null);
     try {
       const res = await analyzeFoodPhoto(file, photoMode, strictLactoVeg, {
         planContext: photoPlanContext,
@@ -274,25 +288,33 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       setPhotoItems(res.items);
       setPhotoScore(res.foodScore);
       setPhotoSummary(res.summary);
+      setPhotoError(res.apiError || null);
+    } catch {
+      setPhotoError('Could not process this image file. Try another photo or tap Retry.');
     } finally {
       setAiLoading(false);
     }
   };
 
-  const handleRefinePhotoWithPrompt = async () => {
-    if (!photoCompressed || !photoContextPrompt.trim() || aiLoading) return;
+  const handleRefinePhotoWithPrompt = async (customContext?: string) => {
+    if (!photoCompressed || aiLoading) return;
+    const contextToUse = customContext !== undefined ? customContext : photoContextPrompt;
     setAiLoading(true);
     setEditingPhotoIdx(null);
+    setPhotoError(null);
     try {
       const res = await analyzeFoodPhoto(null, photoMode, strictLactoVeg, {
         planContext: photoPlanContext,
-        userContext: photoContextPrompt,
+        userContext: contextToUse,
         existingCompressed: photoCompressed,
       });
       setPhotoItems(res.items);
       setPhotoScore(res.foodScore);
       setPhotoSummary(res.summary);
-      setPhotoContextPrompt('');
+      setPhotoError(res.apiError || null);
+      if (customContext === undefined) setPhotoContextPrompt('');
+    } catch {
+      setPhotoError('Nutrition & Photo AI key failed while refining this photo. Tap Retry.');
     } finally {
       setAiLoading(false);
     }
@@ -707,6 +729,13 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       <Sparkles className="w-4 h-4" />
                       <span>{aiLoading ? 'Parsing...' : 'Parse Meal with AI'}</span>
                     </button>
+                    {aiTextError && (
+                      <AiErrorBanner
+                        message={aiTextError}
+                        onRetry={() => void handleParseAiText()}
+                        retrying={aiLoading}
+                      />
+                    )}
                     {aiNotice && (
                       <div className="p-3 rounded-xl bg-[#163360] text-[12px] text-white">
                         {aiNotice}
@@ -762,25 +791,47 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       </button>
                     </div>
 
-                    <label className="block p-5 rounded-2xl border border-dashed border-[#4A4A4A] bg-[#222222] text-center cursor-pointer">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => void handlePhotoUpload(e)}
-                        className="hidden"
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="p-4 rounded-2xl border border-dashed border-[#4A4A4A] bg-[#222222] hover:bg-[#2A2A2A] text-center cursor-pointer transition-colors">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          onChange={(e) => void handlePhotoUpload(e)}
+                          className="hidden"
+                        />
+                        <Camera className="w-5 h-5 text-white mx-auto mb-1.5" />
+                        <div className="text-[13px] font-semibold text-white">
+                          {aiLoading ? 'Analyzing...' : 'Take Photo'}
+                        </div>
+                        <div className="text-[10.5px] text-[#9E9E9E] mt-0.5">Use camera</div>
+                      </label>
+                      <label className="p-4 rounded-2xl border border-dashed border-[#4A4A4A] bg-[#222222] hover:bg-[#2A2A2A] text-center cursor-pointer transition-colors">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => void handlePhotoUpload(e)}
+                          className="hidden"
+                        />
+                        <FileText className="w-5 h-5 text-[#5B9DF9] mx-auto mb-1.5" />
+                        <div className="text-[13px] font-semibold text-white">
+                          {aiLoading ? 'Analyzing...' : 'Upload Image'}
+                        </div>
+                        <div className="text-[10.5px] text-[#9E9E9E] mt-0.5">From library</div>
+                      </label>
+                    </div>
+
+                    {photoError && (
+                      <AiErrorBanner
+                        message={photoError}
+                        onRetry={
+                          photoCompressed
+                            ? () => void handleRefinePhotoWithPrompt(photoContextPrompt)
+                            : undefined
+                        }
+                        retrying={aiLoading}
                       />
-                      <Camera className="w-6 h-6 text-white mx-auto mb-1.5" />
-                      <div className="text-[13.5px] font-medium text-white">
-                        {aiLoading
-                          ? 'Analyzing photo & nutrition facts...'
-                          : photoPreview
-                            ? 'Tap to Replace Photo'
-                            : 'Tap to Capture / Upload Food Photo'}
-                      </div>
-                      <div className="text-[11px] text-[#9E9E9E] mt-0.5">
-                        Full nutrition facts, personalized plan score &amp; editable breakdown
-                      </div>
-                    </label>
+                    )}
 
                     {photoPreview && (
                       <img

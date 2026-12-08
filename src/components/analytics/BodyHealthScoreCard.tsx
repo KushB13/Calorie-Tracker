@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { HeartPulse, RefreshCw, Sparkles } from 'lucide-react';
+import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { useAppStore } from '@/store/useAppStore';
 import { computeAdaptiveTDEE } from '@/lib/adaptiveEngine';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
@@ -193,6 +194,14 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
 
       {report && (
         <>
+          {report.apiError && (
+            <AiErrorBanner
+              compact
+              message={report.apiError}
+              onRetry={() => void loadReport(true)}
+              retrying={loading}
+            />
+          )}
           <p className="text-[12.5px] text-[#CFCFCF] leading-relaxed">{report.summary}</p>
 
           {/* 5 Pillar Bars */}

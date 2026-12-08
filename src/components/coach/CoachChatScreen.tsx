@@ -28,8 +28,10 @@ import {
 import {
   askGeminiOmniCoachWithActions,
   GEMINI_MODEL,
+  getLastGeminiChannelError,
   isChatGeminiConfigured,
 } from '@/services/aiService';
+import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { formatWeight } from '@/utils/units';
 
 export interface CoachChatScreenProps {
@@ -45,6 +47,8 @@ interface OmniChatBubble {
   references?: OmniReferencePill[];
   undoSnapshot?: CoachUndoSnapshot;
   undone?: boolean;
+  apiError?: string;
+  retryPrompt?: string;
   timestamp: number;
 }
 
@@ -215,6 +219,7 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
     let appliedChanges: OmniChangeDiff[] = [];
     let undoSnapshot: CoachUndoSnapshot | undefined;
     let references: OmniReferencePill[] | undefined;
+    let chatApiError: string | undefined;
 
     // 1. Primary path: Live Gemini Omni-Coach with FULL read/write app actions (CHAT API Key)
     let handledByGemini = false;
@@ -235,7 +240,14 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
           appliedChanges = exec.diffs;
           if (exec.snapshot) undoSnapshot = exec.snapshot;
         }
+      } else {
+        chatApiError =
+          getLastGeminiChannelError('chat') ||
+          'Chat AI key did not return a valid reply. Showing offline fallback below — tap Retry.';
       }
+    } else {
+      chatApiError =
+        'Chat AI key is not configured (missing VITE_GEMINI_CHAT_API_KEY). Running offline fallback.';
     }
 
     // 2. Deterministic offline fallback if Gemini is unavailable
@@ -326,6 +338,8 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
       changes: appliedChanges,
       references,
       undoSnapshot,
+      apiError: chatApiError,
+      retryPrompt: chatApiError ? trimmed : undefined,
       timestamp: Date.now(),
     };
     setMessages((prev) => [...prev, botBubble]);
@@ -510,6 +524,17 @@ export const CoachChatScreen: React.FC<CoachChatScreenProps> = ({ onBack, onOpen
                     </>
                   )}
                 </div>
+
+                {msg.apiError && (
+                  <div className="mb-2.5">
+                    <AiErrorBanner
+                      compact
+                      message={msg.apiError}
+                      onRetry={msg.retryPrompt ? () => void handleSend(msg.retryPrompt!) : undefined}
+                      retrying={thinking}
+                    />
+                  </div>
+                )}
 
                 <div>{msg.text}</div>
 

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, TrendingUp } from 'lucide-react';
+import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { useAppStore } from '@/store/useAppStore';
 import { computeAdaptiveTDEE, computeEmaWeightSeries } from '@/lib/adaptiveEngine';
 import {
@@ -126,6 +127,14 @@ export const TrendForecastCard: React.FC = () => {
 
       {forecast && (
         <>
+          {forecast.apiError && (
+            <AiErrorBanner
+              compact
+              message={forecast.apiError}
+              onRetry={() => void loadForecast(true)}
+              retrying={loading}
+            />
+          )}
           <div className="flex items-center gap-2 flex-wrap font-mono-telemetry text-[11px]">
             <span className="px-2.5 py-1 rounded-full bg-[#1B1B1B] border border-[#2E2E2E] text-white font-semibold">
               ETA: {forecast.etaLabel}

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Dumbbell, RotateCcw, Sparkles } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
+import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { HorizontalRulerDial } from '@/components/ui/HorizontalRulerDial';
 import { useAppStore } from '@/store/useAppStore';
 import { EXERCISE_BY_ID, EXERCISE_LIBRARY } from '@/data/exercises';
@@ -231,6 +232,14 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
         {/* Generated Split Preview */}
         {proposal && (
           <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3.5">
+            {proposal.apiError && (
+              <AiErrorBanner
+                compact
+                message={proposal.apiError}
+                onRetry={() => void handleGenerate()}
+                retrying={generating}
+              />
+            )}
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#A882F6]">
