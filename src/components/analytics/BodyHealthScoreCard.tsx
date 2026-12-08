@@ -1,14 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { HeartPulse, RefreshCw, Sparkles } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
+import { ObsidianOptionIcon } from '@/components/ui/ObsidianIcons';
 import { useAppStore } from '@/store/useAppStore';
 import { computeAdaptiveTDEE } from '@/lib/adaptiveEngine';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
 import { computeWeeklyMuscleVolume } from '@/lib/fitnessEngine';
 import {
   generateBodyHealthScore,
-  GEMINI_MODEL,
-  isIntelligenceGeminiConfigured,
   type BodyHealthReport,
 } from '@/services/aiService';
 import { getLocalDateWindow } from '@/utils/date';
@@ -168,19 +167,15 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
           : '#A882F6';
 
   return (
-    <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3.5">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#2B2B2B] border border-[#343434] flex items-center justify-center shrink-0">
-            <HeartPulse className="w-4 h-4" style={{ color: scoreColor }} />
-          </div>
+    <section className="obsidian-card p-4 space-y-3.5 mf-card-enter">
+      <div className="flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-3 min-w-0">
+          <ObsidianOptionIcon name="vitality" />
           <div className="min-w-0">
-            <div className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#9E9E9E]">
-              Overall Body Health &amp; Vitality
-            </div>
-            <div className="text-[15px] font-semibold text-white truncate">
+            <div className="type-micro-label">Body Health &amp; Vitality</div>
+            <h3 className="text-[15.5px] font-semibold text-white leading-snug truncate mt-0.5">
               {report ? report.headline : 'Computing 5-pillar body health...'}
-            </div>
+            </h3>
           </div>
         </div>
 
@@ -198,7 +193,7 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
             onClick={() => void loadReport(true)}
             disabled={loading}
             aria-label="Refresh Body Health Score"
-            className="w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50"
+            className="mf-press w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#50B87F]' : ''}`} />
           </button>
@@ -215,13 +210,13 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
               retrying={loading}
             />
           )}
-          <p className="text-[12.5px] text-[#CFCFCF] leading-relaxed">{report.summary}</p>
+          <p className="text-[13px] text-[#D0D0D0] leading-relaxed">{report.summary}</p>
 
           {/* 5 Pillar Bars */}
           <div className="space-y-2 pt-1">
             {report.pillars.map((p) => (
               <div key={p.key} className="space-y-1">
-                <div className="flex items-center justify-between text-[11.5px]">
+                <div className="flex items-center justify-between text-[12px]">
                   <span className="text-[#E5E5E5] font-medium">{p.label}</span>
                   <span className="font-mono-telemetry text-[#9E9E9E]">
                     {!compact && <span className="mr-2 text-[10.5px]">{p.detail}</span>}
@@ -242,19 +237,19 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
             <>
               {/* Strength & Opportunity Pills */}
               <div className="grid grid-cols-2 gap-2 pt-1">
-                <div className="p-2.5 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E]">
-                  <div className="text-[9.5px] uppercase tracking-wider text-[#50B87F] font-semibold">
+                <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E]">
+                  <div className="text-[10px] uppercase tracking-wider text-[#50B87F] font-semibold">
                     Top Strength
                   </div>
-                  <div className="text-[11.5px] text-white mt-0.5 leading-snug">
+                  <div className="text-[12px] text-white mt-0.5 leading-snug">
                     {report.topStrength}
                   </div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E]">
-                  <div className="text-[9.5px] uppercase tracking-wider text-[#F8D053] font-semibold">
+                <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E]">
+                  <div className="text-[10px] uppercase tracking-wider text-[#F8D053] font-semibold">
                     Top Opportunity
                   </div>
-                  <div className="text-[11.5px] text-white mt-0.5 leading-snug">
+                  <div className="text-[12px] text-white mt-0.5 leading-snug">
                     {report.topOpportunity}
                   </div>
                 </div>
@@ -262,18 +257,8 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
 
               {/* 7-Day Action Habits */}
               {report.actionSteps.length > 0 && (
-                <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9E9E9E] inline-flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-[#A882F6]" />
-                      7-Day Health Upgrades
-                    </span>
-                    {isIntelligenceGeminiConfigured && (
-                      <span className="text-[9.5px] font-mono-telemetry text-[#7A7A7A]">
-                        {GEMINI_MODEL}
-                      </span>
-                    )}
-                  </div>
+                <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2">
+                  <div className="type-micro-label">7-Day Health Upgrades</div>
                   {report.actionSteps.map((step, i) => (
                     <div key={i} className="flex items-start gap-2 text-[12px] text-[#E5E5E5]">
                       <span className="font-mono-telemetry text-[10.5px] text-[#5B9DF9] font-bold mt-0.5">
@@ -288,6 +273,6 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
           )}
         </>
       )}
-    </div>
+    </section>
   );
 };

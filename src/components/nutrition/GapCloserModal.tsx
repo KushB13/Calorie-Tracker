@@ -7,8 +7,6 @@ import { getTargetMacrosForDate } from '@/lib/adaptiveEngine';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
 import { createMealEntryFromFood } from '@/services/foodService';
 import {
-  GEMINI_MODEL,
-  isNutritionGeminiConfigured,
   suggestGapCloserMeals,
   type GapCloserSuggestion,
 } from '@/services/aiService';
@@ -133,12 +131,8 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
     <BottomSheetModal
       open={open}
       onClose={onClose}
-      title="AI Gap Closer"
-      subtitle={
-        isNutritionGeminiConfigured
-          ? `Powered by ${GEMINI_MODEL} • Closes remaining macros & 84-micro gaps`
-          : 'Closes remaining macros & low-DRI micronutrients in 1 tap'
-      }
+      title="Gap Closer"
+      subtitle="Closes remaining macros & low-DRI micronutrients in 1 tap"
       headerRight={
         <button
           type="button"
@@ -305,8 +299,8 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
 
             <div className="text-center text-[10.5px] font-mono-telemetry text-[#7A7A7A]">
               {usedGemini
-                ? `Generated live with ${GEMINI_MODEL} (Nutrition Key)`
-                : 'Generated from verified 84-micronutrient lacto-veg library'}
+                ? 'Tailored to your live macro & micronutrient gaps'
+                : 'Generated from verified 84-micronutrient whole-food library'}
             </div>
           </div>
         )}

@@ -1125,8 +1125,8 @@ export async function analyzeFoodPhoto(
               nutritionFacts: facts,
               foodScore,
               summary: userContext
-                ? `Updated with your context via ${GEMINI_MODEL} (${items.length} item${items.length > 1 ? 's' : ''}).`
-                : `Gemini Vision (${GEMINI_MODEL}) analyzed ${compressed.width}×${compressed.height}px JPEG (${items.length} item${items.length > 1 ? 's' : ''}).`,
+                ? `Updated with your context (${items.length} item${items.length > 1 ? 's' : ''}).`
+                : `Analyzed ${compressed.width}×${compressed.height}px photo (${items.length} item${items.length > 1 ? 's' : ''}).`,
               usedGemini: true,
             };
           }
@@ -2727,7 +2727,7 @@ export async function askObsidianBuddy(params: {
     'Adherence-neutral: never shame or guilt about calories, exceeded macros, missed days, or weight fluctuations. Respect dietary guardrails strictly (if strict no meat/fish/eggs, never suggest them).',
     'You can help the user FIND things. If their request maps to a place in the app, set "destination" to one of these ids, otherwise null:',
     buildBuddyAppMap(),
-    'You cannot edit plans or log data yourself — for edits, suggest the "ai_coach" destination.',
+    'You cannot edit plans or log data yourself — for edits, point the user to "strategy", "profile", or the matching logger destination.',
     'Return ONLY valid JSON: {"reply": string, "destination": string | null}.',
     `LIVE APP TELEMETRY:\n${params.telemetrySummary}`,
   ].join('\n\n');

@@ -1,28 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Sparkles } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
+import { ObsidianOptionIcon } from '@/components/ui/ObsidianIcons';
 import { useAppStore } from '@/store/useAppStore';
 import { buildLiveAppTelemetry } from '@/lib/omniCoachEngine';
 import {
   generateDailyBriefing,
-  GEMINI_MODEL,
-  isIntelligenceGeminiConfigured,
   type DailyBriefingData,
 } from '@/services/aiService';
 
 export interface DailyBriefingCardProps {
   compact?: boolean;
-  onOpenCoachChat?: () => void;
 }
 
 /**
- * Feature #5: Daily Cross-Domain AI Briefing Card (strictly docs/design.md #222222 / #2E2E2E).
+ * Daily Cross-Domain Overview Card (strictly docs/design.md #222222 / #2E2E2E).
  * Uses VITE_GEMINI_INTELLIGENCE_API_KEY exclusively and caches once per local YYYY-MM-DD day.
  */
-export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = ({
-  compact = false,
-  onOpenCoachChat,
-}) => {
+export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = () => {
   const userDoc = useAppStore((s) => s.userDoc)!;
   const selectedDate = useAppStore((s) => s.selectedDate);
   const dailyLogs = useAppStore((s) => s.dailyLogs);
@@ -102,19 +97,15 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = ({
   }, [userDoc.uid, selectedDate]);
 
   return (
-    <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-[#2B2B2B] border border-[#343434] flex items-center justify-center shrink-0">
-            <Sparkles className="w-3.5 h-3.5 text-[#A882F6]" />
-          </div>
+    <section className="obsidian-card p-4 space-y-3 mf-card-enter">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <ObsidianOptionIcon name="daily_overview" />
           <div className="min-w-0">
-            <div className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#9E9E9E]">
-              Daily AI Overview
-            </div>
-            <div className="text-[14.5px] font-semibold text-white truncate">
+            <div className="type-micro-label">Daily Overview</div>
+            <h3 className="text-[15.5px] font-semibold text-white leading-snug truncate mt-0.5">
               {brief ? brief.headline : 'Synthesizing live telemetry...'}
-            </div>
+            </h3>
           </div>
         </div>
 
@@ -122,17 +113,17 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = ({
           type="button"
           onClick={() => void fetchBrief(true)}
           disabled={loading}
-          aria-label="Refresh Daily AI Overview"
-          className="w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white shrink-0 cursor-pointer disabled:opacity-50 transition-colors"
+          aria-label="Refresh Daily Overview"
+          className="mf-press w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white shrink-0 cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#A882F6]' : ''}`} />
         </button>
       </div>
 
       {loading && !brief ? (
-        <div className="space-y-1.5 py-1 animate-pulse">
-          <div className="h-3 rounded bg-[#2B2B2B] w-full" />
-          <div className="h-3 rounded bg-[#2B2B2B] w-4/5" />
+        <div className="space-y-2 py-1 animate-pulse">
+          <div className="h-3 rounded-full bg-[#2B2B2B] w-full" />
+          <div className="h-3 rounded-full bg-[#2B2B2B] w-4/5" />
         </div>
       ) : brief ? (
         <>
@@ -144,33 +135,16 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = ({
               retrying={loading}
             />
           )}
-          <p className="text-[12.5px] text-[#CFCFCF] leading-relaxed">{brief.insight}</p>
+          <p className="text-[13px] text-[#D0D0D0] leading-relaxed">{brief.insight}</p>
 
-          <div className="pt-1 flex items-center justify-between gap-2 flex-wrap">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1B1B1B] border border-[#2E2E2E] text-[11px] text-[#E5E5E5] min-w-0 max-w-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#50B87F] shrink-0" />
-              <span className="truncate">{brief.focusAction}</span>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              {!compact && isIntelligenceGeminiConfigured && (
-                <span className="text-[10px] font-mono-telemetry text-[#7A7A7A]">
-                  {GEMINI_MODEL}
-                </span>
-              )}
-              {onOpenCoachChat && (
-                <button
-                  type="button"
-                  onClick={onOpenCoachChat}
-                  className="text-[11.5px] font-medium text-[#5B9DF9] hover:text-white cursor-pointer transition-colors"
-                >
-                  Ask Coach →
-                </button>
-              )}
-            </div>
+          <div className="px-3 py-2 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] flex items-center gap-2.5">
+            <span className="w-2 h-2 rounded-full bg-[#50B87F] shrink-0" aria-hidden="true" />
+            <span className="text-[12px] font-medium text-[#EFEFEF] leading-snug">
+              {brief.focusAction}
+            </span>
           </div>
         </>
       ) : null}
-    </div>
+    </section>
   );
 };

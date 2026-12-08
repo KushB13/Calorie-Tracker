@@ -7,8 +7,6 @@ import { useAppStore } from '@/store/useAppStore';
 import { EXERCISE_BY_ID, EXERCISE_LIBRARY } from '@/data/exercises';
 import {
   generateDynamicSplitPlan,
-  GEMINI_MODEL,
-  isIntelligenceGeminiConfigured,
   type DynamicSplitResult,
 } from '@/services/aiService';
 import type { SplitDayPlan } from '@/types';
@@ -144,12 +142,8 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
     <BottomSheetModal
       open={open}
       onClose={onClose}
-      title="AI Split Architect"
-      subtitle={
-        isIntelligenceGeminiConfigured
-          ? `Powered by ${GEMINI_MODEL} • Filtered to ${activeGym?.name || 'Active Gym'}`
-          : `Tailored to ${activeGym?.name || 'Active Gym'} equipment`
-      }
+      title="Split Architect"
+      subtitle={`Filtered to ${activeGym?.name || 'Active Gym'} equipment`}
     >
       <div className="space-y-4">
         {/* Controls Card */}
@@ -243,7 +237,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#A882F6]">
-                  {proposal.usedGemini ? `AI Generated • ${GEMINI_MODEL}` : 'Structured Blueprint'}
+                  {proposal.usedGemini ? 'Custom Blueprint' : 'Structured Blueprint'}
                 </div>
                 <div className="text-[16px] font-bold text-white mt-0.5">{proposal.splitName}</div>
                 <p className="text-[12px] text-[#BDBDBD] mt-1 leading-relaxed">

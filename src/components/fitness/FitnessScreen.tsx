@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
-  Bot,
   Building2,
   Dumbbell,
   Footprints,
@@ -14,7 +13,6 @@ import { useAppStore } from '@/store/useAppStore';
 import { TelemetryCard } from '@/components/ui/TelemetryCard';
 import { ActiveWorkoutLogger } from '@/components/fitness/ActiveWorkoutLogger';
 import { ExerciseLibraryModal } from '@/components/fitness/ExerciseLibraryModal';
-import { WorkoutCoachDrawer } from '@/components/fitness/WorkoutCoachDrawer';
 import { VolumeLandmarksCard } from '@/components/fitness/VolumeLandmarksCard';
 import { CardioLoggerModal } from '@/components/fitness/CardioLoggerModal';
 import { SplitArchitectModal } from '@/components/fitness/SplitArchitectModal';
@@ -46,7 +44,6 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
 
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [swapForExerciseId, setSwapForExerciseId] = useState<string | null>(null);
-  const [coachOpen, setCoachOpen] = useState(false);
   const [cardioOpen, setCardioOpen] = useState(false);
   const [splitArchitectOpen, setSplitArchitectOpen] = useState(false);
 
@@ -86,7 +83,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
     })),
   });
 
-  const launchSplitWorkout = (splitDay?: SplitDayPlan, openCoachAfter = false) => {
+  const launchSplitWorkout = (splitDay?: SplitDayPlan) => {
     const exercises: LoggedExercise[] = (splitDay?.targetExerciseIds || [])
       .map((id) => EXERCISE_BY_ID[id])
       .filter((e): e is ExerciseDefinition => Boolean(e))
@@ -106,7 +103,6 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
       updatedAt: Date.now(),
     };
     startWorkoutSession(session);
-    if (openCoachAfter) setCoachOpen(true);
   };
 
   useEffect(() => {
@@ -114,12 +110,10 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
     if (externalTrigger === 'cardio') {
       setCardioOpen(true);
     } else if (externalTrigger === 'solo') {
-      if (!activeWorkout) launchSplitWorkout(undefined, false);
+      if (!activeWorkout) launchSplitWorkout(undefined);
     } else if (externalTrigger === 'start_coach') {
       if (!activeWorkout) {
-        launchSplitWorkout(userDoc.activePlan.splitDays[0], true);
-      } else {
-        setCoachOpen(true);
+        launchSplitWorkout(userDoc.activePlan.splitDays[0]);
       }
     }
     onClearExternalTrigger?.();
@@ -150,26 +144,6 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
     setSwapForExerciseId(null);
   };
 
-  const handleCoachSwap = (fromExerciseId: string, toExercise: ExerciseDefinition) => {
-    if (!activeWorkout) return;
-    updateActiveWorkout((cur) => {
-      const nextExercises = cur.exercises.map((e) =>
-        e.exerciseId === fromExerciseId
-          ? {
-              ...e,
-              exerciseId: toExercise.id,
-              name: toExercise.name,
-              primaryMuscle: toExercise.primaryMuscle,
-              secondaryMuscles: toExercise.secondaryMuscles,
-              targetRepRange: toExercise.defaultRepRange,
-              restSeconds: toExercise.defaultRestSeconds,
-            }
-          : e
-      );
-      return { ...cur, exercises: nextExercises };
-    });
-  };
-
   const todayLog = dailyLogs[selectedDate];
 
   return (
@@ -181,24 +155,14 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
             <h1 className="mf-display-title text-[21px]">FITNESS</h1>
             <p className="text-[12px] text-[#9E9E9E] mt-0.5">{userDoc.activePlan.splitName}</p>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setCoachOpen(true)}
-              className="h-9 px-3 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#3A3A3A] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-            >
-              <Bot className="w-3.5 h-3.5 text-[#A882F6]" />
-              <span>Coach</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCardioOpen(true)}
-              className="h-9 px-3 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#3A3A3A] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-            >
-              <Footprints className="w-3.5 h-3.5 text-[#50B87F]" />
-              <span>Cardio</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setCardioOpen(true)}
+            className="mf-press h-9 px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#3A3A3A] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Footprints className="w-3.5 h-3.5 text-[#50B87F]" />
+            <span>Cardio</span>
+          </button>
         </header>
 
         {/* Gym Profile Pill Strip & Today's Activity Summary */}
@@ -242,7 +206,6 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
               setSwapForExerciseId(swapId || null);
               setLibraryOpen(true);
             }}
-            onOpenCoachBot={() => setCoachOpen(true)}
           />
         ) : (
           <TelemetryCard
@@ -253,15 +216,15 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => setSplitArchitectOpen(true)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#383838] text-[11.5px] font-medium text-white cursor-pointer transition-colors"
+                  className="mf-press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#383838] text-[11.5px] font-medium text-white cursor-pointer"
                 >
                   <Sparkles className="w-3 h-3 text-[#A882F6]" />
                   AI Split
                 </button>
                 <button
                   type="button"
-                  onClick={() => launchSplitWorkout(undefined, false)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#383838] text-[11.5px] font-medium text-white cursor-pointer transition-colors"
+                  onClick={() => launchSplitWorkout(undefined)}
+                  className="mf-press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#383838] text-[11.5px] font-medium text-white cursor-pointer"
                 >
                   <Plus className="w-3 h-3 text-[#5B9DF9]" />
                   Freeform
@@ -284,24 +247,14 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                     </div>
                     <p className="text-[12px] text-[#9E9E9E] mt-0.5">{day.focus}</p>
                   </div>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => launchSplitWorkout(day, false)}
-                      className="flex-1 h-10 mf-btn-white text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                      Start Solo
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => launchSplitWorkout(day, true)}
-                      className="h-10 px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#3E3E3E] text-white text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                    >
-                      <Bot className="w-3.5 h-3.5 text-[#A882F6]" />
-                      With Bot
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => launchSplitWorkout(day)}
+                    className="w-full h-10 mf-btn-white text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    Start Session
+                  </button>
                 </div>
               ))}
             </div>
@@ -376,14 +329,6 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
         gymEquipment={activeGym?.equipment || ['bodyweight']}
         swapForExerciseId={swapForExerciseId}
         onSelectExercise={handleSelectOrSwapExercise}
-      />
-
-      <WorkoutCoachDrawer
-        open={coachOpen}
-        onClose={() => setCoachOpen(false)}
-        gymEquipment={activeGym?.equipment || ['bodyweight']}
-        weeklyVolume={weeklyVolume}
-        onApplySwap={handleCoachSwap}
       />
 
       <CardioLoggerModal open={cardioOpen} onClose={() => setCardioOpen(false)} />

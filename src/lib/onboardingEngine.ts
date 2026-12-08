@@ -343,7 +343,7 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     title: () => 'How much sleep do you typically get?',
     subtitle: () => 'Sleep duration strongly influences recovery capacity, satiety, and training volume.',
     infoCallout: () =>
-      'Under 6.5 hours of sleep reduces muscle protein synthesis and recovery bandwidth—your Coach Bot scales volume recommendations accordingly.',
+      'Under 6.5 hours of sleep reduces muscle protein synthesis and recovery bandwidth—Obsidian scales volume recommendations accordingly.',
     getOptions: () => [
       { value: '<6', label: 'Under 6 hours', description: 'Elevated recovery demand', icon: 'moon' },
       { value: '6-7', label: '6 – 7 hours', description: 'Moderate recovery baseline', icon: 'moon' },
@@ -655,7 +655,7 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     inputType: 'single_select',
     visibleIf: (s) => s.trainingMode !== 'none',
     title: () => 'Preferred weekly split structure',
-    subtitle: () => 'Matches your 126+ Exercise Library & Coach Bot templates.',
+    subtitle: () => 'Matches your 126+ Exercise Library & Obsidian templates.',
     getOptions: () => [
       { value: 'upper_lower', label: 'Upper / Lower A & B', description: 'Balanced 4-day 2×/muscle frequency', icon: 'dumbbell' },
       { value: 'ppl', label: 'Push / Pull / Legs', description: '3- or 6-day hypertrophy specialization', icon: 'dumbbell' },
@@ -692,7 +692,7 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     inputType: 'multi_select',
     visibleIf: (s) => s.trainingMode !== 'none',
     title: () => 'Available gym equipment',
-    subtitle: () => 'Builds your primary Gym Profile and filters Coach Bot exercise swaps.',
+    subtitle: () => 'Builds your primary Gym Profile and filters Obsidian exercise swaps.',
     getOptions: () => [
       { value: 'commercial_gym', label: 'Full Commercial Gym' },
       { value: 'barbell_rack', label: 'Barbell & Rack' },
@@ -738,7 +738,7 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     inputType: 'single_select',
     visibleIf: (s) => s.trainingMode !== 'none',
     title: () => 'Typical working-set intensity (RIR)',
-    subtitle: () => 'Calibrates Coach Bot progressive overload load jumps.',
+    subtitle: () => 'Calibrates Obsidian progressive overload load jumps.',
     getOptions: () => [
       { value: '3', label: '3 RIR / RPE 7', description: 'Moderate effort — technique & longevity', icon: 'sig1' },
       { value: '2', label: '2 RIR / RPE 8', description: 'Hypertrophy & progressive overload sweet spot', icon: 'sig2' },
@@ -752,8 +752,8 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     domain: 'fitness_split',
     inputType: 'multi_select',
     visibleIf: (s) => s.trainingMode !== 'none',
-    title: () => 'Any joint sensitivities for Coach Bot?',
-    subtitle: () => 'Coach Bot prioritizes joint-friendly swap angles when these are tagged.',
+    title: () => 'Any joint sensitivities for Obsidian?',
+    subtitle: () => 'Obsidian prioritizes joint-friendly swap angles when these are tagged.',
     getOptions: () => [
       { value: 'none', label: 'None / All Clear' },
       { value: 'shoulders', label: 'Shoulders' },

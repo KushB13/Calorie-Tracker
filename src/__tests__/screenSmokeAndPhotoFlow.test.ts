@@ -38,7 +38,6 @@ import { FitnessScreen } from '@/components/fitness/FitnessScreen';
 import { StrategyScreen } from '@/components/strategy/StrategyScreen';
 import { AnalyticsScreen } from '@/components/analytics/AnalyticsScreen';
 import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
-import { CoachChatScreen } from '@/components/coach/CoachChatScreen';
 import { BuddyRoamer } from '@/components/buddy/BuddyRoamer';
 import { BuddyChatScreen } from '@/components/buddy/BuddyChatScreen';
 import { BuddyPickerGrid } from '@/components/buddy/BuddyPickerGrid';
@@ -54,7 +53,7 @@ describe('Full App Screen Smoke & AI Photo Meal Logging Verification', () => {
   it('renders every primary screen cleanly without throwing', () => {
     const noop = () => {};
     const screens = [
-      ['HubScreen', React.createElement(HubScreen, { onQuickAction: noop, onOpenAnalytics: noop, onOpenProfile: noop, onOpenCoachChat: noop })],
+      ['HubScreen', React.createElement(HubScreen, { onQuickAction: noop, onOpenAnalytics: noop, onOpenProfile: noop })],
       ['NutritionScreen', React.createElement(NutritionScreen, {})],
       ['FoodLoggerSheet (closed)', React.createElement(FoodLoggerSheet, { open: false, initialTab: 'ai_photo', onClose: noop })],
       ['FoodLoggerSheet (open ai_photo)', React.createElement(FoodLoggerSheet, { open: true, initialTab: 'ai_photo', onClose: noop })],
@@ -62,8 +61,7 @@ describe('Full App Screen Smoke & AI Photo Meal Logging Verification', () => {
       ['FitnessScreen', React.createElement(FitnessScreen, {})],
       ['StrategyScreen', React.createElement(StrategyScreen, { onOpenProfile: noop, onOpenAnalytics: noop })],
       ['AnalyticsScreen', React.createElement(AnalyticsScreen, { onBack: noop })],
-      ['ProfileLabScreen', React.createElement(ProfileLabScreen, { onBack: noop, onRerunOnboarding: noop, onOpenWeighIn: noop, onOpenCoachChat: noop })],
-      ['CoachChatScreen', React.createElement(CoachChatScreen, { onBack: noop, onOpenProfile: noop })],
+      ['ProfileLabScreen', React.createElement(ProfileLabScreen, { onBack: noop, onRerunOnboarding: noop, onOpenWeighIn: noop })],
       ['BuddyRoamer', React.createElement(BuddyRoamer, { aboveSearchBar: true, onOpenBuddyChat: noop })],
       ['BuddyChatScreen', React.createElement(BuddyChatScreen, { onBack: noop, onNavigateDestination: noop })],
     ] as const;

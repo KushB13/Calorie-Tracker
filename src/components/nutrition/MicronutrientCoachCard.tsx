@@ -1,17 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pill, RefreshCw, Sparkles } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
+import { ObsidianOptionIcon } from '@/components/ui/ObsidianIcons';
 import { useAppStore } from '@/store/useAppStore';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
 import {
   generateMicronutrientCoachBrief,
-  GEMINI_MODEL,
-  isIntelligenceGeminiConfigured,
   type MicronutrientCoachBrief,
 } from '@/services/aiService';
 
 /**
- * Intelligence Add-On B: 84-Micronutrient Deep-Dive & Deficiency Coach (docs/design.md).
+ * 84-Micronutrient Deep-Dive & Deficiency Insights Card (docs/design.md).
  * Exclusively uses VITE_GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
  */
 export const MicronutrientCoachCard: React.FC = () => {
@@ -92,19 +91,15 @@ export const MicronutrientCoachCard: React.FC = () => {
   }, [userDoc.uid, selectedDate]);
 
   return (
-    <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#2B2B2B] border border-[#343434] flex items-center justify-center shrink-0">
-            <Pill className="w-4 h-4 text-[#50B87F]" />
-          </div>
+    <section className="obsidian-card p-4 space-y-3 mf-card-enter">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <ObsidianOptionIcon name="micronutrients" />
           <div className="min-w-0">
-            <div className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#9E9E9E]">
-              AI Micronutrient Coach (7-Day Avg)
-            </div>
-            <div className="text-[14.5px] font-semibold text-white truncate">
+            <div className="type-micro-label">Micronutrient Audit (7-Day Avg)</div>
+            <h3 className="text-[15.5px] font-semibold text-white leading-snug truncate mt-0.5">
               {brief ? brief.headline : 'Auditing 84 micronutrient DRIs...'}
-            </div>
+            </h3>
           </div>
         </div>
 
@@ -112,8 +107,8 @@ export const MicronutrientCoachCard: React.FC = () => {
           type="button"
           onClick={() => void loadBrief(true)}
           disabled={loading}
-          aria-label="Refresh Micronutrient Coach"
-          className="w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50 shrink-0"
+          aria-label="Refresh Micronutrient Audit"
+          className="mf-press w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50 shrink-0"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#50B87F]' : ''}`} />
         </button>
@@ -129,18 +124,18 @@ export const MicronutrientCoachCard: React.FC = () => {
               retrying={loading}
             />
           )}
-          <p className="text-[12.5px] text-[#CFCFCF] leading-relaxed">{brief.summary}</p>
+          <p className="text-[13px] text-[#D0D0D0] leading-relaxed">{brief.summary}</p>
 
           {brief.priorityGaps.length > 0 && (
             <div className="space-y-2">
               {brief.priorityGaps.map((g, i) => (
                 <div
                   key={i}
-                  className="p-2.5 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-1"
+                  className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-1"
                 >
-                  <div className="text-[12px] font-semibold text-white">{g.nutrient}</div>
-                  <div className="text-[11px] text-[#9E9E9E]">{g.whyItMatters}</div>
-                  <div className="text-[11.5px] text-[#50B87F] font-medium">
+                  <div className="text-[12.5px] font-semibold text-white">{g.nutrient}</div>
+                  <div className="text-[11.5px] text-[#9E9E9E]">{g.whyItMatters}</div>
+                  <div className="text-[12px] text-[#50B87F] font-medium">
                     Best fix: {g.bestFoodFix}
                   </div>
                 </div>
@@ -148,19 +143,12 @@ export const MicronutrientCoachCard: React.FC = () => {
             </div>
           )}
 
-          <div className="flex items-start justify-between gap-2 px-3 py-2 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] text-[11.5px]">
-            <div className="flex items-start gap-1.5 text-[#E5E5E5]">
-              <Sparkles className="w-3.5 h-3.5 text-[#F8D053] shrink-0 mt-0.5" />
-              <span>{brief.synergyTip}</span>
-            </div>
-            {isIntelligenceGeminiConfigured && (
-              <span className="text-[9.5px] font-mono-telemetry text-[#7A7A7A] shrink-0">
-                {GEMINI_MODEL}
-              </span>
-            )}
+          <div className="px-3 py-2 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] flex items-start gap-2.5">
+            <span className="w-2 h-2 rounded-full bg-[#F8D053] shrink-0 mt-1.5" aria-hidden="true" />
+            <span className="text-[12px] text-[#EFEFEF] leading-snug">{brief.synergyTip}</span>
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 };

@@ -332,6 +332,99 @@ export const ObsidianOptionIcon: React.FC<ObsidianIconProps> = ({
           </svg>
         );
       }
+      case 'daily_overview':
+        return (
+          <svg width={svgSize} height={svgSize} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect
+              x="3.5"
+              y="4.5"
+              width="17"
+              height="15"
+              rx="3.5"
+              fill={PURPLE}
+              fillOpacity="0.18"
+              stroke={PURPLE}
+              strokeWidth="1.8"
+            />
+            <path
+              d="M7.5 14.5L10.5 11.2L13.2 13.4L16.8 9"
+              stroke={BLUE}
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <circle cx="16.8" cy="9" r="1.8" fill="#1B1B1B" stroke={GOLD} strokeWidth="1.6" />
+          </svg>
+        );
+      case 'vitality':
+        return (
+          <svg width={svgSize} height={svgSize} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M12 20C12 20 4.5 15.2 4.5 9.5C4.5 6.8 6.5 5 8.9 5C10.4 5 11.5 5.8 12 6.8C12.5 5.8 13.6 5 15.1 5C17.5 5 19.5 6.8 19.5 9.5C19.5 15.2 12 20 12 20Z"
+              fill={MINT}
+              fillOpacity="0.2"
+              stroke={MINT}
+              strokeWidth="1.8"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M7.5 11.5H9.8L11.1 8.8L12.9 14L14.2 11.5H16.5"
+              stroke="#FFFFFF"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        );
+      case 'trend_forecast':
+        return (
+          <svg width={svgSize} height={svgSize} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M4 16.5C7 15.5 9.5 11.5 12.5 12C15.5 12.5 17.5 8.5 20 7.5"
+              stroke={PURPLE}
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M4 16.5C7 15.5 9.5 11.5 12.5 12C15.5 12.5 17.5 8.5 20 7.5V19H4V16.5Z"
+              fill={PURPLE}
+              fillOpacity="0.18"
+            />
+            <circle cx="12.5" cy="12" r="2.2" fill="#1B1B1B" stroke={PURPLE} strokeWidth="1.8" />
+            <circle cx="20" cy="7.5" r="2.2" fill="#1B1B1B" stroke={BLUE} strokeWidth="1.8" />
+          </svg>
+        );
+      case 'micronutrients':
+        return (
+          <svg width={svgSize} height={svgSize} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="9.5" cy="10" r="4.5" fill={MINT} fillOpacity="0.22" stroke={MINT} strokeWidth="1.8" />
+            <circle cx="15.5" cy="14" r="4" fill={GOLD} fillOpacity="0.22" stroke={GOLD} strokeWidth="1.8" />
+            <circle cx="15.5" cy="7.2" r="2.2" fill={BLUE} fillOpacity="0.28" stroke={BLUE} strokeWidth="1.6" />
+          </svg>
+        );
+      case 'readiness':
+        return (
+          <svg width={svgSize} height={svgSize} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" fill={BLUE} fillOpacity="0.18" stroke={BLUE} strokeWidth="1.8" />
+            <path
+              d="M12.8 7.2L8.8 12.6H12L11.2 16.8L15.2 11.4H12L12.8 7.2Z"
+              fill={MINT}
+              fillOpacity="0.32"
+              stroke={MINT}
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+            />
+          </svg>
+        );
+      case 'split_architect':
+        return (
+          <svg width={svgSize} height={svgSize} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="4" y="4.5" width="7" height="6.5" rx="2" fill={PURPLE} fillOpacity="0.24" stroke={PURPLE} strokeWidth="1.7" />
+            <rect x="13" y="4.5" width="7" height="6.5" rx="2" fill={BLUE} fillOpacity="0.24" stroke={BLUE} strokeWidth="1.7" />
+            <rect x="4" y="13" width="7" height="6.5" rx="2" fill={CORAL} fillOpacity="0.24" stroke={CORAL} strokeWidth="1.7" />
+            <rect x="13" y="13" width="7" height="6.5" rx="2" fill={MINT} fillOpacity="0.24" stroke={MINT} strokeWidth="1.7" />
+          </svg>
+        );
       default:
         return (
           <svg width={svgSize} height={svgSize} viewBox="0 0 24 24" fill="none" aria-hidden="true">

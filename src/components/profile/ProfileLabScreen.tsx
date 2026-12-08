@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Bot,
   Camera,
   Check,
   ChevronLeft,
@@ -48,7 +47,6 @@ export interface ProfileLabScreenProps {
   onBack?: () => void;
   onRerunOnboarding: () => void;
   onOpenWeighIn: () => void;
-  onOpenCoachChat?: () => void;
 }
 
 type ProfileSection = 'goals' | 'preferences' | 'training' | 'data';
@@ -90,7 +88,6 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
   onBack,
   onRerunOnboarding,
   onOpenWeighIn,
-  onOpenCoachChat,
 }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
   const syncStatus = useAppStore((s) => s.syncStatus);
@@ -379,30 +376,6 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
             <span>{syncLabel}</span>
           </div>
         </div>
-
-        {/* One-Tap AI Customizer Banner */}
-        {onOpenCoachChat && (
-          <button
-            type="button"
-            onClick={onOpenCoachChat}
-            className="w-full p-3 rounded-2xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2E2E2E] flex items-center justify-between gap-3 text-left cursor-pointer transition-colors"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#2B2B2B] border border-[#343434] flex items-center justify-center text-[#A882F6] shrink-0">
-                <Bot className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-white">
-                  Customize Anything with AI Coach
-                </div>
-                <div className="text-[11px] text-[#9E9E9E] truncate">
-                  Chat to change calories, goals, splits, micros &amp; more
-                </div>
-              </div>
-            </div>
-            <Sparkles className="w-4 h-4 text-[#A882F6] shrink-0" />
-          </button>
-        )}
 
         {/* Section Switcher */}
         <SegmentedControl<ProfileSection>

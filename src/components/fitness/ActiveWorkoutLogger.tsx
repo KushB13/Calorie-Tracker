@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowRightLeft,
   Award,
-  Bot,
   Calculator,
   Check,
   Flame,
@@ -31,7 +30,6 @@ import type { LoggedExercise, SetType, WorkoutSession, WorkoutSet } from '@/type
 export interface ActiveWorkoutLoggerProps {
   session: WorkoutSession;
   onOpenExercisePicker: (swapExerciseId?: string) => void;
-  onOpenCoachBot: () => void;
 }
 
 const SET_TYPES: { id: SetType; short: string; color: string }[] = [
@@ -46,7 +44,6 @@ const SET_TYPES: { id: SetType; short: string; color: string }[] = [
 export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
   session,
   onOpenExercisePicker,
-  onOpenCoachBot,
 }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
   const workouts = useAppStore((s) => s.workouts);
@@ -174,14 +171,6 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         title={session.splitDayName}
         rightSlot={
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onOpenCoachBot}
-              className="h-9 px-2.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#3C3C3C] text-white text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Bot className="w-3.5 h-3.5 text-[#A882F6]" />
-              <span>Coach</span>
-            </button>
             <button
               type="button"
               onClick={() => finishActiveWorkout()}

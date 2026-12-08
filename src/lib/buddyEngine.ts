@@ -17,7 +17,6 @@ export type BuddyDestination =
   | 'strategy'
   | 'weight_trend'
   | 'profile'
-  | 'ai_coach'
   | 'search_food'
   | 'scan_barcode'
   | 'photo_log'
@@ -36,7 +35,7 @@ export interface BuddyDestinationMeta {
 export const BUDDY_DESTINATIONS: Record<BuddyDestination, BuddyDestinationMeta> = {
   dashboard: {
     label: 'Dashboard',
-    where: 'Weekly nutrition matrix, Daily AI Overview, energy balance chart and insights.',
+    where: 'Weekly nutrition matrix, Daily Overview, energy balance chart and insights.',
     keywords: ['dashboard', 'home', 'overview', 'daily brief', 'energy balance', 'insights'],
   },
   food_log: {
@@ -46,12 +45,12 @@ export const BUDDY_DESTINATIONS: Record<BuddyDestination, BuddyDestinationMeta> 
   },
   fitness: {
     label: 'Fitness',
-    where: 'Workout logger, gym profiles, readiness & deload coach, MEV/MAV/MRV volume.',
+    where: 'Workout logger, gym profiles, readiness & deload insights, MEV/MAV/MRV volume.',
     keywords: ['fitness', 'workouts', 'training', 'volume', 'readiness', 'deload', 'gym', 'exercise library', 'split'],
   },
   strategy: {
     label: 'Strategy',
-    where: 'CHECK IN circle, macro program columns, program mode and AI Split Architect.',
+    where: 'CHECK IN circle, macro program columns, program mode and Split Architect.',
     keywords: ['strategy', 'check in', 'check-in', 'checkin', 'macro program', 'targets', 'program mode', 'coached', 'manual'],
   },
   weight_trend: {
@@ -63,11 +62,6 @@ export const BUDDY_DESTINATIONS: Record<BuddyDestination, BuddyDestinationMeta> 
     label: 'Profile',
     where: 'Goals, preferences, dietary guardrails, shortcuts, measurements, export & sign out.',
     keywords: ['profile', 'settings', 'preferences', 'account', 'sign out', 'logout', 'allerg', 'units', 'export', 'goal weight'],
-  },
-  ai_coach: {
-    label: 'AI Coach',
-    where: 'Full AI Coach chat that can edit plans, macros and workouts for you.',
-    keywords: ['ai coach', 'coach chat', 'change my plan', 'customize', 'edit my macros'],
   },
   search_food: {
     label: 'Food Search',

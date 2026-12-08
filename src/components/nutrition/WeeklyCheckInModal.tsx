@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Check, Pause, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Pause, ShieldCheck } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { MacroRing } from '@/components/ui/MacroRing';
@@ -8,7 +8,6 @@ import { generateWeeklyCheckIn } from '@/lib/adaptiveEngine';
 import { computeWeeklyMuscleVolume } from '@/lib/fitnessEngine';
 import {
   generateCheckInBrief,
-  GEMINI_MODEL,
   type CheckInExecutiveBrief,
 } from '@/services/aiService';
 import { getLocalDateWindow } from '@/utils/date';
@@ -157,17 +156,9 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
           ))}
         </div>
 
-        {/* Feature #2: AI Executive Brief (Intelligence Key — deterministic numbers untouched) */}
-        <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#A882F6]">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>AI Executive Brief</span>
-            </span>
-            {brief?.usedGemini && (
-              <span className="text-[10px] font-mono-telemetry text-[#7A7A7A]">{GEMINI_MODEL}</span>
-            )}
-          </div>
+        {/* Executive Brief (deterministic numbers untouched) */}
+        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-2.5">
+          <div className="type-micro-label text-[#A882F6]">Executive Brief</div>
           {briefLoading && !brief ? (
             <div className="space-y-1.5 animate-pulse">
               <div className="h-3 rounded bg-[#2B2B2B] w-full" />

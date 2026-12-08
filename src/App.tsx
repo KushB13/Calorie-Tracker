@@ -10,7 +10,6 @@ import { FitnessScreen } from '@/components/fitness/FitnessScreen';
 import { StrategyScreen } from '@/components/strategy/StrategyScreen';
 import { AnalyticsScreen } from '@/components/analytics/AnalyticsScreen';
 import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
-import { CoachChatScreen } from '@/components/coach/CoachChatScreen';
 import { BuddyChatScreen } from '@/components/buddy/BuddyChatScreen';
 import type { BuddyDestination } from '@/lib/buddyEngine';
 import { WeighInModal } from '@/components/profile/WeighInModal';
@@ -36,10 +35,10 @@ export const App: React.FC = () => {
     null
   );
   const [rerunningOnboarding, setRerunningOnboarding] = useState(false);
-  // Dedicated drill-in sub-views ("< Weight Trend", "< Profile", "< AI Coach", "< Pixel Buddy")
-  const [drillInView, setDrillInView] = useState<
-    'none' | 'weight_trend' | 'profile' | 'coach' | 'buddy'
-  >('none');
+  // Dedicated drill-in sub-views ("< Weight Trend", "< Profile", "< Pixel Buddy")
+  const [drillInView, setDrillInView] = useState<'none' | 'weight_trend' | 'profile' | 'buddy'>(
+    'none'
+  );
 
   const checkInDue = useMemo(() => {
     const todayKey = toLocalDateKey();
@@ -108,9 +107,6 @@ export const App: React.FC = () => {
       case 'profile':
         setDrillInView('profile');
         return;
-      case 'ai_coach':
-        setDrillInView('coach');
-        return;
       case 'search_food':
         handleQuickAction('search_usda');
         return;
@@ -170,12 +166,10 @@ export const App: React.FC = () => {
         ) : (
           <AppShell
             onQuickAction={handleQuickAction}
-            onOpenCoachChat={() => setDrillInView('coach')}
             onOpenBuddyChat={() => setDrillInView('buddy')}
             hideSearchPillBar={drillInView !== 'none'}
             hideBuddyRoamer={
               drillInView === 'buddy' ||
-              drillInView === 'coach' ||
               quickDockOpen ||
               weighInOpen
             }
@@ -184,11 +178,6 @@ export const App: React.FC = () => {
             <div key={screenKey} className="mf-screen-enter">
               {drillInView === 'weight_trend' ? (
                 <AnalyticsScreen onBack={() => setDrillInView('none')} />
-              ) : drillInView === 'coach' ? (
-                <CoachChatScreen
-                  onBack={() => setDrillInView('none')}
-                  onOpenProfile={() => setDrillInView('profile')}
-                />
               ) : drillInView === 'buddy' ? (
                 <BuddyChatScreen
                   onBack={() => setDrillInView('none')}
@@ -202,7 +191,6 @@ export const App: React.FC = () => {
                     setRerunningOnboarding(true);
                   }}
                   onOpenWeighIn={() => setWeighInOpen(true)}
-                  onOpenCoachChat={() => setDrillInView('coach')}
                 />
               ) : (
                 <>
@@ -211,7 +199,6 @@ export const App: React.FC = () => {
                       onQuickAction={handleQuickAction}
                       onOpenAnalytics={() => setDrillInView('weight_trend')}
                       onOpenProfile={() => setDrillInView('profile')}
-                      onOpenCoachChat={() => setDrillInView('coach')}
                     />
                   )}
                   {activeTab === 'nutrition' && (
@@ -237,7 +224,6 @@ export const App: React.FC = () => {
                       onBack={() => setActiveTab('hub')}
                       onRerunOnboarding={() => setRerunningOnboarding(true)}
                       onOpenWeighIn={() => setWeighInOpen(true)}
-                      onOpenCoachChat={() => setDrillInView('coach')}
                     />
                   )}
                 </>

@@ -1,17 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, TrendingUp } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
+import { ObsidianOptionIcon } from '@/components/ui/ObsidianIcons';
 import { useAppStore } from '@/store/useAppStore';
 import { computeAdaptiveTDEE, computeEmaWeightSeries } from '@/lib/adaptiveEngine';
 import {
   generateTrendForecast,
-  GEMINI_MODEL,
-  isIntelligenceGeminiConfigured,
   type TrendForecast,
 } from '@/services/aiService';
 
 /**
- * Intelligence Add-On C: AI Weight Trend & Plateau Forecaster Card (docs/design.md).
+ * Weight Trend & Plateau Forecaster Card (docs/design.md).
  * Exclusively uses VITE_GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
  */
 export const TrendForecastCard: React.FC = () => {
@@ -103,19 +102,15 @@ export const TrendForecastCard: React.FC = () => {
         : '#50B87F';
 
   return (
-    <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#2B2B2B] border border-[#343434] flex items-center justify-center shrink-0">
-            <TrendingUp className="w-4 h-4 text-[#A882F6]" />
-          </div>
+    <section className="obsidian-card p-4 space-y-3 mf-card-enter">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <ObsidianOptionIcon name="trend_forecast" />
           <div className="min-w-0">
-            <div className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#9E9E9E]">
-              AI Trend &amp; Plateau Forecast
-            </div>
-            <div className="text-[14.5px] font-semibold text-white truncate">
+            <div className="type-micro-label">Trend &amp; Plateau Forecast</div>
+            <h3 className="text-[15.5px] font-semibold text-white leading-snug truncate mt-0.5">
               {forecast ? forecast.headline : 'Projecting trend trajectory...'}
-            </div>
+            </h3>
           </div>
         </div>
 
@@ -124,7 +119,7 @@ export const TrendForecastCard: React.FC = () => {
           onClick={() => void loadForecast(true)}
           disabled={loading}
           aria-label="Refresh Trend Forecast"
-          className="w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50 shrink-0"
+          className="mf-press w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50 shrink-0"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#A882F6]' : ''}`} />
         </button>
@@ -152,18 +147,16 @@ export const TrendForecastCard: React.FC = () => {
             </span>
           </div>
 
-          <p className="text-[12.5px] text-[#CFCFCF] leading-relaxed">{forecast.forecastNote}</p>
+          <p className="text-[13px] text-[#D0D0D0] leading-relaxed">{forecast.forecastNote}</p>
 
-          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] text-[11.5px]">
-            <span className="text-[#E5E5E5]">{forecast.recommendation}</span>
-            {isIntelligenceGeminiConfigured && (
-              <span className="text-[9.5px] font-mono-telemetry text-[#7A7A7A] shrink-0">
-                {GEMINI_MODEL}
-              </span>
-            )}
+          <div className="px-3 py-2 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] flex items-center gap-2.5">
+            <span className="w-2 h-2 rounded-full bg-[#A882F6] shrink-0" aria-hidden="true" />
+            <span className="text-[12px] font-medium text-[#EFEFEF] leading-snug">
+              {forecast.recommendation}
+            </span>
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 };

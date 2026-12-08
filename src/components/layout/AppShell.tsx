@@ -6,7 +6,6 @@ import {
   LayoutGrid,
   Plus,
   Search,
-  Sparkles,
   Timer,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
@@ -17,7 +16,6 @@ import type { QuickActionType } from '@/components/layout/QuickActionDock';
 export interface AppShellProps {
   children: React.ReactNode;
   onQuickAction: (action: QuickActionType) => void;
-  onOpenCoachChat?: () => void;
   onOpenBuddyChat?: () => void;
   hideSearchPillBar?: boolean;
   hideBuddyRoamer?: boolean;
@@ -56,14 +54,13 @@ const StrategyNodesIcon: React.FC<{ active: boolean }> = ({ active }) => (
 
 /**
  * Mobile-First MacroFactor AppShell (identical on Mobile and centered 430px Web frame):
- * - Floating persistent "Search for a food [Barcode]" pill + circular "✨ AI Coach" button
+ * - Floating persistent "Search for a food [Barcode]" pill
  * - Subtle roaming 2D pixel buddy perched along the dock ledge (click to open Buddy Chat)
  * - Exact 5-slot bottom navigation bar: Dashboard | Food Log | [White +] | Fitness | Strategy
  */
 export const AppShell: React.FC<AppShellProps> = ({
   children,
   onQuickAction,
-  onOpenCoachChat,
   onOpenBuddyChat,
   hideSearchPillBar = false,
   hideBuddyRoamer = false,
@@ -89,7 +86,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     return `${m}:${String(s).padStart(2, '0')}`;
   };
 
-  // Show the MacroFactor floating search + AI bar on primary views (Dashboard, Food Log, Strategy)
+  // Show the MacroFactor floating search bar on primary views (Dashboard, Food Log, Strategy)
   const showSearchPillBar =
     !hideSearchPillBar &&
     (activeTab === 'hub' || activeTab === 'nutrition' || activeTab === 'analytics');
@@ -135,9 +132,9 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Fixed Bottom Dock (Anchored cleanly to the 430px mobile shell on both Mobile & Web) */}
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30">
-        {/* MacroFactor Floating "Search for a food [Barcode]" + "✨ AI Coach" Pill Bar */}
+        {/* MacroFactor Floating "Search for a food [Barcode]" Pill Bar */}
         {showSearchPillBar && (
-          <div className="px-3.5 pb-2.5 pt-2 bg-gradient-to-t from-[#121212] via-[#121212]/90 to-transparent flex items-center gap-2.5">
+          <div className="px-3.5 pb-2.5 pt-2 bg-gradient-to-t from-[#121212] via-[#121212]/90 to-transparent flex items-center">
             <div className="flex-1 h-[44px] rounded-full bg-[#2A2A2A] border border-[#363636] px-4 flex items-center justify-between gap-2 transition-colors hover:border-[#4A4A4A]">
               <button
                 type="button"
@@ -156,15 +153,6 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <Barcode className="w-5 h-5" />
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => (onOpenCoachChat ? onOpenCoachChat() : onQuickAction('ai_text_log'))}
-              aria-label="Open AI Coach & Customizer"
-              className="mf-press w-[44px] h-[44px] rounded-full bg-[#2A2A2A] hover:bg-[#343434] border border-[#363636] flex items-center justify-center text-[#A882F6] hover:text-white shrink-0 cursor-pointer"
-            >
-              <Sparkles className="w-5 h-5" />
-            </button>
           </div>
         )}
 

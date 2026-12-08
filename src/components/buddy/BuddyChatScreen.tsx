@@ -12,7 +12,6 @@ import {
 import { buildLiveAppTelemetry } from '@/lib/omniCoachEngine';
 import {
   askObsidianBuddy,
-  GEMINI_MODEL,
   isIntelligenceGeminiConfigured,
   type CoachHistoryTurn,
 } from '@/services/aiService';
@@ -376,7 +375,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
         <div className="flex items-center justify-between px-0.5 gap-2">
           <h2 className="text-[18px] font-bold text-white">Chat with {def.name}</h2>
           <span className="text-[11px] font-mono-telemetry text-[#9E9E9E] truncate">
-            {isIntelligenceGeminiConfigured ? `Intelligence • ${GEMINI_MODEL}` : 'Offline Buddy'}
+            {isIntelligenceGeminiConfigured ? 'Live Partner' : 'Offline Mode'}
           </span>
         </div>
 

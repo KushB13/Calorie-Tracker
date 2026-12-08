@@ -1,12 +1,12 @@
 import React from 'react';
 import {
   Barcode,
-  Bot,
   Camera,
   Dumbbell,
   FileText,
   Flame,
   Footprints,
+  Play,
   Scale,
   Search,
   Sparkles,
@@ -75,7 +75,7 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
     color: string;
     configKey?: keyof ShortcutsConfig;
   }[] = [
-    { id: 'start_workout_coach', label: 'Start Workout', sub: 'Guided Coach Bot', icon: Bot, color: '#5B9DF9', configKey: 'showWorkout' },
+    { id: 'start_workout_coach', label: 'Start Workout', sub: 'Scheduled split session', icon: Play, color: '#5B9DF9', configKey: 'showWorkout' },
     { id: 'solo_workout', label: 'Solo Session', sub: 'Freeform strength log', icon: Dumbbell, color: '#A882F6', configKey: 'showWorkout' },
     { id: 'log_cardio', label: 'Cardio & Steps', sub: 'MET burn + daily NEAT', icon: Footprints, color: '#50B87F', configKey: 'showCardio' },
     { id: 'log_weight', label: 'Weigh-In', sub: 'Updates EMA trend', icon: Scale, color: '#F8D053', configKey: 'showWeight' },

@@ -38,7 +38,6 @@ export interface HubScreenProps {
   onQuickAction: (action: QuickActionType) => void;
   onOpenAnalytics: () => void;
   onOpenProfile: () => void;
-  onOpenCoachChat?: () => void;
 }
 
 /** Mini sparkline with MacroFactor hollow circle nodes for Insights cards (Screenshot 29) */
@@ -103,7 +102,6 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   onQuickAction,
   onOpenAnalytics,
   onOpenProfile,
-  onOpenCoachChat,
 }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
   const selectedDate = useAppStore((s) => s.selectedDate);
@@ -340,27 +338,14 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       <div className="bg-[#1B1B1B] px-4 pt-5 pb-5">
         <header className="flex items-center justify-between mb-5 px-0.5 gap-2">
           <h1 className="mf-display-title text-[21px]">DASHBOARD</h1>
-          <div className="flex items-center gap-2">
-            {onOpenCoachChat && (
-              <button
-                type="button"
-                onClick={onOpenCoachChat}
-                aria-label="Open AI Coach Chat"
-                className="h-9 px-3 rounded-full bg-[#2B2B2B] hover:bg-[#363636] border border-[#3A3A3A] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-[#A882F6]" />
-                <span>AI Coach</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onOpenProfile}
-              aria-label="Open Profile & Preferences"
-              className="w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#363636] border border-[#3A3A3A] flex items-center justify-center text-white font-semibold text-[13px] cursor-pointer transition-colors"
-            >
-              {(userDoc.profile.displayName || 'A').charAt(0).toUpperCase()}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            aria-label="Open Profile & Preferences"
+            className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#363636] border border-[#3A3A3A] flex items-center justify-center text-white font-semibold text-[13px] cursor-pointer"
+          >
+            {(userDoc.profile.displayName || 'A').charAt(0).toUpperCase()}
+          </button>
         </header>
 
         {/* HERO PAGE 0: MacroFactor "Weekly Nutrition" 7-Day Vertical Bar Matrix */}
@@ -604,8 +589,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           ))}
         </div>
 
-        {/* Daily Cross-Domain AI Briefing (Intelligence Key, cached per day) */}
-        <DailyBriefingCard onOpenCoachChat={onOpenCoachChat} />
+        {/* Daily Cross-Domain Overview (Intelligence Key, cached per day) */}
+        <DailyBriefingCard />
 
         <BodyHealthScoreCard compact />
 
