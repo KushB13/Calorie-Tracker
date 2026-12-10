@@ -1,0 +1,121 @@
+# Changelog (`docs/CHANGELOG.md`)
+
+> Every notable change to Obsidian OS, newest first. The format follows
+> [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+>
+> **Rule:** every pull request that changes behaviour, visuals, tooling or docs adds a line under
+> **[Unreleased]** in the same PR. When it merges to `main`, the entry moves under that day's
+> date heading with the PR number. See `docs/development-workflow.md` §4.
+
+Categories: **Added** (new features), **Changed** (changes to existing behaviour or visuals),
+**Fixed** (bug fixes), **Removed** (deleted features or code), **Security** (keys, rules, access),
+**Infrastructure** (CI, deploys, tooling, docs).
+
+---
+
+## [Unreleased]
+
+_Nothing yet._
+
+---
+
+## 2026-12-10
+
+### Infrastructure ([#3](https://github.com/KushB13/Calorie-Tracker/pull/3))
+- **Vercel deploys only after CI passes on `main`.** `vercel.json` turns off Vercel's automatic
+  Git builds (no more pull-request preview builds or instant `main` builds). A new
+  **Deploy to Vercel (production)** CI job runs only on pushes to `main`, only after
+  *Typecheck, unit tests & build* and *Browser smoke tests* both pass, and deploys to production
+  with the Vercel CLI. Reads the `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`
+  secrets from the GitHub `production` environment, limited to `main`
+  (see `docs/development-workflow.md` §11).
+- CI runs on `main` are no longer cancelled by newer pushes, so a deploy is never cut off midway.
+- Added this changelog (`docs/CHANGELOG.md`).
+- AI instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`)
+  now require reading **every document in `docs/`** before any action, and updating this
+  changelog in every PR. CI now also fails if `docs/CHANGELOG.md` is missing or no longer
+  referenced by the instruction files.
+
+---
+
+## 2026-12-09
+
+### Changed — Design system alignment ([#1](https://github.com/KushB13/Calorie-Tracker/pull/1))
+Visual-only pass aligning every screen with `docs/design.md`; no data, store, API or AI-key logic changed.
+- Design tokens corrected: canvas `#181818`, secondary text `#B0B0B0`, hairline `#2A2A2A`,
+  surface-3 `#343434`; added muted-text, RIR, banner and motion tokens.
+- 12px minimum text size enforced everywhere (~175 places plus chart axis labels).
+- Buttons and pills at least 36px tall with 13px labels; icon buttons have 36px tap targets.
+- ~30 off-palette greys replaced with the spec's surface and border tokens.
+- Inter with tabular numerals for all numbers; JetBrains Mono kept for workout timers only.
+- Removed decorative uppercase eyebrows and truncated, redundant subtitles; replaced stacked PR
+  pills with one gold "N PRs" badge and the "PINNED" pill with a pin icon.
+- Pixel Buddy walks on its own dock ledge so it never covers content; 64px nav dock with a 48px
+  `+` button that rotates 45°.
+- Active workout table: 42px inputs, 26px white checkboxes, completed sets dimmed to 48%.
+- AI error banner redesigned as a calm matte notice (same message and Retry behaviour).
+- Spec motion timings: 280ms sheet slide, 150ms tab fade, 3.2s check-in halo, button press
+  detent, reduced-motion fallbacks.
+
+### Fixed ([#1](https://github.com/KushB13/Calorie-Tracker/pull/1))
+- Bottom sheets (Food Logger, etc.) rendered underneath the bottom nav with Pixel Buddy on top.
+  Screen enter animations left a CSS `transform` that trapped `position: fixed` sheets.
+- Remaining small tap targets found by a rendered design audit: Dashboard carousel dots,
+  "+ Weigh-In", the search bar's tappable area, Strategy "Weight Trend" link, "Show password".
+
+### Infrastructure — CI & workflow rules ([#2](https://github.com/KushB13/Calorie-Tracker/pull/2))
+- GitHub Actions CI on every pull request and push to `main`: typecheck, 79 Vitest unit tests,
+  production build, and 11 Playwright browser smoke tests (auth, onboarding, all tabs,
+  navigation, Quick Capture, Food Logger, Profile, Weight Trend).
+- `docs/development-workflow.md`: branch-per-change, PR-only, never commit to `main`,
+  CI must be green, secrets handling, do/don't rules, conflict and revert procedures,
+  branch-protection settings.
+- AI instruction files `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`,
+  plus a CI step that fails if any is missing or stops pointing at the rules.
+- New scripts: `npm run typecheck`, `npm run test:e2e`.
+
+---
+
+## 2026-12-08
+
+### Added
+- Design system document uploaded as `docs/design.md` (Obsidian OS — MacroFactor mobile-first design system).
+- 5-avatar Pixel Buddy, telemetry animations, AI Photo fix, and Gemini 400/404/503 hardening.
+- AI food photo Nutrition Facts, Plan Score and refinement, and 3 Body Health Intelligence cards.
+- AI Coach and Workout Coach given full live read/write control of the plan with workspace Undo.
+- 3-channel Gemini AI routing (Chat, Nutrition, Intelligence keys) and 6 dynamic design.md AI add-ons.
+
+### Changed
+- Pixel Buddy chat routed to the Chat/Coach AI key with English replies, selective visuals and live plan editing.
+- Visual cleanup, dead-code removal and visual-first telemetry upgrades.
+- Removed "Coach Bot" / "Ask Coach" / model-name labels; polished insight cards with duotone `ObsidianIcons`.
+
+### Fixed
+- AI Photo Scan black-screen crash; hardened Gemini retries and JSON mode; per-key error banners.
+- AI Coach and Workout Coach auto-scroll to the newest message on submit.
+
+---
+
+## 2026-12-07
+
+### Added
+- Project scaffold, docs, Obsidian design system and Firebase offline sync.
+- Core telemetry engines, 84-micronutrient and 126-exercise datasets, and unit tests.
+- Dynamic 30+ question onboarding wizard, app shell and central command hub (later expanded to 48 nodes).
+- Nutrition wing: adaptive check-ins, multi-modal food logger and 84-micronutrient telemetry.
+- Fitness wing, Workout Coach bot, analytics charts and Profile Lab.
+- Obsidian brand SVG, duotone icons, gesture-isolated dials and wheels, Hub Energy Balance,
+  Strategy Collaborative adjusters and Custom Food Builder.
+- Live Firebase AuthGate; public Firebase web config fallback for zero-setup local runs.
+- AI Coach, meal text parser and vision OCR moved to Gemini 3.5 Flash-Lite with multi-turn context
+  and automatic fallback; Workout Coach drawer upgraded to full multi-turn chat.
+
+### Changed
+- Entire app and 3-stage questionnaire redesigned to match the MacroFactor mobile-first UI.
+- AuthGate defaults to Create Account and redirects unknown users from Sign In.
+- Unbounded display header font restored; AI Coach layout matched to Dashboard and Strategy.
+- Onboarding supports ages 5–110 with full questionnaire calibration.
+
+### Fixed
+- Confidence ring overflow; raw markdown asterisks removed from AI Coach replies.
+- Mobile bottom tab bar, sticky desktop rail, chart ticks and metabolic badge polish.
