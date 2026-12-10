@@ -49,21 +49,21 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[430px] bg-[#1B1B1B] border-t border-x border-[#2E2E2E] shadow-2xl rounded-t-[24px] max-h-[92dvh] flex flex-col overflow-hidden animate-sheet-up pb-safe"
+        className="w-full max-w-[430px] bg-[#1B1B1B] border-t border-x border-[#2A2A2A] shadow-2xl rounded-t-[24px] max-h-[92dvh] flex flex-col overflow-hidden animate-sheet-up pb-safe"
       >
         {/* Drag Handle */}
-        <div className="flex justify-center pt-2.5 pb-1">
-          <div className="w-10 h-1 rounded-full bg-[#4A4A4A]" />
+        <div className="flex justify-center pt-2.5 pb-1.5">
+          <div className="w-10 h-1 rounded-full bg-[#444444]" />
         </div>
 
         {/* Header */}
         {(title || headerRight) && (
-          <div className="flex items-start justify-between gap-3 px-4 pt-2.5 pb-3 border-b border-[#2E2E2E] shrink-0">
+          <div className="flex items-center justify-between gap-3 px-4 pt-2 pb-3 border-b border-[#2A2A2A] shrink-0">
             <div className="min-w-0">
               {title && (
-                <h2 className="mf-display-title text-[15px] leading-snug truncate">{title}</h2>
+                <h2 className="mf-display-title text-[16px] leading-snug truncate">{title}</h2>
               )}
-              {subtitle && <p className="text-[12px] text-[#9E9E9E] mt-0.5 truncate">{subtitle}</p>}
+              {subtitle && <p className="text-[13px] text-[#B0B0B0] mt-1 leading-snug">{subtitle}</p>}
             </div>
             <div className="flex items-center gap-2 shrink-0">
               {headerRight}
@@ -71,9 +71,9 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-[#DCDCDC] hover:text-white transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-[18px] h-[18px]" />
               </button>
             </div>
           </div>

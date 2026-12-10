@@ -95,7 +95,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
       subtitle={`Adherence-Neutral Review • ${proposal.date}`}
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#222222] border border-[#2E2E2E]">
+        <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#222222] border border-[#2A2A2A]">
           <MacroRing
             value={proposal.confidenceScore}
             target={100}
@@ -107,30 +107,30 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
           />
           <div className="space-y-1 flex-1 min-w-0">
             <div className="text-[14px] font-semibold text-white">Adaptive Expenditure Update</div>
-            <p className="text-[12px] text-[#BDBDBD] leading-relaxed">{proposal.rationale}</p>
-            <div className="text-[11px] font-mono-telemetry text-[#8E8E8E]">
+            <p className="text-[12px] text-[#B0B0B0] leading-relaxed">{proposal.rationale}</p>
+            <div className="text-[12px] tabular-telemetry text-[#8E8E8E]">
               {proposal.loggedDaysCount} intake days • {proposal.weighInDaysCount} weigh-ins
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <div className="p-3 rounded-xl bg-[#222222] border border-[#2E2E2E]">
-            <div className="text-[10.5px] uppercase text-[#9E9E9E] mb-1">Expenditure</div>
-            <div className="flex items-center gap-1.5 font-mono-telemetry">
-              <span className="text-[13px] text-[#9E9E9E]">{proposal.previousTDEE}</span>
+          <div className="p-3 rounded-xl bg-[#222222] border border-[#2A2A2A]">
+            <div className="text-[12px] uppercase text-[#B0B0B0] mb-1">Expenditure</div>
+            <div className="flex items-center gap-1.5 tabular-telemetry">
+              <span className="text-[13px] text-[#B0B0B0]">{proposal.previousTDEE}</span>
               <ArrowRight className="w-3 h-3 text-[#7A7A7A]" />
               <span className="text-[16px] font-bold text-[#E87E5D]">{proposal.newTDEE}</span>
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-[#222222] border border-[#2E2E2E]">
-            <div className="text-[10.5px] uppercase text-[#9E9E9E] mb-1">Daily Target</div>
-            <div className="flex items-center gap-1.5 font-mono-telemetry">
+          <div className="p-3 rounded-xl bg-[#222222] border border-[#2A2A2A]">
+            <div className="text-[12px] uppercase text-[#B0B0B0] mb-1">Daily Target</div>
+            <div className="flex items-center gap-1.5 tabular-telemetry">
               <span className="text-[16px] font-bold text-[#5B9DF9]">
                 {proposal.deltaCalories >= 0 ? '+' : ''}
                 {proposal.deltaCalories} kcal
               </span>
-              <span className="text-[12px] text-[#9E9E9E]">
+              <span className="text-[12px] text-[#B0B0B0]">
                 ({proposal.newMacroTargets.calories})
               </span>
             </div>
@@ -143,12 +143,12 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
             { label: 'Fat', prev: proposal.previousMacroTargets.fatG, next: proposal.newMacroTargets.fatG, color: '#F8D053' },
             { label: 'Carbs', prev: proposal.previousMacroTargets.carbsG, next: proposal.newMacroTargets.carbsG, color: '#50B87F' },
           ].map((m) => (
-            <div key={m.label} className="p-3 rounded-xl bg-[#222222] border border-[#2E2E2E] text-center">
-              <div className="text-[10.5px] uppercase text-[#9E9E9E]">{m.label}</div>
-              <div className="text-[15px] font-bold font-mono-telemetry mt-0.5" style={{ color: m.color }}>
+            <div key={m.label} className="p-3 rounded-xl bg-[#222222] border border-[#2A2A2A] text-center">
+              <div className="text-[12px] uppercase text-[#B0B0B0]">{m.label}</div>
+              <div className="text-[15px] font-bold tabular-telemetry mt-0.5" style={{ color: m.color }}>
                 {m.next}g
               </div>
-              <div className="text-[10px] font-mono-telemetry text-[#8E8E8E]">
+              <div className="text-[12px] tabular-telemetry text-[#8E8E8E]">
                 {m.next - m.prev >= 0 ? '+' : ''}
                 {m.next - m.prev}g
               </div>
@@ -157,7 +157,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
         </div>
 
         {/* Executive Brief (deterministic numbers untouched) */}
-        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-2.5">
+        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5">
           <div className="type-micro-label text-[#A882F6]">Executive Brief</div>
           {briefLoading && !brief ? (
             <div className="space-y-1.5 animate-pulse">
@@ -174,8 +174,8 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
                   retrying={briefLoading}
                 />
               )}
-              <p className="text-[12.5px] text-[#D4D4D4] leading-relaxed">{brief.narrative}</p>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1B1B1B] border border-[#2E2E2E] text-[11px] text-[#E5E5E5]">
+              <p className="text-[12.5px] text-[#DCDCDC] leading-relaxed">{brief.narrative}</p>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1B1B1B] border border-[#2A2A2A] text-[12px] text-[#F5F5F5]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#50B87F]" />
                 <span>Next week: {brief.nextWeekFocus}</span>
               </div>
@@ -199,7 +199,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
               saveCheckIn({ ...proposal, status: 'held' }, false);
               onClose();
             }}
-            className="h-11 rounded-xl bg-[#2B2B2B] hover:bg-[#363636] text-white font-medium text-[13.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="h-11 rounded-xl bg-[#2B2B2B] hover:bg-[#343434] text-white font-medium text-[13.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Pause className="w-4 h-4" /> Hold
           </button>

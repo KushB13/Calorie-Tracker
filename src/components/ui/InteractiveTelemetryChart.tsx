@@ -79,9 +79,12 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const width = 400;
+  // viewBox renders at ~330–390px on a mobile frame, so 14.5 viewBox units ≈ 12px+ on screen
+  // (docs/design.md §3 12px anti-squint floor).
+  const AXIS_FONT = 14.5;
   const pad = yAxisRight
-    ? { top: 18, right: 44, bottom: 26, left: 12 }
-    : { top: 18, right: 14, bottom: 26, left: 46 };
+    ? { top: 20, right: 52, bottom: 30, left: 12 }
+    : { top: 20, right: 14, bottom: 30, left: 54 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -169,7 +172,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
   if (!computed || data.length === 0) {
     return (
       <div
-        className="flex items-center justify-center rounded-xl bg-[#181818] border border-[#2C2C2C] text-center px-4"
+        className="flex items-center justify-center rounded-xl bg-[#181818] border border-[#2A2A2A] text-center px-4"
         style={{ height }}
       >
         <span className="type-subtext">{emptyMessage}</span>
@@ -197,12 +200,12 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
     <div className="relative w-full select-none">
       {activePoint && (
         <div
-          className="pointer-events-none absolute -top-2 z-10 px-2.5 py-1.5 rounded-lg bg-[#262626]/95 border border-[#444444] shadow-lg flex items-center gap-2.5 text-[11px] tabular-telemetry whitespace-nowrap"
+          className="pointer-events-none absolute -top-2 z-10 px-2.5 py-1.5 rounded-lg bg-[#262626]/95 border border-[#444444] shadow-lg flex items-center gap-2.5 text-[12px] tabular-telemetry whitespace-nowrap"
           style={{
             left: `clamp(6px, calc(${(activeX / width) * 100}% - 68px), calc(100% - 172px))`,
           }}
         >
-          <span className="font-mono-telemetry text-[#9E9E9E]">{activePoint.label}</span>
+          <span className="tabular-telemetry text-[#B0B0B0]">{activePoint.label}</span>
           {typeof activePoint.primary === 'number' && (
             <span className="font-semibold" style={{ color: primaryColor }}>
               {activePoint.primary.toLocaleString(undefined, { maximumFractionDigits: 1 })}
@@ -210,7 +213,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
             </span>
           )}
           {typeof activePoint.secondary === 'number' && (
-            <span className="font-medium text-[#BDBDBD]">
+            <span className="font-medium text-[#B0B0B0]">
               {secondaryLabel}:{' '}
               {activePoint.secondary.toLocaleString(undefined, { maximumFractionDigits: 1 })}
               {secondaryUnit ?? unit}
@@ -249,16 +252,18 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
               x2={width - pad.right}
               y1={t.y}
               y2={t.y}
-              stroke="#2E2E2E"
+              stroke="#2A2A2A"
               strokeDasharray="2 3"
             />
             <text
               x={yAxisRight ? width - pad.right + 7 : pad.left - 8}
-              y={t.y + 3.5}
+              y={t.y + 5}
               textAnchor={yAxisRight ? 'start' : 'end'}
-              fill="#8E8E8E"
-              fontSize="10"
-              fontFamily="var(--font-mono)"
+              fill="#B0B0B0"
+              fontSize={AXIS_FONT}
+              fontWeight="500"
+              fontFamily="var(--font-sans)"
+              style={{ fontVariantNumeric: 'tabular-nums lining-nums' }}
             >
               {Math.abs(t.val) >= 10000
                 ? `${(t.val / 1000).toFixed(1)}k`
@@ -289,8 +294,10 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
                 y={computed.yAt(referenceLine) - 4}
                 textAnchor="end"
                 fill="#5B9DF9"
-                fontSize="9.5"
-                fontFamily="var(--font-mono)"
+                fontSize={AXIS_FONT}
+                fontWeight="600"
+                fontFamily="var(--font-sans)"
+                style={{ fontVariantNumeric: 'tabular-nums lining-nums' }}
               >
                 {referenceLabel}
               </text>
@@ -403,8 +410,9 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
               x={computed.xAt(idx)}
               y={height - 6}
               textAnchor={idx === 0 ? 'start' : idx === data.length - 1 ? 'end' : 'middle'}
-              fill="#8E8E8E"
-              fontSize="10"
+              fill="#B0B0B0"
+              fontSize={AXIS_FONT}
+              fontWeight="500"
               fontFamily="var(--font-sans)"
             >
               {data[idx].label}

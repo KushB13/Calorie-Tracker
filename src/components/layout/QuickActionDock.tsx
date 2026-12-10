@@ -64,7 +64,7 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
     { id: 'label_scan', label: 'Label Scan', sub: 'Nutrition Facts OCR', icon: FileText, color: '#F5805B', configKey: 'showAiPhoto' },
     { id: 'recipe_import', label: 'Recipes', sub: 'Build, import & explode', icon: UtensilsCrossed, color: '#50B87F' },
     { id: 'quick_add', label: 'Quick Add', sub: 'Direct kcal / P / F / C', icon: Zap, color: '#5B9DF9', configKey: 'showQuickAdd' },
-    { id: 'quick_edit_day', label: 'Day Estimate', sub: 'Single kcal override', icon: Flame, color: '#BDBDBD', configKey: 'showQuickAdd' },
+    { id: 'quick_edit_day', label: 'Day Estimate', sub: 'Single kcal override', icon: Flame, color: '#B0B0B0', configKey: 'showQuickAdd' },
   ];
 
   const allTrainingActions: {
@@ -94,11 +94,10 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
       open={open}
       onClose={onClose}
       title="Quick Capture"
-      subtitle="Customized via Profile → Prefs • Log nutrition, training & biometrics"
     >
       <div className="space-y-4">
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9E9E9E] mb-2">
+          <div className="text-[15.5px] font-semibold text-white mb-2.5">
             Log Nutrition
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -107,19 +106,17 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => trigger(item.id)}
-                className="p-3 rounded-xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2E2E2E] text-left flex items-center gap-2.5 transition-colors cursor-pointer"
+                title={item.sub}
+                className="min-h-[60px] px-3 py-2.5 rounded-[14px] bg-[#222222] hover:bg-[#2B2B2B] border border-[#2A2A2A] text-left flex items-center gap-3 transition-colors cursor-pointer"
               >
                 <div
-                  className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: `${item.color}20`, color: item.color }}
+                  className="w-10 h-10 rounded-xl bg-[#262626] border border-[#343434] flex items-center justify-center shrink-0"
+                  style={{ color: item.color }}
                 >
-                  <item.icon className="w-4 h-4" />
+                  <item.icon className="w-5 h-5" />
                 </div>
-                <div className="min-w-0">
-                  <div className="text-[13px] font-medium text-white leading-tight truncate">
+                <div className="text-[14.5px] font-semibold text-[#F5F5F5] leading-tight min-w-0">
                     {item.label}
-                  </div>
-                  <div className="text-[10.5px] text-[#9E9E9E] mt-0.5 truncate">{item.sub}</div>
                 </div>
               </button>
             ))}
@@ -128,7 +125,7 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
 
         {trainingActions.length > 0 && (
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9E9E9E] mb-2">
+            <div className="text-[15.5px] font-semibold text-white mb-2.5">
               Log Training &amp; Biometrics
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -137,19 +134,17 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => trigger(item.id)}
-                  className="p-3 rounded-xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2E2E2E] text-left flex items-center gap-2.5 transition-colors cursor-pointer"
+                  title={item.sub}
+                className="min-h-[60px] px-3 py-2.5 rounded-[14px] bg-[#222222] hover:bg-[#2B2B2B] border border-[#2A2A2A] text-left flex items-center gap-3 transition-colors cursor-pointer"
                 >
                   <div
-                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: `${item.color}20`, color: item.color }}
+                    className="w-10 h-10 rounded-xl bg-[#262626] border border-[#343434] flex items-center justify-center shrink-0"
+                    style={{ color: item.color }}
                   >
-                    <item.icon className="w-4 h-4" />
+                    <item.icon className="w-5 h-5" />
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-[13px] font-medium text-white leading-tight truncate">
+                  <div className="text-[14.5px] font-semibold text-[#F5F5F5] leading-tight min-w-0">
                       {item.label}
-                    </div>
-                    <div className="text-[10.5px] text-[#9E9E9E] mt-0.5 truncate">{item.sub}</div>
                   </div>
                 </button>
               ))}

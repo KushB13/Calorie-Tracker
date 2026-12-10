@@ -165,7 +165,7 @@ export function ScrollWheelPicker<T extends string | number = string | number>({
       className={`relative rounded-2xl bg-[#1F1F1F] border transition-colors select-none overflow-hidden overscroll-none ${
         dragging
           ? 'border-white/45 cursor-grabbing'
-          : 'border-[#303030] hover:border-[#444444] cursor-grab'
+          : 'border-[#2A2A2A] hover:border-[#444444] cursor-grab'
       } ${compact ? 'py-1' : 'py-2'}`}
     >
       {/* Center Highlight Band */}
@@ -194,7 +194,7 @@ export function ScrollWheelPicker<T extends string | number = string | number>({
                 selectIndex(targetIdx);
               }}
               style={{ height: ITEM_HEIGHT_PX }}
-              className={`w-full px-2 flex items-center justify-center font-mono-telemetry transition-colors ${
+              className={`w-full px-2 flex items-center justify-center tabular-telemetry transition-colors ${
                 opt ? 'cursor-pointer' : 'pointer-events-none opacity-0'
               } ${
                 isCenter

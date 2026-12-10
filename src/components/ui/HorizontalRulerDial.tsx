@@ -216,12 +216,12 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
       {/* Numeric Readout */}
       <div className="text-center space-y-0.5">
         {label && (
-          <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9E9E9E]">
+          <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#B0B0B0]">
             {label}
           </div>
         )}
         <div
-          className={`font-bold font-mono-telemetry text-white tracking-tight ${
+          className={`font-bold tabular-telemetry text-white tracking-tight ${
             compact ? 'text-[22px]' : 'text-[32px]'
           }`}
         >
@@ -251,7 +251,7 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
         } rounded-2xl bg-[#222222]/85 border transition-colors overflow-hidden flex items-end justify-center overscroll-none ${
           dragging
             ? 'border-white/50 cursor-grabbing'
-            : 'border-[#303030] hover:border-[#444444] cursor-grab'
+            : 'border-[#2A2A2A] hover:border-[#444444] cursor-grab'
         }`}
       >
         {/* Subtle Edge Vignette Fades */}
@@ -300,7 +300,7 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
             return (
               <div key={idx} className="flex flex-col items-center w-[2px] shrink-0">
                 {showNumber && (
-                  <span className="text-[11px] font-mono-telemetry text-[#A8A8A8] mb-2 leading-none whitespace-nowrap">
+                  <span className="text-[12px] tabular-telemetry text-[#B0B0B0] mb-2 leading-none whitespace-nowrap">
                     {step >= 0.5 ? Math.round(tickVal) : Number(tickVal.toFixed(1))}
                   </span>
                 )}
@@ -336,24 +336,24 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
       </div>
 
       {/* Subtle Hold-and-Swipe Hint + Compact Fine-Nudge Pills (Zero Native Range Bar) */}
-      <div className="flex items-center justify-between gap-2 px-0.5 text-[11px] font-mono-telemetry text-[#8E8E8E]">
+      <div className="flex items-center justify-between gap-2 px-0.5 text-[12px] tabular-telemetry text-[#8E8E8E]">
         <button
           type="button"
           onClick={() => emitValue(safeVal - step)}
           aria-label={`Decrease by ${step} ${unit}`}
-          className="px-3 py-1.5 rounded-full bg-[#262626] hover:bg-[#343434] border border-[#343434] text-[#E5E5E5] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          className="px-3 py-1.5 min-h-[36px] rounded-full bg-[#262626] hover:bg-[#343434] border border-[#343434] text-[#F5F5F5] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
         >
           − {step}
           {unit ? ` ${unit}` : ''}
         </button>
-        <span className="text-[11px] text-[#7A7A7A] whitespace-nowrap truncate">
+        <span className="text-[12px] text-[#B0B0B0] whitespace-nowrap truncate">
           {compact ? 'Swipe ruler' : 'Hold & swipe ruler'}
         </span>
         <button
           type="button"
           onClick={() => emitValue(safeVal + step)}
           aria-label={`Increase by ${step} ${unit}`}
-          className="px-3 py-1.5 rounded-full bg-[#262626] hover:bg-[#343434] border border-[#343434] text-[#E5E5E5] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          className="px-3 py-1.5 min-h-[36px] rounded-full bg-[#262626] hover:bg-[#343434] border border-[#343434] text-[#F5F5F5] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
         >
           + {step}
           {unit ? ` ${unit}` : ''}

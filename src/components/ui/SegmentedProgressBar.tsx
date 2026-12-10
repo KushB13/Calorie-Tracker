@@ -41,19 +41,19 @@ export const SegmentedProgressBar: React.FC<SegmentedProgressBarProps> = ({
             style={{ backgroundColor: color }}
             aria-hidden="true"
           />
-          <span className="text-[13px] font-medium text-[#E5E5E5] truncate">{label}</span>
-          {sublabel && <span className="text-[11px] text-[#7A7A7A] truncate">{sublabel}</span>}
+          <span className="text-[13px] font-medium text-[#F5F5F5] truncate">{label}</span>
+          {sublabel && <span className="text-[12px] text-[#B0B0B0] truncate">{sublabel}</span>}
         </div>
         <div className="flex items-baseline gap-1.5 shrink-0 tabular-telemetry">
           <span className="text-[13px] font-semibold text-white">
             {Math.round(value).toLocaleString()}
           </span>
-          <span className="text-[11px] text-[#7A7A7A]">
+          <span className="text-[12px] text-[#B0B0B0]">
             / {Math.round(target).toLocaleString()}
             {unit}
           </span>
           {isOver && (
-            <span className="text-[11px] font-mono-telemetry px-1.5 py-0.5 rounded-md bg-[#2B2B2B] text-[#B3B3B3] border border-[#3A3A3A]">
+            <span className="text-[12px] tabular-telemetry px-1.5 py-0.5 rounded-md bg-[#2B2B2B] text-[#B0B0B0] border border-[#343434]">
               +{overflowAmount}
               {unit}
             </span>
@@ -92,7 +92,7 @@ export const SegmentedProgressBar: React.FC<SegmentedProgressBarProps> = ({
             {Array.from({ length: segments - 1 }).map((_, idx) => (
               <div
                 key={idx}
-                className="h-full w-[1.5px] bg-[#1E1E1E]"
+                className="h-full w-[1.5px] bg-[#181818]"
                 style={{
                   marginLeft: idx === 0 ? `${100 / segments}%` : undefined,
                   position: 'absolute',

@@ -30,7 +30,7 @@ export const ObsidianOptionIcon: React.FC<ObsidianIconProps> = ({
   const badgeClass = `${boxSize} shrink-0 flex items-center justify-center border transition-colors ${
     selected
       ? 'bg-[#2C2C2C] border-white/30'
-      : 'bg-[#242424] border-[#343434]'
+      : 'bg-[#262626] border-[#343434]'
   }`;
 
   const renderSvg = (): React.ReactNode => {

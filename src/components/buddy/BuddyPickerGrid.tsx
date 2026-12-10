@@ -39,7 +39,7 @@ export const BuddyPickerGrid: React.FC<BuddyPickerGridProps> = ({
               }`}
             >
               <PixelBuddy species={id} scale={2} walking={isSelected} mood={isSelected ? 'idle' : 'idle'} />
-              <span className="text-[11px] font-semibold text-white truncate max-w-full">
+              <span className="text-[12px] font-semibold text-white truncate max-w-full">
                 {def.name}
               </span>
               <span
@@ -70,7 +70,7 @@ export const BuddyPickerGrid: React.FC<BuddyPickerGridProps> = ({
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="text-[15px] font-semibold text-white">{def.name}</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2B2B2B] text-[10px] font-mono-telemetry text-[#D4D4D4]">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2B2B2B] text-[12px] tabular-telemetry text-[#DCDCDC]">
                     <span
                       className="w-1.5 h-1.5 rounded-full"
                       style={{ backgroundColor: def.accent }}
@@ -78,7 +78,7 @@ export const BuddyPickerGrid: React.FC<BuddyPickerGridProps> = ({
                     {def.kind}
                   </span>
                 </div>
-                <p className="text-[12.5px] text-[#A8A8A8] truncate mt-0.5">{def.tagline}</p>
+                <p className="text-[12.5px] text-[#B0B0B0] truncate mt-0.5">{def.tagline}</p>
               </div>
             </div>
 

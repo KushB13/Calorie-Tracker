@@ -129,7 +129,7 @@ export const MicronutrientCoachCard: React.FC = () => {
           onClick={() => void loadBrief(true)}
           disabled={loading}
           aria-label="Refresh Micronutrient Audit"
-          className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50 shrink-0"
+          className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#DCDCDC] hover:text-white cursor-pointer disabled:opacity-50 shrink-0"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#50B87F]' : ''}`} />
         </button>
@@ -138,15 +138,15 @@ export const MicronutrientCoachCard: React.FC = () => {
       {/* 7-Day Overall DRI Coverage Bar */}
       <div className="space-y-1.5">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[13px] font-medium text-[#BDBDBD]">7-Day DRI Coverage</span>
+          <span className="text-[13px] font-medium text-[#B0B0B0]">7-Day DRI Coverage</span>
           <span
-            className="text-[15px] font-mono-telemetry font-bold"
+            className="text-[15px] tabular-telemetry font-bold"
             style={{ color: overallBarColor }}
           >
             {microSummary.overallCoveragePct}%
           </span>
         </div>
-        <div className="h-2 rounded-full bg-[#1B1B1B] overflow-hidden">
+        <div className="h-2 rounded-full bg-[#2B2B2B] overflow-hidden">
           <div
             className="h-full rounded-full mf-bar-grow transition-all duration-300"
             style={{
@@ -176,14 +176,14 @@ export const MicronutrientCoachCard: React.FC = () => {
                 return (
                   <div
                     key={i}
-                    className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2"
+                    className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2"
                   >
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-[14px] font-semibold text-white truncate">
                         {g.nutrient}
                       </span>
                       <span
-                        className="text-[13px] font-mono-telemetry font-bold shrink-0"
+                        className="text-[13px] tabular-telemetry font-bold shrink-0"
                         style={{ color: barColor }}
                       >
                         {pct}% DRI
@@ -204,7 +204,7 @@ export const MicronutrientCoachCard: React.FC = () => {
             </div>
           )}
 
-          <div className="px-3.5 py-2.5 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] flex items-start gap-2.5">
+          <div className="px-3.5 py-2.5 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] flex items-start gap-2.5">
             <span className="w-2 h-2 rounded-full bg-[#F8D053] shrink-0 mt-1.5" aria-hidden="true" />
             <span className="text-[13.5px] text-[#F5F5F5] leading-snug">{brief.synergyTip}</span>
           </div>

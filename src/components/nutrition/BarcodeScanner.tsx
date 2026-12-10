@@ -81,7 +81,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
+      <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Barcode className="w-4 h-4 text-[#50B87F]" />
@@ -92,7 +92,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
           <button
             type="button"
             onClick={cameraActive ? stopCamera : startCamera}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[12px] text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] text-white cursor-pointer"
           >
             {cameraActive ? <CameraOff className="w-3.5 h-3.5" /> : <Camera className="w-3.5 h-3.5 text-white" />}
             <span>{cameraActive ? 'Stop Camera' : 'Start Camera'}</span>
@@ -101,7 +101,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
 
         <div
           id={regionId}
-          className={`w-full rounded-xl overflow-hidden bg-[#121212] border border-[#2E2E2E] ${
+          className={`w-full rounded-xl overflow-hidden bg-[#121212] border border-[#2A2A2A] ${
             cameraActive ? 'min-h-[210px]' : 'h-0 border-0'
           }`}
         />
@@ -119,7 +119,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
             placeholder="Enter UPC / EAN (e.g. 0894700010045)"
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
-            className="flex-1 h-10 px-3.5 rounded-xl bg-[#1B1B1B] border border-[#343434] font-mono-telemetry text-[13px] text-white placeholder:text-[#7A7A7A]"
+            className="flex-1 h-10 px-3.5 rounded-xl bg-[#1B1B1B] border border-[#343434] tabular-telemetry text-[13px] text-white placeholder:text-[#9E9E9E]"
           />
           <button
             type="submit"
@@ -147,10 +147,10 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
               key={btn.code}
               type="button"
               onClick={() => void handleLookup(btn.code)}
-              className="p-2.5 rounded-xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2E2E2E] text-left cursor-pointer transition-colors"
+              className="p-2.5 rounded-xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2A2A2A] text-left cursor-pointer transition-colors"
             >
               <div className="text-[12px] font-medium text-white">{btn.label}</div>
-              <div className="text-[11px] font-mono-telemetry text-[#8A8A8A]">{btn.code}</div>
+              <div className="text-[12px] tabular-telemetry text-[#8E8E8E]">{btn.code}</div>
             </button>
           ))}
         </div>

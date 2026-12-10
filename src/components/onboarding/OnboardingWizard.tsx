@@ -211,7 +211,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               }
             }}
             aria-label="Back"
-            className="w-8 h-8 flex items-center justify-start text-white cursor-pointer"
+            className="w-9 h-9 flex items-center justify-start text-white cursor-pointer"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
@@ -219,7 +219,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             type="button"
             onClick={() => setShowBlueprint(true)}
             aria-label="Preview Blueprint"
-            className="w-8 h-8 flex items-center justify-end text-white/80 hover:text-white cursor-pointer"
+            className="w-9 h-9 flex items-center justify-end text-white/80 hover:text-white cursor-pointer"
           >
             <MoreHorizontal className="w-5 h-5" />
           </button>
@@ -234,11 +234,11 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             <br />
             STARTED
           </h1>
-          <p className="text-[15px] text-[#C8C8C8] mt-2.5">Your personalized program awaits</p>
+          <p className="text-[15px] text-[#DCDCDC] mt-2.5">Your personalized program awaits</p>
 
           {/* 3-Step Vertical Timeline */}
           <div className="relative mt-9 pl-12 space-y-8">
-            <div className="absolute left-[17px] top-4 bottom-4 w-[2px] bg-[#3A3A3A]" />
+            <div className="absolute left-[17px] top-4 bottom-4 w-[2px] bg-[#343434]" />
             {activeNum > 1 && (
               <div
                 className="absolute left-[17px] top-4 w-[2px] bg-white transition-all"
@@ -255,20 +255,20 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     className={`absolute -left-12 top-0 w-9 h-9 rounded-full flex items-center justify-center text-[15px] font-semibold ${
                       completed || isCurrent
                         ? 'bg-white text-[#121212]'
-                        : 'bg-[#2B2B2B] border border-[#3E3E3E] text-[#9E9E9E]'
+                        : 'bg-[#2B2B2B] border border-[#444444] text-[#B0B0B0]'
                     }`}
                   >
                     {completed ? <Check className="w-4 h-4 stroke-[2.8]" /> : st.num}
                   </div>
                   <div
                     className={`text-[17px] font-semibold ${
-                      isCurrent || completed ? 'text-white' : 'text-[#8A8A8A]'
+                      isCurrent || completed ? 'text-white' : 'text-[#8E8E8E]'
                     }`}
                   >
                     {st.name}
                   </div>
                   {isCurrent && (
-                    <p className="text-[14px] text-[#C8C8C8] leading-relaxed mt-1.5">{st.desc}</p>
+                    <p className="text-[14px] text-[#DCDCDC] leading-relaxed mt-1.5">{st.desc}</p>
                   )}
                 </div>
               );
@@ -314,7 +314,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               type="button"
               onClick={() => setShowGoalSummary(false)}
               aria-label="Back"
-              className="w-8 h-8 flex items-center justify-start text-white cursor-pointer"
+              className="w-9 h-9 flex items-center justify-start text-white cursor-pointer"
             >
               <ChevronLeft className="w-6 h-6" />
             </button>
@@ -331,25 +331,25 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             <span className="text-[17px] font-semibold text-white">
               {goalLabelMap[blueprint.activePlan.goal]}
             </span>
-            <span className="text-[17px] font-bold font-mono-telemetry text-white">
+            <span className="text-[17px] font-bold tabular-telemetry text-white">
               {goalDisp} {uLbl}
             </span>
           </div>
 
-          <div className="rounded-2xl bg-[#222222] border border-[#2E2E2E] overflow-hidden">
+          <div className="rounded-2xl bg-[#222222] border border-[#2A2A2A] overflow-hidden">
             <div className="px-4 py-3 bg-[#2B2B2B] flex items-center justify-between">
               <span className="text-[15.5px] font-semibold text-white">Target Range</span>
-              <span className="text-[15px] font-mono-telemetry font-semibold text-white">
+              <span className="text-[15px] tabular-telemetry font-semibold text-white">
                 {(goalDisp - 1.5).toFixed(1)} – {(goalDisp + 1.5).toFixed(1)} {uLbl}
               </span>
             </div>
-            <p className="p-4 text-[13.5px] text-[#C8C8C8] leading-relaxed">
+            <p className="p-4 text-[13.5px] text-[#DCDCDC] leading-relaxed">
               Your coaching engine is dynamic and continuously adjusts weekly targets to guide your
               smoothed EMA trend weight cleanly into your target zone without punitive penalties.
             </p>
           </div>
 
-          <div className="rounded-2xl bg-[#222222] border border-[#2E2E2E] overflow-hidden">
+          <div className="rounded-2xl bg-[#222222] border border-[#2A2A2A] overflow-hidden">
             <div className="px-4 py-3 bg-[#2B2B2B] flex items-center justify-between">
               <span className="text-[15.5px] font-semibold text-white">Initial Approach</span>
               <span className="text-[14.5px] font-semibold text-[#5B9DF9]">
@@ -360,7 +360,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     : 'Dynamic Adaptive'}
               </span>
             </div>
-            <p className="p-4 text-[13.5px] text-[#C8C8C8] leading-relaxed">
+            <p className="p-4 text-[13.5px] text-[#DCDCDC] leading-relaxed">
               Starting trend weight is {curDisp} {uLbl}. Initial energy target is{' '}
               {blueprint.macroTargets.calories.toLocaleString()} kcal/day (TDEE ~
               {blueprint.activePlan.initialTDEE.toLocaleString()} kcal), updated every{' '}
@@ -428,14 +428,14 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             type="button"
             onClick={handleBack}
             aria-label="Back"
-            className="w-8 h-8 flex items-center justify-start text-white cursor-pointer"
+            className="w-9 h-9 flex items-center justify-start text-white cursor-pointer"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
           <span className="text-[16px] font-semibold text-white">
             {STAGE_TITLES[currentNode.stage]}
           </span>
-          <span className="text-[11.5px] font-mono-telemetry text-[#9E9E9E] w-12 text-right">
+          <span className="text-[12px] tabular-telemetry text-[#B0B0B0] w-12 text-right">
             {safeIdx + 1}/{visibleNodes.length}
           </span>
         </div>
@@ -453,7 +453,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         {currentNode.id === 'targetTrendWeightKg' && (
           <div className="space-y-4">
             <div className="p-4 rounded-2xl bg-[#33274D]">
-              <div className="text-[20px] font-bold font-mono-telemetry text-white">
+              <div className="text-[20px] font-bold tabular-telemetry text-white">
                 {blueprint.activePlan.initialTDEE - 75} – {blueprint.activePlan.initialTDEE + 75} kcal
               </div>
               <div className="text-[13px] text-white/80 mt-0.5">
@@ -464,7 +464,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               <h2 className="text-[19px] font-bold text-white mb-2">
                 What is dynamic maintenance?
               </h2>
-              <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] text-[13.5px] text-[#C8C8C8] leading-relaxed">
+              <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] text-[13.5px] text-[#DCDCDC] leading-relaxed">
                 {currentNode.subtitle(answers)}
               </div>
             </div>
@@ -476,7 +476,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             {currentNode.title(answers)}
           </h1>
           {currentNode.subtitle(answers) && currentNode.id !== 'targetTrendWeightKg' && (
-            <p className="text-[14px] text-[#B5B5B5] leading-relaxed mt-2">
+            <p className="text-[14px] text-[#B0B0B0] leading-relaxed mt-2">
               {currentNode.subtitle(answers)}
             </p>
           )}
@@ -494,7 +494,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 role="switch"
                 aria-checked={Boolean(currentVal)}
                 onClick={() => setAnswer(currentNode.id, !currentVal)}
-                className={`w-14 h-8 rounded-full p-1 transition-colors cursor-pointer flex items-center ${
+                className={`w-14 h-9 rounded-full p-1 transition-colors cursor-pointer flex items-center ${
                   currentVal
                     ? 'bg-white justify-end'
                     : 'bg-[#2E2E2E] border border-[#555555] justify-start'
@@ -507,7 +507,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             </div>
             <div>
               <div className="text-[17px] font-bold text-white">Health</div>
-              <p className="text-[14px] text-[#BDBDBD] mt-1 leading-relaxed">
+              <p className="text-[14px] text-[#B0B0B0] mt-1 leading-relaxed">
                 Sync your steps, weight, calories, macros, and micronutrients with Apple Health /
                 Health Connect
               </p>
@@ -538,7 +538,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                         {opt.label}
                       </div>
                       {opt.description && (
-                        <p className="text-[13px] text-[#A8A8A8] leading-snug mt-0.5">
+                        <p className="text-[13px] text-[#B0B0B0] leading-snug mt-0.5">
                           {opt.description}
                         </p>
                       )}
@@ -576,7 +576,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   className={`px-3.5 py-3 rounded-[14px] text-left text-[13.5px] transition-all cursor-pointer flex items-center justify-between gap-2 ${
                     selected
                       ? 'bg-[#222222] text-white border-2 border-white font-semibold'
-                      : 'bg-[#1B1B1B] border-[1.5px] border-[#444444] text-[#D4D4D4] hover:border-[#666666]'
+                      : 'bg-[#1B1B1B] border-[1.5px] border-[#444444] text-[#DCDCDC] hover:border-[#666666]'
                   }`}
                 >
                   <span className="leading-snug">{opt.label}</span>
@@ -638,9 +638,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 />
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2E2E2E] flex items-center justify-between text-[13px]">
-                <span className="text-[#9E9E9E]">Calculated Age</span>
-                <span className="font-mono-telemetry font-semibold text-white">
+              <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2A2A2A] flex items-center justify-between text-[13px]">
+                <span className="text-[#B0B0B0]">Calculated Age</span>
+                <span className="tabular-telemetry font-semibold text-white">
                   {clamped.age} years
                   {clamped.age < 18
                     ? ' • Youth growth-safe mode'
@@ -649,7 +649,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                       : ''}
                 </span>
               </div>
-              <p className="text-center text-[11px] text-[#7A7A7A]">
+              <p className="text-center text-[12px] text-[#B0B0B0]">
                 Drag wheels up/down or tap adjacent values
               </p>
             </div>
@@ -694,7 +694,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 />
               )}
 
-              <p className="text-center text-[11px] text-[#7A7A7A]">
+              <p className="text-center text-[12px] text-[#B0B0B0]">
                 Drag wheel up/down or tap to adjust
               </p>
             </div>
@@ -750,12 +750,12 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     className={`relative rounded-xl overflow-hidden bg-[#222222] pt-2 pb-1.5 transition-all cursor-pointer flex flex-col items-center ${
                       selected
                         ? 'border-2 border-white'
-                        : 'border-[1.5px] border-[#3E3E3E] hover:border-[#666666]'
+                        : 'border-[1.5px] border-[#444444] hover:border-[#666666]'
                     }`}
                   >
                     <BodyFatTorsoIllustration levelIndex={idx} />
                     <span
-                      className={`-mt-4 mb-0.5 px-2.5 py-0.5 rounded-lg text-[12px] font-mono-telemetry font-semibold border ${
+                      className={`-mt-4 mb-0.5 px-2.5 py-0.5 rounded-lg text-[12px] tabular-telemetry font-semibold border ${
                         selected
                           ? 'bg-white text-[#121212] border-white'
                           : 'bg-[#1B1B1B] text-white border-[#444444]'
@@ -773,7 +773,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               className={`w-full py-3.5 rounded-[14px] border text-[13.5px] font-semibold cursor-pointer transition-colors ${
                 currentVal === 'unknown'
                   ? 'border-2 border-white bg-[#222222] text-white'
-                  : 'border-[1.5px] border-[#444444] bg-[#1B1B1B] text-[#B5B5B5] hover:border-[#666666]'
+                  : 'border-[1.5px] border-[#444444] bg-[#1B1B1B] text-[#B0B0B0] hover:border-[#666666]'
               }`}
             >
               I don&apos;t know (Use Mifflin-St Jeor equation)
