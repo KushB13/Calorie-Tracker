@@ -210,7 +210,7 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
                 />
               </svg>
               <span
-                className="absolute text-[13.5px] font-mono-telemetry font-bold"
+                className="absolute text-[13.5px] tabular-telemetry font-bold"
                 style={{ color: scoreColor }}
               >
                 {scoreVal}
@@ -222,7 +222,7 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
             onClick={() => void loadReport(true)}
             disabled={loading}
             aria-label="Refresh Body Health Score"
-            className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50"
+            className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#DCDCDC] hover:text-white cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#50B87F]' : ''}`} />
           </button>
@@ -240,21 +240,23 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
             />
           )}
           {!compact && (
-            <p className="text-[14px] text-[#D4D4D4] leading-relaxed">{report.summary}</p>
+            <p className="text-[14px] text-[#DCDCDC] leading-relaxed">{report.summary}</p>
           )}
 
           {/* 5 Visual Pillar Bars */}
           <div className="space-y-2.5 pt-0.5">
             {report.pillars.map((p) => (
               <div key={p.key} className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2 text-[13.5px]">
-                  <span className="text-[#EFEFEF] font-medium truncate">{p.label}</span>
-                  <span className="font-mono-telemetry text-[#A8A8A8] shrink-0">
-                    {!compact && <span className="mr-2 text-[12px]">{p.detail}</span>}
-                    <span className="font-semibold text-white">{p.score}</span>
+                <div className="flex items-baseline gap-2 text-[14px]">
+                  <span className="text-[#F5F5F5] font-medium shrink-0">{p.label}</span>
+                  <span className="flex-1 min-w-0 truncate text-right tabular-telemetry text-[12.5px] text-[#B0B0B0]">
+                    {!compact ? p.detail : ''}
+                  </span>
+                  <span className="tabular-telemetry font-semibold text-white shrink-0 w-7 text-right">
+                    {p.score}
                   </span>
                 </div>
-                <div className="h-2 rounded-full bg-[#1B1B1B] overflow-hidden">
+                <div className="h-2 rounded-full bg-[#2B2B2B] overflow-hidden">
                   <div
                     className="h-full rounded-full mf-bar-grow transition-all duration-300"
                     style={{ width: `${Math.max(4, p.score)}%`, backgroundColor: p.color }}
@@ -268,19 +270,21 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
             <>
               {/* Strength & Opportunity Cards */}
               <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E]">
-                  <div className="text-[11.5px] uppercase tracking-wider text-[#50B87F] font-semibold">
+                <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A]">
+                  <div className="flex items-center gap-1.5 text-[13px] text-white font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-[#50B87F]" aria-hidden="true" />
                     Top Strength
                   </div>
-                  <div className="text-[13.5px] text-white mt-1 leading-snug">
+                  <div className="text-[13.5px] text-[#DCDCDC] mt-1.5 leading-snug">
                     {report.topStrength}
                   </div>
                 </div>
-                <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E]">
-                  <div className="text-[11.5px] uppercase tracking-wider text-[#F8D053] font-semibold">
+                <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A]">
+                  <div className="flex items-center gap-1.5 text-[13px] text-white font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-[#F8D053]" aria-hidden="true" />
                     Top Opportunity
                   </div>
-                  <div className="text-[13.5px] text-white mt-1 leading-snug">
+                  <div className="text-[13.5px] text-[#DCDCDC] mt-1.5 leading-snug">
                     {report.topOpportunity}
                   </div>
                 </div>
@@ -288,13 +292,11 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
 
               {/* 7-Day Action Habits */}
               {report.actionSteps.length > 0 && (
-                <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2.5">
-                  <div className="text-[12px] uppercase tracking-wider text-[#9E9E9E] font-semibold">
-                    7-Day Focus
-                  </div>
+                <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2.5">
+                  <div className="text-[13px] text-white font-semibold">7-Day Focus</div>
                   {report.actionSteps.map((step, i) => (
-                    <div key={i} className="flex items-start gap-2.5 text-[13.5px] text-[#ECECEC] leading-snug">
-                      <span className="font-mono-telemetry text-[12px] text-[#5B9DF9] font-bold mt-0.5">
+                    <div key={i} className="flex items-start gap-2.5 text-[13.5px] text-[#F5F5F5] leading-snug">
+                      <span className="tabular-telemetry text-[12px] text-[#5B9DF9] font-bold mt-0.5">
                         {i + 1}.
                       </span>
                       <span>{step}</span>

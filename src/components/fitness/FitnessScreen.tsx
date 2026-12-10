@@ -153,12 +153,12 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
         <header className="flex items-center justify-between gap-2">
           <div>
             <h1 className="mf-display-title text-[21px]">FITNESS</h1>
-            <p className="text-[12px] text-[#9E9E9E] mt-0.5">{userDoc.activePlan.splitName}</p>
+            <p className="text-[12px] text-[#B0B0B0] mt-0.5">{userDoc.activePlan.splitName}</p>
           </div>
           <button
             type="button"
             onClick={() => setCardioOpen(true)}
-            className="mf-press h-9 px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#3A3A3A] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="mf-press h-9 px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Footprints className="w-3.5 h-3.5 text-[#50B87F]" />
             <span>Cardio</span>
@@ -166,13 +166,13 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
         </header>
 
         {/* Gym Profile Pill Strip & Today's Activity Summary */}
-        <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-2.5">
+        <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#9E9E9E]">
+            <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#B0B0B0]">
               <Building2 className="w-3.5 h-3.5 text-[#7A7A7A]" />
               <span>Active Gym Profile</span>
             </div>
-            <span className="text-[11px] font-mono-telemetry text-[#50B87F]">
+            <span className="text-[12px] tabular-telemetry text-[#50B87F]">
               {(todayLog?.steps || 0).toLocaleString()} steps •{' '}
               {(todayLog?.cardioSessions || []).reduce((s, c) => s + c.durationMinutes, 0)}m
             </span>
@@ -183,10 +183,10 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                 key={gym.id}
                 type="button"
                 onClick={() => setActiveGymProfile(gym.id)}
-                className={`px-3 py-1.5 rounded-full text-[12px] font-medium border cursor-pointer transition-colors ${
+                className={`px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium border cursor-pointer transition-colors ${
                   gym.id === activeGym?.id
                     ? 'bg-white text-[#121212] border-white font-semibold'
-                    : 'bg-[#2B2B2B] border-[#383838] text-[#B3B3B3] hover:text-white'
+                    : 'bg-[#2B2B2B] border-[#343434] text-[#DCDCDC] hover:text-white'
                 }`}
               >
                 {gym.name}
@@ -209,24 +209,23 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
           />
         ) : (
           <TelemetryCard
-            microLabel="START A SESSION"
             title="Scheduled Split"
             rightSlot={
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setSplitArchitectOpen(true)}
-                  className="mf-press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#383838] text-[11.5px] font-medium text-white cursor-pointer"
+                  className="mf-press inline-flex items-center gap-1 px-3.5 py-1.5 min-h-[36px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-medium text-white cursor-pointer"
                 >
-                  <Sparkles className="w-3 h-3 text-[#A882F6]" />
+                  <Sparkles className="w-3.5 h-3.5 text-white" />
                   AI Split
                 </button>
                 <button
                   type="button"
                   onClick={() => launchSplitWorkout(undefined)}
-                  className="mf-press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#383838] text-[11.5px] font-medium text-white cursor-pointer"
+                  className="mf-press inline-flex items-center gap-1 px-3.5 py-1.5 min-h-[36px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-medium text-white cursor-pointer"
                 >
-                  <Plus className="w-3 h-3 text-[#5B9DF9]" />
+                  <Plus className="w-3.5 h-3.5 text-white" />
                   Freeform
                 </button>
               </div>
@@ -236,16 +235,16 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
               {userDoc.activePlan.splitDays.map((day) => (
                 <div
                   key={day.id}
-                  className="p-3.5 rounded-2xl bg-[#1B1B1B] border border-[#2E2E2E] flex flex-col justify-between gap-3"
+                  className="p-3.5 rounded-2xl bg-[#1B1B1B] border border-[#2A2A2A] flex flex-col justify-between gap-3"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[14px] font-semibold text-white">{day.name}</span>
-                      <span className="text-[11px] font-mono-telemetry text-[#A882F6]">
+                      <span className="text-[12px] tabular-telemetry text-[#A882F6]">
                         ~{day.estimatedMinutes}m
                       </span>
                     </div>
-                    <p className="text-[12px] text-[#9E9E9E] mt-0.5">{day.focus}</p>
+                    <p className="text-[12px] text-[#B0B0B0] mt-0.5">{day.focus}</p>
                   </div>
                   <button
                     type="button"
@@ -268,13 +267,13 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
         <VolumeLandmarksCard landmarks={weeklyVolume} />
 
         {/* Recent Completed Workouts + Gold PR Badges */}
-        <TelemetryCard microLabel="STRENGTH HISTORY" title="Recent Completed Workouts">
+        <TelemetryCard title="Recent Completed Workouts">
           {recentWorkouts.length === 0 ? (
             <div className="py-6 text-center type-subtext">
               No completed workouts yet—start a session above to track e1RM & PRs.
             </div>
           ) : (
-            <div className="divide-y divide-[#2C2C2C]">
+            <div className="divide-y divide-[#2A2A2A]">
               {recentWorkouts.map((w) => (
                 <div key={w.id} className="py-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -282,35 +281,36 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                       <Dumbbell className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
+                      <div className="flex items-center gap-2 min-w-0">
                         <span className="type-row-title truncate">{w.splitDayName}</span>
-                        {w.prsHit.map((pr, idx) => (
+                        {w.prsHit.length > 0 && (
                           <span
-                            key={idx}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/35 text-[#F8D053] text-[10px] font-mono-telemetry"
+                            title={w.prsHit.map((pr) => pr.label).join('\n')}
+                            aria-label={w.prsHit.map((pr) => pr.label).join(', ')}
+                            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/35 text-[#F8D053] text-[12px] font-semibold tabular-telemetry shrink-0"
                           >
-                            <Award className="w-3 h-3" />
-                            {pr.label}
+                            <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                            {w.prsHit.length} {w.prsHit.length === 1 ? 'PR' : 'PRs'}
                           </span>
-                        ))}
+                        )}
                       </div>
-                      <div className="text-[11px] font-mono-telemetry text-[#9E9E9E] mt-0.5">
+                      <div className="text-[12.5px] tabular-telemetry text-[#B0B0B0] mt-0.5">
                         {formatShortDate(w.date)} • {w.exercises.length} ex • {w.hardSetsCount}{' '}
                         sets • {w.durationMinutes}m
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[13px] font-mono-telemetry font-semibold text-white">
+                    <span className="text-[13px] tabular-telemetry font-semibold text-white">
                       {formatVolume(w.totalVolumeKg, userDoc.profile.unitSystem)}
                     </span>
                     <button
                       type="button"
                       onClick={() => deleteWorkout(w.id)}
                       aria-label="Delete workout"
-                      className="p-1.5 rounded-lg text-[#7A7A7A] hover:text-white hover:bg-[#2B2B2B] cursor-pointer"
+                      className="w-9 h-9 rounded-full flex items-center justify-center text-[#8E8E8E] hover:text-white hover:bg-[#2B2B2B] cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>

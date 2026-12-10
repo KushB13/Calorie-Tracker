@@ -69,6 +69,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   const activeTab = useAppStore((s) => s.activeTab);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const openQuickDock = useAppStore((s) => s.openQuickDock);
+  const quickDockOpen = useAppStore((s) => s.quickDockOpen);
   const restTimerRunning = useAppStore((s) => s.restTimerRunning);
   const restTimerSeconds = useAppStore((s) => s.restTimerSeconds);
   const tickRestTimer = useAppStore((s) => s.tickRestTimer);
@@ -92,11 +93,12 @@ export const AppShell: React.FC<AppShellProps> = ({
     (activeTab === 'hub' || activeTab === 'nutrition' || activeTab === 'analytics');
 
   const isStrategyTab = activeTab === 'analytics';
+  const buddyLaneVisible = Boolean(onOpenBuddyChat) && !hideBuddyRoamer;
 
   const navClick = (tab: NavTab) => setActiveTab(tab);
 
   return (
-    <div className="mf-mobile-shell flex flex-col bg-[#1B1B1B] text-[#F5F5F5]">
+    <div className="mf-mobile-shell flex flex-col bg-[#181818] text-white">
       {/* Live Rest Timer Pill (Floating top-right inside frame when active) */}
       {restTimerRunning && (
         <div className="fixed top-3 left-1/2 -translate-x-1/2 z-40 w-full max-w-[400px] px-3 pointer-events-none flex justify-end">
@@ -108,7 +110,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={stopRestTimer}
-              className="text-[11px] text-[#9E9E9E] hover:text-white cursor-pointer"
+              className="text-[12px] text-[#B0B0B0] hover:text-white cursor-pointer"
             >
               Skip
             </button>
@@ -117,7 +119,17 @@ export const AppShell: React.FC<AppShellProps> = ({
       )}
 
       {/* Main Scrollable Screen Content */}
-      <main className={`flex-1 w-full ${showSearchPillBar ? 'pb-[148px]' : 'pb-[84px]'}`}>
+      <main
+        className={`flex-1 w-full ${
+          showSearchPillBar
+            ? buddyLaneVisible
+              ? 'pb-[196px]'
+              : 'pb-[140px]'
+            : buddyLaneVisible
+              ? 'pb-[136px]'
+              : 'pb-[84px]'
+        }`}
+      >
         {children}
       </main>
 
@@ -134,21 +146,27 @@ export const AppShell: React.FC<AppShellProps> = ({
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30">
         {/* MacroFactor Floating "Search for a food [Barcode]" Pill Bar */}
         {showSearchPillBar && (
-          <div className="px-3.5 pb-2.5 pt-2 bg-gradient-to-t from-[#121212] via-[#121212]/90 to-transparent flex items-center">
-            <div className="flex-1 h-[44px] rounded-full bg-[#2A2A2A] border border-[#363636] px-4 flex items-center justify-between gap-2 transition-colors hover:border-[#4A4A4A]">
+          <div
+            className={`px-3.5 pb-2.5 pt-2 flex items-center ${
+              buddyLaneVisible
+                ? 'bg-[#121212]'
+                : 'bg-gradient-to-t from-[#121212] via-[#121212]/90 to-transparent'
+            }`}
+          >
+            <div className="flex-1 h-[46px] rounded-full bg-[#262626] border border-[#343434] pl-4 pr-1 flex items-center justify-between gap-2 transition-colors hover:border-[#444444]">
               <button
                 type="button"
                 onClick={() => onQuickAction('search_usda')}
-                className="flex-1 flex items-center gap-2.5 text-left text-[#9E9E9E] hover:text-white cursor-pointer transition-colors"
+                className="flex-1 flex items-center gap-2.5 text-left text-[#B0B0B0] hover:text-white cursor-pointer transition-colors"
               >
-                <Search className="w-4 h-4 text-[#D4D4D4] shrink-0" />
-                <span className="text-[14px]">Search for a food</span>
+                <Search className="w-[18px] h-[18px] text-[#DCDCDC] shrink-0" />
+                <span className="text-[14px] text-[#9E9E9E]">Search for a food</span>
               </button>
               <button
                 type="button"
                 onClick={() => onQuickAction('scan_barcode')}
                 aria-label="Scan barcode"
-                className="p-1 text-[#D4D4D4] hover:text-white cursor-pointer transition-colors"
+                className="w-10 h-10 rounded-full flex items-center justify-center text-[#DCDCDC] hover:text-white hover:bg-[#2B2B2B] cursor-pointer transition-colors"
               >
                 <Barcode className="w-5 h-5" />
               </button>
@@ -161,7 +179,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           aria-label="Primary Navigation"
           className="bg-[#121212]/95 backdrop-blur-lg border-t border-[#262626] pb-safe"
         >
-          <div className="px-2 pt-2 pb-1.5 grid grid-cols-5 items-center">
+          <div className="px-2 h-16 grid grid-cols-5 items-center">
             {/* Slot 1: Dashboard */}
             <button
               type="button"
@@ -169,12 +187,12 @@ export const AppShell: React.FC<AppShellProps> = ({
               className="mf-press flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
             >
               <LayoutGrid
-                className={`w-[21px] h-[21px] transition-transform duration-200 ${
+                className={`w-[22px] h-[22px] transition-transform duration-200 ${
                   activeTab === 'hub' ? 'text-white fill-white/15 scale-105' : 'text-[#8E8E8E]'
                 }`}
               />
               <span
-                className={`text-[10.5px] font-medium transition-colors ${
+                className={`text-[12px] font-medium transition-colors ${
                   activeTab === 'hub' ? 'text-white' : 'text-[#8E8E8E]'
                 }`}
               >
@@ -189,12 +207,12 @@ export const AppShell: React.FC<AppShellProps> = ({
               className="mf-press flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
             >
               <Apple
-                className={`w-[21px] h-[21px] transition-transform duration-200 ${
+                className={`w-[22px] h-[22px] transition-transform duration-200 ${
                   activeTab === 'nutrition' ? 'text-white scale-105' : 'text-[#8E8E8E]'
                 }`}
               />
               <span
-                className={`text-[10.5px] font-medium transition-colors ${
+                className={`text-[12px] font-medium transition-colors ${
                   activeTab === 'nutrition' ? 'text-white' : 'text-[#8E8E8E]'
                 }`}
               >
@@ -208,9 +226,16 @@ export const AppShell: React.FC<AppShellProps> = ({
                 type="button"
                 onClick={() => openQuickDock(null)}
                 aria-label="Open Quick Capture Dock"
-                className="w-[46px] h-[46px] rounded-full bg-white text-[#121212] flex items-center justify-center shadow-lg hover:scale-105 active:scale-92 transition-transform duration-150 cursor-pointer"
+                aria-expanded={quickDockOpen}
+                className="w-12 h-12 rounded-full bg-white text-[#121212] flex items-center justify-center shadow-lg active:scale-95 cursor-pointer"
               >
-                <Plus className="w-6 h-6 stroke-[2.4]" />
+                <Plus
+                  className="w-6 h-6 stroke-[2.4]"
+                  style={{
+                    transform: quickDockOpen ? 'rotate(45deg)' : 'rotate(0deg)',
+                    transition: 'transform 200ms var(--ease-spring-subtle)',
+                  }}
+                />
               </button>
             </div>
 
@@ -221,12 +246,12 @@ export const AppShell: React.FC<AppShellProps> = ({
               className="mf-press flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
             >
               <Dumbbell
-                className={`w-[21px] h-[21px] transition-transform duration-200 ${
+                className={`w-[22px] h-[22px] transition-transform duration-200 ${
                   activeTab === 'fitness' ? 'text-white scale-105' : 'text-[#8E8E8E]'
                 }`}
               />
               <span
-                className={`text-[10.5px] font-medium transition-colors ${
+                className={`text-[12px] font-medium transition-colors ${
                   activeTab === 'fitness' ? 'text-white' : 'text-[#8E8E8E]'
                 }`}
               >
@@ -247,13 +272,14 @@ export const AppShell: React.FC<AppShellProps> = ({
               >
                 <StrategyNodesIcon active={isStrategyTab} />
                 {showStrategyBadge && (
-                  <span className="absolute -top-1 -right-2 w-4 h-4 rounded-full bg-[#5B9DF9] text-[#111111] text-[10px] font-bold flex items-center justify-center">
-                    !
-                  </span>
+                  <span
+                    aria-label="Check-in ready"
+                    className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-[#5B9DF9] ring-2 ring-[#121212]"
+                  />
                 )}
               </div>
               <span
-                className={`text-[10.5px] font-medium transition-colors ${
+                className={`text-[12px] font-medium transition-colors ${
                   isStrategyTab ? 'text-white' : 'text-[#8E8E8E]'
                 }`}
               >

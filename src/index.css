@@ -23,6 +23,17 @@
     outline: none;
     box-shadow: 0 0 0 2px var(--border-focus);
   }
+
+  /* Global tactile press detent for every button (docs/design.md §5.1) */
+  button:not(:disabled) {
+    transition-property: transform, translate, scale, rotate, background-color, border-color,
+      color, opacity;
+    transition-duration: var(--dur-tap);
+    transition-timing-function: var(--ease-out-snappy);
+  }
+  button:not(:disabled):active {
+    transform: scale(0.975);
+  }
 }
 
 /* Mobile-First Centered App Container (Identical on Mobile & Web) */
@@ -65,7 +76,7 @@
 
 /* Typography Role Helpers */
 .type-hero {
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.1;
@@ -81,21 +92,21 @@
 }
 
 .type-micro-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--text-micro);
+  color: var(--text-secondary);
 }
 
 .type-row-title {
-  font-size: 14px;
+  font-size: 15.5px;
   font-weight: 500;
   color: var(--text-row);
 }
 
 .type-subtext {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 
@@ -120,13 +131,14 @@
   color: #121212;
   font-weight: 600;
   border-radius: 12px;
-  transition: opacity 150ms ease, transform 120ms ease;
+  transition: opacity var(--dur-tap) var(--ease-out-snappy),
+    transform var(--dur-tap) var(--ease-out-snappy);
 }
 .mf-btn-white:hover {
   opacity: 0.92;
 }
 .mf-btn-white:active {
-  transform: scale(0.985);
+  transform: scale(0.975);
 }
 .mf-btn-white:disabled {
   background-color: #2A2A2A;
@@ -163,11 +175,9 @@
 
 @keyframes sheetSlideUp {
   from {
-    opacity: 0;
-    transform: translateY(28px);
+    transform: translateY(100%);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }
@@ -183,8 +193,8 @@
 
 @keyframes screenFadeSlide {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    opacity: 0.94;
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -226,12 +236,32 @@
 }
 
 @keyframes checkInHalo {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.22), 0 18px 40px rgba(0, 0, 0, 0.55);
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.28), 0 18px 40px rgba(0, 0, 0, 0.55);
   }
-  50% {
-    box-shadow: 0 0 0 10px rgba(255, 255, 255, 0), 0 18px 40px rgba(0, 0, 0, 0.55);
+  70%,
+  100% {
+    box-shadow: 0 0 0 15px rgba(255, 255, 255, 0), 0 18px 40px rgba(0, 0, 0, 0.55);
+  }
+}
+
+@keyframes drillInPush {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes rirPop {
+  from {
+    transform: scale(0.85);
+  }
+  to {
+    transform: scale(1);
   }
 }
 
@@ -299,41 +329,51 @@
 }
 
 .animate-sheet-up {
-  animation: sheetSlideUp 0.24s var(--ease-telemetry) both;
+  animation: sheetSlideUp var(--dur-sheet) var(--ease-out-snappy) both;
 }
 
 .mf-backdrop-in {
-  animation: backdropFadeIn 0.18s ease-out both;
+  animation: backdropFadeIn var(--dur-sheet) var(--ease-out-snappy) both;
 }
 
 .mf-screen-enter {
-  animation: screenFadeSlide 0.24s var(--ease-telemetry) both;
+  animation: screenFadeSlide 150ms var(--ease-out-snappy) backwards;
+}
+
+.mf-drill-enter {
+  animation: drillInPush 240ms var(--ease-out-snappy) backwards;
+}
+
+.mf-rir-pop {
+  animation: rirPop 160ms var(--ease-spring-subtle) both;
 }
 
 .mf-card-enter {
-  animation: cardReveal 0.28s var(--ease-telemetry) var(--stagger, 0ms) both;
+  animation: cardReveal 0.28s var(--ease-out-snappy) var(--stagger, 0ms) backwards;
 }
 
 .mf-bubble-in {
-  animation: bubblePop 0.22s var(--ease-telemetry) both;
+  animation: bubblePop 0.22s var(--ease-out-snappy) backwards;
 }
 
 .mf-bar-grow {
   transform-origin: bottom;
-  animation: barGrowY 0.36s var(--ease-telemetry) both;
+  animation: barGrowY 400ms var(--ease-data-flow) var(--stagger, 0ms) both;
 }
 
 .mf-checkin-pulse {
-  animation: checkInHalo 2.6s ease-in-out infinite;
+  animation: checkInHalo 3.2s ease-in-out infinite;
 }
 
 .mf-press {
-  transition: transform 130ms var(--ease-telemetry), background-color 150ms ease,
+  transition: transform 110ms var(--ease-out-snappy), background-color 150ms ease,
     border-color 150ms ease, opacity 150ms ease;
 }
 .mf-press:active {
   transform: scale(0.975);
+  filter: brightness(1.12);
 }
+
 
 .mf-buddy-breathe {
   animation: buddyBreathe 1.8s steps(2, end) infinite;
@@ -359,6 +399,8 @@
   .animate-sheet-up,
   .mf-backdrop-in,
   .mf-screen-enter,
+  .mf-drill-enter,
+  .mf-rir-pop,
   .mf-card-enter,
   .mf-bubble-in,
   .mf-bar-grow,
@@ -370,8 +412,14 @@
   .mf-buddy-speech {
     animation: none !important;
   }
-  .mf-press:active {
+  .mf-press:active,
+  button:active {
     transform: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 100ms !important;
   }
 }
 

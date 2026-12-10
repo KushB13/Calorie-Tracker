@@ -103,13 +103,13 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
         <header className="flex items-center justify-between gap-2">
           <div>
             <h1 className="mf-display-title text-[21px]">FOOD LOG</h1>
-            <div className="text-[12px] text-[#9E9E9E] mt-0.5">{formatShortDate(selectedDate)}</div>
+            <div className="text-[12px] text-[#B0B0B0] mt-0.5">{formatShortDate(selectedDate)}</div>
           </div>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setGapCloserOpen(true)}
-              className="h-9 px-3 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#383838] text-white font-semibold text-[12px] inline-flex items-center gap-1 cursor-pointer transition-colors"
+              className="h-9 px-3 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-white font-semibold text-[13px] inline-flex items-center gap-1 cursor-pointer transition-colors"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#50B87F]" />
               <span>Gaps</span>
@@ -120,7 +120,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                 setLoggerTab('search');
                 setLoggerOpen(true);
               }}
-              className="h-9 px-3.5 rounded-full bg-white text-[#121212] font-semibold text-[12.5px] inline-flex items-center gap-1 cursor-pointer"
+              className="h-9 px-3.5 rounded-full bg-white text-[#121212] font-semibold text-[13px] inline-flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>Log Food</span>
@@ -140,21 +140,21 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
           />
           <div className="grid grid-cols-3 gap-2.5">
             <SegmentedProgressBar
-              label="Protein"
+              label="P"
               value={totals.proteinG}
               target={targets.proteinG}
               color="#F5805B"
               compact
             />
             <SegmentedProgressBar
-              label="Fat"
+              label="F"
               value={totals.fatG}
               target={targets.fatG}
               color="#F8D053"
               compact
             />
             <SegmentedProgressBar
-              label="Carbs"
+              label="C"
               value={totals.carbsG}
               target={targets.carbsG}
               color="#50B87F"
@@ -175,14 +175,14 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
             ]}
           />
           <div className="flex items-center gap-1.5">
-            <Droplets className="w-3.5 h-3.5 text-[#5B9DF9]" />
-            <span className="text-[11.5px] font-mono-telemetry text-[#D4D4D4]">
+            <Droplets className="w-4 h-4 text-[#5B9DF9]" />
+            <span className="text-[13px] font-semibold tabular-telemetry text-[#DCDCDC]">
               {formatWater(todayLog?.waterMl || 0, userDoc.profile.unitSystem)}
             </span>
             <button
               type="button"
               onClick={() => updateWaterMl(selectedDate, 250)}
-              className="px-2 py-1 rounded-full bg-[#2B2B2B] hover:bg-[#363636] text-[10.5px] font-mono-telemetry text-white cursor-pointer"
+              className="px-3.5 py-1.5 min-h-[36px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] font-semibold tabular-telemetry text-white cursor-pointer whitespace-nowrap"
             >
               +250ml
             </button>
@@ -197,7 +197,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
             {/* Multi-select Copy/Move Toolbar */}
             {selectedMealIds.length > 0 && (
               <div className="p-3 rounded-2xl bg-[#222222] border border-white/40 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[12px] font-semibold text-white">
+                <span className="text-[13px] font-semibold text-white">
                   {selectedMealIds.length} selected
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -205,19 +205,19 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                     type="date"
                     value={targetTransferDate}
                     onChange={(e) => setTargetTransferDate(e.target.value)}
-                    className="h-8 px-2 rounded-lg bg-[#2B2B2B] text-[11px] font-mono-telemetry text-white"
+                    className="h-9 px-2.5 rounded-xl bg-[#2B2B2B] text-[13px] tabular-telemetry text-white"
                   />
                   <button
                     type="button"
                     onClick={() => handleTransfer('copy')}
-                    className="h-8 px-2.5 rounded-lg bg-[#2B2B2B] text-[11.5px] text-white inline-flex items-center gap-1 cursor-pointer"
+                    className="h-9 px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Copy className="w-3 h-3" /> Copy
                   </button>
                   <button
                     type="button"
                     onClick={() => handleTransfer('move')}
-                    className="h-8 px-2.5 rounded-lg bg-white text-[#121212] text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    className="h-9 px-3.5 rounded-full bg-white text-[#121212] text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <ArrowRightLeft className="w-3 h-3" /> Move
                   </button>
@@ -226,10 +226,10 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
             )}
 
             {todayLog?.dayQuickEstimateKcal && (
-              <div className="p-3 rounded-xl bg-[#222222] border border-[#2E2E2E] flex items-center justify-between text-[12px]">
-                <span className="text-[#BDBDBD]">
+              <div className="p-3 rounded-xl bg-[#222222] border border-[#2A2A2A] flex items-center justify-between text-[12px]">
+                <span className="text-[#B0B0B0]">
                   Day Quick Estimate:{' '}
-                  <strong className="font-mono-telemetry text-white">
+                  <strong className="tabular-telemetry text-white">
                     {todayLog.dayQuickEstimateKcal} kcal
                   </strong>
                 </span>
@@ -239,7 +239,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                     setLoggerTab('quick_add');
                     setLoggerOpen(true);
                   }}
-                  className="text-[#5B9DF9] cursor-pointer"
+                  className="min-h-[36px] px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] font-semibold text-white cursor-pointer"
                 >
                   Edit
                 </button>
@@ -247,8 +247,8 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
             )}
 
             {groupedMeals.length === 0 && (todayLog?.quickAdds.length || 0) === 0 ? (
-              <div className="p-8 rounded-2xl bg-[#222222] border border-[#2E2E2E] text-center space-y-3">
-                <p className="text-[13px] text-[#9E9E9E]">
+              <div className="p-8 rounded-2xl bg-[#222222] border border-[#2A2A2A] text-center space-y-3">
+                <p className="text-[13px] text-[#B0B0B0]">
                   No foods logged for {formatShortDate(selectedDate)} yet.
                 </p>
                 <button
@@ -257,7 +257,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                     setLoggerTab('search');
                     setLoggerOpen(true);
                   }}
-                  className="h-10 px-5 mf-btn-white text-[13px] cursor-pointer"
+                  className="h-11 px-5 mf-btn-white text-[14px] cursor-pointer"
                 >
                   Search or Scan Food
                 </button>
@@ -269,13 +269,13 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                   return (
                     <div
                       key={groupLabel}
-                      className="rounded-2xl bg-[#222222] border border-[#2E2E2E] overflow-hidden"
+                      className="rounded-[14px] bg-[#222222] border border-[#2A2A2A] overflow-hidden"
                     >
-                      <div className="px-3.5 py-2.5 bg-[#242424] flex items-center justify-between">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9E9E9E]">
+                      <div className="px-3.5 h-11 bg-[#262626] flex items-center justify-between">
+                        <span className="text-[12.5px] font-bold text-white capitalize">
                           {groupLabel}
                         </span>
-                        <span className="text-[12px] font-mono-telemetry font-semibold text-[#5B9DF9]">
+                        <span className="text-[12.5px] tabular-telemetry font-semibold text-[#5B9DF9]">
                           {groupKcal} kcal
                         </span>
                       </div>
@@ -292,19 +292,19 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                                   type="button"
                                   onClick={() => toggleSelectMeal(meal.id)}
                                   aria-label={`Select ${meal.name}`}
-                                  className="text-[#7A7A7A] hover:text-white cursor-pointer shrink-0"
+                                  className="w-9 h-9 -ml-2 rounded-full inline-flex items-center justify-center text-[#8E8E8E] hover:text-white cursor-pointer shrink-0"
                                 >
                                   {checked ? (
-                                    <CheckSquare className="w-4 h-4 text-white" />
+                                    <CheckSquare className="w-5 h-5 text-white" />
                                   ) : (
-                                    <Square className="w-4 h-4" />
+                                    <Square className="w-5 h-5" />
                                   )}
                                 </button>
                                 <div className="min-w-0">
-                                  <div className="text-[13.5px] font-medium text-white truncate">
+                                  <div className="text-[15.5px] font-medium text-[#F5F5F5] truncate">
                                     {meal.name}
                                   </div>
-                                  <div className="text-[11px] font-mono-telemetry text-[#9E9E9E]">
+                                  <div className="text-[12.5px] tabular-telemetry text-[#B0B0B0] mt-0.5 truncate">
                                     {meal.calories} kcal • {Math.round(meal.proteinG)}P{' '}
                                     {Math.round(meal.fatG)}F {Math.round(meal.carbsG)}C •{' '}
                                     {meal.servingLabel}
@@ -315,9 +315,9 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                                 type="button"
                                 onClick={() => removeMealEntry(selectedDate, meal.id)}
                                 aria-label={`Delete ${meal.name}`}
-                                className="p-1.5 rounded-lg text-[#7A7A7A] hover:text-white cursor-pointer shrink-0"
+                                className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full text-[#8E8E8E] hover:text-white hover:bg-[#2B2B2B] cursor-pointer"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           );
@@ -328,8 +328,8 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                 })}
 
                 {(todayLog?.quickAdds.length || 0) > 0 && (
-                  <div className="rounded-2xl bg-[#222222] border border-[#2E2E2E] overflow-hidden">
-                    <div className="px-3.5 py-2.5 bg-[#242424] text-[11px] font-semibold uppercase tracking-wider text-[#9E9E9E]">
+                  <div className="rounded-2xl bg-[#222222] border border-[#2A2A2A] overflow-hidden">
+                    <div className="px-3.5 h-11 flex items-center bg-[#262626] text-[12.5px] font-bold text-white">
                       Quick-Add Entries
                     </div>
                     <div className="divide-y divide-[#2A2A2A]">
@@ -339,17 +339,18 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                           className="px-3.5 py-2.5 flex items-center justify-between"
                         >
                           <div>
-                            <div className="text-[13.5px] font-medium text-white">{qa.label}</div>
-                            <div className="text-[11px] font-mono-telemetry text-[#9E9E9E]">
+                            <div className="text-[15.5px] font-medium text-[#F5F5F5]">{qa.label}</div>
+                            <div className="text-[12.5px] tabular-telemetry text-[#B0B0B0] mt-0.5">
                               {qa.calories} kcal • {qa.proteinG}P {qa.fatG}F {qa.carbsG}C
                             </div>
                           </div>
                           <button
                             type="button"
                             onClick={() => removeQuickAddEntry(selectedDate, qa.id)}
-                            className="p-1.5 text-[#7A7A7A] hover:text-white cursor-pointer"
+                            aria-label={`Delete ${qa.label}`}
+                            className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full text-[#8E8E8E] hover:text-white hover:bg-[#2B2B2B] cursor-pointer"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       ))}

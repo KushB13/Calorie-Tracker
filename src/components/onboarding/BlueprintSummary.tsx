@@ -49,7 +49,7 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
             type="button"
             onClick={onBack}
             aria-label="Back"
-            className="w-8 h-8 flex items-center justify-start text-white cursor-pointer"
+            className="w-9 h-9 flex items-center justify-start text-white cursor-pointer"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
@@ -97,7 +97,7 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
 
           <div className="relative pl-12 space-y-6">
             {/* Vertical Line */}
-            <div className="absolute left-[15px] top-3 bottom-3 w-[1.5px] bg-[#3E3E3E]" />
+            <div className="absolute left-[15px] top-3 bottom-3 w-[1.5px] bg-[#343434]" />
 
             {/* Step 1: Estimated Expenditure */}
             <div className="relative">
@@ -105,10 +105,10 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
                 1
               </div>
               <div className="text-[16px] font-medium text-white">Estimated Expenditure</div>
-              <div className="text-[16px] font-semibold font-mono-telemetry text-[#5B9DF9] mt-0.5">
+              <div className="text-[16px] font-semibold tabular-telemetry text-[#5B9DF9] mt-0.5">
                 {activePlan.initialTDEE.toLocaleString()} kcal
               </div>
-              <p className="text-[13.5px] text-[#C8C8C8] leading-relaxed mt-1.5">
+              <p className="text-[13.5px] text-[#DCDCDC] leading-relaxed mt-1.5">
                 As you log meals and weigh-ins, your estimated energy expenditure will be
                 continuously refined. Based on your onboarding data (
                 {activePlan.bmrFormula === 'katch_mcardle' ? 'Katch-McArdle' : 'Mifflin-St Jeor'}),
@@ -123,10 +123,10 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
                 2
               </div>
               <div className="text-[16px] font-medium text-white">Average Target</div>
-              <div className="text-[16px] font-semibold font-mono-telemetry text-[#50B87F] mt-0.5">
+              <div className="text-[16px] font-semibold tabular-telemetry text-[#50B87F] mt-0.5">
                 {macroTargets.calories.toLocaleString()} kcal
               </div>
-              <p className="text-[13.5px] text-[#C8C8C8] leading-relaxed mt-1.5">
+              <p className="text-[13.5px] text-[#DCDCDC] leading-relaxed mt-1.5">
                 Your goal is {goalPhraseMap[activePlan.goal] || 'steady progression'}, so your daily
                 average Calorie target is {macroTargets.calories.toLocaleString()} kcal
                 {activePlan.calorieCyclingEnabled
@@ -142,10 +142,10 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
                 3
               </div>
               <div className="text-[16px] font-medium text-white">Target Protein</div>
-              <div className="text-[16px] font-semibold font-mono-telemetry text-[#F5805B] mt-0.5">
+              <div className="text-[16px] font-semibold tabular-telemetry text-[#F5805B] mt-0.5">
                 {proteinPerLb} g/lb ({macroTargets.proteinG}g/day)
               </div>
-              <p className="text-[13.5px] text-[#C8C8C8] leading-relaxed mt-1.5">
+              <p className="text-[13.5px] text-[#DCDCDC] leading-relaxed mt-1.5">
                 Given your goal and training profile, consuming {proteinPerLb} g/lb of body weight
                 in protein supports muscle retention, hypertrophy, and satiety.
               </p>
@@ -160,7 +160,7 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
               <div className="text-[16px] font-semibold text-[#F8D053] mt-0.5">
                 {dietName} • {activePlan.splitName}
               </div>
-              <p className="text-[13.5px] text-[#C8C8C8] leading-relaxed mt-1.5">
+              <p className="text-[13.5px] text-[#DCDCDC] leading-relaxed mt-1.5">
                 We distributed your remaining Calorie budget between carbs ({macroTargets.carbsG}g)
                 and fat ({macroTargets.fatG}g) in accordance with the {dietName} diet, paired with{' '}
                 {activePlan.splitDays.length > 0
@@ -175,7 +175,7 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
         {/* What's Next */}
         <div className="space-y-1.5 pt-2">
           <h3 className="text-[20px] font-semibold text-white">What's Next</h3>
-          <p className="text-[13.5px] text-[#BDBDBD] leading-relaxed">
+          <p className="text-[13.5px] text-[#B0B0B0] leading-relaxed">
             We'll monitor your Calorie intake and changes in body weight to refine and improve your
             estimated expenditure each {activePlan.checkInDay}—completely adherence-neutral, never
             punitive.

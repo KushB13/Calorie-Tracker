@@ -109,16 +109,16 @@ const BuddyInlineVisualCard: React.FC<{
       },
     ];
     return (
-      <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2">
+      <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2">
         {channels.map((c) => {
           const pct = Math.min(100, Math.round((c.val / c.target) * 100));
           return (
             <div key={c.label} className="space-y-1">
               <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
-                <span className="text-[#BDBDBD] font-medium">{c.label}</span>
-                <span className="font-mono-telemetry text-white font-semibold">
+                <span className="text-[#B0B0B0] font-medium">{c.label}</span>
+                <span className="tabular-telemetry text-white font-semibold">
                   {c.val}
-                  <span className="text-[#8A8A8A] font-normal">
+                  <span className="text-[#8E8E8E] font-normal">
                     /{c.target}
                     {c.unit}
                   </span>
@@ -141,10 +141,10 @@ const BuddyInlineVisualCard: React.FC<{
     const pct = Math.max(0, Math.min(100, Math.round(snapshot.microCoveragePct)));
     const barColor = pct >= 75 ? '#50B87F' : pct >= 45 ? '#F8D053' : '#A882F6';
     return (
-      <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2.5">
+      <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2.5">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[13px] font-medium text-[#BDBDBD]">84-Micro DRI Coverage</span>
-          <span className="text-[15px] font-mono-telemetry font-bold" style={{ color: barColor }}>
+          <span className="text-[13px] font-medium text-[#B0B0B0]">84-Micro DRI Coverage</span>
+          <span className="text-[15px] tabular-telemetry font-bold" style={{ color: barColor }}>
             {pct}%
           </span>
         </div>
@@ -174,10 +174,10 @@ const BuddyInlineVisualCard: React.FC<{
     const targetSets = 40;
     const pct = Math.min(100, Math.round((snapshot.weeklyHardSets / targetSets) * 100));
     return (
-      <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2">
+      <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[13px] font-medium text-[#BDBDBD]">Weekly Hard Sets</span>
-          <span className="text-[15px] font-mono-telemetry font-bold text-[#A882F6]">
+          <span className="text-[13px] font-medium text-[#B0B0B0]">Weekly Hard Sets</span>
+          <span className="text-[15px] tabular-telemetry font-bold text-[#A882F6]">
             {snapshot.weeklyHardSets} sets
           </span>
         </div>
@@ -187,7 +187,7 @@ const BuddyInlineVisualCard: React.FC<{
             style={{ width: `${Math.max(snapshot.weeklyHardSets > 0 ? 8 : 0, pct)}%` }}
           />
         </div>
-        <div className="text-[12px] font-mono-telemetry text-[#9E9E9E]">
+        <div className="text-[12px] tabular-telemetry text-[#B0B0B0]">
           Steps today: {snapshot.steps.toLocaleString()}
         </div>
       </div>
@@ -197,25 +197,25 @@ const BuddyInlineVisualCard: React.FC<{
   // 'trend'
   const waterPct = Math.min(100, Math.round((snapshot.waterMl / 2500) * 100));
   return (
-    <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2.5">
+    <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2.5">
       <div className="grid grid-cols-2 gap-2.5">
         <div className="space-y-0.5">
-          <div className="text-[12px] text-[#9E9E9E]">Trend Weight</div>
-          <div className="text-[16px] font-mono-telemetry font-bold text-[#A882F6]">
+          <div className="text-[12px] text-[#B0B0B0]">Trend Weight</div>
+          <div className="text-[16px] tabular-telemetry font-bold text-[#A882F6]">
             {snapshot.trendLabel}
           </div>
         </div>
         <div className="space-y-0.5">
-          <div className="text-[12px] text-[#9E9E9E]">Est. Expenditure</div>
-          <div className="text-[16px] font-mono-telemetry font-bold text-[#E87E5D]">
+          <div className="text-[12px] text-[#B0B0B0]">Est. Expenditure</div>
+          <div className="text-[16px] tabular-telemetry font-bold text-[#E87E5D]">
             {snapshot.estimatedTDEE ? `${snapshot.estimatedTDEE} kcal` : `${snapshot.calorieTarget} kcal`}
           </div>
         </div>
       </div>
       <div className="space-y-1">
-        <div className="flex items-baseline justify-between text-[12px] text-[#9E9E9E]">
+        <div className="flex items-baseline justify-between text-[12px] text-[#B0B0B0]">
           <span>Hydration</span>
-          <span className="font-mono-telemetry text-white font-semibold">
+          <span className="tabular-telemetry text-white font-semibold">
             {snapshot.waterMl} ml
           </span>
         </div>
@@ -638,10 +638,10 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               onClick={() => setRoamEnabled(!roamEnabled)}
               aria-pressed={roamEnabled}
               title={roamEnabled ? 'Pause screen roaming' : 'Enable screen roaming'}
-              className={`mf-press h-9 px-3 rounded-full border text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`mf-press h-9 px-3 rounded-full border text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                 roamEnabled
-                  ? 'bg-[#2B2B2B] border-[#3E3E3E] text-white'
-                  : 'bg-[#1F1F1F] border-[#343434] text-[#9E9E9E]'
+                  ? 'bg-[#2B2B2B] border-[#444444] text-white'
+                  : 'bg-[#1F1F1F] border-[#343434] text-[#B0B0B0]'
               }`}
             >
               {roamEnabled ? (
@@ -651,7 +651,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
                 </>
               ) : (
                 <>
-                  <Pause className="w-3.5 h-3.5 text-[#9E9E9E]" />
+                  <Pause className="w-3.5 h-3.5 text-[#B0B0B0]" />
                   <span>Docked</span>
                 </>
               )}
@@ -660,10 +660,10 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
             <button
               type="button"
               onClick={() => setPickerOpen((o) => !o)}
-              className={`mf-press h-9 px-3 rounded-full text-[12.5px] font-semibold cursor-pointer ${
+              className={`mf-press h-9 px-3 rounded-full text-[13px] font-semibold cursor-pointer ${
                 pickerOpen
                   ? 'bg-white text-[#121212]'
-                  : 'bg-[#2B2B2B] hover:bg-[#363636] border border-[#3A3A3A] text-white'
+                  : 'bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-white'
               }`}
             >
               {pickerOpen ? 'Done' : '5 Avatars'}
@@ -673,7 +673,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               type="button"
               onClick={onBack}
               aria-label="Close Buddy Chat"
-              className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#363636] flex items-center justify-center text-white cursor-pointer"
+              className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -681,7 +681,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
         </header>
 
         {/* Pixel Buddy Live Showcase Card */}
-        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3.5 mf-card-enter">
+        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3.5 mf-card-enter">
           <div className="flex items-center gap-4">
             {/* Interactive Pixel Stage — tapping the buddy gives a happy hop */}
             <button
@@ -691,7 +691,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
                 window.setTimeout(() => setStageMood('idle'), 500);
               }}
               aria-label={`Pet ${def.name}`}
-              className="relative w-[84px] h-[84px] rounded-2xl bg-[#161616] border border-[#2E2E2E] flex items-center justify-center shrink-0 overflow-hidden cursor-pointer active:scale-95 transition-transform"
+              className="relative w-[84px] h-[84px] rounded-2xl bg-[#161616] border border-[#2A2A2A] flex items-center justify-center shrink-0 overflow-hidden cursor-pointer active:scale-95 transition-transform"
             >
               {/* Subtle pixel habitat floor line */}
               <div
@@ -714,9 +714,9 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[17px] font-bold text-white">{def.name}</span>
-                <span className="text-[12.5px] font-medium text-[#9E9E9E]">{def.kind}</span>
+                <span className="text-[12.5px] font-medium text-[#B0B0B0]">{def.kind}</span>
               </div>
-              <p className="text-[13.5px] text-[#BDBDBD] leading-snug">{def.tagline}</p>
+              <p className="text-[13.5px] text-[#B0B0B0] leading-snug">{def.tagline}</p>
             </div>
           </div>
 
@@ -726,12 +726,12 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               const pct = Math.min(100, Math.round((m.val / m.target) * 100));
               return (
                 <div key={m.label} className="space-y-1">
-                  <div className="text-[11.5px] font-medium text-[#9E9E9E] truncate">{m.label}</div>
-                  <div className="text-[12.5px] font-mono-telemetry font-semibold text-white truncate">
+                  <div className="text-[12px] font-medium text-[#B0B0B0] truncate">{m.label}</div>
+                  <div className="text-[12.5px] tabular-telemetry font-semibold text-white truncate">
                     {m.val}
                     {m.unit}
                   </div>
-                  <div className="h-2 rounded-full bg-[#1B1B1B] overflow-hidden">
+                  <div className="h-2 rounded-full bg-[#2B2B2B] overflow-hidden">
                     <div
                       className="h-full rounded-full mf-bar-grow transition-all duration-300"
                       style={{ width: `${Math.max(pct > 0 ? 6 : 0, pct)}%`, backgroundColor: m.color }}
@@ -744,17 +744,17 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
           {/* Inline 5-Avatar Strip / Full Selector */}
           {pickerOpen ? (
-            <div className="pt-2.5 border-t border-[#2E2E2E] space-y-2.5 mf-card-enter">
+            <div className="pt-2.5 border-t border-[#2A2A2A] space-y-2.5 mf-card-enter">
               <div className="flex items-center justify-between">
-                <span className="text-[12.5px] font-semibold text-[#D4D4D4]">
+                <span className="text-[12.5px] font-semibold text-[#DCDCDC]">
                   Choose Your Partner (5 Avatars)
                 </span>
-                <span className="text-[12px] text-[#8A8A8A]">Saved</span>
+                <span className="text-[12px] text-[#8E8E8E]">Saved</span>
               </div>
               <BuddyPickerGrid selected={species} onSelect={handleSelectSpecies} />
             </div>
           ) : (
-            <div className="pt-2.5 border-t border-[#2E2E2E]">
+            <div className="pt-2.5 border-t border-[#2A2A2A]">
               <BuddyPickerGrid selected={species} onSelect={handleSelectSpecies} compact />
             </div>
           )}
@@ -779,10 +779,10 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
                 className={`max-w-[92%] rounded-2xl px-4 py-3.5 text-[14px] leading-relaxed whitespace-pre-line ${
                   msg.role === 'user'
                     ? 'bg-[#2B2B2B] border border-[#444444] text-white rounded-br-md'
-                    : 'bg-[#222222] border border-[#2E2E2E] text-[#F5F5F5] rounded-bl-md'
+                    : 'bg-[#222222] border border-[#2A2A2A] text-[#F5F5F5] rounded-bl-md'
                 }`}
               >
-                <div className="flex items-center gap-1.5 text-[11.5px] font-mono-telemetry uppercase text-[#9E9E9E] mb-1.5">
+                <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#B0B0B0] mb-1.5">
                   {msg.role === 'buddy' ? (
                     <>
                       <span
@@ -793,7 +793,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
                     </>
                   ) : (
                     <>
-                      <User className="w-3.5 h-3.5 text-[#BDBDBD]" />
+                      <User className="w-3.5 h-3.5 text-[#B0B0B0]" />
                       <span>You</span>
                     </>
                   )}
@@ -814,9 +814,9 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
                 {/* Applied Live Plan Diff Card with 1-Tap Undo */}
                 {msg.changes && msg.changes.length > 0 && (
-                  <div className="mt-3 pt-2.5 border-t border-[#2E2E2E] space-y-2">
+                  <div className="mt-3 pt-2.5 border-t border-[#2A2A2A] space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#50B87F]">
+                      <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#50B87F]">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>{msg.undone ? 'Reverted' : 'Applied Live'}</span>
                       </span>
@@ -824,7 +824,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
                         <button
                           type="button"
                           onClick={() => handleUndo(msg.id, msg.undoSnapshot!)}
-                          className="mf-press inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white text-[#121212] text-[12px] font-semibold cursor-pointer"
+                          className="mf-press inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-full bg-white text-[#121212] text-[13px] font-semibold cursor-pointer"
                         >
                           <RotateCcw className="w-3 h-3" />
                           <span>Undo</span>
@@ -834,13 +834,13 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
                     {msg.changes.map((c, idx) => (
                       <div
                         key={idx}
-                        className={`px-3 py-2 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] flex items-center justify-between gap-2 text-[12.5px] ${
+                        className={`px-3 py-2 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] flex items-center justify-between gap-2 text-[12.5px] ${
                           msg.undone ? 'opacity-50 line-through' : ''
                         }`}
                       >
-                        <span className="text-[#9E9E9E] shrink-0">{c.label}</span>
-                        <span className="font-mono-telemetry text-white flex items-center gap-1.5 truncate">
-                          <span className="text-[#8A8A8A] truncate max-w-[90px]">{c.before}</span>
+                        <span className="text-[#B0B0B0] shrink-0">{c.label}</span>
+                        <span className="tabular-telemetry text-white flex items-center gap-1.5 truncate">
+                          <span className="text-[#8E8E8E] truncate max-w-[90px]">{c.before}</span>
                           <ArrowRight className="w-3.5 h-3.5 text-[#50B87F] shrink-0" />
                           <span className="text-[#50B87F] font-semibold truncate">{c.after}</span>
                         </span>
@@ -856,7 +856,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
                 {/* 1-Tap "Walk me there" navigation pill when buddy locates a screen/tool */}
                 {msg.destination && BUDDY_DESTINATIONS[msg.destination] && (
-                  <div className="mt-3 pt-2.5 border-t border-[#2E2E2E]">
+                  <div className="mt-3 pt-2.5 border-t border-[#2A2A2A]">
                     <button
                       type="button"
                       onClick={() => handleFollowDestination(msg.destination!)}
@@ -873,7 +873,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
           ))}
 
           {thinking && (
-            <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-[#222222] border border-[#2E2E2E] text-[13px] font-mono-telemetry text-[#BDBDBD] mf-bubble-in">
+            <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-[#222222] border border-[#2A2A2A] text-[13px] tabular-telemetry text-[#B0B0B0] mf-bubble-in">
               <Sparkles className="w-4 h-4" style={{ color: def.accent }} />
               <span>{def.name} is thinking...</span>
             </div>
@@ -890,7 +890,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               key={p}
               type="button"
               onClick={() => void handleSend(p)}
-              className="mf-press shrink-0 px-3.5 py-2 rounded-full bg-[#222222] hover:bg-[#2B2B2B] border border-[#343434] text-[12.5px] text-[#EFEFEF] cursor-pointer"
+              className="mf-press shrink-0 px-3.5 py-2 rounded-full bg-[#222222] hover:bg-[#2B2B2B] border border-[#343434] text-[12.5px] text-[#F5F5F5] cursor-pointer"
             >
               {p}
             </button>
@@ -909,7 +909,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={`Ask ${def.name} anything or update your plan...`}
-            className="flex-1 h-[46px] px-4 rounded-full bg-[#2A2A2A] border border-[#363636] text-[14px] text-white placeholder:text-[#9E9E9E]"
+            className="flex-1 h-[46px] px-4 rounded-full bg-[#2A2A2A] border border-[#343434] text-[14px] text-white placeholder:text-[#B0B0B0]"
           />
           <button
             type="submit"

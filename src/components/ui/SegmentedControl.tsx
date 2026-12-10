@@ -29,7 +29,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="tablist"
       className={[
-        'inline-flex items-center p-1 rounded-full bg-[#262626] border border-[#323232]',
+        'inline-flex items-center p-1 rounded-full bg-[#262626] border border-[#343434]',
         fullWidth ? 'w-full' : '',
         className,
       ]
@@ -48,10 +48,10 @@ export function SegmentedControl<T extends string>({
             className={[
               'relative flex items-center justify-center gap-1 rounded-full font-medium transition-all duration-150 cursor-pointer whitespace-nowrap',
               fullWidth ? 'flex-1' : '',
-              size === 'sm' ? 'px-3 py-1.5 text-[12px]' : 'px-4 py-2 text-[13px]',
+              size === 'sm' ? 'px-3 py-1.5 min-h-[36px] text-[13px]' : 'px-4 py-2 text-[13px]',
               active
                 ? 'bg-[#FFFFFF] text-[#121212] font-semibold shadow-sm'
-                : 'text-[#B5B5B5] hover:text-[#FFFFFF]',
+                : 'text-[#B0B0B0] hover:text-[#FFFFFF]',
             ]
               .filter(Boolean)
               .join(' ')}
@@ -59,8 +59,8 @@ export function SegmentedControl<T extends string>({
             <span>{opt.label}</span>
             {opt.badge && (
               <span
-                className={`text-[10px] font-mono-telemetry px-1.5 rounded-full ${
-                  active ? 'bg-black/10 text-[#121212]' : 'bg-white/10 text-[#BDBDBD]'
+                className={`text-[12px] tabular-telemetry px-1.5 rounded-full ${
+                  active ? 'bg-black/10 text-[#121212]' : 'bg-white/10 text-[#B0B0B0]'
                 }`}
               >
                 {opt.badge}

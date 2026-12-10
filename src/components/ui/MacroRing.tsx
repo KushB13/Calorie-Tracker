@@ -50,10 +50,10 @@ export const MacroRing: React.FC<MacroRingProps> = ({
 
   const labelClass =
     size >= 130
-      ? 'text-[10.5px] tracking-[0.06em]'
+      ? 'text-[12px] tracking-[0.06em]'
       : size >= 96
-        ? 'text-[9px] tracking-[0.04em]'
-        : 'text-[8px] tracking-[0.02em]';
+        ? 'text-[12px] tracking-[0.04em]'
+        : '';
 
   return (
     <div
@@ -114,15 +114,17 @@ export const MacroRing: React.FC<MacroRingProps> = ({
         <span
           className={`font-bold tracking-tight tabular-telemetry leading-none ${
             size >= 130 ? 'text-[26px]' : size >= 92 ? 'text-[17px]' : 'text-[14px]'
-          } ${isOver ? 'text-[#B3B3B3]' : 'text-white'}`}
+          } ${isOver ? 'text-[#B0B0B0]' : 'text-white'}`}
         >
           {centerPrimary}
         </span>
-        <span
-          className={`mt-1 font-semibold uppercase text-[#9E9E9E] leading-none max-w-full truncate ${labelClass}`}
-        >
-          {centerSub}
-        </span>
+        {size >= 96 && (
+          <span
+            className={`mt-1 font-semibold uppercase text-[#B0B0B0] leading-none max-w-full truncate ${labelClass}`}
+          >
+            {centerSub}
+          </span>
+        )}
       </div>
     </div>
   );

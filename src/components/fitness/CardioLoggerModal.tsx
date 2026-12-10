@@ -53,7 +53,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
     >
       <div className="space-y-4">
         {/* Daily Steps Updater */}
-        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
+        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
           <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
             <Footprints className="w-4 h-4 text-[#50B87F]" />
             <span>Daily Step Count</span>
@@ -82,7 +82,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
         </div>
 
         {/* Dedicated Cardio Session Logger */}
-        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E] space-y-3">
+        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
           <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
             <HeartPulse className="w-4 h-4 text-[#5B9DF9]" />
             <span>Log Cardio Session</span>
@@ -97,7 +97,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
                 className={`p-2.5 rounded-xl border text-left text-[12px] cursor-pointer transition-colors ${
                   modality === key
                     ? 'bg-[#2B2B2B] border-white text-white font-medium'
-                    : 'bg-[#1A1A1A] border-[#303030] text-[#9E9E9E] hover:text-white'
+                    : 'bg-[#181818] border-[#2A2A2A] text-[#B0B0B0] hover:text-white'
                 }`}
               >
                 {CARDIO_MODALITIES[key].label}
@@ -125,7 +125,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
                   className={`px-3 py-2 rounded-xl border text-[12px] capitalize cursor-pointer transition-colors ${
                     intensity === int
                       ? 'bg-white border-white text-[#121212] font-semibold'
-                      : 'bg-[#1A1A1A] border-[#303030] text-[#9E9E9E]'
+                      : 'bg-[#181818] border-[#2A2A2A] text-[#B0B0B0]'
                   }`}
                 >
                   {int}
@@ -134,8 +134,8 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-[#1A1A1A] border border-[#303030] flex items-center justify-between text-[12px] font-mono-telemetry">
-            <span className="text-[#9E9E9E]">MET {preview.metValue} • Estimated Burn</span>
+          <div className="p-3 rounded-xl bg-[#181818] border border-[#2A2A2A] flex items-center justify-between text-[12px] tabular-telemetry">
+            <span className="text-[#B0B0B0]">MET {preview.metValue} • Estimated Burn</span>
             <span className="text-[#50B87F] font-bold">
               ~{preview.estimatedCaloriesBurned} kcal
             </span>

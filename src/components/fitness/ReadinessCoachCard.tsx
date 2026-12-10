@@ -203,7 +203,7 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
           onClick={() => void runAssessment(true)}
           disabled={loading}
           aria-label="Refresh Readiness Assessment"
-          className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white cursor-pointer disabled:opacity-50 shrink-0"
+          className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#DCDCDC] hover:text-white cursor-pointer disabled:opacity-50 shrink-0"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#5B9DF9]' : ''}`} />
         </button>
@@ -221,14 +221,14 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
           )}
 
           {/* Horizontal 0-100 Readiness Gauge Bar */}
-          <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] space-y-2">
+          <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-[13.5px] font-semibold" style={{ color: accent }}>
                 {statusLabel}
               </span>
-              <span className="text-[16px] font-mono-telemetry font-bold text-white">
+              <span className="text-[16px] tabular-telemetry font-bold text-white">
                 {readinessScore}
-                <span className="text-[12px] font-normal text-[#8A8A8A]">/100</span>
+                <span className="text-[12px] font-normal text-[#8E8E8E]">/100</span>
               </span>
             </div>
             <div className="h-2.5 rounded-full bg-[#262626] overflow-hidden">
@@ -237,7 +237,7 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
                 style={{ width: `${Math.max(6, readinessScore)}%`, backgroundColor: accent }}
               />
             </div>
-            <div className="flex items-center justify-between text-[12.5px] font-mono-telemetry text-[#9E9E9E]">
+            <div className="flex items-center justify-between text-[12.5px] tabular-telemetry text-[#B0B0B0]">
               <span>{metrics.weeklyHardSets} hard sets / 7d</span>
               <span>
                 {assessment.deficitDepthKcal > 0
@@ -247,7 +247,7 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
             </div>
           </div>
 
-          <p className="text-[14px] text-[#D4D4D4] leading-relaxed">{assessment.guidance}</p>
+          <p className="text-[14px] text-[#DCDCDC] leading-relaxed">{assessment.guidance}</p>
 
           {assessment.status === 'deload' && (
             <button

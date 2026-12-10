@@ -129,7 +129,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
       subtitle={`${selectedDate} • Updates EMA Trend Weight (α = 0.13)`}
     >
       <form onSubmit={handleSave} className="space-y-4">
-        <div className="p-3 rounded-2xl bg-[#222222] border border-[#2E2E2E]">
+        <div className="p-3 rounded-2xl bg-[#222222] border border-[#2A2A2A]">
           <HorizontalRulerDial
             label={`SCALE WEIGHT (${weightUnitLabel(unitSystem).toUpperCase()})`}
             value={wtDisp}
@@ -151,7 +151,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
               placeholder="Optional"
               value={bodyFatPct}
               onChange={(e) => setBodyFatPct(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#222222] border border-[#343434] font-mono-telemetry text-[13px] text-white placeholder:text-[#7A7A7A]"
+              className="w-full h-10 px-3 rounded-xl bg-[#222222] border border-[#343434] tabular-telemetry text-[13px] text-white placeholder:text-[#9E9E9E]"
             />
           </div>
           <div>
@@ -164,7 +164,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
               placeholder="Optional"
               value={waistDisp}
               onChange={(e) => setWaistDisp(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#222222] border border-[#343434] font-mono-telemetry text-[13px] text-white placeholder:text-[#7A7A7A]"
+              className="w-full h-10 px-3 rounded-xl bg-[#222222] border border-[#343434] tabular-telemetry text-[13px] text-white placeholder:text-[#9E9E9E]"
             />
           </div>
           <div>
@@ -177,7 +177,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
               placeholder="Optional"
               value={armDisp}
               onChange={(e) => setArmDisp(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#222222] border border-[#343434] font-mono-telemetry text-[13px] text-white placeholder:text-[#7A7A7A]"
+              className="w-full h-10 px-3 rounded-xl bg-[#222222] border border-[#343434] tabular-telemetry text-[13px] text-white placeholder:text-[#9E9E9E]"
             />
           </div>
         </div>
@@ -189,7 +189,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
             placeholder="Morning fasted, post-training day, etc."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="w-full h-10 px-3 rounded-xl bg-[#222222] border border-[#343434] text-[13px] text-white placeholder:text-[#7A7A7A]"
+            className="w-full h-10 px-3 rounded-xl bg-[#222222] border border-[#343434] text-[13px] text-white placeholder:text-[#9E9E9E]"
           />
         </div>
 

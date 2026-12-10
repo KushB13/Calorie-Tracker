@@ -54,12 +54,12 @@ export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
         </div>
 
         {/* Visual Barbell Sleeve Preview */}
-        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2E2E2E]">
+        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A]">
           <div className="type-micro-label mb-3 text-center">PLATES PER SIDE</div>
           <div className="flex items-center justify-center gap-1 min-h-[84px]">
             <div className="w-10 h-3 rounded-l bg-[#525252]" />
             {breakdown.platesPerSide.length === 0 ? (
-              <span className="text-[12px] text-[#9E9E9E] px-3">Empty Bar Only</span>
+              <span className="text-[12px] text-[#B0B0B0] px-3">Empty Bar Only</span>
             ) : (
               breakdown.platesPerSide.flatMap((p) =>
                 Array.from({ length: p.count }).map((_, i) => {
@@ -68,7 +68,7 @@ export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
                   return (
                     <div
                       key={`${p.plate}-${i}`}
-                      className="w-6 rounded flex items-center justify-center text-[10px] font-mono-telemetry font-bold text-[#121212]"
+                      className="w-6 rounded flex items-center justify-center text-[12px] tabular-telemetry font-bold text-[#121212]"
                       style={{ height: h, backgroundColor: col }}
                     >
                       {p.plate}
@@ -80,8 +80,8 @@ export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
             <div className="w-4 h-3 rounded-r bg-[#6E6E6E]" />
           </div>
 
-          <div className="mt-3 pt-3 border-t border-[#333333] flex items-center justify-between text-[12px] font-mono-telemetry">
-            <span className="text-[#9E9E9E]">Load Per Side:</span>
+          <div className="mt-3 pt-3 border-t border-[#343434] flex items-center justify-between text-[12px] tabular-telemetry">
+            <span className="text-[#B0B0B0]">Load Per Side:</span>
             <span className="text-white font-semibold">
               {breakdown.platesPerSide.length === 0
                 ? '0'
@@ -89,8 +89,8 @@ export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
               {breakdown.unit}
             </span>
           </div>
-          <div className="mt-1 flex items-center justify-between text-[12px] font-mono-telemetry">
-            <span className="text-[#9E9E9E]">Achievable / DB Equiv:</span>
+          <div className="mt-1 flex items-center justify-between text-[12px] tabular-telemetry">
+            <span className="text-[#B0B0B0]">Achievable / DB Equiv:</span>
             <span className="text-[#5B9DF9] font-semibold">
               {breakdown.achievableWeight} {breakdown.unit} ({Math.round(targetWeight / 2)}{' '}
               {breakdown.unit}/hand)

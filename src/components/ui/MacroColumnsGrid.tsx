@@ -70,13 +70,13 @@ export const MacroColumnsGrid: React.FC<MacroColumnsGridProps> = ({
           style={{ ['--stagger' as string]: `${idx * 32}ms` }}
         >
           {/* Sky-Blue Calorie Pill */}
-          <div className="w-full py-1 rounded-full bg-[#5B9DF9] text-[#111111] font-mono-telemetry text-[10px] font-bold text-center">
+          <div className="w-full py-1 rounded-full bg-[#5B9DF9] text-[#121212] tabular-telemetry text-[12px] font-bold text-center">
             {col.kcal}
           </div>
 
           {/* Protein Block (#F5805B) */}
           <div
-            className="w-full rounded-[4px] bg-[#F5805B] text-[#111111] font-mono-telemetry text-[10px] font-semibold flex items-center justify-center mf-bar-grow"
+            className="w-full rounded-[4px] bg-[#F5805B] text-[#121212] tabular-telemetry text-[12px] font-semibold flex items-center justify-center mf-bar-grow"
             style={{ height: col.pHeight, animationDelay: `${idx * 30}ms` }}
           >
             {col.protein} P
@@ -84,7 +84,7 @@ export const MacroColumnsGrid: React.FC<MacroColumnsGridProps> = ({
 
           {/* Fat Block (#F8D053) */}
           <div
-            className="w-full rounded-[4px] bg-[#F8D053] text-[#111111] font-mono-telemetry text-[10px] font-semibold flex items-center justify-center mf-bar-grow"
+            className="w-full rounded-[4px] bg-[#F8D053] text-[#121212] tabular-telemetry text-[12px] font-semibold flex items-center justify-center mf-bar-grow"
             style={{ height: col.fHeight, animationDelay: `${idx * 30 + 40}ms` }}
           >
             {col.fat} F
@@ -92,14 +92,14 @@ export const MacroColumnsGrid: React.FC<MacroColumnsGridProps> = ({
 
           {/* Carbs Block (#50B87F) */}
           <div
-            className="w-full rounded-[4px] bg-[#50B87F] text-[#111111] font-mono-telemetry text-[10px] font-semibold flex items-center justify-center mf-bar-grow"
+            className="w-full rounded-[4px] bg-[#50B87F] text-[#121212] tabular-telemetry text-[12px] font-semibold flex items-center justify-center mf-bar-grow"
             style={{ height: col.cHeight, animationDelay: `${idx * 30 + 80}ms` }}
           >
             {col.carbs} C
           </div>
 
           {/* Weekday Label */}
-          <span className="text-[12px] text-[#9E9E9E] font-medium pt-0.5">{col.label}</span>
+          <span className="text-[12px] text-[#B0B0B0] font-medium pt-0.5">{col.label}</span>
         </div>
       ))}
     </div>

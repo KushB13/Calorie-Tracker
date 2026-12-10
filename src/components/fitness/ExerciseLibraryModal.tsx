@@ -109,7 +109,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
         {/* Smart Swap Recommendations */}
         {smartSwaps.length > 0 && (
           <div className="p-3 rounded-2xl bg-[#33274D]/70 border border-[#A882F6]/35 space-y-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#C4A7FF]">
+            <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#C4A7FF]">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Recommended Pattern & Muscle Matches</span>
             </div>
@@ -122,10 +122,10 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                     onSelectExercise(ex);
                     onClose();
                   }}
-                  className="p-2.5 rounded-xl bg-[#1E1E1E] hover:bg-[#2B2B2B] border border-[#343434] text-left cursor-pointer transition-colors"
+                  className="p-2.5 rounded-xl bg-[#181818] hover:bg-[#2B2B2B] border border-[#343434] text-left cursor-pointer transition-colors"
                 >
                   <div className="text-[13px] font-medium text-white">{ex.name}</div>
-                  <div className="text-[11px] text-[#9E9E9E] capitalize">
+                  <div className="text-[12px] text-[#B0B0B0] capitalize">
                     {ex.primaryMuscle} • {ex.movementPattern} • {ex.defaultRepRange[0]}–
                     {ex.defaultRepRange[1]} reps
                   </div>
@@ -144,7 +144,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               placeholder="Search exercises..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#242424] border border-[#333333] text-[13px] text-white placeholder:text-[#7A7A7A]"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#262626] border border-[#343434] text-[13px] text-white placeholder:text-[#9E9E9E]"
             />
           </div>
           <button
@@ -153,7 +153,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
             className={`h-10 px-3 rounded-xl border text-[12px] font-medium cursor-pointer transition-colors ${
               filterByGym
                 ? 'bg-white border-white text-[#121212] font-semibold'
-                : 'bg-[#242424] border-[#333333] text-[#9E9E9E]'
+                : 'bg-[#262626] border-[#343434] text-[#B0B0B0]'
             }`}
           >
             {filterByGym ? 'Gym Gear' : 'All Gear'}
@@ -161,7 +161,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
           <button
             type="button"
             onClick={() => setShowCustomForm((v) => !v)}
-            className="h-10 px-3 rounded-xl bg-[#242424] hover:bg-[#2B2B2B] border border-[#333333] text-[12px] text-[#5B9DF9] inline-flex items-center gap-1 cursor-pointer"
+            className="h-10 px-3 rounded-xl bg-[#262626] hover:bg-[#2B2B2B] border border-[#343434] text-[12px] text-[#5B9DF9] inline-flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Custom
@@ -172,7 +172,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
         {showCustomForm && (
           <form
             onSubmit={handleCreateCustom}
-            className="p-3.5 rounded-xl bg-[#242424] border border-[#3C3C3C] space-y-2.5"
+            className="p-3.5 rounded-xl bg-[#262626] border border-[#3C3C3C] space-y-2.5"
           >
             <div className="type-micro-label text-[#5B9DF9]">NEW CUSTOM EXERCISE</div>
             <input
@@ -180,13 +180,13 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               placeholder="Exercise Name (e.g. Cable Y-Raise)"
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
-              className="w-full h-9 px-3 rounded-lg bg-[#1A1A1A] border border-[#333333] text-[13px] text-white placeholder:text-[#7A7A7A]"
+              className="w-full h-9 px-3 rounded-lg bg-[#181818] border border-[#343434] text-[13px] text-white placeholder:text-[#9E9E9E]"
             />
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={customMuscle}
                 onChange={(e) => setCustomMuscle(e.target.value as MuscleGroup)}
-                className="h-9 px-2.5 rounded-lg bg-[#1A1A1A] border border-[#333333] text-[12px] text-white capitalize"
+                className="h-9 px-2.5 rounded-lg bg-[#181818] border border-[#343434] text-[12px] text-white capitalize"
               >
                 {MUSCLE_FILTERS.filter((m) => m.id !== 'all').map((m) => (
                   <option key={m.id} value={m.id}>
@@ -197,7 +197,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               <select
                 value={customPattern}
                 onChange={(e) => setCustomPattern(e.target.value as MovementPattern)}
-                className="h-9 px-2.5 rounded-lg bg-[#1A1A1A] border border-[#333333] text-[12px] text-white capitalize"
+                className="h-9 px-2.5 rounded-lg bg-[#181818] border border-[#343434] text-[12px] text-white capitalize"
               >
                 {(['push', 'pull', 'squat', 'hinge', 'carry', 'core'] as const).map((p) => (
                   <option key={p} value={p}>
@@ -208,7 +208,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
             </div>
             <button
               type="submit"
-              className="w-full h-9 mf-btn-white text-[12px] cursor-pointer"
+              className="w-full h-9 mf-btn-white text-[13px] cursor-pointer"
             >
               Save & Add Exercise
             </button>
@@ -222,10 +222,10 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               key={m.id}
               type="button"
               onClick={() => setMuscle(m.id)}
-              className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-colors ${
+              className={`shrink-0 px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
                 muscle === m.id
                   ? 'bg-white text-[#121212] font-semibold'
-                  : 'bg-[#242424] text-[#9E9E9E] hover:text-white'
+                  : 'bg-[#262626] text-[#B0B0B0] hover:text-white'
               }`}
             >
               {m.label}
@@ -243,18 +243,18 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 onSelectExercise(ex);
                 onClose();
               }}
-              className="w-full p-3 rounded-xl bg-[#242424] hover:bg-[#2B2B2B] border border-[#303030] flex items-center justify-between gap-3 text-left cursor-pointer transition-colors"
+              className="w-full p-3 rounded-xl bg-[#262626] hover:bg-[#2B2B2B] border border-[#2A2A2A] flex items-center justify-between gap-3 text-left cursor-pointer transition-colors"
             >
               <div className="min-w-0">
                 <div className="type-row-title truncate">{ex.name}</div>
-                <div className="text-[11px] text-[#9E9E9E] capitalize">
+                <div className="text-[12px] text-[#B0B0B0] capitalize">
                   {ex.primaryMuscle}
                   {ex.secondaryMuscles.length > 0 ? ` (+${ex.secondaryMuscles.join(', ')})` : ''} •{' '}
                   {ex.movementPattern}
                 </div>
               </div>
               <div className="shrink-0 flex items-center gap-2">
-                <span className="text-[11px] font-mono-telemetry text-[#A882F6]">
+                <span className="text-[12px] tabular-telemetry text-[#A882F6]">
                   {ex.defaultRepRange[0]}–{ex.defaultRepRange[1]}r
                 </span>
                 <Dumbbell className="w-3.5 h-3.5 text-[#7A7A7A]" />

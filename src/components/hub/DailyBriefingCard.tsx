@@ -142,7 +142,7 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = () => {
           onClick={() => void fetchBrief(true)}
           disabled={loading}
           aria-label="Refresh Daily Overview"
-          className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#D4D4D4] hover:text-white shrink-0 cursor-pointer disabled:opacity-50"
+          className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#DCDCDC] hover:text-white shrink-0 cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#A882F6]' : ''}`} />
         </button>
@@ -155,13 +155,13 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = () => {
           return (
             <div key={m.label} className="space-y-1.5">
               <div className="flex items-baseline justify-between gap-1">
-                <span className="text-[12px] font-medium text-[#A8A8A8]">{m.label}</span>
-                <span className="text-[12px] font-mono-telemetry font-semibold text-white">
+                <span className="text-[12px] font-medium text-[#B0B0B0]">{m.label}</span>
+                <span className="text-[12px] tabular-telemetry font-semibold text-white">
                   {m.val}
                   {m.unit}
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-[#1B1B1B] overflow-hidden">
+              <div className="h-2 rounded-full bg-[#2B2B2B] overflow-hidden">
                 <div
                   className="h-full rounded-full mf-bar-grow transition-all duration-300"
                   style={{ width: `${Math.max(pct > 0 ? 6 : 0, pct)}%`, backgroundColor: m.color }}
@@ -187,9 +187,9 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = () => {
               retrying={loading}
             />
           )}
-          <p className="text-[14px] text-[#D4D4D4] leading-relaxed">{brief.insight}</p>
+          <p className="text-[14px] text-[#DCDCDC] leading-relaxed">{brief.insight}</p>
 
-          <div className="px-3.5 py-2.5 rounded-xl bg-[#1B1B1B] border border-[#2E2E2E] flex items-center gap-2.5">
+          <div className="px-3.5 py-2.5 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] flex items-center gap-2.5">
             <span className="w-2 h-2 rounded-full bg-[#50B87F] shrink-0" aria-hidden="true" />
             <span className="text-[13.5px] font-medium text-[#F5F5F5] leading-snug">
               {brief.focusAction}

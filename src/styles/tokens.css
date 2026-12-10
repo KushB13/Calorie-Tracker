@@ -6,13 +6,14 @@
 :root {
   /* Surface Elevation & Border Tokens */
   --bg-outer-web: #0A0A0A;
-  --bg-canvas: #1B1B1B;
+  --bg-canvas: #181818;
+  --bg-canvas-alt: #1B1B1B;
   --bg-deep: #121212;
   --bg-surface-1: #222222;
   --bg-surface-2: #2B2B2B;
-  --bg-surface-3: #363636;
+  --bg-surface-3: #343434;
   --bg-glass: rgba(18, 18, 18, 0.92);
-  --border-hairline: #2E2E2E;
+  --border-hairline: #2A2A2A;
   --border-card: #444444;
   --border-selected: #FFFFFF;
   --border-focus: rgba(255, 255, 255, 0.45);
@@ -20,10 +21,13 @@
 
   /* Text Hierarchy */
   --text-hero: #FFFFFF;
-  --text-primary: #F5F5F5;
-  --text-row: #EFEFEF;
-  --text-secondary: #9E9E9E;
-  --text-micro: #8A8A8A;
+  --text-primary: #FFFFFF;
+  --text-title: #F5F5F5;
+  --text-body: #DCDCDC;
+  --text-row: #F5F5F5;
+  --text-secondary: #B0B0B0;
+  --text-muted: #7A7A7A;
+  --text-micro: #B0B0B0;
 
   /* Pure White Monochrome Primary CTA */
   --cta-bg: #FFFFFF;
@@ -41,26 +45,42 @@
   --color-trend: #A882F6;
   --color-scale-raw: #5C3F99;
   --color-expenditure: #E87E5D;
-  --color-ruler-green: #65C486;
+  --color-habit-weigh: #50B87F;
+  --color-ruler-green: #50B87F;
   --color-strength: #A882F6;
   --color-cardio: #50B87F;
   --color-pr: #F8D053;
+
+  /* Strength RIR Intensity Badges */
+  --color-rir-1: #EF4444;
+  --color-rir-2: #F59E0B;
+  --color-rir-3: #F8D053;
+
+  /* Contextual Banners */
   --color-info-navy: #163360;
   --color-goal-purple: #33274D;
 
   /* Adherence-Neutral Overflow Palette (Never red shame states) */
-  --color-overflow-bg: #363636;
+  --color-overflow-bg: #343434;
   --color-overflow-accent: #525252;
-  --color-overflow-text: #BDBDBD;
+  --color-overflow-text: #B0B0B0;
 
   /* Typography */
   --font-display: 'Unbounded', 'Inter', system-ui, sans-serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace;
 
-  /* Radii & Motion */
+  /* Radii */
   --radius-card: 16px;
   --radius-control: 12px;
   --radius-pill: 9999px;
-  --ease-telemetry: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Motion: Canonical Timing & Easing Tokens (docs/design.md §5) */
+  --ease-out-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-subtle: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ease-data-flow: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-tap: 120ms;
+  --dur-ui: 220ms;
+  --dur-sheet: 280ms;
+  --dur-data: 420ms;
+  --ease-telemetry: var(--ease-out-snappy);
 }
