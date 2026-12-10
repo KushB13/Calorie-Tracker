@@ -35,18 +35,30 @@ import {
 
 export type GeminiChannel = 'chat' | 'nutrition' | 'intelligence';
 
-const FALLBACK_SHARED_KEY = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim();
+/**
+ * Trims whitespace and one pair of matching surrounding quotes, a common mistake when pasting a
+ * key into a hosting dashboard (e.g. `"AQ.abc..."`). Returns undefined for empty values.
+ */
+export function normalizeApiKey(raw: string | undefined): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  let key = raw.trim();
+  const quoted = /^(['"`])(.*)\1$/s.exec(key);
+  if (quoted) key = quoted[2].trim();
+  return key || undefined;
+}
+
+const FALLBACK_SHARED_KEY = normalizeApiKey(import.meta.env.VITE_GEMINI_API_KEY as string | undefined);
 
 const CHANNEL_KEYS: Record<GeminiChannel, string | undefined> = {
   chat:
-    (import.meta.env.VITE_GEMINI_CHAT_API_KEY as string | undefined)?.trim() ||
-    (import.meta.env.VITE_GEMINI_COACH_API_KEY as string | undefined)?.trim() ||
+    normalizeApiKey(import.meta.env.VITE_GEMINI_CHAT_API_KEY as string | undefined) ||
+    normalizeApiKey(import.meta.env.VITE_GEMINI_COACH_API_KEY as string | undefined) ||
     FALLBACK_SHARED_KEY,
   nutrition:
-    (import.meta.env.VITE_GEMINI_NUTRITION_API_KEY as string | undefined)?.trim() ||
+    normalizeApiKey(import.meta.env.VITE_GEMINI_NUTRITION_API_KEY as string | undefined) ||
     FALLBACK_SHARED_KEY,
   intelligence:
-    (import.meta.env.VITE_GEMINI_INTELLIGENCE_API_KEY as string | undefined)?.trim() ||
+    normalizeApiKey(import.meta.env.VITE_GEMINI_INTELLIGENCE_API_KEY as string | undefined) ||
     FALLBACK_SHARED_KEY,
 };
 
@@ -281,10 +293,29 @@ function extractCandidateText(json: {
     .trim();
 }
 
-function formatChannelFailure(channel: GeminiChannel, status: number | null, detail?: string): string {
+/** True when Google says the API key itself is invalid (HTTP 400 API_KEY_INVALID). */
+export function isInvalidApiKeyDetail(detail?: string): boolean {
+  return /API[_ ]KEY[_ ]INVALID|API key not valid|API key expired/i.test(detail || '');
+}
+
+function shortDetail(detail?: string): string {
+  const clean = (detail || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  return clean.length > 140 ? `${clean.slice(0, 137)}...` : clean;
+}
+
+export function formatChannelFailure(
+  channel: GeminiChannel,
+  status: number | null,
+  detail?: string
+): string {
   const meta = CHANNEL_LABELS[channel];
+  const reason = shortDetail(detail);
+  if (isInvalidApiKeyDetail(detail)) {
+    return `${meta.name} is not valid (Google: ${reason}). Check ${meta.envVar} matches a key from Google AI Studio, with no quotes or spaces.`;
+  }
   if (status === 401 || status === 403) {
-    return `${meta.name} was rejected (HTTP ${status}). Verify ${meta.envVar} permissions and API restrictions.`;
+    return `${meta.name} was rejected (HTTP ${status}${reason ? `: ${reason}` : ''}). Check ${meta.envVar} and the key's website/API restrictions in Google Cloud.`;
   }
   if (status === 429) {
     return `${meta.name} hit a temporary rate limit (HTTP 429). Wait a few seconds and tap Retry.`;
@@ -293,7 +324,7 @@ function formatChannelFailure(channel: GeminiChannel, status: number | null, det
     return `${meta.name}: Gemini is temporarily overloaded (HTTP ${status}). Tap Retry in a moment.`;
   }
   if (status === 400) {
-    return `${meta.name} request was rejected (HTTP 400${detail ? `: ${detail.slice(0, 80)}` : ''}).`;
+    return `${meta.name} request was rejected (HTTP 400${reason ? `: ${reason}` : ''}).`;
   }
   if (detail === 'timeout') {
     return `${meta.name} timed out before Gemini replied. Tap Retry.`;
@@ -333,6 +364,10 @@ async function executeGeminiGenerateContent(
 
   let lastStatus: number | null = null;
   let lastDetail = '';
+  // The first host's auth failure is the meaningful one: the backup host answers 403
+  // "API not enabled" for AI Studio keys, which would otherwise hide the real reason.
+  let primaryAuthFailure: { status: number; detail: string } | null = null;
+  let keyInvalid = false;
 
   for (const host of hosts) {
     let authRejected = false;
@@ -385,6 +420,12 @@ async function executeGeminiGenerateContent(
 
           if (res.status === 401 || res.status === 403) {
             authRejected = true;
+            if (!primaryAuthFailure) primaryAuthFailure = { status: res.status, detail: lastDetail };
+            break;
+          }
+          if (res.status === 400 && isInvalidApiKeyDetail(lastDetail)) {
+            // Invalid key: no model or host will accept it, so stop immediately
+            keyInvalid = true;
             break;
           }
           if (res.status === 404) {
@@ -455,12 +496,17 @@ async function executeGeminiGenerateContent(
           break;
         }
       }
-      if (authRejected) break;
+      if (authRejected || keyInvalid) break;
     }
+    if (keyInvalid) break;
     // Only fall back to vertex host if studio explicitly rejected auth (401/403)
     if (!authRejected) break;
   }
 
+  if (primaryAuthFailure && (lastStatus === 401 || lastStatus === 403)) {
+    lastStatus = primaryAuthFailure.status;
+    lastDetail = primaryAuthFailure.detail;
+  }
   lastErrorByChannel[channel] = formatChannelFailure(channel, lastStatus, lastDetail);
   return null;
 }
