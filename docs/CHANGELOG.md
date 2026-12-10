@@ -3,9 +3,9 @@
 > Every notable change to Obsidian OS, newest first. The format follows
 > [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 >
-> **Rule:** every pull request that changes behaviour, visuals, tooling or docs adds a line under
-> **[Unreleased]** in the same PR. When it merges to `main`, the entry moves under that day's
-> date heading with the PR number. See `docs/development-workflow.md` §4.
+> **Rule:** every pull request adds an entry here, under today's date heading, with a link to
+> the PR. CI's **Changelog updated** check fails a PR that doesn't change this file (unless it has
+> the `skip-changelog` label). See `docs/development-workflow.md` §4.
 
 Categories: **Added** (new features), **Changed** (changes to existing behaviour or visuals),
 **Fixed** (bug fixes), **Removed** (deleted features or code), **Security** (keys, rules, access),
@@ -20,6 +20,17 @@ _Nothing yet._
 ---
 
 ## 2026-12-10
+
+### Infrastructure — GitHub Issues ([#7](https://github.com/KushB13/Calorie-Tracker/pull/7))
+- GitHub Issues set up for tracking work: **Bug report** and **Feature request** issue
+  templates, `feature` / `design` / `infra` labels, and issues for the deferred redesign
+  sections ([#4](https://github.com/KushB13/Calorie-Tracker/issues/4), [#5](https://github.com/KushB13/Calorie-Tracker/issues/5), [#6](https://github.com/KushB13/Calorie-Tracker/issues/6)). `docs/development-workflow.md` §12 explains how to use them; pull requests now link
+  their issue with `Closes #<number>`.
+- New **Changelog updated** CI check: a pull request fails unless it updates this file
+  (a `skip-changelog` label exists for rare exceptions).
+- `docs/development-workflow.md` gains a "How It Works" overview, the changelog rule in the
+  Golden Rules, step-by-step and Do/Don't lists, an accurate §10 describing the active `main`
+  ruleset, and §13 "Working With AI Assistants".
 
 ### Infrastructure ([#3](https://github.com/KushB13/Calorie-Tracker/pull/3))
 - **Vercel deploys only after CI passes on `main`.** `vercel.json` turns off Vercel's automatic

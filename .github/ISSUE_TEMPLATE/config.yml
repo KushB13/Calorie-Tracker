@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Development workflow & rules
+    url: https://github.com/KushB13/Calorie-Tracker/blob/main/docs/development-workflow.md
+    about: How changes reach main. Read before opening a pull request.
