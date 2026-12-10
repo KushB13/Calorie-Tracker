@@ -39,6 +39,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-008](#ll-008-food-search-bar-shows-on-every-main-tab) | Food search bar shows on every main tab | UI |
 | [LL-007](#ll-007-ai-key-error-hides-googles-real-reason) | AI key error hides Google's real reason | AI |
 | [LL-006](#ll-006-production-site-uses-old-api-keys) | Production site uses old API keys | Deploy |
 | [LL-005](#ll-005-unit-tests-time-out-only-on-a-machine-with-real-keys) | Unit tests time out only on a machine with real keys | Tests |
@@ -49,6 +50,23 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-008: Food search bar shows on every main tab
+
+- **Seen:** 2026-12-10 · Issue [#12](https://github.com/KushB13/Calorie-Tracker/issues/12) · Fixed in PR [#13](https://github.com/KushB13/Calorie-Tracker/pull/13)
+- **Area:** UI (`src/components/layout/AppShell.tsx`)
+- **Symptoms:** the "Search for a food" bar above the bottom nav appeared on Dashboard and
+  Strategy, not just Food Log.
+- **Root cause:** `showSearchPillBar` was true for the `hub`, `nutrition` and `analytics` tabs.
+  The code (and its comment) had drifted from `docs/design.md`, which pins the bar to **Food Log
+  only**. The design-alignment pass (#1) restyled the bar but didn't re-check *where* it appears.
+- **Fix:** show the bar only when `activeTab === 'nutrition'`. Food logging stays available on
+  every tab through the `+` button.
+- **How to spot it:** an element appears on a screen where `docs/design.md` doesn't place it.
+  Search `design.md` for the element's name and compare its placement rules with the
+  condition that renders it.
+- **Prevention:** smoke test "food search bar appears only on Food Log" checks all four tabs.
+  When aligning with `docs/design.md`, check placement and visibility rules, not only styling.
 
 ## LL-007: AI key error hides Google's real reason
 

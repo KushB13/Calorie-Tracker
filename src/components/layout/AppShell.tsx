@@ -87,10 +87,9 @@ export const AppShell: React.FC<AppShellProps> = ({
     return `${m}:${String(s).padStart(2, '0')}`;
   };
 
-  // Show the MacroFactor floating search bar on primary views (Dashboard, Food Log, Strategy)
-  const showSearchPillBar =
-    !hideSearchPillBar &&
-    (activeTab === 'hub' || activeTab === 'nutrition' || activeTab === 'analytics');
+  // docs/design.md: the floating food search bar is pinned above the nav on FOOD LOG only,
+  // never duplicated onto screens where food search isn't the primary action.
+  const showSearchPillBar = !hideSearchPillBar && activeTab === 'nutrition';
 
   const isStrategyTab = activeTab === 'analytics';
   const buddyLaneVisible = Boolean(onOpenBuddyChat) && !hideBuddyRoamer;

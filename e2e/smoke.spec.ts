@@ -103,6 +103,28 @@ test('bottom nav switches between all tabs', async ({ page }) => {
   await check();
 });
 
+test('food search bar appears only on Food Log', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  const nav = page.getByRole('navigation', { name: 'Primary Navigation' });
+  const searchBar = page.getByRole('button', { name: 'Search for a food' });
+  for (const [label, heading, shown] of [
+    ['Dashboard', 'DASHBOARD', false],
+    ['Food Log', 'FOOD LOG', true],
+    ['Fitness', 'FITNESS', false],
+    ['Strategy', 'STRATEGY', false],
+  ] as const) {
+    await nav.getByRole('button', { name: label }).click();
+    await expect(page.getByText(heading, { exact: true }).first()).toBeVisible();
+    if (shown) {
+      await expect(searchBar, `search bar should show on ${label}`).toBeVisible();
+    } else {
+      await expect(searchBar, `search bar should not show on ${label}`).toHaveCount(0);
+    }
+  }
+  await check();
+});
+
 test('quick capture dock opens', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');

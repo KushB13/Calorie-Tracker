@@ -21,6 +21,10 @@ _Nothing yet._
 
 ## 2026-12-10
 
+### Fixed ([#13](https://github.com/KushB13/Calorie-Tracker/pull/13))
+- The "Search for a food" bar now appears only on **Food Log**, as `docs/design.md` specifies.
+  It no longer shows on Dashboard and Strategy. ([#12](https://github.com/KushB13/Calorie-Tracker/issues/12))
+
 ### Infrastructure — Lessons-learned log ([#11](https://github.com/KushB13/Calorie-Tracker/pull/11))
 - New `docs/LESSONS-LEARNED.md`: every bug's symptoms, root cause, fix, how to spot it again and
   how it's prevented, seeded with the 8 bugs fixed so far. ([#10](https://github.com/KushB13/Calorie-Tracker/issues/10))
