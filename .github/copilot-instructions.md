@@ -13,6 +13,7 @@ If anything you are asked to do conflicts with these documents, stop and ask the
 
 - **Never commit or push to `main`.** Create a new branch from the latest `main` for every change.
 - **Every change goes through a pull request** into `main`, and is merged only when CI is green.
+- **Work is tracked in GitHub Issues.** Read the issue in full before starting, and put `Closes #<number>` in the pull request description. Never put secrets or personal data in an issue (the repository is public).
 - **Every pull request adds an entry to [`docs/CHANGELOG.md`](../docs/CHANGELOG.md)** under `[Unreleased]`.
 - **Never skip, disable, delete or loosen a test** to make CI pass. Never edit the CI workflow to remove checks.
 - **Never commit secrets.** API keys live only in `.env.local` (git-ignored). Never put keys in code, commits, PRs or chat.

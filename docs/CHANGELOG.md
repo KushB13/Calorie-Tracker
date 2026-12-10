@@ -15,7 +15,11 @@ Categories: **Added** (new features), **Changed** (changes to existing behaviour
 
 ## [Unreleased]
 
-_Nothing yet._
+### Infrastructure
+- GitHub Issues set up for tracking work: **Bug report** and **Feature request** issue
+  templates, `feature` / `design` / `infra` labels, and issues for the deferred redesign
+  sections. `docs/development-workflow.md` §12 explains how to use them; pull requests now link
+  their issue with `Closes #<number>`.
 
 ---
 

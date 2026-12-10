@@ -1,0 +1,48 @@
+name: Feature request
+description: A new feature, screen, or improvement.
+title: "Feature: "
+labels: ["feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository is public. **Never paste API keys, passwords or personal health data** into an issue.
+        Visual work must follow `docs/design.md`.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - Dashboard
+        - Food Log
+        - Fitness
+        - Strategy
+        - Onboarding / sign-in
+        - AI Coach / Pixel Buddy
+        - Profile / settings
+        - Tooling / CI / docs
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What and why
+      description: What should be added or changed, and what problem it solves.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: A short checklist that says when this is finished.
+      placeholder: |
+        - [ ] Shows ...
+        - [ ] Follows docs/design.md
+        - [ ] Tests added
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes, references or screenshots

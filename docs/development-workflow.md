@@ -25,6 +25,7 @@
 9. [Undoing a Bad Change](#9-undoing-a-bad-change)
 10. [Repository Settings That Enforce These Rules](#10-repository-settings-that-enforce-these-rules)
 11. [Deployment (Vercel)](#11-deployment-vercel)
+12. [Issues: Tracking Work](#12-issues-tracking-work)
 
 ---
 
@@ -41,6 +42,8 @@
 ---
 
 ## 2. Step-by-Step: Making Any Change
+
+Every change starts from a **GitHub issue** (see §12). If there isn't one yet, open one first.
 
 ```bash
 # 1. Start from the latest main
@@ -63,8 +66,8 @@ git commit -m "Add weekly habit heatmap to Dashboard"
 # 5. Push the branch (never main)
 git push -u origin feature/short-description
 
-# 6. Open a pull request into main on GitHub, wait for CI to go green,
-#    get it reviewed, then merge.
+# 6. Open a pull request into main on GitHub with "Closes #<issue>" in the
+#    description, wait for CI to go green, get it reviewed, then merge.
 
 # 7. After merging, delete the branch and start the next change from fresh main
 git checkout main
@@ -103,6 +106,8 @@ Every PR into `main` must have:
 - **A green CI check** (both jobs in §5).
 - **Small, focused scope.** Prefer several small PRs over one giant PR. A reviewer should be able to understand the whole PR in one sitting.
 - **Screenshots** for any visual change (before/after where possible).
+- **A linked issue**: write `Closes #<number>` in the description so the issue closes
+  automatically when the PR merges. (Tiny doc or typo fixes may skip this.)
 - **A changelog entry** in [`docs/CHANGELOG.md`](CHANGELOG.md) under `[Unreleased]`, in the right
   category (Added / Changed / Fixed / Removed / Security / Infrastructure). When the PR merges,
   move its entries under that day's date heading with the PR number (in the same PR if you know
@@ -280,4 +285,31 @@ production stays on the previous version — CI checks on pull requests are unaf
 
 Optional: in the `production` environment, add yourself as a *required reviewer* to approve
 each production deploy manually.
+
+---
+
+## 12. Issues: Tracking Work
+
+All planned work, bugs and ideas live in
+[GitHub Issues](https://github.com/KushB13/Calorie-Tracker/issues), not in chat history or
+private notes.
+
+- **Open an issue before starting work.** Use a template: **Bug report** (what happened,
+  steps, expected result) or **Feature request** (what and why, where, "done when" checklist).
+- **One issue = one pull request**, ideally. Split big issues into smaller ones.
+- **Link the PR** with `Closes #<number>` in its description. GitHub closes the issue on merge.
+- **AI assistants**: when asked to work on an issue, read it in full first, work only on what
+  it describes, and link it from the PR.
+- **Never put secrets or personal data in an issue.** The repository is public: no API keys,
+  passwords, tokens, `.env` contents, or personal health data. Crop screenshots.
+
+Labels:
+
+| Label | Use for |
+|---|---|
+| `bug` | Something broken or wrong |
+| `feature` | New feature, screen or section |
+| `design` | Visual work governed by `docs/design.md` |
+| `infra` | CI, deploys, tooling, dependencies |
+| `documentation` | Changes to docs only |
 
