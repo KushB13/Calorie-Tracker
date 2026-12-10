@@ -155,11 +155,11 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
       {/* Lower Deep Dark Section (#121212) — "In Progress" */}
       <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-5 pb-6 space-y-5">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-[19px] font-bold text-white">In Progress</h2>
+          <h2 className="text-[18px] font-bold tracking-[-0.015em] text-white">In Progress</h2>
           <button
             type="button"
             onClick={onOpenAnalytics}
-            className="text-[13px] text-[#DCDCDC] underline underline-offset-4 cursor-pointer"
+            className="min-h-[36px] px-1 text-[14px] font-medium text-white underline underline-offset-4 whitespace-nowrap cursor-pointer"
           >
             Weight Trend
           </button>

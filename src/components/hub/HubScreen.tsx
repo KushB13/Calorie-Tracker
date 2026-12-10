@@ -575,17 +575,23 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       {/* LOWER DEEP DARK SECTION (#121212): Carousel Dots + Insights & Analytics + Activity Feed */}
       <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-3 pb-6 space-y-5">
         {/* 3 Carousel Page Indicator Dots (Screenshot 29) */}
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center">
           {([0, 1, 2] as const).map((p) => (
             <button
               key={p}
               type="button"
               onClick={() => setHeroPage(p)}
               aria-label={`Dashboard view ${p + 1}`}
-              className={`w-2 h-2 rounded-full transition-colors cursor-pointer ${
-                heroPage === p ? 'bg-white' : 'bg-[#444444]'
-              }`}
-            />
+              aria-current={heroPage === p ? 'true' : undefined}
+              className="w-9 h-9 -my-2 flex items-center justify-center cursor-pointer"
+            >
+              <span
+                aria-hidden="true"
+                className={`w-2 h-2 rounded-full transition-colors ${
+                  heroPage === p ? 'bg-white' : 'bg-[#444444]'
+                }`}
+              />
+            </button>
           ))}
         </div>
 
@@ -857,7 +863,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             <button
               type="button"
               onClick={() => onQuickAction('log_weight')}
-              className="text-[12px] text-[#A882F6] font-medium cursor-pointer"
+              className="min-h-[36px] px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white whitespace-nowrap cursor-pointer"
             >
               + Weigh-In
             </button>

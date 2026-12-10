@@ -157,7 +157,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <button
                 type="button"
                 onClick={() => onQuickAction('search_usda')}
-                className="flex-1 flex items-center gap-2.5 text-left text-[#B0B0B0] hover:text-white cursor-pointer transition-colors"
+                className="flex-1 self-stretch flex items-center gap-2.5 text-left text-[#B0B0B0] hover:text-white cursor-pointer transition-colors"
               >
                 <Search className="w-[18px] h-[18px] text-[#DCDCDC] shrink-0" />
                 <span className="text-[14px] text-[#9E9E9E]">Search for a food</span>
