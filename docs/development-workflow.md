@@ -4,6 +4,12 @@
 > `main` is the production branch. It must always build, pass every test, and run.
 > Every change reaches `main` only through a reviewed pull request with a green CI check.
 
+> **AI assistants:** this document is required reading before any action. It is referenced by
+> `AGENTS.md` (Codex, Cursor, Copilot agents, Jules, Windsurf, Aider…), `CLAUDE.md` (Claude),
+> `GEMINI.md` (Gemini) and `.github/copilot-instructions.md` (GitHub Copilot). Those four files
+> must stay in sync and must always point here; CI fails if any of them is missing or stops
+> referencing this document.
+
 ---
 
 ## Table of Contents
