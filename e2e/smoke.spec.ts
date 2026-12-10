@@ -1,0 +1,136 @@
+import { expect, test, type Page } from '@playwright/test';
+
+type BootState = 'auth' | 'onboarding' | 'hub' | 'nutrition' | 'fitness' | 'analytics';
+
+/**
+ * Hydrates the app's own demo workspace through the Vite-served store modules, so the
+ * smoke tests exercise real screens without Firebase credentials or AI keys.
+ * Passed as a string so the browser (not the test transpiler) resolves the imports.
+ */
+async function boot(page: Page, state: BootState) {
+  await page.goto('/');
+  await page.waitForFunction(() => document.getElementById('root')?.childElementCount);
+  await page.evaluate(`(async () => {
+    const { useAppStore } = await import('/src/store/useAppStore.ts');
+    const { build14DayDemoSnapshot } = await import('/src/lib/demoSeeder.ts');
+    // Let the app's own auth bootstrap settle first so it cannot overwrite the demo state.
+    const deadline = Date.now() + 15000;
+    while (useAppStore.getState().authMode === 'initializing' && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    await new Promise((r) => setTimeout(r, 250));
+    if (${JSON.stringify(state)} === 'auth') {
+      useAppStore.setState({ authMode: 'unauthenticated', authUid: null });
+      return;
+    }
+    const snap = build14DayDemoSnapshot();
+    useAppStore.getState().hydrateFullDemoWorkspace(snap);
+    useAppStore.setState({ authMode: 'demo', authUid: 'demo-obsidian-user' });
+    if (${JSON.stringify(state)} === 'onboarding') {
+      useAppStore.setState({ userDoc: { ...snap.userDoc, onboardingCompleted: false } });
+    } else {
+      useAppStore.setState({ activeTab: ${JSON.stringify(state)} });
+    }
+  })()`);
+}
+
+test.beforeEach(async ({ page }) => {
+  // Keep runs deterministic and offline-safe: never call live AI or analytics endpoints.
+  await page.route(/generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com/, (r) =>
+    r.abort()
+  );
+  await page.route(/googletagmanager\.com|google-analytics\.com/, (r) => r.abort());
+});
+
+/** Fails the test on any uncaught exception and on the app's error-boundary fallback. */
+function guardErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  return async () => {
+    await expect(page.getByText('VIEW RECOVERED')).toHaveCount(0);
+    expect(errors, `Uncaught page errors:\n${errors.join('\n')}`).toEqual([]);
+  };
+}
+
+test('auth screen renders sign-in options', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'auth');
+  await expect(page.getByText('Continue with Google')).toBeVisible();
+  await check();
+});
+
+test('onboarding questionnaire starts and advances', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'onboarding');
+  await page.getByRole('button', { name: 'Go to Basics' }).click();
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+  await expect(next).toBeVisible();
+  await next.click();
+  await expect(next).toBeVisible();
+  await check();
+});
+
+const tabs: { state: BootState; heading: string }[] = [
+  { state: 'hub', heading: 'DASHBOARD' },
+  { state: 'nutrition', heading: 'FOOD LOG' },
+  { state: 'fitness', heading: 'FITNESS' },
+  { state: 'analytics', heading: 'STRATEGY' },
+];
+
+for (const { state, heading } of tabs) {
+  test(`${heading} tab renders`, async ({ page }) => {
+    const check = guardErrors(page);
+    await boot(page, state);
+    await expect(page.getByText(heading, { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Primary Navigation' })).toBeVisible();
+    await check();
+  });
+}
+
+test('bottom nav switches between all tabs', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  const nav = page.getByRole('navigation', { name: 'Primary Navigation' });
+  for (const [label, heading] of [
+    ['Food Log', 'FOOD LOG'],
+    ['Fitness', 'FITNESS'],
+    ['Strategy', 'STRATEGY'],
+    ['Dashboard', 'DASHBOARD'],
+  ] as const) {
+    await nav.getByRole('button', { name: label }).click();
+    await expect(page.getByText(heading, { exact: true }).first()).toBeVisible();
+  }
+  await check();
+});
+
+test('quick capture dock opens', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await page.getByRole('button', { name: 'Open Quick Capture Dock' }).click();
+  await expect(page.getByRole('dialog', { name: 'Quick Capture' })).toBeVisible();
+  await check();
+});
+
+test('food logger sheet opens from Food Log', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'nutrition');
+  await page.getByRole('button', { name: 'Log Food', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Log Foods/ })).toBeVisible();
+  await check();
+});
+
+test('profile drill-in opens from Dashboard', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await page.getByRole('button', { name: 'Open Profile & Preferences' }).click();
+  await expect(page.getByText('PROFILE', { exact: true }).first()).toBeVisible();
+  await check();
+});
+
+test('weight trend analytics opens from Dashboard', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await page.getByRole('button', { name: 'See All' }).click();
+  await expect(page.getByText('WEIGHT TREND', { exact: true }).first()).toBeVisible();
+  await check();
+});
