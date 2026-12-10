@@ -21,6 +21,15 @@ _Nothing yet._
 
 ## 2026-12-10
 
+### Infrastructure — Lessons-learned log ([#11](https://github.com/KushB13/Calorie-Tracker/pull/11))
+- New `docs/LESSONS-LEARNED.md`: every bug's symptoms, root cause, fix, how to spot it again and
+  how it's prevented, seeded with the 8 bugs fixed so far. ([#10](https://github.com/KushB13/Calorie-Tracker/issues/10))
+- `docs/development-workflow.md` §14: search the log before fixing a bug, and add or update an
+  entry with every bug fix. Also added to the Golden Rules, PR requirements, Do list and the AI
+  assistant guide.
+- AI instruction files, the Bug report template and the README point to the log; CI fails if the
+  instruction files stop referencing it.
+
 ### Fixed ([#9](https://github.com/KushB13/Calorie-Tracker/pull/9))
 - AI key errors now say **why** Google refused a key (for example "API key not valid" or
   "referer blocked") and which setting to check. Before, the app's backup endpoint replaced the

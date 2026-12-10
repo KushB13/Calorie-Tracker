@@ -1,0 +1,176 @@
+# Lessons Learned: Bugs & Fixes (`docs/LESSONS-LEARNED.md`)
+
+> A log of every bug we have hit: what it looked like, why it happened, how it was fixed, and how
+> to recognise it if it comes back. **Search this file before fixing any bug** — the fix may
+> already be known.
+>
+> **Rule:** every pull request that fixes a bug adds an entry here (see
+> `docs/development-workflow.md` §14). Entries are blameless: describe the problem, not who caused it.
+
+---
+
+## How to use this log
+
+1. **A bug appears** → search this page (Ctrl/Cmd+F) for its symptom, the screen, or the error text.
+2. **Found a match** → apply the listed fix or check the "How to spot it" steps first.
+3. **No match** → open a **Bug report** issue, fix it, and add a new entry in the same PR.
+4. **A known bug came back** → update its entry: add the new date and PR under *Seen*, and
+   strengthen *Prevention* (usually a missing test).
+
+### Entry template
+
+Copy this block, use the next free number, and put the newest entry first.
+
+```markdown
+## LL-000: Short name of the bug
+
+- **Seen:** YYYY-MM-DD · Issue #N · Fixed in PR #N
+- **Area:** Dashboard / Food Log / Fitness / Strategy / AI / Build / CI / Deploy / Tests
+- **Symptoms:** what the user or developer saw, including exact error text.
+- **Root cause:** why it happened.
+- **Fix:** what was changed (files, approach).
+- **How to spot it:** quick checks that confirm this is the same problem.
+- **Prevention:** the test, rule or check that stops it coming back.
+```
+
+---
+
+## Index
+
+| ID | Bug | Area |
+|---|---|---|
+| [LL-007](#ll-007-ai-key-error-hides-googles-real-reason) | AI key error hides Google's real reason | AI |
+| [LL-006](#ll-006-production-site-uses-old-api-keys) | Production site uses old API keys | Deploy |
+| [LL-005](#ll-005-unit-tests-time-out-only-on-a-machine-with-real-keys) | Unit tests time out only on a machine with real keys | Tests |
+| [LL-004](#ll-004-flaky-browser-tests-after-loading-demo-data) | Flaky browser tests after loading demo data | Tests |
+| [LL-003](#ll-003-test-reports-committed-to-git) | Test reports committed to git | Build |
+| [LL-002](#ll-002-bottom-sheets-render-under-the-nav-dock) | Bottom sheets render under the nav dock | UI |
+| [LL-001](#ll-001-global-style-changes-break-individual-screens) | Global style changes break individual screens | UI |
+| [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
+
+---
+
+## LL-007: AI key error hides Google's real reason
+
+- **Seen:** 2026-12-10 · Issue [#8](https://github.com/KushB13/Calorie-Tracker/issues/8) · Fixed in PR [#9](https://github.com/KushB13/Calorie-Tracker/pull/9)
+- **Area:** AI (`src/services/aiService.ts`)
+- **Symptoms:** Dashboard daily overview showed "Intelligence AI key was rejected (HTTP 403).
+  Verify … permissions" with no reason, even though the keys were valid.
+- **Root cause:** when the main Gemini endpoint (`generativelanguage.googleapis.com`) refused a
+  key, the app retried on a backup endpoint (`aiplatform.googleapis.com`). That endpoint always
+  answers 403 "API has not been used in project … or it is disabled" for AI Studio keys, and its
+  error overwrote the real one. Google's own message was also dropped. Invalid keys (HTTP 400
+  `API key not valid`) were retried against every fallback model.
+- **Fix:** keep the main endpoint's status and message; include Google's reason and the variable
+  name in the error; stop after one request for an invalid key; strip quotes/whitespace around keys.
+- **How to spot it:** test the key outside the app:
+  ```bash
+  curl -s "https://generativelanguage.googleapis.com/v1beta/models?key=$KEY" | head -c 300
+  ```
+  HTTP 200 with a model list = key is valid → the problem is the app or the deployed copy of the
+  key (see LL-006). `API key not valid` = wrong key. `referer … blocked` = website restrictions
+  on the key in Google Cloud → Credentials.
+- **Prevention:** `src/__tests__/aiKeyErrors.test.ts` mocks invalid-key, 403 + backup-endpoint
+  and quoted-key responses.
+
+## LL-006: Production site uses old API keys
+
+- **Seen:** 2026-12-10 · Related to Issue [#8](https://github.com/KushB13/Calorie-Tracker/issues/8)
+- **Area:** Deploy (Vercel)
+- **Symptoms:** AI features fail on the live site but work locally with the same keys, or still
+  fail right after the keys were corrected in Vercel.
+- **Root cause:** Vite copies `VITE_*` variables into the JavaScript **at build time**. The live
+  site keeps the values from its last build. Vercel's own Git builds are off (`vercel.json`), so
+  changing a variable in Vercel does nothing until CI deploys again.
+- **Fix:** correct the variable in Vercel (Settings → Environment Variables → Production, no
+  quotes), then merge any PR to `main` so the deploy job rebuilds.
+- **How to spot it:** keys pass the `curl` check in LL-007, the app works locally, and the last
+  production deploy is older than the variable change.
+- **Prevention:** `docs/development-workflow.md` §11 explains build-time variables. Since
+  PR [#9](https://github.com/KushB13/Calorie-Tracker/pull/9), the error message names the exact
+  variable and Google's reason.
+
+## LL-005: Unit tests time out only on a machine with real keys
+
+- **Seen:** 2026-12-09 · During PR [#1](https://github.com/KushB13/Calorie-Tracker/pull/1)
+- **Area:** Tests
+- **Symptoms:** `npm test` times out in `src/__tests__/hardening.test.ts` (readiness / deload tests)
+  locally, but passes in CI.
+- **Root cause:** with real Gemini keys in `.env.local`, those tests make live AI calls that can
+  exceed the test timeout. CI has no keys, so it runs offline.
+- **Fix:** move `.env.local` aside while running unit tests to reproduce CI exactly.
+- **How to spot it:** only `hardening.test.ts` times out, and only when `.env.local` has keys.
+- **Prevention:** documented in `docs/development-workflow.md` §5 (Local note). New tests must
+  mock `fetch` instead of calling Gemini (see `aiKeyErrors.test.ts`).
+
+## LL-004: Flaky browser tests after loading demo data
+
+- **Seen:** 2026-12-09 · Fixed in PR [#2](https://github.com/KushB13/Calorie-Tracker/pull/2)
+- **Area:** Tests (`e2e/smoke.spec.ts`)
+- **Symptoms:** smoke tests such as "See All" or tab navigation passed on one run and failed on
+  the next, with the app showing the sign-in or empty state.
+- **Root cause:** the app's auth start-up finished *after* the test loaded demo data and
+  overwrote it.
+- **Fix:** the test boot helper waits until `authMode !== 'initializing'` (plus a short settle)
+  before loading demo data.
+- **How to spot it:** a smoke test fails randomly, and the failure screenshot shows the sign-in
+  screen or missing demo data.
+- **Prevention:** always boot through the shared helper in `e2e/smoke.spec.ts`; never load demo
+  data before auth start-up finishes.
+
+## LL-003: Test reports committed to git
+
+- **Seen:** 2026-12-09 · Fixed before PR [#1](https://github.com/KushB13/Calorie-Tracker/pull/1) merged
+- **Area:** Build
+- **Symptoms:** a commit included hundreds of files under `playwright-report/` and `test-results/`.
+- **Root cause:** Playwright output folders were not in `.gitignore`.
+- **Fix:** removed them from the commit (`git rm --cached`) and added `playwright-report/`,
+  `test-results/` and `blob-report/` to `.gitignore`.
+- **How to spot it:** `git status` lists report folders after running `npm run test:e2e`.
+- **Prevention:** `.gitignore`; check `git diff --cached --name-only` before every commit (§7).
+
+## LL-002: Bottom sheets render under the nav dock
+
+- **Seen:** 2026-12-09 · Fixed in PR [#1](https://github.com/KushB13/Calorie-Tracker/pull/1)
+- **Area:** UI (`src/index.css`)
+- **Symptoms:** the Food Logger and other bottom sheets appeared underneath the bottom navigation,
+  with Pixel Buddy drawn on top of them.
+- **Root cause:** screen enter animations used the `both` fill mode, which leaves a CSS
+  `transform` on the screen container after the animation ends. A `transform` on any ancestor
+  makes `position: fixed` children position (and stack) relative to that ancestor instead of the
+  viewport.
+- **Fix:** changed the enter animations' fill mode to `backwards` (in `src/index.css`), so no transform
+  remains once they finish.
+- **How to spot it:** a `position: fixed` element is clipped, offset or under something with a
+  lower `z-index`. In DevTools, check its ancestors for `transform`, `filter`, `perspective` or
+  `will-change`.
+- **Prevention:** never leave a `transform`/`filter` on screen containers; use `backwards` fill
+  for enter animations. The Food Logger smoke test opens a sheet.
+
+## LL-001: Global style changes break individual screens
+
+- **Seen:** 2026-12-09 · Fixed in PR [#1](https://github.com/KushB13/Calorie-Tracker/pull/1)
+- **Area:** UI
+- **Symptoms:** after app-wide sweeps (12px text floor, removing uppercase labels), the
+  Dashboard "Insights" header wrapped onto two lines and Food Log meal labels became lowercase
+  ("breakfast").
+- **Root cause:** global changes interact with each screen's layout and data (bigger text no
+  longer fits; labels stored in lowercase relied on `uppercase` styling).
+- **Fix:** `whitespace-nowrap` on the header; `capitalize` on meal labels.
+- **How to spot it:** text wraps, truncates or changes case right after a global style change.
+- **Prevention:** after any app-wide visual change, screenshot every screen and sheet at 390px
+  width before opening the PR, and attach screenshots (§4).
+
+## LL-000: Retired Gemini model IDs return HTTP 404
+
+- **Seen:** 2026-12-08 · Fixed on `main` before the PR workflow existed
+- **Area:** AI (`src/services/aiService.ts`)
+- **Symptoms:** AI features failed with HTTP 404 from Gemini after Google retired older model IDs.
+- **Root cause:** hard-coded model names that Google no longer serves.
+- **Fix:** a deprecated-model list, a fallback list of current models
+  (`GEMINI_MODEL_FALLBACKS`, default `gemini-3.5-flash-lite`), and skipping any model that
+  returns 404 for the rest of the session.
+- **How to spot it:** the error mentions HTTP 404 or "model not found". List the models a key can
+  use: `curl -s "https://generativelanguage.googleapis.com/v1beta/models?key=$KEY"`.
+- **Prevention:** `src/__tests__/aiHardening.test.ts` checks no deprecated ID is used. When Google
+  retires a model, add it to `DEPRECATED_MODELS` and update the fallbacks.

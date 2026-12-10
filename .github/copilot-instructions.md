@@ -5,7 +5,8 @@ Before doing ANYTHING in this repository — before reading code, planning, edit
 1. **[`docs/development-workflow.md`](../docs/development-workflow.md)** — how changes reach `main` and how production deploys happen.
 2. **[`docs/design.md`](../docs/design.md)** — the visual design system every screen must follow.
 3. **[`docs/CHANGELOG.md`](../docs/CHANGELOG.md)** — what has changed so far. Read it to understand recent work before changing anything.
-4. **[`docs/prompt.md`](../docs/prompt.md)** — the original product brief.
+4. **[`docs/LESSONS-LEARNED.md`](../docs/LESSONS-LEARNED.md)** — every bug we have hit, its root cause and fix. Search it before fixing any bug.
+5. **[`docs/prompt.md`](../docs/prompt.md)** — the original product brief.
 
 If anything you are asked to do conflicts with these documents, stop and ask the repository owner before proceeding.
 
@@ -14,6 +15,7 @@ If anything you are asked to do conflicts with these documents, stop and ask the
 - **Never commit or push to `main`.** Create a new branch from the latest `main` for every change.
 - **Every change goes through a pull request** into `main`, and is merged only when CI is green.
 - **Work is tracked in GitHub Issues.** Read the issue in full before starting, and put `Closes #<number>` in the pull request description. Never put secrets or personal data in an issue (the repository is public).
+- **Every bug fix adds or updates an entry in [`docs/LESSONS-LEARNED.md`](../docs/LESSONS-LEARNED.md)** (symptoms, root cause, fix, how to spot it, prevention).
 - **Every pull request adds an entry to [`docs/CHANGELOG.md`](../docs/CHANGELOG.md)** under today's date with a link to the PR (CI fails a PR without one).
 - **Never skip, disable, delete or loosen a test** to make CI pass. Never edit the CI workflow to remove checks.
 - **Never commit secrets.** API keys live only in `.env.local` (git-ignored). Never put keys in code, commits, PRs or chat.

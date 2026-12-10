@@ -10,6 +10,7 @@ Built with **Vite + React 19 + TypeScript + Tailwind CSS + Zustand + Firebase (A
 - **[Design System & UI Architecture](docs/design.md)** — Low-glare OLED surface tokens, typography & tabular telemetry rules, adherence-neutral color palette, 6 primitive UI components, and responsive screen layouts.
 - **[Development Workflow & Main-Branch Protection Rules](docs/development-workflow.md)** — Branch-per-change, pull-request-only workflow, CI requirements, secrets handling, and what to do / not do so `main` always works. **Read before contributing.** AI assistants are pointed to it by `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md`.
 - **[Changelog](docs/CHANGELOG.md)** — Every notable change, newest first. Each pull request adds an entry.
+- **[Lessons Learned](docs/LESSONS-LEARNED.md)** — Every bug we have hit: symptoms, root cause, fix, and how to spot it again.
 - **[Full Product & Engineering Specification](docs/prompt.md)** — Complete 7-section specification covering onboarding, adaptive TDEE, 84 micronutrients, strength coaching, and Firebase schema.
 
 ---
