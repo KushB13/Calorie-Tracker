@@ -8,6 +8,7 @@ Built with **Vite + React 19 + TypeScript + Tailwind CSS + Zustand + Firebase (A
 
 ## Documentation
 - **[Design System & UI Architecture](docs/design.md)** — Low-glare OLED surface tokens, typography & tabular telemetry rules, adherence-neutral color palette, 6 primitive UI components, and responsive screen layouts.
+- **[Development Workflow & Main-Branch Protection Rules](docs/development-workflow.md)** — Branch-per-change, pull-request-only workflow, CI requirements, secrets handling, and what to do / not do so `main` always works. **Read before contributing.** AI assistants are pointed to it by `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md`.
 - **[Full Product & Engineering Specification](docs/prompt.md)** — Complete 7-section specification covering onboarding, adaptive TDEE, 84 micronutrients, strength coaching, and Firebase schema.
 
 ---
@@ -41,6 +42,10 @@ npm run dev
 - `npm run build` — Type-check and build production bundle
 - `npm test` — Run Vitest unit test suites across all 4 core telemetry engines
 - `npm run test:watch` — Run Vitest in watch mode
+- `npm run typecheck` — Type-check without building
+- `npm run test:e2e` — Run Playwright browser smoke tests (first run: `npx playwright install chromium`)
+
+Every pull request runs typecheck, unit tests, build and browser smoke tests in GitHub Actions (`.github/workflows/ci.yml`). See [docs/development-workflow.md](docs/development-workflow.md).
 
 ---
 

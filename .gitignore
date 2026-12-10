@@ -19,3 +19,8 @@ dist-ssr/
 *.log
 *.tsbuildinfo
 coverage/
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
