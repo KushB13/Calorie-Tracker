@@ -15,15 +15,17 @@ Categories: **Added** (new features), **Changed** (changes to existing behaviour
 
 ## [Unreleased]
 
-### Infrastructure
-- GitHub Issues set up for tracking work: **Bug report** and **Feature request** issue
-  templates, `feature` / `design` / `infra` labels, and issues for the deferred redesign
-  sections. `docs/development-workflow.md` §12 explains how to use them; pull requests now link
-  their issue with `Closes #<number>`.
+_Nothing yet._
 
 ---
 
 ## 2026-12-10
+
+### Infrastructure — GitHub Issues ([#7](https://github.com/KushB13/Calorie-Tracker/pull/7))
+- GitHub Issues set up for tracking work: **Bug report** and **Feature request** issue
+  templates, `feature` / `design` / `infra` labels, and issues for the deferred redesign
+  sections ([#4](https://github.com/KushB13/Calorie-Tracker/issues/4), [#5](https://github.com/KushB13/Calorie-Tracker/issues/5), [#6](https://github.com/KushB13/Calorie-Tracker/issues/6)). `docs/development-workflow.md` §12 explains how to use them; pull requests now link
+  their issue with `Closes #<number>`.
 
 ### Infrastructure ([#3](https://github.com/KushB13/Calorie-Tracker/pull/3))
 - **Vercel deploys only after CI passes on `main`.** `vercel.json` turns off Vercel's automatic
