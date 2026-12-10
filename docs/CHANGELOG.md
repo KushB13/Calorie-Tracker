@@ -21,6 +21,13 @@ _Nothing yet._
 
 ## 2026-12-10
 
+### Fixed ([#9](https://github.com/KushB13/Calorie-Tracker/pull/9))
+- AI key errors now say **why** Google refused a key (for example "API key not valid" or
+  "referer blocked") and which setting to check. Before, the app's backup endpoint replaced the
+  real reason with an unrelated "API not enabled" error. ([#8](https://github.com/KushB13/Calorie-Tracker/issues/8))
+- An invalid key now fails after one request instead of retrying every fallback model.
+- Keys pasted with surrounding quotes (a common mistake in hosting dashboards) now work.
+
 ### Infrastructure — GitHub Issues ([#7](https://github.com/KushB13/Calorie-Tracker/pull/7))
 - GitHub Issues set up for tracking work: **Bug report** and **Feature request** issue
   templates, `feature` / `design` / `infra` labels, and issues for the deferred redesign
