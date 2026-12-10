@@ -7,6 +7,7 @@ body:
     attributes:
       value: |
         This repository is public. **Never paste API keys, passwords or personal health data** into an issue.
+        Before filing, search [`docs/LESSONS-LEARNED.md`](https://github.com/KushB13/Calorie-Tracker/blob/main/docs/LESSONS-LEARNED.md): the bug may already have a known fix.
   - type: dropdown
     id: area
     attributes:

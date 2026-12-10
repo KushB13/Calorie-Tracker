@@ -36,11 +36,11 @@ jobs:
             if [ ! -f "$f" ]; then
               echo "::error file=$f::Missing AI instruction file $f"; status=1; continue
             fi
-            for doc in docs/development-workflow.md docs/design.md docs/CHANGELOG.md; do
+            for doc in docs/development-workflow.md docs/design.md docs/CHANGELOG.md docs/LESSONS-LEARNED.md; do
               grep -q "$doc" "$f" || { echo "::error file=$f::$f must reference $doc"; status=1; }
             done
           done
-          for doc in docs/development-workflow.md docs/design.md docs/CHANGELOG.md; do
+          for doc in docs/development-workflow.md docs/design.md docs/CHANGELOG.md docs/LESSONS-LEARNED.md; do
             [ -f "$doc" ] || { echo "::error file=$doc::Missing required doc $doc"; status=1; }
           done
           exit $status

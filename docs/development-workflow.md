@@ -5,11 +5,11 @@
 > Every change reaches `main` only through a reviewed pull request with a green CI check.
 
 > **AI assistants:** this document — like **every other document in `docs/`** (`design.md`,
-> `CHANGELOG.md`, `prompt.md` and any added later) — is required reading before any action. It is referenced by
+> `CHANGELOG.md`, `LESSONS-LEARNED.md`, `prompt.md` and any added later) — is required reading before any action. It is referenced by
 > `AGENTS.md` (Codex, Cursor, Copilot agents, Jules, Windsurf, Aider…), `CLAUDE.md` (Claude),
 > `GEMINI.md` (Gemini) and `.github/copilot-instructions.md` (GitHub Copilot). Those four files
 > must stay in sync and must always point here; CI fails if any of them is missing or stops
-> referencing this document, `docs/design.md` or `docs/CHANGELOG.md`.
+> referencing this document, `docs/design.md`, `docs/CHANGELOG.md` or `docs/LESSONS-LEARNED.md`.
 
 ---
 
@@ -19,7 +19,9 @@
  1. Issue        Open (or pick) a GitHub issue that describes the change.          §12
  2. Branch       Create a new branch from the latest main.                          §2, §3
  3. Change       Make the change. Add tests. Follow docs/design.md for visuals.     §6
- 4. Changelog    Add an entry to docs/CHANGELOG.md.                                 §4
+                 Fixing a bug? Search docs/LESSONS-LEARNED.md first.                §14
+ 4. Changelog    Add an entry to docs/CHANGELOG.md                                  §4
+                 (and, for a bug fix, to docs/LESSONS-LEARNED.md).                  §14
  5. Check        Run typecheck, unit tests, build and browser tests locally.        §5
  6. Pull request Push the branch, open a PR into main with "Closes #<issue>".       §4
  7. CI           GitHub runs every check. All must be green.                        §5
@@ -46,6 +48,7 @@ Nothing reaches `main` or production any other way. Branch protection (§10) enf
 11. [Deployment (Vercel)](#11-deployment-vercel)
 12. [Issues: Tracking Work](#12-issues-tracking-work)
 13. [Working With AI Assistants](#13-working-with-ai-assistants)
+14. [Bugs & Lessons Learned](#14-bugs--lessons-learned)
 
 ---
 
@@ -60,6 +63,7 @@ Nothing reaches `main` or production any other way. Branch protection (§10) enf
 7. **Never rewrite `main`'s history** (no force-push, no rebasing `main`, no deleting `main`).
 8. **Every pull request updates [`docs/CHANGELOG.md`](CHANGELOG.md).** CI fails a PR that doesn't.
 9. **Every change starts from a GitHub issue** and its PR links it with `Closes #<number>`.
+10. **Every bug fix is recorded in [`docs/LESSONS-LEARNED.md`](LESSONS-LEARNED.md)**: symptoms, root cause, fix, how to spot it, and prevention. Search it before fixing any bug.
 
 ---
 
@@ -144,6 +148,8 @@ Every PR into `main` must have:
   4. Leave `[Unreleased]` empty unless work is merged without a PR number.
   - A PR that genuinely needs no entry (e.g. fixing a typo in the changelog itself) can carry the
     **`skip-changelog`** label instead. Use it rarely.
+- **For a bug fix: a lessons-learned entry** in [`docs/LESSONS-LEARNED.md`](LESSONS-LEARNED.md)
+  (new entry, or an update to the existing one if the bug came back). See §14.
 - **No unrelated changes** (no drive-by reformatting, renames or refactors outside the PR's purpose).
 
 Merging:
@@ -185,6 +191,7 @@ Rules:
 - Branch from the **latest** `main` for every change.
 - Run all four checks locally before pushing (`typecheck`, `test`, `build`, `test:e2e`).
 - Add a `docs/CHANGELOG.md` entry in every PR, and link the PR's issue with `Closes #<number>`.
+- Search `docs/LESSONS-LEARNED.md` before fixing a bug, and add or update an entry when you fix one.
 - Keep UI work consistent with **`docs/design.md`** (tokens, 12px text floor, 36px tap targets, Unbounded/Inter/JetBrains Mono only).
 - Keep the canonical metric storage rule: persist `kg`, `cm`, `ml`; convert only at display.
 - Write clear commit messages in the imperative mood ("Add…", "Fix…", "Update…").
@@ -366,7 +373,7 @@ everyone else. Their instruction files (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`,
 | You say | The assistant must |
 |---|---|
 | "Work on issue #5" | Read issue #5 in full, branch from latest `main`, build only what the issue describes, add tests and a changelog entry, run all four checks, open a PR with `Closes #5`, and report the PR link. |
-| "Fix this bug: …" | Open a **Bug report** issue first (or ask you to), then do the same as above with a `fix/` branch. |
+| "Fix this bug: …" | Search `docs/LESSONS-LEARNED.md` for a known fix, open a **Bug report** issue (or ask you to), then do the same as above with a `fix/` branch, and add or update a lessons-learned entry (§14). |
 | "Add / change …" (no issue) | Open a **Feature request** issue describing it, then proceed as above. Ask first if the request is large or unclear. |
 | "Merge it" | Merge only if every check is green, using **Squash and merge**, then confirm the deploy job on `main` succeeded. |
 | "Something's broken on the live site" | Open a bug issue, and if it's urgent, revert the PR that caused it (§9) before fixing properly. |
@@ -379,4 +386,35 @@ personal data into code, commits, PRs, issues or chat.
 - One request = one issue = one PR. Smaller requests give better results.
 - Ask the assistant to show you its plan before it starts on anything large.
 - Check the PR's screenshots and the **Deploy to Vercel** run after merging.
+
+---
+
+## 14. Bugs & Lessons Learned
+
+[`docs/LESSONS-LEARNED.md`](LESSONS-LEARNED.md) is the project's memory of every bug: what it
+looked like, why it happened, how it was fixed, how to recognise it, and what stops it returning.
+It means a bug only has to be figured out once.
+
+**When a bug appears:**
+
+1. **Search the log first** (Ctrl/Cmd+F) for the symptom, screen or exact error text.
+   If it matches, follow that entry's *How to spot it* and *Fix*.
+2. **Open a Bug report issue** (§12) with the symptoms and exact error text.
+3. **Find the root cause**, not just the symptom. Ask "why did this happen?" until the answer is
+   something the code or process can prevent.
+4. **Fix it on a `fix/` branch** and add a test that fails without the fix whenever possible.
+5. **In the same PR, add an entry** to `docs/LESSONS-LEARNED.md` using its template: next free
+   `LL-` number, newest first, plus a row in its index. Include the issue and PR links.
+6. **If the bug came back**, don't add a duplicate: update the existing entry's *Seen* line and
+   strengthen its *Prevention*, since the previous prevention wasn't enough.
+
+**Writing a good entry:**
+- **Blameless**: describe what happened and why, not who did it.
+- **Exact symptoms**: copy error messages word for word, so a future search finds them.
+- **Concrete checks** under *How to spot it*: a command to run, a DevTools property to inspect.
+- **Real prevention**: a test, CI check or rule. "Be more careful" is not prevention.
+- **No secrets or personal data**: the repository is public. Use placeholders like `$KEY`.
+
+Not every PR needs an entry: only ones that fix a bug (something that was broken). New features,
+visual polish and docs changes don't.
 
