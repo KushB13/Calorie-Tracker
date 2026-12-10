@@ -15,13 +15,20 @@ Categories: **Added** (new features), **Changed** (changes to existing behaviour
 
 ## [Unreleased]
 
-### Infrastructure
+_Nothing yet._
+
+---
+
+## 2026-12-10
+
+### Infrastructure ([#3](https://github.com/KushB13/Calorie-Tracker/pull/3))
 - **Vercel deploys only after CI passes on `main`.** `vercel.json` turns off Vercel's automatic
   Git builds (no more pull-request preview builds or instant `main` builds). A new
   **Deploy to Vercel (production)** CI job runs only on pushes to `main`, only after
   *Typecheck, unit tests & build* and *Browser smoke tests* both pass, and deploys to production
-  with the Vercel CLI. Requires the `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`
-  repository secrets (see `docs/development-workflow.md` §11).
+  with the Vercel CLI. Reads the `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`
+  secrets from the GitHub `production` environment, limited to `main`
+  (see `docs/development-workflow.md` §11).
 - CI runs on `main` are no longer cancelled by newer pushes, so a deploy is never cut off midway.
 - Added this changelog (`docs/CHANGELOG.md`).
 - AI instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`)

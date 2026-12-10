@@ -252,13 +252,19 @@ PR → CI green → merge to main → CI runs again on main → both checks pass
 
 ### One-time setup (repository owner)
 
-The deploy job needs three **GitHub repository secrets**
-(GitHub → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**):
+The deploy job runs in the GitHub **`production` environment** and reads three
+**environment secrets** from it. Only the deploy job can read them; the check jobs that run on
+pull requests cannot.
+
+1. GitHub → **Settings** → **Environments** → **New environment**, named exactly **`production`**.
+2. **Deployment branches and tags** → **Selected branches and tags** → add rule type **Branch**,
+   name pattern **`main`**, so only `main` can deploy.
+3. **Environment secrets** → **Add environment secret** for each of:
 
 | Secret | Where to find it |
 |---|---|
 | `VERCEL_TOKEN` | Vercel → avatar → **Account Settings** → **Tokens** → **Create Token** (scope it to the team that owns the project). |
-| `VERCEL_ORG_ID` | Vercel → team **Settings** → **General** → **Team ID** (for a personal account: **Account Settings** → **General** → **Vercel ID**). |
+| `VERCEL_ORG_ID` | Vercel → team **Settings** → **General** → **Team ID** (starts with `team_`). Personal Hobby accounts are teams too; use the Team ID of the team that owns the project. |
 | `VERCEL_PROJECT_ID` | Vercel → the project → **Settings** → **General** → **Project ID**. |
 
 (Alternatively, run `npx vercel link` locally and copy `orgId` and `projectId` from the generated
@@ -272,6 +278,6 @@ GitHub or in the repository.
 If the secrets are missing, the deploy job fails with a message pointing to this section and
 production stays on the previous version — CI checks on pull requests are unaffected.
 
-Optional: in GitHub → **Settings** → **Environments** → **production**, add yourself as a
-*required reviewer* to approve each production deploy manually.
+Optional: in the `production` environment, add yourself as a *required reviewer* to approve
+each production deploy manually.
 

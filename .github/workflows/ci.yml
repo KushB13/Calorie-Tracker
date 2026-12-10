@@ -114,7 +114,7 @@ jobs:
           missing=0
           for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
             if [ -z "${!name}" ]; then
-              echo "::error::Missing repository secret $name (Settings → Secrets and variables → Actions). See docs/development-workflow.md §11."
+              echo "::error::Missing secret $name in the GitHub 'production' environment (Settings → Environments → production). See docs/development-workflow.md §11."
               missing=1
             fi
           done
