@@ -1,9 +1,11 @@
 # Required Instructions for Gemini
 
-Before doing ANYTHING in this repository — before reading code, planning, editing files, running commands, creating branches or opening pull requests — you MUST read these two documents in full, once per session, and follow them for the rest of the session:
+Before doing ANYTHING in this repository — before reading code, planning, editing files, running commands, creating branches or opening pull requests — you MUST read **every document in the [`docs/`](docs/) folder** in full, once per session, and follow them for the rest of the session. List the folder yourself; if a new document has been added, read it too. At the time of writing that is:
 
-1. **[`docs/development-workflow.md`](docs/development-workflow.md)** — how changes reach `main`.
+1. **[`docs/development-workflow.md`](docs/development-workflow.md)** — how changes reach `main` and how production deploys happen.
 2. **[`docs/design.md`](docs/design.md)** — the visual design system every screen must follow.
+3. **[`docs/CHANGELOG.md`](docs/CHANGELOG.md)** — what has changed so far. Read it to understand recent work before changing anything.
+4. **[`docs/prompt.md`](docs/prompt.md)** — the original product brief.
 
 If anything you are asked to do conflicts with these documents, stop and ask the repository owner before proceeding.
 
@@ -11,9 +13,11 @@ If anything you are asked to do conflicts with these documents, stop and ask the
 
 - **Never commit or push to `main`.** Create a new branch from the latest `main` for every change.
 - **Every change goes through a pull request** into `main`, and is merged only when CI is green.
+- **Every pull request adds an entry to [`docs/CHANGELOG.md`](docs/CHANGELOG.md)** under `[Unreleased]`.
 - **Never skip, disable, delete or loosen a test** to make CI pass. Never edit the CI workflow to remove checks.
 - **Never commit secrets.** API keys live only in `.env.local` (git-ignored). Never put keys in code, commits, PRs or chat.
-- **Never change Firebase config, `firestore.rules`, `src/services/aiService.ts` or API-key handling** as a side effect of another change.
+- **Never change Firebase config, `firestore.rules`, `src/services/aiService.ts`, API-key handling, `vercel.json` or the deploy job** as a side effect of another change.
+- **Never deploy by hand.** Production deploys happen only from CI after checks pass on `main`.
 - **Never force-push `main` or rewrite shared history.**
 - Keep each pull request small and focused on one purpose.
 

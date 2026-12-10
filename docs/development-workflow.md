@@ -4,11 +4,12 @@
 > `main` is the production branch. It must always build, pass every test, and run.
 > Every change reaches `main` only through a reviewed pull request with a green CI check.
 
-> **AI assistants:** this document is required reading before any action. It is referenced by
+> **AI assistants:** this document — like **every other document in `docs/`** (`design.md`,
+> `CHANGELOG.md`, `prompt.md` and any added later) — is required reading before any action. It is referenced by
 > `AGENTS.md` (Codex, Cursor, Copilot agents, Jules, Windsurf, Aider…), `CLAUDE.md` (Claude),
 > `GEMINI.md` (Gemini) and `.github/copilot-instructions.md` (GitHub Copilot). Those four files
 > must stay in sync and must always point here; CI fails if any of them is missing or stops
-> referencing this document.
+> referencing this document, `docs/design.md` or `docs/CHANGELOG.md`.
 
 ---
 
@@ -23,6 +24,7 @@
 8. [Keeping a Branch Up to Date & Resolving Conflicts](#8-keeping-a-branch-up-to-date--resolving-conflicts)
 9. [Undoing a Bad Change](#9-undoing-a-bad-change)
 10. [Repository Settings That Enforce These Rules](#10-repository-settings-that-enforce-these-rules)
+11. [Deployment (Vercel)](#11-deployment-vercel)
 
 ---
 
@@ -101,6 +103,10 @@ Every PR into `main` must have:
 - **A green CI check** (both jobs in §5).
 - **Small, focused scope.** Prefer several small PRs over one giant PR. A reviewer should be able to understand the whole PR in one sitting.
 - **Screenshots** for any visual change (before/after where possible).
+- **A changelog entry** in [`docs/CHANGELOG.md`](CHANGELOG.md) under `[Unreleased]`, in the right
+  category (Added / Changed / Fixed / Removed / Security / Infrastructure). When the PR merges,
+  move its entries under that day's date heading with the PR number (in the same PR if you know
+  the date, otherwise in the next PR).
 - **No unrelated changes** (no drive-by reformatting, renames or refactors outside the PR's purpose).
 
 Merging:
@@ -113,12 +119,13 @@ Merging:
 ## 5. Continuous Integration (CI)
 
 CI runs automatically on **every pull request** and on every push to `main`
-(`.github/workflows/ci.yml`). Both jobs must pass:
+(`.github/workflows/ci.yml`). Both check jobs must pass:
 
 | Job | What it checks | Run locally |
 |---|---|---|
 | **Typecheck, unit tests & build** | TypeScript compiles (`tsc -b`); all Vitest unit tests in `src/__tests__/` pass; the production `vite build` succeeds | `npm run typecheck` · `npm test` · `npm run build` |
 | **Browser smoke tests** | Playwright opens the real app in Chromium with demo data and confirms the auth screen, onboarding, all 4 tabs, bottom navigation, Quick Capture, Food Logger sheet, Profile and Weight Trend render with **no runtime errors** | `npm run test:e2e` |
+| **Deploy to Vercel (production)** | Runs **only on pushes to `main`**, and only after both jobs above pass. Deploys the app to production (see §11). Shown as *skipped* on pull requests — that is expected. | — |
 
 Rules:
 - **Never skip, disable, delete or loosen a test to make CI green.** Fix the code instead. If a test is genuinely wrong, fix the test in its own clearly-explained commit.
@@ -221,3 +228,50 @@ The repository owner should enable branch protection for `main`
 With these settings, GitHub itself refuses direct pushes to `main` and disables the
 **Merge** button until CI is green — the rules in this document are then enforced
 automatically, not just by convention.
+
+---
+
+## 11. Deployment (Vercel)
+
+Production is hosted on Vercel, but **Vercel never builds on its own**. The only way code reaches
+production is:
+
+```
+PR → CI green → merge to main → CI runs again on main → both checks pass → Deploy job → production
+```
+
+- [`vercel.json`](../vercel.json) sets `"git": { "deploymentEnabled": false }`, which turns off
+  Vercel's automatic builds for every branch: no preview builds on pull requests and no instant
+  build when `main` changes.
+- The **Deploy to Vercel (production)** job in `.github/workflows/ci.yml` runs `vercel pull`,
+  `vercel build --prod` and `vercel deploy --prebuilt --prod`. It `needs` both check jobs, so a red
+  check means nothing ships. Deploys queue one at a time and are never cancelled midway.
+- If a bad change reaches production, **revert it with a PR** (§9). Merging the revert redeploys.
+- **Never deploy by hand** (`vercel --prod` from a laptop) and never re-enable Vercel Git
+  deployments, or untested code can reach production.
+
+### One-time setup (repository owner)
+
+The deploy job needs three **GitHub repository secrets**
+(GitHub → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**):
+
+| Secret | Where to find it |
+|---|---|
+| `VERCEL_TOKEN` | Vercel → avatar → **Account Settings** → **Tokens** → **Create Token** (scope it to the team that owns the project). |
+| `VERCEL_ORG_ID` | Vercel → team **Settings** → **General** → **Team ID** (for a personal account: **Account Settings** → **General** → **Vercel ID**). |
+| `VERCEL_PROJECT_ID` | Vercel → the project → **Settings** → **General** → **Project ID**. |
+
+(Alternatively, run `npx vercel link` locally and copy `orgId` and `projectId` from the generated
+`.vercel/project.json`. The `.vercel/` folder is git-ignored; never commit it.)
+
+The app's `VITE_*` keys used in production (Firebase and Gemini) are **Vercel project
+environment variables** (Vercel → project → **Settings** → **Environment Variables**,
+*Production*). `vercel pull` downloads them during the deploy job; they are never stored in
+GitHub or in the repository.
+
+If the secrets are missing, the deploy job fails with a message pointing to this section and
+production stays on the previous version — CI checks on pull requests are unaffected.
+
+Optional: in GitHub → **Settings** → **Environments** → **production**, add yourself as a
+*required reviewer* to approve each production deploy manually.
+
