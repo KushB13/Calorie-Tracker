@@ -13,7 +13,26 @@
 
 ---
 
+## How It Works (at a glance)
+
+```
+ 1. Issue        Open (or pick) a GitHub issue that describes the change.          §12
+ 2. Branch       Create a new branch from the latest main.                          §2, §3
+ 3. Change       Make the change. Add tests. Follow docs/design.md for visuals.     §6
+ 4. Changelog    Add an entry to docs/CHANGELOG.md.                                 §4
+ 5. Check        Run typecheck, unit tests, build and browser tests locally.        §5
+ 6. Pull request Push the branch, open a PR into main with "Closes #<issue>".       §4
+ 7. CI           GitHub runs every check. All must be green.                        §5
+ 8. Merge        Squash and merge. GitHub blocks the merge until CI is green.       §10
+ 9. Deploy       CI re-runs on main, then deploys to Vercel production on its own.  §11
+```
+
+Nothing reaches `main` or production any other way. Branch protection (§10) enforces it.
+
+---
+
 ## Table of Contents
+0. [How It Works (at a glance)](#how-it-works-at-a-glance)
 1. [The Golden Rules](#1-the-golden-rules)
 2. [Step-by-Step: Making Any Change](#2-step-by-step-making-any-change)
 3. [Branch Naming](#3-branch-naming)
@@ -26,6 +45,7 @@
 10. [Repository Settings That Enforce These Rules](#10-repository-settings-that-enforce-these-rules)
 11. [Deployment (Vercel)](#11-deployment-vercel)
 12. [Issues: Tracking Work](#12-issues-tracking-work)
+13. [Working With AI Assistants](#13-working-with-ai-assistants)
 
 ---
 
@@ -38,6 +58,8 @@
 5. **Never break functionality to make something look better.** Visual work must not change data, store, API, Firebase or AI-key logic unless that is the explicit, stated goal of the PR.
 6. **Never commit secrets.** API keys live only in `.env.local` (git-ignored) or the hosting/CI secret store.
 7. **Never rewrite `main`'s history** (no force-push, no rebasing `main`, no deleting `main`).
+8. **Every pull request updates [`docs/CHANGELOG.md`](CHANGELOG.md).** CI fails a PR that doesn't.
+9. **Every change starts from a GitHub issue** and its PR links it with `Closes #<number>`.
 
 ---
 
@@ -53,23 +75,26 @@ git pull origin main
 # 2. Create a new branch for this one change
 git checkout -b feature/short-description
 
-# 3. Make the change, then run every check locally (see §5)
+# 3. Make the change. Then add an entry to docs/CHANGELOG.md (see §4)
+
+# 4. Run every check locally (see §5)
 npm run typecheck
 npm test
 npm run build
 npm run test:e2e
 
-# 4. Commit with a clear message
-git add <files>
+# 5. Commit with a clear message (include docs/CHANGELOG.md)
+git add <files> docs/CHANGELOG.md
 git commit -m "Add weekly habit heatmap to Dashboard"
 
-# 5. Push the branch (never main)
+# 6. Push the branch (never main)
 git push -u origin feature/short-description
 
-# 6. Open a pull request into main on GitHub with "Closes #<issue>" in the
-#    description, wait for CI to go green, get it reviewed, then merge.
+# 7. Open a pull request into main on GitHub with "Closes #<issue>" in the
+#    description. Put the PR number in your changelog entry, push again,
+#    wait for every check to go green, then Squash and merge.
 
-# 7. After merging, delete the branch and start the next change from fresh main
+# 8. After merging, delete the branch and start the next change from fresh main
 git checkout main
 git pull origin main
 git branch -d feature/short-description
@@ -103,15 +128,22 @@ Every PR into `main` must have:
   - **Summary** — what changed and why.
   - **Test plan** — which checks were run and what was verified (screens visited, flows tried).
   - **Out of scope** — anything deliberately left for a follow-up PR.
-- **A green CI check** (both jobs in §5).
+- **Green CI checks** (all three check jobs in §5).
 - **Small, focused scope.** Prefer several small PRs over one giant PR. A reviewer should be able to understand the whole PR in one sitting.
 - **Screenshots** for any visual change (before/after where possible).
 - **A linked issue**: write `Closes #<number>` in the description so the issue closes
   automatically when the PR merges. (Tiny doc or typo fixes may skip this.)
-- **A changelog entry** in [`docs/CHANGELOG.md`](CHANGELOG.md) under `[Unreleased]`, in the right
-  category (Added / Changed / Fixed / Removed / Security / Infrastructure). When the PR merges,
-  move its entries under that day's date heading with the PR number (in the same PR if you know
-  the date, otherwise in the next PR).
+- **A changelog entry** in [`docs/CHANGELOG.md`](CHANGELOG.md). **Required on every PR**; the
+  **Changelog updated** CI check fails without one. How to write it:
+  1. Find (or add) a heading for **today's date**, `## YYYY-MM-DD`, just below `[Unreleased]`.
+  2. Under it, add a category heading with a link to your PR, for example
+     `### Fixed ([#12](https://github.com/KushB13/Calorie-Tracker/pull/12))`. Categories:
+     **Added**, **Changed**, **Fixed**, **Removed**, **Security**, **Infrastructure**.
+     (You only know the PR number after opening it, so open the PR, then add the number and push.)
+  3. Write one bullet per notable change, in plain words a non-developer can follow.
+  4. Leave `[Unreleased]` empty unless work is merged without a PR number.
+  - A PR that genuinely needs no entry (e.g. fixing a typo in the changelog itself) can carry the
+    **`skip-changelog`** label instead. Use it rarely.
 - **No unrelated changes** (no drive-by reformatting, renames or refactors outside the PR's purpose).
 
 Merging:
@@ -124,12 +156,13 @@ Merging:
 ## 5. Continuous Integration (CI)
 
 CI runs automatically on **every pull request** and on every push to `main`
-(`.github/workflows/ci.yml`). Both check jobs must pass:
+(`.github/workflows/ci.yml` and `.github/workflows/changelog.yml`). All three check jobs must pass:
 
 | Job | What it checks | Run locally |
 |---|---|---|
 | **Typecheck, unit tests & build** | TypeScript compiles (`tsc -b`); all Vitest unit tests in `src/__tests__/` pass; the production `vite build` succeeds | `npm run typecheck` · `npm test` · `npm run build` |
 | **Browser smoke tests** | Playwright opens the real app in Chromium with demo data and confirms the auth screen, onboarding, all 4 tabs, bottom navigation, Quick Capture, Food Logger sheet, Profile and Weight Trend render with **no runtime errors** | `npm run test:e2e` |
+| **Changelog updated** | Pull requests only: the PR changes `docs/CHANGELOG.md`, unless it has the `skip-changelog` label | `git diff --name-only origin/main...` |
 | **Deploy to Vercel (production)** | Runs **only on pushes to `main`**, and only after both jobs above pass. Deploys the app to production (see §11). Shown as *skipped* on pull requests — that is expected. | — |
 
 Rules:
@@ -151,6 +184,7 @@ Rules:
 ### ✅ Do
 - Branch from the **latest** `main` for every change.
 - Run all four checks locally before pushing (`typecheck`, `test`, `build`, `test:e2e`).
+- Add a `docs/CHANGELOG.md` entry in every PR, and link the PR's issue with `Closes #<number>`.
 - Keep UI work consistent with **`docs/design.md`** (tokens, 12px text floor, 36px tap targets, Unbounded/Inter/JetBrains Mono only).
 - Keep the canonical metric storage rule: persist `kg`, `cm`, `ml`; convert only at display.
 - Write clear commit messages in the imperative mood ("Add…", "Fix…", "Update…").
@@ -161,6 +195,7 @@ Rules:
 - Don't commit or push to `main`, and don't force-push to `main`.
 - Don't force-push to someone else's branch or rewrite shared history.
 - Don't merge a PR with a red or still-running CI check.
+- Don't use the `skip-changelog` label to avoid writing an entry for a real change.
 - Don't commit `.env`, `.env.local`, API keys, tokens, passwords or service-account files.
 - Don't change Firebase config, Firestore rules (`firestore.rules`), AI service code (`src/services/aiService.ts`) or API-key handling as a side effect of another change.
 - Don't mix unrelated changes into one PR.
@@ -216,23 +251,28 @@ If something broken reaches `main`:
 
 ## 10. Repository Settings That Enforce These Rules
 
-The repository owner should enable branch protection for `main`
-(GitHub → **Settings** → **Branches** → **Add branch ruleset** / **Add rule**, branch name pattern `main`):
+**Status: enabled.** `main` is protected by a GitHub **ruleset** named `Protect main`. A direct
+push to `main` was tested and GitHub rejected it (`GH013: Repository rule violations`). Branch
+protection is free because the repository is public; a private repository would need GitHub Pro.
 
-- ✅ **Require a pull request before merging**
-  - ✅ Require approvals: **1** (optional for a solo project)
-  - ✅ Dismiss stale approvals when new commits are pushed
-- ✅ **Require status checks to pass before merging**
-  - ✅ Require branches to be up to date before merging
-  - Required checks: **`Typecheck, unit tests & build`** and **`Browser smoke tests`**
-    (they appear in the search box after CI has run at least once)
-- ✅ **Block force pushes**
-- ✅ **Restrict deletions**
-- ✅ (Recommended) **Do not allow bypassing the above settings**, so the rules apply to admins too
+Where: GitHub → **Settings** → **Rules** → **Rulesets** → `Protect main`.
 
-With these settings, GitHub itself refuses direct pushes to `main` and disables the
-**Merge** button until CI is green — the rules in this document are then enforced
-automatically, not just by convention.
+| Setting | Value | Effect |
+|---|---|---|
+| Enforcement status | **Active** | Rules are enforced |
+| Bypass list | **Empty** | Applies to everyone, including the owner and AI assistants |
+| Target branches | **Default branch** (`main`) | |
+| Restrict deletions | ✅ | `main` cannot be deleted |
+| Block force pushes | ✅ | `main`'s history cannot be rewritten |
+| Require a pull request before merging | ✅, **0** required approvals | No direct pushes; solo owner can merge their own PR |
+| Require status checks to pass | ✅, branches must be up to date | Merge button stays disabled until checks are green |
+| Required checks | `Typecheck, unit tests & build`, `Browser smoke tests`, `Changelog updated` | |
+
+Notes:
+- Do **not** add `Deploy to Vercel (production)` as a required check. It is skipped on pull
+  requests, so requiring it would block every merge.
+- A check only appears in the **Add checks** search box after it has run at least once.
+- If a collaborator joins, raise required approvals to **1**.
 
 ---
 
@@ -312,4 +352,31 @@ Labels:
 | `design` | Visual work governed by `docs/design.md` |
 | `infra` | CI, deploys, tooling, dependencies |
 | `documentation` | Changes to docs only |
+
+---
+
+## 13. Working With AI Assistants
+
+AI assistants (Claude, Gemini, Copilot, Codex, Cursor and others) follow this document like
+everyone else. Their instruction files (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`,
+`.github/copilot-instructions.md`) make them read every document in `docs/` first.
+
+**What to ask, and what the assistant must do:**
+
+| You say | The assistant must |
+|---|---|
+| "Work on issue #5" | Read issue #5 in full, branch from latest `main`, build only what the issue describes, add tests and a changelog entry, run all four checks, open a PR with `Closes #5`, and report the PR link. |
+| "Fix this bug: …" | Open a **Bug report** issue first (or ask you to), then do the same as above with a `fix/` branch. |
+| "Add / change …" (no issue) | Open a **Feature request** issue describing it, then proceed as above. Ask first if the request is large or unclear. |
+| "Merge it" | Merge only if every check is green, using **Squash and merge**, then confirm the deploy job on `main` succeeded. |
+| "Something's broken on the live site" | Open a bug issue, and if it's urgent, revert the PR that caused it (§9) before fixing properly. |
+
+**An assistant must never:** push to `main`, merge without your approval or with red checks,
+skip or weaken tests, use `skip-changelog` to avoid a real entry, deploy by hand, or put keys or
+personal data into code, commits, PRs, issues or chat.
+
+**Tips:**
+- One request = one issue = one PR. Smaller requests give better results.
+- Ask the assistant to show you its plan before it starts on anything large.
+- Check the PR's screenshots and the **Deploy to Vercel** run after merging.
 

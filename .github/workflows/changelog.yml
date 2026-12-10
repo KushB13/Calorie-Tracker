@@ -1,0 +1,44 @@
+name: Changelog
+
+# Every pull request must update docs/CHANGELOG.md (docs/development-workflow.md §4).
+# A PR that genuinely needs no entry can carry the "skip-changelog" label.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changelog-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changelog:
+    name: Changelog updated
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Skipped by label
+        if: contains(github.event.pull_request.labels.*.name, 'skip-changelog')
+        run: echo "PR has the skip-changelog label; no changelog entry required."
+
+      - name: Checkout
+        if: "!contains(github.event.pull_request.labels.*.name, 'skip-changelog')"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Require a docs/CHANGELOG.md change
+        if: "!contains(github.event.pull_request.labels.*.name, 'skip-changelog')"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -qx 'docs/CHANGELOG.md'; then
+            echo "docs/CHANGELOG.md updated."
+          else
+            echo "::error file=docs/CHANGELOG.md::This pull request does not update docs/CHANGELOG.md. Add an entry (see docs/development-workflow.md §4), or add the 'skip-changelog' label if no entry is needed."
+            exit 1
+          fi
