@@ -141,6 +141,51 @@ test('food logger sheet opens from Food Log', async ({ page }) => {
   await check();
 });
 
+test('food log date stepper and 7-day strip switch days and log to the chosen day', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'nutrition');
+  const label = page.getByTestId('food-log-date');
+  const prev = page.getByRole('button', { name: 'Previous day' });
+  const next = page.getByRole('button', { name: 'Next day' });
+  const week = page.getByRole('group', { name: 'Week' });
+
+  await expect(label).toHaveText('Today');
+  await expect(next).toBeDisabled();
+  await expect(week.getByRole('button')).toHaveCount(7);
+  await expect(week.getByRole('button', { pressed: true })).toHaveCount(1);
+
+  await prev.click();
+  await expect(label).toHaveText('Yesterday');
+  await expect(next).toBeEnabled();
+
+  // Quick Add on the selected (past) day lands on that day, not today.
+  const countQuickAdds = (offset: number) =>
+    page.evaluate(`(async () => {
+      const { useAppStore } = await import('/src/store/useAppStore.ts');
+      const { addDaysToLocalKey, toLocalDateKey } = await import('/src/utils/date.ts');
+      const key = addDaysToLocalKey(toLocalDateKey(), ${offset});
+      return useAppStore.getState().dailyLogs[key]?.quickAdds.length ?? 0;
+    })()`);
+  const [yesterdayBefore, todayBefore] = [await countQuickAdds(-1), await countQuickAdds(0)];
+  await page.getByRole('button', { name: 'Log Food', exact: true }).click();
+  await page.getByRole('button', { name: 'Quick Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Add Quick Entry' }).click();
+  await expect.poll(() => countQuickAdds(-1)).toBe(Number(yesterdayBefore) + 1);
+  expect(await countQuickAdds(0)).toBe(todayBefore);
+
+  await next.click();
+  await expect(label).toHaveText('Today');
+  await expect(next).toBeDisabled();
+
+  // Tapping a pill selects that day (Monday is never in the future, whatever today is).
+  const monday = week.getByRole('button').first();
+  await monday.click();
+  await expect(monday).toHaveAttribute('aria-pressed', 'true');
+  await check();
+});
+
 test('profile drill-in opens from Dashboard', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
