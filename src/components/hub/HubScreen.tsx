@@ -16,6 +16,8 @@ import {
 import { DailyBriefingCard } from '@/components/hub/DailyBriefingCard';
 import { BodyHealthScoreCard } from '@/components/analytics/BodyHealthScoreCard';
 import { GapCloserModal } from '@/components/nutrition/GapCloserModal';
+import { HabitHeatmapCard } from '@/components/hub/HabitHeatmapCard';
+import { computeHabitSummaries } from '@/lib/habitEngine';
 import {
   computeAdaptiveTDEE,
   computeEmaWeightSeries,
@@ -29,6 +31,7 @@ import {
   formatWeekdayShort,
   getDayOfWeekIndex,
   getLocalDateWindow,
+  parseLocalDateKey,
   toLocalDateKey,
 } from '@/utils/date';
 import { displayWeightValue, formatVolume, formatWeight, weightUnitLabel } from '@/utils/units';
@@ -119,6 +122,17 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const unitSystem = userDoc.profile.unitSystem;
   const todayKey = toLocalDateKey();
   const weekKeys = useMemo(() => getLocalDateWindow(todayKey, 7), [todayKey]);
+  const todayEyebrow = useMemo(
+    () =>
+      parseLocalDateKey(todayKey)
+        .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+        .toUpperCase(),
+    [todayKey]
+  );
+  const habits = useMemo(
+    () => computeHabitSummaries({ dailyLogs, biometrics, workouts }, todayKey),
+    [dailyLogs, biometrics, workouts, todayKey]
+  );
 
   const selectedLog = dailyLogs[selectedDate];
   const todayWorkouts = useMemo(
@@ -337,7 +351,12 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       {/* UPPER MATTE CHARCOAL DASHBOARD HERO (#1B1B1B — Screenshot 29) */}
       <div className="bg-[#1B1B1B] px-4 pt-5 pb-5">
         <header className="flex items-center justify-between mb-5 px-0.5 gap-2">
-          <h1 className="mf-display-title text-[21px]">DASHBOARD</h1>
+          <div>
+            <div className="text-[12px] font-semibold tracking-[0.04em] text-[#B0B0B0] tabular-telemetry">
+              {todayEyebrow}
+            </div>
+            <h1 className="mf-display-title text-[21px]">DASHBOARD</h1>
+          </div>
           <button
             type="button"
             onClick={onOpenProfile}
@@ -593,6 +612,29 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               />
             </button>
           ))}
+        </div>
+
+        {/* Habits (docs/design.md §8 Dashboard Lower Stage): 30-day heatmaps from logged data */}
+        <div className="space-y-3">
+          <h2 className="px-0.5 text-[18px] font-bold tracking-[-0.015em] text-white">Habits</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <HabitHeatmapCard
+              title="Weigh-In"
+              color="var(--color-habit-weigh)"
+              summary={habits.weighIn}
+            />
+            <HabitHeatmapCard
+              title="Food Logging"
+              color="var(--color-calories)"
+              summary={habits.foodLogging}
+            />
+            <HabitHeatmapCard
+              title="Training"
+              color="var(--color-strength)"
+              summary={habits.training}
+              className="col-span-2"
+            />
+          </div>
         </div>
 
         {/* Daily Cross-Domain Overview (Intelligence Key, cached per day) */}
