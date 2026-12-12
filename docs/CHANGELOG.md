@@ -19,6 +19,16 @@ _Nothing yet._
 
 ---
 
+## 2026-12-12
+
+### Added — Dashboard habits ([#14](https://github.com/KushB13/Calorie-Tracker/pull/14))
+- The Dashboard now shows today's date above its title, for example `SATURDAY, DECEMBER 12`.
+- New **Habits** section on the Dashboard with three 30-day heatmaps: **Weigh-In**, **Food Logging**
+  and **Training**. Each shows how many of the last 7 days were done. They are built from what you
+  have already logged, so nothing new needs entering. ([#4](https://github.com/KushB13/Calorie-Tracker/issues/4))
+
+---
+
 ## 2026-12-10
 
 ### Fixed ([#13](https://github.com/KushB13/Calorie-Tracker/pull/13))
