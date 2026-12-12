@@ -17,8 +17,14 @@ import { VolumeLandmarksCard } from '@/components/fitness/VolumeLandmarksCard';
 import { CardioLoggerModal } from '@/components/fitness/CardioLoggerModal';
 import { SplitArchitectModal } from '@/components/fitness/SplitArchitectModal';
 import { ReadinessCoachCard } from '@/components/fitness/ReadinessCoachCard';
+import { TargetMusclesStrip } from '@/components/fitness/TargetMusclesStrip';
+import { TrainingBlockCard } from '@/components/fitness/TrainingBlockCard';
 import { EXERCISE_BY_ID } from '@/data/exercises';
-import { computeWeeklyMuscleVolume, computeWorkoutMetrics } from '@/lib/fitnessEngine';
+import {
+  computeTargetMuscles,
+  computeWeeklyMuscleVolume,
+  computeWorkoutMetrics,
+} from '@/lib/fitnessEngine';
 import { formatShortDate } from '@/utils/date';
 import { formatVolume } from '@/utils/units';
 import type { ExerciseDefinition, LoggedExercise, SplitDayPlan, WorkoutSession } from '@/types';
@@ -56,6 +62,11 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
 
   const weeklyVolume = useMemo(
     () => computeWeeklyMuscleVolume(workouts, selectedDate),
+    [workouts, selectedDate]
+  );
+
+  const targetMuscles = useMemo(
+    () => computeTargetMuscles(workouts, selectedDate),
     [workouts, selectedDate]
   );
 
@@ -198,6 +209,8 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
 
       {/* Lower Deep Matte Stage (#121212) — flat two-tone split matching Dashboard & Strategy */}
       <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-5 pb-6 space-y-4">
+        {!activeWorkout && <TargetMusclesStrip muscles={targetMuscles} />}
+
         {/* Active Workout Logger OR Split Launcher */}
         {activeWorkout ? (
           <ActiveWorkoutLogger
@@ -259,6 +272,9 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
             </div>
           </TelemetryCard>
         )}
+
+        {/* Multi-week RIR progression for the planned exercises (program overview only) */}
+        {!activeWorkout && <TrainingBlockCard splitDays={userDoc.activePlan.splitDays} />}
 
         {/* Feature #4: Auto-Regulation & Deload Readiness Coach (Intelligence Key) */}
         <ReadinessCoachCard weeklyVolume={weeklyVolume} />

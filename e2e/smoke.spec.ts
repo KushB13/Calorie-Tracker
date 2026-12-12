@@ -141,6 +141,38 @@ test('food logger sheet opens from Food Log', async ({ page }) => {
   await check();
 });
 
+test('fitness shows target muscles and multi-week RIR cards', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'fitness');
+
+  const muscles = page.getByRole('region', { name: 'Target Muscles' });
+  await expect(muscles).toBeVisible();
+  // The 14-day demo data includes workouts in the last 7 days.
+  const muscleCards = muscles.getByTestId('target-muscle-card');
+  await expect(muscleCards.first()).toBeVisible();
+  await expect(muscleCards.first().locator('svg[data-muscle]')).toBeVisible();
+  await expect(muscleCards.first()).toContainText(/\d+(\.\d)? sets/);
+
+  const block = page.getByRole('region', { name: 'Training Block' });
+  const firstExercise = block.getByTestId('training-block-exercise').first();
+  await firstExercise.scrollIntoViewIfNeeded();
+  const weeks = firstExercise.getByTestId('rir-week-card');
+  await expect(weeks).toHaveCount(3);
+  for (const [i, rir] of [3, 2, 1].entries()) {
+    await expect(weeks.nth(i)).toContainText(`Week ${i + 1}`);
+    await expect(weeks.nth(i).getByLabel(`${rir} RIR`).first()).toBeVisible();
+  }
+
+  // Switching split day tabs swaps the exercise list.
+  const tabs = block.getByRole('tab');
+  if ((await tabs.count()) > 1) {
+    await tabs.nth(1).click();
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+    await expect(block.getByTestId('training-block-exercise').first()).toBeVisible();
+  }
+  await check();
+});
+
 test('profile drill-in opens from Dashboard', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');

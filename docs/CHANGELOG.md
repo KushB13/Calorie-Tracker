@@ -19,6 +19,18 @@ _Nothing yet._
 
 ---
 
+## 2026-12-12
+
+### Added — Fitness muscles and training block ([#16](https://github.com/KushB13/Calorie-Tracker/pull/16))
+- New **Target Muscles** strip on Fitness: one card per muscle trained in the last 7 days. Each
+  card has a body outline with that muscle highlighted, how many exercises hit it, and how many
+  sets it got. ([#6](https://github.com/KushB13/Calorie-Tracker/issues/6))
+- New **Training Block** section: for each planned exercise, Week 1, Week 2 and Week 3 cards show
+  the sets, rep range and a coloured reps-in-reserve (RIR) badge. Effort builds across the block,
+  from 3 RIR to 2 RIR to 1 RIR.
+
+---
+
 ## 2026-12-10
 
 ### Fixed ([#13](https://github.com/KushB13/Calorie-Tracker/pull/13))
