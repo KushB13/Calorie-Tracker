@@ -16,6 +16,7 @@ import { MicronutrientPanel } from '@/components/nutrition/MicronutrientPanel';
 import { FoodLoggerSheet, type LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
 import { GapCloserModal } from '@/components/nutrition/GapCloserModal';
 import { MicronutrientCoachCard } from '@/components/nutrition/MicronutrientCoachCard';
+import { FoodLogDateNav } from '@/components/nutrition/FoodLogDateNav';
 import { getTargetMacrosForDate } from '@/lib/adaptiveEngine';
 import { addDaysToLocalKey, formatHourLabel, formatShortDate, getDayOfWeekIndex } from '@/utils/date';
 import { formatWater } from '@/utils/units';
@@ -46,6 +47,12 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
   const [targetTransferDate, setTargetTransferDate] = useState<string>(() =>
     addDaysToLocalKey(selectedDate, 1)
   );
+
+  // Switching days clears any multi-select and re-aims Copy/Move at the following day.
+  React.useEffect(() => {
+    setSelectedMealIds([]);
+    setTargetTransferDate(addDaysToLocalKey(selectedDate, 1));
+  }, [selectedDate]);
 
   React.useEffect(() => {
     if (externalLoggerTab) {
@@ -101,10 +108,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
       {/* Upper Matte Charcoal Food Log Header (#1B1B1B) */}
       <div className="bg-[#1B1B1B] px-4 pt-5 pb-4 space-y-4">
         <header className="flex items-center justify-between gap-2">
-          <div>
-            <h1 className="mf-display-title text-[21px]">FOOD LOG</h1>
-            <div className="text-[12px] text-[#B0B0B0] mt-0.5">{formatShortDate(selectedDate)}</div>
-          </div>
+          <h1 className="mf-display-title text-[21px]">FOOD LOG</h1>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -127,6 +131,8 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
             </button>
           </div>
         </header>
+
+        <FoodLogDateNav />
 
         {/* Exact MacroFactor 4-Color Progress Bars */}
         <div className="space-y-2.5">
