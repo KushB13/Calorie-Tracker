@@ -315,6 +315,92 @@ export function computeWeeklyMuscleVolume(
   });
 }
 
+// ----------------------------------------------------------------------------
+// Target Muscles strip (docs/design.md §8 FITNESS)
+// ----------------------------------------------------------------------------
+
+export interface TargetMuscleSummary {
+  muscle: MuscleGroup;
+  label: string;
+  /** Distinct exercises with completed hard sets that hit this muscle (primary or secondary). */
+  exerciseCount: number;
+  /** Weekly hard sets, counting secondary muscles at half a set (same as volume landmarks). */
+  weeklySets: number;
+}
+
+/**
+ * Muscles trained in the 7 days ending at `endDateKey`, most sets first. Muscles with no
+ * completed hard sets are left out.
+ */
+export function computeTargetMuscles(
+  workouts: Record<string, WorkoutSession>,
+  endDateKey: string
+): TargetMuscleSummary[] {
+  const windowDates = new Set(getLocalDateWindow(endDateKey, 7));
+  const exercisesByMuscle = new Map<MuscleGroup, Set<string>>();
+
+  for (const w of Object.values(workouts)) {
+    if (!windowDates.has(w.date)) continue;
+    for (const ex of w.exercises) {
+      const hasHardSet = ex.sets.some((s) => s.completed && s.setType !== 'warmup');
+      if (!hasHardSet) continue;
+      for (const muscle of [ex.primaryMuscle, ...(ex.secondaryMuscles || [])]) {
+        const set = exercisesByMuscle.get(muscle) || new Set<string>();
+        set.add(ex.exerciseId);
+        exercisesByMuscle.set(muscle, set);
+      }
+    }
+  }
+
+  return computeWeeklyMuscleVolume(workouts, endDateKey)
+    .filter((v) => v.completedSets > 0)
+    .map((v) => ({
+      muscle: v.muscle,
+      label: v.label,
+      exerciseCount: exercisesByMuscle.get(v.muscle)?.size ?? 0,
+      weeklySets: v.completedSets,
+    }))
+    .sort((a, b) => b.weeklySets - a.weeklySets || a.label.localeCompare(b.label));
+}
+
+// ----------------------------------------------------------------------------
+// Multi-week RIR progression cards (docs/design.md §8 FITNESS)
+// ----------------------------------------------------------------------------
+
+/** Planned RIR taper across a 3-week block: moderate → hard → near failure. */
+export const RIR_BLOCK_TAPER = [3, 2, 1] as const;
+
+/** Working sets per exercise, matching what a launched session starts with. */
+export const PLANNED_SETS_PER_EXERCISE = 3;
+
+export interface RirWeekPlan {
+  week: number;
+  rir: number;
+  sets: { setNumber: number; repRange: [number, number] }[];
+}
+
+export function buildRirBlock(
+  exercise: Pick<ExerciseDefinition, 'defaultRepRange'>,
+  weeks: number = RIR_BLOCK_TAPER.length,
+  setsPerWeek: number = PLANNED_SETS_PER_EXERCISE
+): RirWeekPlan[] {
+  return Array.from({ length: Math.max(0, weeks) }, (_, i) => ({
+    week: i + 1,
+    rir: RIR_BLOCK_TAPER[Math.min(i, RIR_BLOCK_TAPER.length - 1)],
+    sets: Array.from({ length: Math.max(0, setsPerWeek) }, (_, s) => ({
+      setNumber: s + 1,
+      repRange: exercise.defaultRepRange,
+    })),
+  }));
+}
+
+/** Badge colours from `src/styles/tokens.css`: 0–1 RIR red, 2 amber, 3+ yellow with dark ink. */
+export function rirBadgeColors(rir: number): { background: string; ink: string } {
+  if (rir <= 1) return { background: 'var(--color-rir-1)', ink: '#FFFFFF' };
+  if (rir === 2) return { background: 'var(--color-rir-2)', ink: '#121212' };
+  return { background: 'var(--color-rir-3)', ink: '#121212' };
+}
+
 /**
  * MET-based Cardio Expenditure Calculator:
  *   kcal = MET * 3.5 * weightKg / 200 * durationMinutes
