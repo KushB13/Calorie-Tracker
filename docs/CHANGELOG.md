@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## 2026-12-13
 
-### Infrastructure — Product, Architecture & Roadmap docs
+### Infrastructure — Product, Architecture & Roadmap docs ([#18](https://github.com/KushB13/Calorie-Tracker/pull/18))
 - Added [`docs/PRD.md`](PRD.md) defining product vision, target users, user stories, acceptance criteria, and explicit out-of-scope boundaries. ([#17](https://github.com/KushB13/Calorie-Tracker/issues/17))
 - Added [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) mapping folder structure, tech stack, Firestore schema, state management, and 3-channel AI/API communication (keeping [`docs/design.md`](design.md) purely UI/UX).
 - Added [`docs/ROADMAP.md`](ROADMAP.md) breaking the PRD into shipped phases, active sprint issues (#4, #5, #6), and future milestones.
