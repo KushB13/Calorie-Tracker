@@ -34,24 +34,28 @@ Everything below is already live on `main` (see [`docs/CHANGELOG.md`](CHANGELOG.
 
 ## Phase 3: Active Sprint — Build Now
 
-These are the **current top-priority tasks**, each backed by an open GitHub Issue deferred from the design-alignment pass:
+These are the **current top-priority tasks**, each backed by an open GitHub Issue:
 
 | Priority | Task | GitHub Issue | Primary Docs |
 |---|---|---|---|
-| **1** | **Dashboard Habit Heatmaps & Date Heading** — Add top date eyebrow (`FRIDAY, NOVEMBER 15`) and 10×3 `Weigh-In` & `Food Logging` habit heatmap cards from existing logged data (`12px+` text, `36px+` targets, E2E smoke coverage). | [Issue #4](https://github.com/KushB13/Calorie-Tracker/issues/4) | `docs/design.md` §8, `docs/PRD.md` §2B |
-| **2** | **Food Log Date Stepper & 7-Day Oval Strip** — Add `< Today >` date stepper and 7-day ringed oval pill strip (`44×58px`) so past days can be viewed and logged using local `YYYY-MM-DD` keys (`src/utils/date.ts`). | [Issue #5](https://github.com/KushB13/Calorie-Tracker/issues/5) | `docs/design.md` §8, `docs/PRD.md` §2C |
-| **3** | **Fitness Target Muscles & Multi-Week RIR Cards** — Add `Target Muscles` card with anatomical silhouette SVG and horizontally scrollable `Week 1 / 2 / 3` RIR progression cards using `tokens.css` RIR colors. | [Issue #6](https://github.com/KushB13/Calorie-Tracker/issues/6) | `docs/design.md` §4 & §8, `docs/PRD.md` §2E |
+| **1** | **Fix Audit Bugs (Demo Sandbox/Seeder CTAs, PlateCalculator Sync, Custom Exercise Splits & Tap Targets)** — Restore `Try Demo Sandbox` on `AuthGate` and `Seed 14-Day Telemetry Demo` on `ProfileLabScreen`, sync `PlateCalculatorModal` weight prop, resolve `customExercises` in splits, and enforce `36px` tap targets. | [Issue #19](https://github.com/KushB13/Calorie-Tracker/issues/19) | `docs/PRD.md` §2A & §2F, `docs/design.md` §3 |
+| **2** | **Dashboard Habit Heatmaps & Date Heading** — Add top date eyebrow (`FRIDAY, NOVEMBER 15`) and 10×3 `Weigh-In` & `Food Logging` habit heatmap cards from existing logged data (`12px+` text, `36px+` targets, E2E smoke coverage). | [Issue #4](https://github.com/KushB13/Calorie-Tracker/issues/4) | `docs/design.md` §8, `docs/PRD.md` §2B |
+| **3** | **Food Log Date Stepper & 7-Day Oval Strip** — Add `< Today >` date stepper and 7-day ringed oval pill strip (`44×58px`) so past days can be viewed and logged using local `YYYY-MM-DD` keys (`src/utils/date.ts`). | [Issue #5](https://github.com/KushB13/Calorie-Tracker/issues/5) | `docs/design.md` §8, `docs/PRD.md` §2C |
+| **4** | **Fitness Target Muscles & Multi-Week RIR Cards** — Add `Target Muscles` card with anatomical silhouette SVG and horizontally scrollable `Week 1 / 2 / 3` RIR progression cards using `tokens.css` RIR colors. | [Issue #6](https://github.com/KushB13/Calorie-Tracker/issues/6) | `docs/design.md` §4 & §8, `docs/PRD.md` §2E |
 
 ---
 
-## Phase 4: Next Up — Polish, Ergonomics & Coverage (After Phase 3)
+## Phase 4: Next Up — MacroFactor / MFP / Strong Parity & Polish (After Phase 3)
 
-Open a GitHub Issue before starting any item below:
+Backed by open GitHub Issues from the full application & competitor audit:
 
-- [ ] **Food Log Multi-Select Copy/Move Polish:** Streamline copying/moving meals across dates once the Phase 3 date stepper (#5) lands.
-- [ ] **Analytics Drill-Down Polish:** Verify `1W / 1M / 3M / 6M / 1Y / All` scrubbing and `ChartAveraging` (`D / W / M`) across all three analytics sub-screens (`Nutrition`, `Expenditure`, `Weight Trend`) at 390px width.
-- [ ] **Accessibility & Reduced-Motion Audit:** Verify `prefers-reduced-motion: reduce`, keyboard navigation on `HorizontalRulerDial` / `ScrollWheelPicker`, and `12px` / `36px` floors across all modals.
-- [ ] **Expanded E2E Smoke Coverage:** Add Playwright assertions for Weekly Check-In flow, Workout Coach drawer, and Profile JSON export.
+- [ ] **In-Place Meal Editing, User Favorites/Recents, Multi-Unit Servings & Recipe/Custom Food Edit/Delete:** ([Issue #20](https://github.com/KushB13/Calorie-Tracker/issues/20))
+- [ ] **Daily Water Intake Goal Bar, Imperial `fl oz` Controls & Custom Hydration Logging:** ([Issue #21](https://github.com/KushB13/Calorie-Tracker/issues/21))
+- [ ] **Strategy Dual-Ring Check-In Countdown Hero & Goal Action Bar (`Check In Early`, `New Goal`, `Edit Goal`):** ([Issue #22](https://github.com/KushB13/Calorie-Tracker/issues/22))
+- [ ] **Deep Analytics Sub-Screens (`Nutrition` 30d Stacked Bars, `Expenditure` Flux Range & Historical TDEE, `D/W/M` Chart Averaging):** ([Issue #23](https://github.com/KushB13/Calorie-Tracker/issues/23))
+- [ ] **Active Workout Logger Parity (Live Elapsed Timer, `Previous` Column, Exercise Notes, Workout History Detail Modal):** ([Issue #24](https://github.com/KushB13/Calorie-Tracker/issues/24))
+- [ ] **Customize Dashboard Screen & Real Historical Expenditure Sparkline:** ([Issue #25](https://github.com/KushB13/Calorie-Tracker/issues/25))
+- [ ] **Accessibility, Reduced-Motion Audit & Expanded E2E Smoke Coverage:** Verify `prefers-reduced-motion: reduce`, keyboard navigation on dials/wheels, and add Playwright assertions for Weekly Check-In, Workout Coach, and Profile JSON export (open an issue before starting).
 
 ---
 

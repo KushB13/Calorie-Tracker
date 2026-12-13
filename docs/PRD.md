@@ -44,12 +44,14 @@
   - *Done when:* The sheet renders above the bottom navigation (`z-index` / no trapped `transform` ancestors per `LL-002`) and reflects `userDoc.shortcutsConfig`.
 
 ### C. Food Log, Multi-Modal Logging & 84-Micronutrient Engine
-- **US-C1 (Hourly Food Log & Date Navigation):** As a user, I can view and log foods organized by hour, switch between days via a date stepper and 7-day strip, and copy/move items across dates.
-  - *Done when:* Date keys use strictly local `YYYY-MM-DD` (never UTC `.toISOString()`), totals update immediately, and the bottom food search bar appears **only** on Food Log (`LL-008`).
-- **US-C2 (Multi-Modal Food Capture):** As a user, I can log foods via USDA FoodData Central search, the 60+ whole-food starter DB, live barcode scanning, AI natural-language text, AI meal photo/nutrition-label OCR, custom foods, recipes, or quick-add calories/macros.
-  - *Done when:* Each mode produces a valid `MealEntry` or `QuickAddEntry` with deterministic fallback if Gemini/USDA keys are unavailable.
+- **US-C1 (Hourly Food Log, Date Navigation & In-Place Meal Editing):** As a user, I can view and log foods organized by hour, switch between days via a date stepper and 7-day strip, edit a logged meal's serving/slot/hour in place, and copy/move items across dates.
+  - *Done when:* Date keys use strictly local `YYYY-MM-DD` (never UTC `.toISOString()`), totals update immediately, in-place edits persist cleanly, and the bottom food search bar appears **only** on Food Log (`LL-008`).
+- **US-C2 (Multi-Modal Food Capture & Library Management):** As a user, I can log foods via USDA FoodData Central search, the 60+ whole-food starter DB, live barcode scanning, AI natural-language text, AI meal photo/nutrition-label OCR, user-pinned favorites/recents, custom foods, recipes (with multi-unit serving options like `g`, `oz`, `cup`, `serving`), or quick-add calories/macros, and edit/delete my custom foods and recipes.
+  - *Done when:* Each mode produces a valid `MealEntry` or `QuickAddEntry` with deterministic fallback if Gemini/USDA keys are unavailable, and custom foods/recipes are searchable, editable, and deletable.
 - **US-C3 (84-Micronutrient DRI Telemetry):** As a user, I can inspect all 84 micronutrients across 5 collapsible categories (14 Vitamins, 16 Minerals, 19 Amino Acids, 23 Fatty Acids & Lipids, 12 Carbs/Fibers/Bioactives) against personalized DRI/UL targets and see top food contributors.
   - *Done when:* Category counts sum to 84 (`14+16+19+23+12 = 84`) and daily/7-day averages match logged food entries.
+- **US-C4 (Daily Hydration Tracking):** As a user, I can track my daily water intake against a target in `ml` or `fl oz` with `+`, `-`, and quick-add controls.
+  - *Done when:* Canonical `ml` persists to `dailyLogs` and UI labels/controls respect `unitSystem`.
 
 ### D. Adaptive Expenditure, Strategy & Weekly Check-Ins
 - **US-D1 (EMA Trend & Adaptive TDEE):** As a user, I can see my EMA (`alpha = 0.13`) scale trend weight and rolling 7–14-day adaptive TDEE expenditure.
@@ -58,10 +60,10 @@
   - *Done when:* Check-in snapshots persist to `users/{uid}/checkIns/{YYYY-MM-DD}` and update `activePlan` / `macroTargets`.
 
 ### E. Fitness, Strength Training & Cardio
-- **US-E1 (Gym Profiles & Split Planning):** As a user, I can manage multiple Gym Profiles (equipment sets) that filter the 120+ exercise library, inspect Target Muscles and multi-week RIR progression, and generate or customize splits.
-  - *Done when:* Equipment filtering, exercise swaps, and weekly MEV/MAV/MRV volume landmarks match logged/planned sets.
-- **US-E2 (Active Workout Logger):** As a user, I can log sets (`Warmup`, `Working`, `Drop Set`, `Superset`, `Myoreps`, `Partial`), weight, reps, and RIR/RPE with an auto rest timer, plate calculator, and live Epley e1RM / Volume / Rep PR detection.
-  - *Done when:* Completed sets persist to `users/{uid}/workouts/{workoutId}`, PR badges render in gold (`--color-pr`), and elapsed/rest timers use `JetBrains Mono` tabular numerals.
+- **US-E1 (Gym Profiles & Split Planning):** As a user, I can manage multiple Gym Profiles (equipment sets) that filter the 120+ exercise library, inspect Target Muscles and multi-week RIR progression, and generate or customize splits (including custom exercises).
+  - *Done when:* Equipment filtering, exercise swaps, custom exercise lookup, and weekly MEV/MAV/MRV volume landmarks match logged/planned sets.
+- **US-E2 (Active Workout Logger & History):** As a user, I can log sets (`Warmup`, `Working`, `Drop Set`, `Superset`, `Myoreps`, `Partial`), weight, reps, and RIR/RPE alongside previous-session values, exercise notes, an auto rest timer, a live elapsed timer, a plate calculator, and live Epley e1RM / Volume / Rep PR detection, and inspect past workout details in history.
+  - *Done when:* Completed sets persist to `users/{uid}/workouts/{workoutId}`, PR badges render in gold (`--color-pr`), elapsed/rest timers use `JetBrains Mono` tabular numerals, and past workouts can be inspected in detail.
 
 ### F. Deep Analytics, Profile Lab & Pixel Buddy AI
 - **US-F1 (Deep Analytics Drill-Downs):** As a user, I can drill into `Nutrition`, `Expenditure`, and `Weight Trend` charts across `1W / 1M / 3M / 6M / 1Y / All` ranges with Daily/Weekly/Monthly averaging and pointer scrubbing.
