@@ -1,6 +1,8 @@
 # Obsidian OS — MacroFactor Mobile-First Design System (`docs/design.md`)
 
 > Authoritative mobile-first visual design system, surface elevation tokens, strict 3-font typography hierarchy, anti-squint legibility floors, subtle physics-driven micro-interactions, component library, analytics & workout patterns, onboarding questionnaire architecture, and screen layouts modeled directly on MacroFactor Nutrition & MacroFactor Workouts. Designed primarily as a native-feeling mobile app and rendered in the exact same mobile-first frame on web.
+>
+> **Scope boundary:** This document stays focused **purely on UI/UX and styling**. For product requirements and out-of-scope rules see [`docs/PRD.md`](PRD.md); for folder structure, tech stack, Firestore schema, and APIs see [`docs/ARCHITECTURE.md`](ARCHITECTURE.md); for phased priorities and active sprint tasks see [`docs/ROADMAP.md`](ROADMAP.md).
 
 ---
 
