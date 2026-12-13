@@ -23,7 +23,7 @@ _Nothing yet._
 
 ### Infrastructure — Full Application Audit & Competitor Backlog ([#27](https://github.com/KushB13/Calorie-Tracker/pull/27))
 - Completed a full screen-by-screen, button-by-button audit and comparison against MacroFactor, MyFitnessPal, Cronometer, and Strong/Hevy. ([#26](https://github.com/KushB13/Calorie-Tracker/issues/26))
-- Created GitHub backlog issues [#19](https://github.com/KushB13/Calorie-Tracker/issues/19)–[#25](https://github.com/KushB13/Calorie-Tracker/issues/25) covering discovered bugs (Demo Sandbox/Seeder CTAs, PlateCalculator weight sync, custom exercise split lookup, tap-target floors) and parity features (in-place meal editing, user favorites/recents, multi-unit servings, hydration goals, Strategy countdown hero, deep analytics sub-screens, active workout history/timer, and Customize Dashboard).
+- Created GitHub backlog issues [#19](https://github.com/KushB13/Calorie-Tracker/issues/19)–[#25](https://github.com/KushB13/Calorie-Tracker/issues/25) covering discovered bugs (`PlateCalculator` weight sync, custom exercise split lookup, Onboarding `stageIntro` Back button, `BuddyRoamer` modal overlay, tap-target floors) and parity features (in-place meal editing, user favorites/recents, multi-unit servings, hydration goals, Strategy countdown hero, deep analytics sub-screens, active workout history/timer/cardio/custom exercises, and Customize Dashboard).
 - Updated [`docs/ROADMAP.md`](ROADMAP.md) (Phase 3 & Phase 4) and [`docs/PRD.md`](PRD.md) (US-C1, US-C2, US-C4, US-E1, US-E2) to reflect the prioritized backlog.
 
 ### Infrastructure — Product, Architecture & Roadmap docs ([#18](https://github.com/KushB13/Calorie-Tracker/pull/18))

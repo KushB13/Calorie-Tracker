@@ -32,7 +32,7 @@
 ## 2. Core User Stories & Acceptance Criteria
 
 ### A. Authentication & Dynamic Onboarding
-- **US-A1 (Auth & Demo Access):** As a user, I can sign in with Google, create/sign in with Email & Password, or launch the 14-day **Demo Sandbox** with one tap.
+- **US-A1 (Authentication):** As a user, I can sign in with Google or create/sign in with Email & Password.
   - *Done when:* `AuthGate` routes unauthenticated users to the auth screen, incomplete profiles to Onboarding, and completed profiles to Dashboard without runtime errors.
 - **US-A2 (Branching Onboarding DAG):** As a new user, I can complete a 3-stage (`Basics → Goal → Program`) conditional questionnaire (30+ branching questions) that adapts to my goal (`fat_loss`, `body_recomp`, `muscle_gain`, `maintenance`, `athletic`), training mode, equipment, and diet.
   - *Done when:* Back-navigation prunes hidden branch answers (`pruneHiddenAnswers`), body-fat fallback switches BMR between Katch-McArdle and Mifflin-St Jeor, calorie-deficit safety floors are enforced, and completion writes `users/{uid}` and displays the Blueprint Summary.
@@ -70,7 +70,7 @@
   - *Done when:* Charts scrub smoothly on touch/pointer and display `12px+` axis labels.
 - **US-F2 (Pixel Buddy Coach):** As a user, I can tap my roaming Pixel Buddy (`Byte`, `Mochi`, `Sprout`, `Nova`, `Pip`) to chat in plain English, ask for telemetry summaries, and apply live plan edits with 1-tap `Undo`.
   - *Done when:* Buddy replies use the Chat AI key (`VITE_GEMINI_CHAT_API_KEY`) with offline fallback, and `Applied Live` diffs can be undone cleanly.
-- **US-F3 (Profile & Lab):** As a user, I can switch units (`lbs`/`kg`, `ft/in`/`cm`), edit goals/check-in day/shortcuts/dietary rules, export JSON data, and seed the 14-day demo dataset.
+- **US-F3 (Profile & Lab):** As a user, I can switch units (`lbs`/`kg`, `ft/in`/`cm`), edit goals/check-in day/shortcuts/dietary rules, and export JSON data.
   - *Done when:* Unit toggles never cause rounding drift and JSON export downloads a valid workspace snapshot.
 
 ---
