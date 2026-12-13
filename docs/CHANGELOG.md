@@ -26,6 +26,7 @@ _Nothing yet._
 - Added [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) mapping folder structure, tech stack, Firestore schema, state management, and 3-channel AI/API communication (keeping [`docs/design.md`](design.md) purely UI/UX).
 - Added [`docs/ROADMAP.md`](ROADMAP.md) breaking the PRD into shipped phases, active sprint issues (#4, #5, #6), and future milestones.
 - Synced [`docs/development-workflow.md`](development-workflow.md), [`docs/design.md`](design.md), [`docs/prompt.md`](prompt.md), [`docs/LESSONS-LEARNED.md`](LESSONS-LEARNED.md), [`README.md`](../README.md), and AI instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`) so every document cross-references the others by role.
+- Updated AI testing policy across [`docs/development-workflow.md`](development-workflow.md) and all AI instruction files: run fast local checks (`typecheck`, `test`, `build`) before pushing and skip `test:e2e` locally unless debugging a CI E2E failure or editing `e2e/`; GitHub Actions CI runs the full suite, and AI assistants must fix any CI failure and update affected docs on the PR.
 
 ---
 

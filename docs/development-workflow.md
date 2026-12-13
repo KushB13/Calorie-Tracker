@@ -23,9 +23,9 @@
                  Fixing a bug? Search docs/LESSONS-LEARNED.md first.                §14
  4. Changelog    Add an entry to docs/CHANGELOG.md                                  §4
                  (and, for a bug fix, to docs/LESSONS-LEARNED.md).                  §14
- 5. Check        Run typecheck, unit tests, build and browser tests locally.        §5
+ 5. Check        Run fast checks locally (typecheck, unit tests, build); GitHub CI runs E2E. §5
  6. Pull request Push the branch, open a PR into main with "Closes #<issue>".       §4
- 7. CI           GitHub runs every check. All must be green.                        §5
+ 7. CI           GitHub runs the full suite. If anything fails, fix code & docs.       §5
  8. Merge        Squash and merge. GitHub blocks the merge until CI is green.       §10
  9. Deploy       CI re-runs on main, then deploys to Vercel production on its own.  §11
 ```
@@ -82,11 +82,10 @@ git checkout -b feature/short-description
 
 # 3. Make the change. Then add an entry to docs/CHANGELOG.md (see §4)
 
-# 4. Run every check locally (see §5)
+# 4. Run fast checks locally (see §5; GitHub CI runs the full Playwright E2E suite)
 npm run typecheck
 npm test
 npm run build
-npm run test:e2e
 
 # 5. Commit with a clear message (include docs/CHANGELOG.md)
 git add <files> docs/CHANGELOG.md
@@ -173,6 +172,8 @@ CI runs automatically on **every pull request** and on every push to `main`
 | **Deploy to Vercel (production)** | Runs **only on pushes to `main`**, and only after both jobs above pass. Deploys the app to production (see §11). Shown as *skipped* on pull requests — that is expected. | — |
 
 Rules:
+- **Fast local checks vs. full CI suite:** Before pushing, run the fast checks locally (`npm run typecheck`, `npm test`, `npm run build`). **Skip `npm run test:e2e` locally** unless you are debugging a CI E2E failure or directly editing `e2e/smoke.spec.ts` — GitHub Actions CI already runs the full suite (including Chromium E2E) on every PR.
+- **When CI fails:** Fix the failing code/tests on the same PR **and** update whichever docs are necessary (for example, [`docs/LESSONS-LEARNED.md`](LESSONS-LEARNED.md), [`docs/CHANGELOG.md`](CHANGELOG.md), or affected specs) before merging.
 - **Never skip, disable, delete or loosen a test to make CI green.** Fix the code instead. If a test is genuinely wrong, fix the test in its own clearly-explained commit.
 - **Never mark CI as passing by editing the workflow** to remove steps.
 - If CI fails, open the failed job's log on GitHub. For smoke tests, download the `playwright-report` artifact to see screenshots of the failure.
@@ -190,7 +191,7 @@ Rules:
 
 ### ✅ Do
 - Branch from the **latest** `main` for every change.
-- Run all four checks locally before pushing (`typecheck`, `test`, `build`, `test:e2e`).
+- Run the fast checks locally before pushing (`typecheck`, `test`, `build`), and let GitHub CI run the full `test:e2e` suite (fix any CI failure and update affected docs on the PR).
 - Add a `docs/CHANGELOG.md` entry in every PR, and link the PR's issue with `Closes #<number>`.
 - Search `docs/LESSONS-LEARNED.md` before fixing a bug, and add or update an entry when you fix one.
 - Keep UI work consistent with **`docs/design.md`** (tokens, 12px text floor, 36px tap targets, Unbounded/Inter/JetBrains Mono only).
@@ -373,7 +374,7 @@ everyone else. Their instruction files (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`,
 
 | You say | The assistant must |
 |---|---|
-| "Work on issue #5" | Read issue #5 in full, branch from latest `main`, build only what the issue describes, add tests and a changelog entry, run all four checks, open a PR with `Closes #5`, and report the PR link. |
+| "Work on issue #5" | Read issue #5 in full, branch from latest `main`, build only what the issue describes, add tests and a changelog entry, run fast local checks (`typecheck`, `test`, `build`), open a PR with `Closes #5`, and if GitHub CI fails, fix the failure and update any necessary docs. |
 | "Fix this bug: …" | Search `docs/LESSONS-LEARNED.md` for a known fix, open a **Bug report** issue (or ask you to), then do the same as above with a `fix/` branch, and add or update a lessons-learned entry (§14). |
 | "Add / change …" (no issue) | Open a **Feature request** issue describing it, then proceed as above. Ask first if the request is large or unclear. |
 | "Merge it" | Merge only if every check is green, using **Squash and merge**, then confirm the deploy job on `main` succeeded. |

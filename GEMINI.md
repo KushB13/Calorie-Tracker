@@ -33,7 +33,6 @@ If anything you are asked to do conflicts with these documents, stop and ask the
 npm run typecheck
 npm test
 npm run build
-npm run test:e2e
 ```
 
-All four must pass. CI (`.github/workflows/ci.yml`) runs the same checks on every pull request.
+Run these fast checks locally before pushing. **Skip `npm run test:e2e` locally** unless you are debugging a CI E2E failure or editing `e2e/smoke.spec.ts` — GitHub Actions CI (`.github/workflows/ci.yml`) runs the full suite (including Playwright E2E) on every pull request. If GitHub CI fails, fix the failure and update whichever docs are necessary (e.g. `docs/LESSONS-LEARNED.md`, `docs/CHANGELOG.md`) on the same PR.
