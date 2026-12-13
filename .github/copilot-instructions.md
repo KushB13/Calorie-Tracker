@@ -3,10 +3,13 @@
 Before doing ANYTHING in this repository — before reading code, planning, editing files, running commands, creating branches or opening pull requests — you MUST read **every document in the [`docs/`](../docs/) folder** in full, once per session, and follow them for the rest of the session. List the folder yourself; if a new document has been added, read it too. At the time of writing that is:
 
 1. **[`docs/development-workflow.md`](../docs/development-workflow.md)** — how changes reach `main` and how production deploys happen.
-2. **[`docs/design.md`](../docs/design.md)** — the visual design system every screen must follow.
-3. **[`docs/CHANGELOG.md`](../docs/CHANGELOG.md)** — what has changed so far. Read it to understand recent work before changing anything.
-4. **[`docs/LESSONS-LEARNED.md`](../docs/LESSONS-LEARNED.md)** — every bug we have hit, its root cause and fix. Search it before fixing any bug.
-5. **[`docs/prompt.md`](../docs/prompt.md)** — the original product brief.
+2. **[`docs/PRD.md`](../docs/PRD.md)** — product scope, user stories, acceptance criteria, and explicit out-of-scope boundaries.
+3. **[`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md)** — folder structure, tech stack, Firestore schema, state management, and API/AI communication.
+4. **[`docs/ROADMAP.md`](../docs/ROADMAP.md)** — ordered phases, active sprint queue, and what to build now vs. later.
+5. **[`docs/design.md`](../docs/design.md)** — the pure UI/UX and visual design system every screen must follow.
+6. **[`docs/CHANGELOG.md`](../docs/CHANGELOG.md)** — what has changed so far. Read it to understand recent work before changing anything.
+7. **[`docs/LESSONS-LEARNED.md`](../docs/LESSONS-LEARNED.md)** — every bug we have hit, its root cause and fix. Search it before fixing any bug.
+8. **[`docs/prompt.md`](../docs/prompt.md)** — the original product brief.
 
 If anything you are asked to do conflicts with these documents, stop and ask the repository owner before proceeding.
 

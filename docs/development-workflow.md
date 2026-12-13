@@ -4,8 +4,9 @@
 > `main` is the production branch. It must always build, pass every test, and run.
 > Every change reaches `main` only through a reviewed pull request with a green CI check.
 
-> **AI assistants:** this document — like **every other document in `docs/`** (`design.md`,
-> `CHANGELOG.md`, `LESSONS-LEARNED.md`, `prompt.md` and any added later) — is required reading before any action. It is referenced by
+> **AI assistants:** this document — like **every other document in `docs/`** (`PRD.md`,
+> `ARCHITECTURE.md`, `ROADMAP.md`, `design.md`, `CHANGELOG.md`, `LESSONS-LEARNED.md`, `prompt.md`
+> and any added later) — is required reading before any action. It is referenced by
 > `AGENTS.md` (Codex, Cursor, Copilot agents, Jules, Windsurf, Aider…), `CLAUDE.md` (Claude),
 > `GEMINI.md` (Gemini) and `.github/copilot-instructions.md` (GitHub Copilot). Those four files
 > must stay in sync and must always point here; CI fails if any of them is missing or stops
@@ -196,7 +197,7 @@ Rules:
 - Keep the canonical metric storage rule: persist `kg`, `cm`, `ml`; convert only at display.
 - Write clear commit messages in the imperative mood ("Add…", "Fix…", "Update…").
 - Ask before making a change that is large, risky, or touches data/auth/AI-key handling.
-- Update this doc, `docs/design.md` or `README.md` when you change how things work.
+- Update this doc, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/design.md` or `README.md` when you change how things work.
 
 ### ❌ Don't
 - Don't commit or push to `main`, and don't force-push to `main`.
