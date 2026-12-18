@@ -6,6 +6,7 @@
 >
 > **Rule:** every pull request that fixes a bug adds an entry here (see
 > `docs/development-workflow.md` §14). Entries are blameless: describe the problem, not who caused it.
+> Technical invariants derived from these lessons are also captured in [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) and [`docs/PRD.md`](PRD.md).
 
 ---
 
