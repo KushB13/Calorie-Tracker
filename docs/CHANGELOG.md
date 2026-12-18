@@ -19,6 +19,18 @@ _Nothing yet._
 
 ---
 
+## 2026-12-18
+
+### Fixed (PR TBD)
+- Fixed 5 audit bugs ([#19](https://github.com/KushB13/Calorie-Tracker/issues/19)):
+  - **Plate Calculator** now updates its target weight whenever you open it for a different exercise.
+  - **Custom exercises** are now resolved properly when launching splits, viewing the Training Block, and previewing splits in Split Architect (no longer dropped or shown as raw IDs).
+  - **Onboarding Back button** on stage intro screens now steps back to the previous step/summary instead of advancing forward (and hides on initial `Basics` when cancel is unavailable).
+  - **Pixel Buddy** now automatically hides whenever any bottom sheet or modal (`BottomSheetModal`, `FoodLoggerSheet`) is open—including modals owned by child screens like `GapCloserModal`.
+  - **Profile tap targets:** raised the `Photo` upload label (and adjacent `Log` button) and allergy chip remove buttons to the `36px` minimum height/hit area with clear labels.
+
+---
+
 ## 2026-12-13
 
 ### Infrastructure — Full Application Audit & Competitor Backlog ([#27](https://github.com/KushB13/Calorie-Tracker/pull/27))

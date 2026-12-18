@@ -5,6 +5,7 @@ import {
   getVisibleOnboardingNodes,
   hydrateVisibleDefaults,
   pruneHiddenAnswers,
+  resolveOnboardingBackTransition,
   type OnboardingAnswers,
   type OnboardingStage,
 } from '@/lib/onboardingEngine';
@@ -163,6 +164,21 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     });
   }, []);
 
+  const handleBackNavigation = () => {
+    const result = resolveOnboardingBackTransition(
+      { stageIntro, showGoalSummary, stepIdx: safeIdx },
+      visibleNodes,
+      Boolean(onCancel)
+    );
+    if (result.action === 'cancel') {
+      onCancel?.();
+    } else if (result.action === 'update') {
+      setStageIntro(result.next.stageIntro);
+      setShowGoalSummary(result.next.showGoalSummary);
+      setStepIdx(result.next.stepIdx);
+    }
+  };
+
   // Final Screen: "Your macro program is ready"
   if (showBlueprint) {
     return (
@@ -201,20 +217,18 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     return (
       <div className="mf-mobile-shell flex flex-col bg-[#1B1B1B] text-white">
         <header className="flex items-center justify-between px-4 h-12">
-          <button
-            type="button"
-            onClick={() => {
-              if (stageIntro === 'basics' && onCancel) {
-                onCancel();
-              } else {
-                setStageIntro(null);
-              }
-            }}
-            aria-label="Back"
-            className="w-9 h-9 flex items-center justify-start text-white cursor-pointer"
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
+          {stageIntro === 'basics' && !onCancel ? (
+            <div className="w-9 h-9" />
+          ) : (
+            <button
+              type="button"
+              onClick={handleBackNavigation}
+              aria-label="Back"
+              className="w-9 h-9 flex items-center justify-start text-white cursor-pointer"
+            >
+              <ChevronLeft className="w-6 h-6" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowBlueprint(true)}
@@ -312,7 +326,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           <div className="flex items-center justify-between px-4 h-12">
             <button
               type="button"
-              onClick={() => setShowGoalSummary(false)}
+              onClick={handleBackNavigation}
               aria-label="Back"
               className="w-9 h-9 flex items-center justify-start text-white cursor-pointer"
             >
@@ -411,13 +425,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     }
   };
 
-  const handleBack = () => {
-    if (safeIdx > 0) {
-      setStepIdx(safeIdx - 1);
-    } else {
-      setStageIntro('basics');
-    }
-  };
+  const handleBack = handleBackNavigation;
 
   return (
     <div className="mf-mobile-shell flex flex-col bg-[#1B1B1B] text-white">

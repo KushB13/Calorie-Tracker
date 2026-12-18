@@ -40,6 +40,11 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-013](#ll-013-sub-36px-photo-label-and-allergy-remove-buttons-in-profile) | Sub-36px Photo label and allergy remove buttons in Profile | UI |
+| [LL-012](#ll-012-pixel-buddy-overlays-child-screen-modals) | Pixel Buddy overlays child-screen modals | UI |
+| [LL-011](#ll-011-onboarding-stageintro-back-button-advances-forward) | Onboarding stageIntro Back button advances forward | Onboarding |
+| [LL-010](#ll-010-custom-exercises-dropped-or-shown-as-raw-ids-in-splits) | Custom exercises dropped or shown as raw IDs in splits | Fitness |
+| [LL-009](#ll-009-plate-calculator-keeps-stale-weight-across-exercises) | Plate Calculator keeps stale weight across exercises | Fitness |
 | [LL-008](#ll-008-food-search-bar-shows-on-every-main-tab) | Food search bar shows on every main tab | UI |
 | [LL-007](#ll-007-ai-key-error-hides-googles-real-reason) | AI key error hides Google's real reason | AI |
 | [LL-006](#ll-006-production-site-uses-old-api-keys) | Production site uses old API keys | Deploy |
@@ -51,6 +56,56 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-013: Sub-36px Photo label and allergy remove buttons in Profile
+
+- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR TBD
+- **Area:** UI (`src/components/profile/ProfileLabScreen.tsx`)
+- **Symptoms:** The Data tab `Photo` upload `<label>` rendered at `h-8` (32px) with `12px` text, and allergy chip `X` remove buttons had no minimum hit box or accessible label.
+- **Root cause:** Early compact pill classes bypassed the `36px` minimum tap-target height and `13px` label floor in `docs/design.md` §3.
+- **Fix:** Raised the `Photo` upload `<label>` and adjacent `Log` button to `min-h-[36px] h-9 px-3.5 text-[13px]`, made allergy chips `min-h-[36px] pl-3.5 pr-1 text-[13px]`, and gave each allergy remove button `w-9 h-9` plus `aria-label="Remove <item>"`.
+- **How to spot it:** Search components for `h-8` / `h-7` on `<button>` or `<label>` controls and inspect chip close icons lacking explicit width/height.
+- **Prevention:** `src/__tests__/issue19AuditFixes.test.ts` checks `ProfileLabScreen` against the `h-8` photo label regression; follow `docs/design.md` §3 on all new controls.
+
+## LL-012: Pixel Buddy overlays child-screen modals
+
+- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR TBD
+- **Area:** UI (`src/components/layout/AppShell.tsx`, `src/components/ui/BottomSheetModal.tsx`, `src/components/nutrition/FoodLoggerSheet.tsx`, `src/store/useAppStore.ts`)
+- **Symptoms:** When modals opened inside child screens (such as `GapCloserModal` in `HubScreen`, `WeeklyCheckInModal`, `PlateCalculatorModal`, or `FoodLoggerSheet`), `BuddyRoamer` stayed mounted above the bottom dock and was not hidden.
+- **Root cause:** `App.tsx` only passed `hideBuddyRoamer` for top-level flags (`drillInView === 'buddy' || quickDockOpen || weighInOpen`), unaware of modal open state owned by child screens.
+- **Fix:** Added transient `openModalCount` with `registerOpenModal` / `unregisterOpenModal` in `useAppStore` (resetting to `0` on sign-out), registered/unregistered inside `BottomSheetModal` and `FoodLoggerSheet` when `open` is true, and updated `AppShell` to hide `BuddyRoamer` whenever `hideBuddyRoamer || openModalCount > 0`.
+- **How to spot it:** Open a modal owned by a tab screen and inspect whether `BuddyRoamer` remains in the DOM.
+- **Prevention:** `src/__tests__/issue19AuditFixes.test.ts` tests nested modal counts, clamping at 0, sign-out reset, and `AppShell` hiding `BuddyRoamer` when `openModalCount > 0`.
+
+## LL-011: Onboarding stageIntro Back button advances forward
+
+- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR TBD
+- **Area:** Onboarding (`src/components/onboarding/OnboardingWizard.tsx`, `src/lib/onboardingEngine.ts`)
+- **Symptoms:** Tapping the `<` Back button on the `stageIntro` interstitial for `basics` (without `onCancel`) or `goal`/`program` called `setStageIntro(null)`, advancing into step 1 of the next stage instead of going back.
+- **Root cause:** Back-navigation logic was split inline across three views (`stageIntro`, `showGoalSummary`, and question screens) with no shared transition helper.
+- **Fix:** Extracted pure `resolveOnboardingBackTransition` in `onboardingEngine.ts`, wired all three views to a shared `handleBackNavigation`, and hid the Back button (rendering a spacer) on `stageIntro === 'basics'` when no `onCancel` callback exists.
+- **How to spot it:** Walk through onboarding `Basics -> Goal intro -> Back` and `Goal summary -> Program intro -> Back` and confirm each step returns to the prior screen.
+- **Prevention:** `src/__tests__/issue19AuditFixes.test.ts` covers every `resolveOnboardingBackTransition` branch (`basics` cancel/noop, `goal`/`program` intros, `showGoalSummary`, stage boundaries, and mid-stage steps).
+
+## LL-010: Custom exercises dropped or shown as raw IDs in splits
+
+- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR TBD
+- **Area:** Fitness (`src/lib/fitnessEngine.ts`, `src/components/fitness/FitnessScreen.tsx`, `src/components/fitness/TrainingBlockCard.tsx`, `src/components/fitness/SplitArchitectModal.tsx`)
+- **Symptoms:** Custom exercises added to a split disappeared when launching a workout (`launchSplitWorkout`) or viewing `TrainingBlockCard`, and rendered as raw IDs in `SplitArchitectModal`.
+- **Root cause:** Those components indexed directly into static `EXERCISE_BY_ID` instead of checking `useAppStore.customExercises` first.
+- **Fix:** Added `resolveExerciseById` and `resolveSplitExercises` in `fitnessEngine.ts` (`customExercises?.[id] ?? EXERCISE_BY_ID[id]`) and used them across `FitnessScreen`, `TrainingBlockCard`, and `SplitArchitectModal`.
+- **How to spot it:** Search `src/components/` for direct `EXERCISE_BY_ID[` lookups.
+- **Prevention:** `src/__tests__/issue19AuditFixes.test.ts` verifies custom-first lookup, filtering unknown IDs, and SSR-rendering `TrainingBlockCard` with a custom exercise.
+
+## LL-009: Plate Calculator keeps stale weight across exercises
+
+- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR TBD
+- **Area:** Fitness (`src/components/fitness/PlateCalculatorModal.tsx`)
+- **Symptoms:** Opening the Barbell Plate Calculator for a second exercise after opening it for another showed the first exercise's weight instead of the new `initialWeightDisplay`.
+- **Root cause:** `useState(initialWeightDisplay)` only reads its initial argument on mount, and the modal stayed mounted across opens while `plateCalcWeight` changed.
+- **Fix:** Exported pure `syncPlateTargetWeight` and synced `targetWeight` during render whenever `open` transitions to `true` or `initialWeightDisplay` changes (preserving manual user edits while props stay unchanged).
+- **How to spot it:** Any modal/sheet mounted with `open={...}` that copies a prop into `useState(prop)` without syncing on reopen or prop change.
+- **Prevention:** `src/__tests__/issue19AuditFixes.test.ts` verifies `syncPlateTargetWeight` on reopen, prop change, manual edits, and closed state.
 
 ## LL-008: Food search bar shows on every main tab
 

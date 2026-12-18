@@ -4,7 +4,8 @@ import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { HorizontalRulerDial } from '@/components/ui/HorizontalRulerDial';
 import { useAppStore } from '@/store/useAppStore';
-import { EXERCISE_BY_ID, EXERCISE_LIBRARY } from '@/data/exercises';
+import { EXERCISE_LIBRARY } from '@/data/exercises';
+import { resolveExerciseById } from '@/lib/fitnessEngine';
 import {
   generateDynamicSplitPlan,
   type DynamicSplitResult,
@@ -270,7 +271,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
                         key={id}
                         className="px-2 py-0.5 rounded-md bg-[#222222] border border-[#2A2A2A] text-[12px] text-[#F5F5F5]"
                       >
-                        {EXERCISE_BY_ID[id]?.name || id}
+                        {resolveExerciseById(id, customExercises)?.name || id}
                       </span>
                     ))}
                   </div>

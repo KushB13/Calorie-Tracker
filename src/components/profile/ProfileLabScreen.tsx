@@ -773,15 +773,16 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                     {userDoc.profile.allergies.map((a) => (
                       <span
                         key={a}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#262626] border border-[#343434] text-[12px] text-white"
+                        className="inline-flex items-center min-h-[36px] pl-3.5 pr-1 rounded-full bg-[#262626] border border-[#343434] text-[13px] font-medium text-white"
                       >
                         {a}
                         <button
                           type="button"
                           onClick={() => handleRemoveAllergy(a)}
-                          className="text-[#B0B0B0] hover:text-white cursor-pointer"
+                          aria-label={`Remove ${a}`}
+                          className="w-9 h-9 rounded-full inline-flex items-center justify-center text-[#B0B0B0] hover:text-white hover:bg-[#343434] cursor-pointer"
                         >
-                          <X className="w-3 h-3" />
+                          <X className="w-3.5 h-3.5" />
                         </button>
                       </span>
                     ))}
@@ -947,11 +948,11 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                   <button
                     type="button"
                     onClick={onOpenWeighIn}
-                    className="h-9 px-2.5 rounded-full bg-[#2B2B2B] text-[13px] text-white inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[36px] h-9 px-3.5 rounded-full bg-[#2B2B2B] text-[13px] text-white inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Scale className="w-3.5 h-3.5" /> Log
                   </button>
-                  <label className="h-8 px-2.5 rounded-full bg-white text-[#121212] text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer">
+                  <label className="min-h-[36px] h-9 px-3.5 rounded-full bg-white text-[#121212] text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                     <Camera className="w-3.5 h-3.5" /> Photo
                     <input
                       type="file"

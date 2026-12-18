@@ -29,23 +29,20 @@ Everything below is already live on `main` (see [`docs/CHANGELOG.md`](CHANGELOG.
 - [x] **Domain Engines & Datasets:** `onboardingEngine.ts` (30+ branching DAG), `adaptiveEngine.ts` (EMA `alpha=0.13` + TDEE), `micronutrientEngine.ts` (84 nutrients), `fitnessEngine.ts` (Epley e1RM, PRs, MEV/MAV/MRV), `starterFoods.ts` (60+ whole foods), `exercises.ts` (120+ exercises).
 - [x] **3-Channel Gemini AI & Pixel Buddy:** Isolated `chat`, `nutrition`, and `intelligence` keys, 5-avatar `PixelBuddy`, `coachActionExecutor.ts` live edits with `Undo`, and deterministic offline fallbacks.
 - [x] **Design System Alignment & CI/CD:** `docs/design.md` alignment pass ([PR #1](https://github.com/KushB13/Calorie-Tracker/pull/1)), GitHub Actions CI + Playwright smoke tests ([PR #2](https://github.com/KushB13/Calorie-Tracker/pull/2)), CI-gated Vercel deploys ([PR #3](https://github.com/KushB13/Calorie-Tracker/pull/3)), GitHub Issues & changelog gate ([PR #7](https://github.com/KushB13/Calorie-Tracker/pull/7)), Gemini key error diagnostics ([PR #9](https://github.com/KushB13/Calorie-Tracker/pull/9)), `LESSONS-LEARNED.md` ([PR #11](https://github.com/KushB13/Calorie-Tracker/pull/11)), Food Log-only search bar fix ([PR #13](https://github.com/KushB13/Calorie-Tracker/pull/13)).
+- [x] **Dashboard Habit Heatmaps & Date Heading:** ([Issue #4](https://github.com/KushB13/Calorie-Tracker/issues/4) · [PR #14](https://github.com/KushB13/Calorie-Tracker/pull/14)).
+- [x] **Food Log Date Stepper & 7-Day Oval Strip:** ([Issue #5](https://github.com/KushB13/Calorie-Tracker/issues/5) · [PR #15](https://github.com/KushB13/Calorie-Tracker/pull/15)).
+- [x] **Fitness Target Muscles & Multi-Week RIR Cards:** ([Issue #6](https://github.com/KushB13/Calorie-Tracker/issues/6) · [PR #16](https://github.com/KushB13/Calorie-Tracker/pull/16)).
+- [x] **Fix Audit Bugs (PlateCalculator Sync, Custom Exercise Splits, Onboarding Back, BuddyRoamer Overlay & Tap Targets):** ([Issue #19](https://github.com/KushB13/Calorie-Tracker/issues/19) · PR TBD).
 
 ---
 
-## Phase 3: Active Sprint — Build Now
+## Phase 3: Completed
 
-These are the **current top-priority tasks**, each backed by an open GitHub Issue:
-
-| Priority | Task | GitHub Issue | Primary Docs |
-|---|---|---|---|
-| **1** | **Fix Audit Bugs (PlateCalculator Sync, Custom Exercise Splits, Onboarding Back, BuddyRoamer Overlay & Tap Targets)** — Sync `PlateCalculatorModal` weight prop, resolve `customExercises` in splits, fix `OnboardingWizard` `stageIntro` Back button, hide `BuddyRoamer` under child modals, and enforce `36px` tap targets. | [Issue #19](https://github.com/KushB13/Calorie-Tracker/issues/19) | `docs/PRD.md` §2E, `docs/design.md` §3 |
-| **2** | **Dashboard Habit Heatmaps & Date Heading** — Add top date eyebrow (`FRIDAY, NOVEMBER 15`) and 10×3 `Weigh-In` & `Food Logging` habit heatmap cards from existing logged data (`12px+` text, `36px+` targets, E2E smoke coverage). | [Issue #4](https://github.com/KushB13/Calorie-Tracker/issues/4) | `docs/design.md` §8, `docs/PRD.md` §2B |
-| **3** | **Food Log Date Stepper & 7-Day Oval Strip** — Add `< Today >` date stepper and 7-day ringed oval pill strip (`44×58px`) so past days can be viewed and logged using local `YYYY-MM-DD` keys (`src/utils/date.ts`). | [Issue #5](https://github.com/KushB13/Calorie-Tracker/issues/5) | `docs/design.md` §8, `docs/PRD.md` §2C |
-| **4** | **Fitness Target Muscles & Multi-Week RIR Cards** — Add `Target Muscles` card with anatomical silhouette SVG and horizontally scrollable `Week 1 / 2 / 3` RIR progression cards using `tokens.css` RIR colors. | [Issue #6](https://github.com/KushB13/Calorie-Tracker/issues/6) | `docs/design.md` §4 & §8, `docs/PRD.md` §2E |
+All Phase 3 items have shipped or have open PRs linked under *Shipped* above.
 
 ---
 
-## Phase 4: Next Up — MacroFactor / MFP / Strong Parity & Polish (After Phase 3)
+## Phase 4: Active Sprint — MacroFactor / MFP / Strong Parity & Polish
 
 Backed by open GitHub Issues from the full application & competitor audit:
 
