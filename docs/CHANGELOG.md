@@ -19,6 +19,22 @@ _Nothing yet._
 
 ---
 
+## 2026-12-13
+
+### Infrastructure — Full Application Audit & Competitor Backlog ([#27](https://github.com/KushB13/Calorie-Tracker/pull/27))
+- Completed a full screen-by-screen, button-by-button audit and comparison against MacroFactor, MyFitnessPal, Cronometer, and Strong/Hevy. ([#26](https://github.com/KushB13/Calorie-Tracker/issues/26))
+- Created GitHub backlog issues [#19](https://github.com/KushB13/Calorie-Tracker/issues/19)–[#25](https://github.com/KushB13/Calorie-Tracker/issues/25) covering discovered bugs (`PlateCalculator` weight sync, custom exercise split lookup, Onboarding `stageIntro` Back button, `BuddyRoamer` modal overlay, tap-target floors) and parity features (in-place meal editing, user favorites/recents, multi-unit servings, hydration goals, Strategy countdown hero, deep analytics sub-screens, active workout history/timer/cardio/custom exercises, and Customize Dashboard).
+- Updated [`docs/ROADMAP.md`](ROADMAP.md) (Phase 3 & Phase 4) and [`docs/PRD.md`](PRD.md) (US-C1, US-C2, US-C4, US-E1, US-E2) to reflect the prioritized backlog.
+
+### Infrastructure — Product, Architecture & Roadmap docs ([#18](https://github.com/KushB13/Calorie-Tracker/pull/18))
+- Added [`docs/PRD.md`](PRD.md) defining product vision, target users, user stories, acceptance criteria, and explicit out-of-scope boundaries. ([#17](https://github.com/KushB13/Calorie-Tracker/issues/17))
+- Added [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) mapping folder structure, tech stack, Firestore schema, state management, and 3-channel AI/API communication (keeping [`docs/design.md`](design.md) purely UI/UX).
+- Added [`docs/ROADMAP.md`](ROADMAP.md) breaking the PRD into shipped phases, active sprint issues (#4, #5, #6), and future milestones.
+- Synced [`docs/development-workflow.md`](development-workflow.md), [`docs/design.md`](design.md), [`docs/prompt.md`](prompt.md), [`docs/LESSONS-LEARNED.md`](LESSONS-LEARNED.md), [`README.md`](../README.md), and AI instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`) so every document cross-references the others by role.
+- Updated AI testing policy across [`docs/development-workflow.md`](development-workflow.md) and all AI instruction files: run fast local checks (`typecheck`, `test`, `build`) before pushing and skip `test:e2e` locally unless debugging a CI E2E failure or editing `e2e/`; GitHub Actions CI runs the full suite, and AI assistants must fix any CI failure and update affected docs on the PR.
+
+---
+
 ## 2026-12-12
 
 ### Added — Food Log days ([#15](https://github.com/KushB13/Calorie-Tracker/pull/15))
@@ -27,6 +43,12 @@ _Nothing yet._
   Food logged while a past day is selected is saved to that day. Future days can't be selected.
   ([#5](https://github.com/KushB13/Calorie-Tracker/issues/5))
 - Changing day clears any selected meals, and Copy/Move now targets the day after the one you are viewing.
+
+### Added — Dashboard habits ([#14](https://github.com/KushB13/Calorie-Tracker/pull/14))
+- The Dashboard now shows today's date above its title, for example `SATURDAY, DECEMBER 12`.
+- New **Habits** section on the Dashboard with three 30-day heatmaps: **Weigh-In**, **Food Logging**
+  and **Training**. Each shows how many of the last 7 days were done. They are built from what you
+  have already logged, so nothing new needs entering. ([#4](https://github.com/KushB13/Calorie-Tracker/issues/4))
 
 ---
 

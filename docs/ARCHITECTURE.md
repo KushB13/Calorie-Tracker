@@ -1,0 +1,157 @@
+# System Architecture (`docs/ARCHITECTURE.md`)
+
+> **Authoritative technical blueprint for Obsidian OS (`Calorie-Tracker`): folder structure, tech stack, state management, Firestore schema, and external API/AI communication.**
+>
+> **Separation of concerns:**
+> - **`docs/ARCHITECTURE.md` (this file)** owns the technical system blueprint (code layout, data flow, database schema, security rules, and APIs).
+> - **[`docs/design.md`](design.md)** stays focused **purely on UI/UX and styling** (tokens, typography, component visuals, motion, and screen layouts).
+> - **[`docs/PRD.md`](PRD.md)** owns product requirements, acceptance criteria, and out-of-scope boundaries.
+> - **[`docs/ROADMAP.md`](ROADMAP.md)** owns phased delivery order and active sprint tasks.
+> - **[`docs/development-workflow.md`](development-workflow.md)** owns branching, CI, secrets, and Vercel production deployment.
+> - **[`docs/LESSONS-LEARNED.md`](LESSONS-LEARNED.md)** documents past architectural, AI, and UI bugs and their fixes.
+
+---
+
+## 1. Tech Stack
+
+| Layer | Technology | Purpose |
+|---|---|---|
+| **Build & Bundler** | Vite 6 (`@vitejs/plugin-react`) | Fast dev server, TypeScript bundling, build-time `VITE_*` env injection |
+| **UI Runtime** | React 19 + TypeScript 5.7 | Strict type-checked component tree (`tsc -b`) |
+| **Styling** | Tailwind CSS v4 (`@tailwindcss/vite`) + CSS custom properties (`src/styles/tokens.css`) | Design-token styling following `docs/design.md` |
+| **Client State** | Zustand 5 (`useAppStore`, `useBuddyStore`) | Reactive in-memory workspace state + optimistic persistence |
+| **Backend / Auth / DB** | Firebase 11 (Auth + Cloud Firestore) | Google & Email/Password auth; offline-first Firestore with `persistentLocalCache` + `persistentMultipleTabManager` |
+| **Barcode Scanning** | `html5-qrcode` + native `BarcodeDetector` | Live camera barcode scanning |
+| **Icons** | Custom SVG (`ObsidianIcons`, `ObsidianLogo`) + `lucide-react` | Monochrome chrome and semantic duotone badges |
+| **AI & Nutrition APIs** | Google Gemini REST (`generativelanguage.googleapis.com`), USDA FoodData Central, Open Food Facts | 3-channel AI coaching/parsing, lab-grade micronutrient lookup, barcode lookup |
+| **Testing & CI** | Vitest 3 (`src/__tests__/`) + Playwright (`e2e/smoke.spec.ts`) + GitHub Actions | Unit tests, typecheck, production build, Chromium smoke tests |
+| **Hosting** | Vercel (`vercel.json` disables auto Git builds; deployed only from GitHub Actions on `main`) | Production static hosting |
+
+---
+
+## 2. Repository & Folder Structure
+
+```text
+Calorie-Tracker/
+├── .github/
+│   ├── workflows/
+│   │   ├── ci.yml                # Typecheck, Vitest, Vite build, Playwright smoke, Vercel deploy
+│   │   └── changelog.yml         # Enforces docs/CHANGELOG.md update on PRs
+│   ├── ISSUE_TEMPLATE/           # Bug report & Feature request templates
+│   └── copilot-instructions.md   # AI instruction entrypoint (synced with AGENTS/CLAUDE/GEMINI.md)
+├── docs/                         # Authoritative project documentation (read in full before acting)
+│   ├── PRD.md                    # Product requirements, user stories, acceptance criteria, out of scope
+│   ├── ARCHITECTURE.md           # Technical blueprint (this file)
+│   ├── ROADMAP.md                # Phased plan, active sprint, upcoming milestones
+│   ├── design.md                 # Pure UI/UX & visual design system
+│   ├── development-workflow.md   # Branching, PR, CI, secrets, Vercel deploy, issue & bug rules
+│   ├── CHANGELOG.md              # Release & PR history (updated every PR)
+│   ├── LESSONS-LEARNED.md        # Bug post-mortems & prevention rules
+│   └── prompt.md                 # Original master product & engineering brief
+├── e2e/
+│   └── smoke.spec.ts             # Playwright Chromium smoke tests (boots via Demo Sandbox)
+├── src/
+│   ├── components/
+│   │   ├── AuthGate.tsx          # Google/Email Auth + Demo Sandbox entry + onboarding gate
+│   │   ├── analytics/            # AnalyticsScreen, BodyHealthScoreCard, TrendForecastCard
+│   │   ├── buddy/                # BuddyRoamer, BuddyChatScreen, BuddyPickerGrid, PixelBuddy, sprites
+│   │   ├── fitness/              # FitnessScreen, ActiveWorkoutLogger, SplitArchitectModal, Readiness, etc.
+│   │   ├── hub/                  # HubScreen (Dashboard), DailyBriefingCard
+│   │   ├── layout/               # AppShell (bottom nav, Pixel Buddy ledge, Food Log search bar), QuickActionDock
+│   │   ├── nutrition/            # NutritionScreen (Food Log), FoodLoggerSheet, BarcodeScanner, MicronutrientPanel, WeeklyCheckInModal, GapCloserModal
+│   │   ├── onboarding/           # OnboardingWizard, BlueprintSummary
+│   │   ├── profile/              # ProfileLabScreen (More/Profile), WeighInModal
+│   │   ├── strategy/             # StrategyScreen (Coached/Collaborative/Manual + Check-In ring)
+│   │   └── ui/                   # Reusable primitives (BottomSheetModal, HorizontalRulerDial, ScrollWheelPicker, InteractiveTelemetryChart, MacroRing, etc.)
+│   ├── data/                     # Static datasets: exercises.ts (120+), micronutrients.ts (84 DRI), starterFoods.ts (60+ whole foods)
+│   ├── lib/                      # Pure domain engines & Firebase init (no UI)
+│   │   ├── adaptiveEngine.ts     # EMA trend weight (alpha=0.13) & rolling TDEE
+│   │   ├── buddyEngine.ts        # Pixel Buddy state, offline replies, app map
+│   │   ├── coachActionExecutor.ts# Live plan read/write mutations + Undo snapshots
+│   │   ├── demoSeeder.ts         # 14-day realistic Demo Sandbox dataset generator
+│   │   ├── firebase.ts           # Firebase initialization + persistentLocalCache
+│   │   ├── fitnessEngine.ts      # Epley e1RM, PR detection, MEV/MAV/MRV volume landmarks, MET cardio
+│   │   ├── micronutrientEngine.ts# 84-micronutrient DRI/UL aggregation & top contributors
+│   │   ├── omniCoachEngine.ts    # Deterministic coaching insights & readiness scoring
+│   │   └── onboardingEngine.ts   # 30+ question conditional DAG & pruneHiddenAnswers
+│   ├── services/                 # Side-effectful I/O & external APIs
+│   │   ├── aiService.ts          # 3-channel Gemini REST router + deterministic fallbacks
+│   │   ├── firestoreSync.ts      # Firestore CRUD, anti-loop mutation IDs, Demo localStorage
+│   │   └── foodService.ts        # USDA FoodData Central, Open Food Facts, starter DB search
+│   ├── store/                    # Zustand stores
+│   │   ├── useAppStore.ts        # Central workspace state (userDoc, dailyLogs, biometrics, workouts, checkIns, custom items, UI route)
+│   │   └── useBuddyStore.ts      # Pixel Buddy avatar, roaming state, chat history, undo stack
+│   ├── styles/
+│   │   └── tokens.css            # Canonical CSS variables for surfaces, channels, motion
+│   ├── types/
+│   │   └── index.ts              # Shared TypeScript domain interfaces
+│   ├── utils/
+│   │   ├── date.ts               # Local YYYY-MM-DD helpers (never UTC .toISOString())
+│   │   └── units.ts              # Canonical metric (kg/cm/ml) <-> Imperial display conversions
+│   └── __tests__/                # Vitest unit & smoke test suites
+├── firestore.rules               # Strict per-user Firestore security rules
+├── playwright.config.ts          # Playwright E2E configuration
+├── vercel.json                   # Disables Vercel automatic Git builds
+└── vite.config.ts                # Vite + Tailwind + @ alias configuration
+```
+
+---
+
+## 3. State Management & Data Flow
+
+1. **Unidirectional Store Pattern:** React components read from and dispatch actions to `useAppStore` (`src/store/useAppStore.ts`) and `useBuddyStore` (`src/store/useBuddyStore.ts`).
+2. **Optimistic Local Writes:** Every mutation updates Zustand state immediately, then persists asynchronously:
+   - **Authenticated Mode:** Writes to Cloud Firestore via `src/services/firestoreSync.ts`, which relies on Firebase's IndexedDB `persistentLocalCache` for instant offline reads/writes and automatic background sync.
+   - **Demo Sandbox Mode:** Writes the entire `PersistedWorkspaceSnapshot` to `localStorage` under `obsidian_demo_v1` with zero network calls.
+3. **Anti-Loop Snapshot Hydration:** `firestoreSync.ts` attaches a client-generated mutation ID (`createMutationId()`, bounded to 300 entries). Incoming `onSnapshot` listeners check `isLocalMutationEcho(mutationId)` so local writes do not trigger redundant re-hydration loops.
+4. **Canonical Units & Local Dates:**
+   - All stored weights (`kg`), heights (`cm`), and fluids (`ml`) are metric; `src/utils/units.ts` converts at UI boundaries.
+   - All daily log, biometric, and check-in keys use local `YYYY-MM-DD` strings from `src/utils/date.ts` — never UTC `.toISOString().slice(0, 10)`.
+
+---
+
+## 4. Database Schema & Security (`firestore.rules`)
+
+`firestore.rules` denies all access by default and allows `read, write` **only** when `request.auth != null && request.auth.uid == userId` under `/users/{userId}`:
+
+| Document / Subcollection Path | Key Fields |
+|---|---|
+| `users/{uid}` | `profile`, `onboardingAnswers`, `onboardingCompleted`, `programMode` (`coached` \| `collaborative` \| `manual`), `activePlan`, `currentTDEE`, `expenditureModifiers`, `macroTargets`, `priorityMicronutrients`, `gymProfiles`, `activeGymProfileId`, `cycleTrackingEnabled`, `shortcutsConfig`, `updatedAt` |
+| `users/{uid}/dailyLogs/{YYYY-MM-DD}` | `date`, `meals: MealEntry[]`, `quickAdds: QuickAddEntry[]`, `dayQuickEstimateKcal`, `waterMl`, `steps`, `cardioSessions: CardioEntry[]`, `cyclePhaseTag`, `dailyTotals`, `dailyMicronutrients` |
+| `users/{uid}/biometrics/{YYYY-MM-DD}` | `date`, `scaleWeightKg`, `emaTrendWeightKg`, `bodyFatPct`, `measurements`, `progressPhotoRef`, `notes` |
+| `users/{uid}/workouts/{workoutId}` | `id`, `date`, `gymProfileId`, `splitDayName`, `durationMinutes`, `exercises: LoggedExercise[]`, `totalVolumeKg`, `prsHit: PRBadge[]` |
+| `users/{uid}/checkIns/{YYYY-MM-DD}` | `date`, `previousTDEE`, `newTDEE`, `deltaCalories`, `confidenceScore`, `status` (`accepted` \| `held`) |
+| `users/{uid}/customFoods/{foodId}` | Custom `FoodItem` definitions & scanned barcodes |
+| `users/{uid}/customRecipes/{recipeId}` | Multi-ingredient `CustomRecipe` definitions |
+| `users/{uid}/customExercises/{exerciseId}` | User-defined `ExerciseDefinition` entries |
+
+---
+
+## 5. External APIs & 3-Channel Gemini AI Architecture
+
+All external APIs are called directly from the browser client with graceful deterministic fallbacks when keys are omitted or offline:
+
+1. **Google Gemini REST API (`https://generativelanguage.googleapis.com/v1beta`):**
+   - **Strict 3-Channel Quota Isolation (`src/services/aiService.ts`):**
+     - `chat` (`VITE_GEMINI_CHAT_API_KEY`): Pixel Buddy & Workout Coach chat + `coachActionExecutor.ts` live plan edits.
+     - `nutrition` (`VITE_GEMINI_NUTRITION_API_KEY`): Natural-language meal parsing, compressed 1024px JPEG meal photo & nutrition label OCR, recipe parsing, and `GapCloserModal`.
+     - `intelligence` (`VITE_GEMINI_INTELLIGENCE_API_KEY`): `DailyBriefingCard`, `WeeklyCheckInModal` executive brief, `SplitArchitectModal`, `ReadinessCoachCard`, `BodyHealthScoreCard`, `MicronutrientCoachCard`, `TrendForecastCard`.
+     - Optional shared fallback: `VITE_GEMINI_API_KEY`; default model `gemini-3.5-flash-lite` (`VITE_GEMINI_MODEL`), skipping retired models in `DEPRECATED_MODELS`.
+   - **Error Handling Invariants (see `LL-000`, `LL-006`, `LL-007`):** `normalizeApiKey` strips accidental surrounding quotes/whitespace; invalid keys (HTTP 400) fail fast without retrying every fallback model; primary endpoint errors are preserved rather than masked by backup endpoints.
+   - **Protected Boundary:** Never modify `src/services/aiService.ts`, `src/lib/firebase.ts`, `firestore.rules`, or API-key handling as a side effect of another change.
+2. **USDA FoodData Central (`VITE_USDA_API_KEY`, defaults to `DEMO_KEY`):**
+   - Queries `Foundation` and `SR Legacy` datasets first for complete 84-micronutrient lab profiles, then `Branded` foods, merged with `src/data/starterFoods.ts`.
+3. **Open Food Facts:**
+   - Barcode lookup fallback for packaged items scanned via `BarcodeScanner.tsx`.
+
+---
+
+## 6. Build, CI/CD & Deployment Pipeline
+
+- **Build-Time Env Injection:** Vite inlines `VITE_*` variables into the client bundle at build time (`LL-006`). Updating keys in Vercel requires a new `main` deploy to take effect.
+- **CI Gates (`.github/workflows/ci.yml`, `.github/workflows/changelog.yml`):**
+  1. `Verify AI instruction files point to the rules` (checks `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md` reference core `docs/` files).
+  2. `Typecheck, unit tests & build` (`npm run typecheck`, `npm test`, `npx vite build`).
+  3. `Browser smoke tests` (`npm run test:e2e` against Chromium).
+  4. `Changelog updated` (verifies `docs/CHANGELOG.md` is modified on PRs).
+  5. `Deploy to Vercel (production)` (runs **only** on `push` to `main` after both `checks` and `e2e` pass).

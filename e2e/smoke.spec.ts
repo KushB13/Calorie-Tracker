@@ -125,6 +125,26 @@ test('food search bar appears only on Food Log', async ({ page }) => {
   await check();
 });
 
+test('dashboard shows the date heading and habit heatmaps', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  const today = new Date()
+    .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+    .toUpperCase();
+  await expect(page.getByText(today, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Habits', exact: true })).toBeVisible();
+  for (const habit of ['Weigh-In', 'Food Logging', 'Training']) {
+    const card = page.getByRole('region', { name: `${habit} habit` });
+    await expect(card).toBeVisible();
+    // 10 × 3 grid of the last 30 days, and the 14-day demo data fills some of it.
+    const grid = card.getByRole('img');
+    await expect(grid.locator('span')).toHaveCount(30);
+    await expect(grid).not.toHaveAttribute('aria-label', /: 0 of 30/);
+    await expect(card.getByText(/^\d\/7 this week$/)).toBeVisible();
+  }
+  await check();
+});
+
 test('quick capture dock opens', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');

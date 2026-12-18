@@ -7,11 +7,14 @@ Built with **Vite + React 19 + TypeScript + Tailwind CSS + Zustand + Firebase (A
 ---
 
 ## Documentation
-- **[Design System & UI Architecture](docs/design.md)** — Low-glare OLED surface tokens, typography & tabular telemetry rules, adherence-neutral color palette, 6 primitive UI components, and responsive screen layouts.
+- **[Product Requirements Document (`docs/PRD.md`)](docs/PRD.md)** — Product vision, target users, core user stories, acceptance criteria, and explicit out-of-scope boundaries.
+- **[System Architecture (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)** — Folder structure, tech stack, Firestore schema, state management, and 3-channel AI/API communication.
+- **[Roadmap & Sprint Queue (`docs/ROADMAP.md`)](docs/ROADMAP.md)** — Ordered delivery phases, active sprint tasks (open GitHub Issues), and upcoming milestones.
+- **[Design System & UI Architecture](docs/design.md)** — Pure UI/UX & styling specification: OLED surface tokens, 3-font typography, adherence-neutral color palette, primitive UI components, and screen layouts.
 - **[Development Workflow & Main-Branch Protection Rules](docs/development-workflow.md)** — Branch-per-change, pull-request-only workflow, CI requirements, secrets handling, and what to do / not do so `main` always works. **Read before contributing.** AI assistants are pointed to it by `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md`.
 - **[Changelog](docs/CHANGELOG.md)** — Every notable change, newest first. Each pull request adds an entry.
 - **[Lessons Learned](docs/LESSONS-LEARNED.md)** — Every bug we have hit: symptoms, root cause, fix, and how to spot it again.
-- **[Full Product & Engineering Specification](docs/prompt.md)** — Complete 7-section specification covering onboarding, adaptive TDEE, 84 micronutrients, strength coaching, and Firebase schema.
+- **[Full Product & Engineering Specification](docs/prompt.md)** — Original 7-section master brief.
 
 ---
 
