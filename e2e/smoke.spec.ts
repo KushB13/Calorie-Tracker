@@ -238,6 +238,50 @@ test('fitness shows target muscles and multi-week RIR cards', async ({ page }) =
   await check();
 });
 
+test('food log supports in-place meal edit, favorites, multi-unit servings, and custom food from barcode', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await page.route('**/world.openfoodfacts.org/**', (route) =>
+    route.fulfill({ status: 404, contentType: 'application/json', body: '{}' })
+  );
+  await page.route('**/api.nal.usda.gov/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"foods":[]}' })
+  );
+  await boot(page, 'nutrition');
+
+  await page.getByRole('button', { name: 'Log Food', exact: true }).click();
+  await expect(page.getByText('Recent & Frequent')).toBeVisible();
+
+  // Pin first food in the search list and verify it appears under Favorites
+  const pinBtn = page.getByRole('button', { name: /^Pin .* to favorites$/ }).first();
+  await pinBtn.click();
+  await expect(page.getByRole('button', { name: /^Unpin / }).first()).toBeVisible();
+
+  // Switch serving unit to oz and log a food (search hides Recents/Favorites quick-log buttons)
+  await page.getByPlaceholder('Search for a food').fill('Rolled Oats');
+  await page.getByRole('button', { name: /Rolled Oats/ }).first().click();
+  await page.getByRole('button', { name: 'oz', exact: true }).click();
+  await expect(page.getByText(/PORTION \(OZ\)/)).toBeVisible();
+  await page.getByRole('button', { name: 'Add to Food Log' }).click();
+
+  // Missing barcode lookup offers Create Custom Food CTA prefilling the barcode
+  await page.getByRole('button', { name: 'Scan', exact: true }).click();
+  await page.getByPlaceholder('Enter UPC / EAN (e.g. 0894700010045)').fill('0009998887771');
+  await page.getByRole('button', { name: 'Lookup' }).click();
+  await page.getByRole('button', { name: 'Create Custom Food with this barcode' }).click();
+  await expect(page.getByLabel('Barcode / UPC')).toHaveValue('0009998887771');
+
+  // Close sheet and edit the logged meal card in place
+  await page.getByRole('button', { name: 'Close food logger' }).click();
+  await page.getByRole('button', { name: 'Edit Rolled Oats' }).first().click();
+  await expect(page.getByRole('dialog', { name: /Edit Rolled Oats/ })).toBeVisible();
+  await page.getByRole('button', { name: 'dinner', exact: true }).click();
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(page.getByRole('dialog', { name: /Edit Rolled Oats/ })).toHaveCount(0);
+  await check();
+});
+
 test('profile drill-in opens from Dashboard', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');

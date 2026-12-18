@@ -91,24 +91,65 @@ function mapUsdaFoodToFoodItem(raw: UsdaFoodRaw): FoodItem {
 }
 
 /**
+ * Converts a saved CustomRecipe into a searchable FoodItem normalized per 100g.
+ */
+export function recipeToFoodItem(recipe: CustomRecipe): FoodItem {
+  const servings = Math.max(1, recipe.servings || 1);
+  const servingSizeG = Math.max(1, Math.round((recipe.totalGrams || 100) / servings));
+  const per100Factor = 100 / servingSizeG;
+  const round1 = (v: number) => Math.round(Math.max(0, v) * per100Factor * 10) / 10;
+
+  const micros: MicronutrientMap = {};
+  for (const [k, v] of Object.entries(recipe.micronutrientsPerServing || {})) {
+    if (Number.isFinite(v) && v > 0) {
+      micros[k] = Math.round(v * per100Factor * 1000) / 1000;
+    }
+  }
+
+  const hasRestricted =
+    violatesLactoVegetarianConstraint(recipe.name) ||
+    recipe.ingredients.some((i) => violatesLactoVegetarianConstraint(i.name));
+
+  return {
+    id: recipe.id,
+    name: recipe.name,
+    brand: 'Saved Recipe',
+    source: 'recipe',
+    category: 'Recipe',
+    servingSizeG,
+    servingLabel: `1 serving (${servingSizeG}g)`,
+    caloriesPer100g: Math.round(Math.max(0, recipe.caloriesPerServing) * per100Factor),
+    proteinPer100g: round1(recipe.proteinPerServing),
+    carbsPer100g: round1(recipe.carbsPerServing),
+    fatPer100g: round1(recipe.fatPerServing),
+    micronutrientsPer100g: micros,
+    dietaryTags: hasRestricted ? [] : ['lacto_vegetarian'],
+    containsMeatFishOrEggs: hasRestricted,
+  };
+}
+
+/**
  * Searches local 66 lacto-vegetarian whole foods + custom foods + custom recipes,
  * and optionally queries USDA FoodData Central prioritizing Foundation & SR Legacy first, then Branded.
  */
 export async function searchFoods(params: {
   query: string;
   customFoods?: Record<string, FoodItem>;
+  customRecipes?: Record<string, CustomRecipe>;
   includeRemoteUsda?: boolean;
   strictNoMeatFishEggs?: boolean;
 }): Promise<{ local: FoodItem[]; remote: FoodItem[]; remoteError?: string }> {
   const {
     query,
     customFoods = {},
+    customRecipes = {},
     includeRemoteUsda = true,
     strictNoMeatFishEggs = true,
   } = params;
   const q = query.trim().toLowerCase();
 
-  const pool = [...Object.values(customFoods), ...STARTER_FOODS];
+  const recipeItems = Object.values(customRecipes).map(recipeToFoodItem);
+  const pool = [...Object.values(customFoods), ...recipeItems, ...STARTER_FOODS];
   const local = pool
     .filter((f) => {
       if (strictNoMeatFishEggs && (f.containsMeatFishOrEggs || violatesLactoVegetarianConstraint(f.name))) {
@@ -274,8 +315,9 @@ export function createMealEntryFromFood(params: {
   mealSlot: MealEntry['mealSlot'];
   loggedHour: number;
   recipeId?: string;
+  servingLabel?: string;
 }): MealEntry {
-  const { food, grams, mealSlot, loggedHour, recipeId } = params;
+  const { food, grams, mealSlot, loggedHour, recipeId, servingLabel } = params;
   const safeGrams = Math.max(1, Math.round(grams));
   const factor = safeGrams / 100;
   const micros: MicronutrientMap = {};
@@ -295,7 +337,7 @@ export function createMealEntryFromFood(params: {
     timestamp: Date.now(),
     servings: Math.round((safeGrams / Math.max(1, food.servingSizeG)) * 100) / 100,
     grams: safeGrams,
-    servingLabel: `${safeGrams}g`,
+    servingLabel: servingLabel || `${safeGrams}g`,
     calories: Math.round(food.caloriesPer100g * factor),
     proteinG: Math.round(food.proteinPer100g * factor * 10) / 10,
     carbsG: Math.round(food.carbsPer100g * factor * 10) / 10,
