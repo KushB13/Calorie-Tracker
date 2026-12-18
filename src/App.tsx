@@ -9,6 +9,7 @@ import type { LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
 import { FitnessScreen } from '@/components/fitness/FitnessScreen';
 import { StrategyScreen } from '@/components/strategy/StrategyScreen';
 import { AnalyticsScreen } from '@/components/analytics/AnalyticsScreen';
+import type { AnalyticsSubScreen } from '@/lib/analyticsEngine';
 import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
 import { BuddyChatScreen } from '@/components/buddy/BuddyChatScreen';
 import type { BuddyDestination } from '@/lib/buddyEngine';
@@ -35,10 +36,17 @@ export const App: React.FC = () => {
     null
   );
   const [rerunningOnboarding, setRerunningOnboarding] = useState(false);
+  const [analyticsInitialView, setAnalyticsInitialView] =
+    useState<AnalyticsSubScreen>('weight_trend');
   // Dedicated drill-in sub-views ("< Weight Trend", "< Profile", "< Pixel Buddy")
   const [drillInView, setDrillInView] = useState<'none' | 'weight_trend' | 'profile' | 'buddy'>(
     'none'
   );
+
+  const openAnalytics = (view: AnalyticsSubScreen = 'weight_trend') => {
+    setAnalyticsInitialView(view);
+    setDrillInView('weight_trend');
+  };
 
   const checkInDue = useMemo(() => {
     const todayKey = toLocalDateKey();
@@ -177,7 +185,11 @@ export const App: React.FC = () => {
           >
             <div key={screenKey} className="mf-screen-enter">
               {drillInView === 'weight_trend' ? (
-                <AnalyticsScreen onBack={() => setDrillInView('none')} />
+                <AnalyticsScreen
+                  initialView={analyticsInitialView}
+                  onBack={() => setDrillInView('none')}
+                  onQuickLogFood={() => handleQuickAction('search_usda')}
+                />
               ) : drillInView === 'buddy' ? (
                 <BuddyChatScreen
                   onBack={() => setDrillInView('none')}
@@ -197,7 +209,7 @@ export const App: React.FC = () => {
                   {activeTab === 'hub' && (
                     <HubScreen
                       onQuickAction={handleQuickAction}
-                      onOpenAnalytics={() => setDrillInView('weight_trend')}
+                      onOpenAnalytics={openAnalytics}
                       onOpenProfile={() => setDrillInView('profile')}
                     />
                   )}
@@ -216,7 +228,7 @@ export const App: React.FC = () => {
                   {activeTab === 'analytics' && (
                     <StrategyScreen
                       onOpenProfile={() => setDrillInView('profile')}
-                      onOpenAnalytics={() => setDrillInView('weight_trend')}
+                      onOpenAnalytics={() => openAnalytics('weight_trend')}
                     />
                   )}
                   {activeTab === 'profile' && (

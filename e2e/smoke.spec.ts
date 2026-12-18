@@ -238,6 +238,34 @@ test('fitness shows target muscles and multi-week RIR cards', async ({ page }) =
   await check();
 });
 
+test('deep analytics sub-screens switch between Weight Trend, Expenditure, and Nutrition with Chart Averaging', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await page.getByRole('button', { name: 'See All' }).click();
+  await expect(page.getByText('WEIGHT TREND', { exact: true }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Toggle Y-axis bounds' }).click();
+
+  await page.getByRole('button', { name: 'Expenditure', exact: true }).click();
+  await expect(page.getByText('EXPENDITURE', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Expenditure Changes')).toBeVisible();
+  await expect(page.getByText('3-day')).toBeVisible();
+  await expect(page.getByText('7-day')).toBeVisible();
+  await expect(page.getByText('14-day')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Chart averaging' }).click();
+  await expect(page.getByRole('dialog', { name: 'Chart Averaging' })).toBeVisible();
+  await page.getByRole('radio', { name: /W — Weekly/ }).click();
+  await expect(page.getByRole('button', { name: 'Chart averaging' })).toContainText('W');
+
+  await page.getByRole('button', { name: 'Nutrition', exact: true }).click();
+  await expect(page.getByText('NUTRITION', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Nutrition stacked bars chart' })).toBeVisible();
+  await check();
+});
+
 test('profile drill-in opens from Dashboard', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
