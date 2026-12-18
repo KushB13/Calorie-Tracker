@@ -19,6 +19,15 @@ _Nothing yet._
 
 ---
 
+## 2026-12-18
+
+### Added — Strategy countdown hero and goal action bar (PR TBD)
+- Added a horizontal goal action bar below the **Strategy** header with **Check In Early**, **New Goal**, and **Edit Goal** buttons wired to `WeeklyCheckInModal` and a new `GoalEditorModal` using `HorizontalRulerDial` controls. ([#22](https://github.com/KushB13/Calorie-Tracker/issues/22))
+- Replaced the static `CHECK IN` circle with a **dual-ring concentric countdown hero** showing Goal progress (green outer ring), Check-In countdown (white inner ring), and days remaining until your next check-in, transforming into the breathing white `CHECK IN` circle when due.
+- Kept the bottom-nav Strategy notification dot in sync with the hero readiness state.
+
+---
+
 ## 2026-12-13
 
 ### Infrastructure — Full Application Audit & Competitor Backlog ([#27](https://github.com/KushB13/Calorie-Tracker/pull/27))
