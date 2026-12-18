@@ -32,7 +32,7 @@ Everything below is already live on `main` (see [`docs/CHANGELOG.md`](CHANGELOG.
 - [x] **Dashboard Habit Heatmaps & Date Heading:** ([Issue #4](https://github.com/KushB13/Calorie-Tracker/issues/4) · [PR #14](https://github.com/KushB13/Calorie-Tracker/pull/14)).
 - [x] **Food Log Date Stepper & 7-Day Oval Strip:** ([Issue #5](https://github.com/KushB13/Calorie-Tracker/issues/5) · [PR #15](https://github.com/KushB13/Calorie-Tracker/pull/15)).
 - [x] **Fitness Target Muscles & Multi-Week RIR Cards:** ([Issue #6](https://github.com/KushB13/Calorie-Tracker/issues/6) · [PR #16](https://github.com/KushB13/Calorie-Tracker/pull/16)).
-- [x] **Fix Audit Bugs (PlateCalculator Sync, Custom Exercise Splits, Onboarding Back, BuddyRoamer Overlay & Tap Targets):** ([Issue #19](https://github.com/KushB13/Calorie-Tracker/issues/19) · PR TBD).
+- [x] **Fix Audit Bugs (PlateCalculator Sync, Custom Exercise Splits, Onboarding Back, BuddyRoamer Overlay & Tap Targets):** ([Issue #19](https://github.com/KushB13/Calorie-Tracker/issues/19) · [PR #28](https://github.com/KushB13/Calorie-Tracker/pull/28)).
 
 ---
 

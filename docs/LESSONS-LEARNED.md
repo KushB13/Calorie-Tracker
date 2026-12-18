@@ -59,7 +59,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-013: Sub-36px Photo label and allergy remove buttons in Profile
 
-- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR TBD
+- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR [#28](https://github.com/KushB13/Calorie-Tracker/pull/28)
 - **Area:** UI (`src/components/profile/ProfileLabScreen.tsx`)
 - **Symptoms:** The Data tab `Photo` upload `<label>` rendered at `h-8` (32px) with `12px` text, and allergy chip `X` remove buttons had no minimum hit box or accessible label.
 - **Root cause:** Early compact pill classes bypassed the `36px` minimum tap-target height and `13px` label floor in `docs/design.md` §3.
@@ -69,7 +69,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-012: Pixel Buddy overlays child-screen modals
 
-- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR TBD
+- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR [#28](https://github.com/KushB13/Calorie-Tracker/pull/28)
 - **Area:** UI (`src/components/layout/AppShell.tsx`, `src/components/ui/BottomSheetModal.tsx`, `src/components/nutrition/FoodLoggerSheet.tsx`, `src/store/useAppStore.ts`)
 - **Symptoms:** When modals opened inside child screens (such as `GapCloserModal` in `HubScreen`, `WeeklyCheckInModal`, `PlateCalculatorModal`, or `FoodLoggerSheet`), `BuddyRoamer` stayed mounted above the bottom dock and was not hidden.
 - **Root cause:** `App.tsx` only passed `hideBuddyRoamer` for top-level flags (`drillInView === 'buddy' || quickDockOpen || weighInOpen`), unaware of modal open state owned by child screens.
@@ -79,7 +79,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-011: Onboarding stageIntro Back button advances forward
 
-- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR TBD
+- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR [#28](https://github.com/KushB13/Calorie-Tracker/pull/28)
 - **Area:** Onboarding (`src/components/onboarding/OnboardingWizard.tsx`, `src/lib/onboardingEngine.ts`)
 - **Symptoms:** Tapping the `<` Back button on the `stageIntro` interstitial for `basics` (without `onCancel`) or `goal`/`program` called `setStageIntro(null)`, advancing into step 1 of the next stage instead of going back.
 - **Root cause:** Back-navigation logic was split inline across three views (`stageIntro`, `showGoalSummary`, and question screens) with no shared transition helper.
@@ -89,7 +89,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-010: Custom exercises dropped or shown as raw IDs in splits
 
-- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR TBD
+- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR [#28](https://github.com/KushB13/Calorie-Tracker/pull/28)
 - **Area:** Fitness (`src/lib/fitnessEngine.ts`, `src/components/fitness/FitnessScreen.tsx`, `src/components/fitness/TrainingBlockCard.tsx`, `src/components/fitness/SplitArchitectModal.tsx`)
 - **Symptoms:** Custom exercises added to a split disappeared when launching a workout (`launchSplitWorkout`) or viewing `TrainingBlockCard`, and rendered as raw IDs in `SplitArchitectModal`.
 - **Root cause:** Those components indexed directly into static `EXERCISE_BY_ID` instead of checking `useAppStore.customExercises` first.
@@ -99,7 +99,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-009: Plate Calculator keeps stale weight across exercises
 
-- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR TBD
+- **Seen:** 2026-12-18 · Issue [#19](https://github.com/KushB13/Calorie-Tracker/issues/19) · Fixed in PR [#28](https://github.com/KushB13/Calorie-Tracker/pull/28)
 - **Area:** Fitness (`src/components/fitness/PlateCalculatorModal.tsx`)
 - **Symptoms:** Opening the Barbell Plate Calculator for a second exercise after opening it for another showed the first exercise's weight instead of the new `initialWeightDisplay`.
 - **Root cause:** `useState(initialWeightDisplay)` only reads its initial argument on mount, and the modal stayed mounted across opens while `plateCalcWeight` changed.

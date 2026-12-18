@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## 2026-12-18
 
-### Fixed (PR TBD)
+### Fixed ([#28](https://github.com/KushB13/Calorie-Tracker/pull/28))
 - Fixed 5 audit bugs ([#19](https://github.com/KushB13/Calorie-Tracker/issues/19)):
   - **Plate Calculator** now updates its target weight whenever you open it for a different exercise.
   - **Custom exercises** are now resolved properly when launching splits, viewing the Training Block, and previewing splits in Split Architect (no longer dropped or shown as raw IDs).
