@@ -37,6 +37,13 @@ _Nothing yet._
 
 ## 2026-12-12
 
+### Added — Food Log days ([#15](https://github.com/KushB13/Calorie-Tracker/pull/15))
+- The Food Log has a **`< Today >` date stepper** and a **7-day strip**. Each day has a blue ring
+  showing how much of its calorie target was eaten. Tap a day, or step back, to view a past day.
+  Food logged while a past day is selected is saved to that day. Future days can't be selected.
+  ([#5](https://github.com/KushB13/Calorie-Tracker/issues/5))
+- Changing day clears any selected meals, and Copy/Move now targets the day after the one you are viewing.
+
 ### Added — Dashboard habits ([#14](https://github.com/KushB13/Calorie-Tracker/pull/14))
 - The Dashboard now shows today's date above its title, for example `SATURDAY, DECEMBER 12`.
 - New **Habits** section on the Dashboard with three 30-day heatmaps: **Weigh-In**, **Food Logging**

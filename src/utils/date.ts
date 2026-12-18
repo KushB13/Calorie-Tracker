@@ -84,6 +84,30 @@ export function formatHourLabel(hour: number): string {
 }
 
 /**
+ * The 7 local date keys (Monday → Sunday) of the week that contains `dateKey`.
+ */
+export function getMondayWeekKeys(dateKey: string): string[] {
+  const offsetFromMonday = (getDayOfWeekIndex(dateKey) + 6) % 7;
+  const monday = addDaysToLocalKey(dateKey, -offsetFromMonday);
+  return Array.from({ length: 7 }, (_, i) => addDaysToLocalKey(monday, i));
+}
+
+/**
+ * Label for a date stepper: "Today", "Yesterday", "Tomorrow", otherwise e.g. "Thu, Dec 10".
+ */
+export function formatRelativeDayLabel(dateKey: string, todayKey: string = toLocalDateKey()): string {
+  const delta = diffLocalDateKeys(todayKey, dateKey);
+  if (delta === 0) return 'Today';
+  if (delta === -1) return 'Yesterday';
+  if (delta === 1) return 'Tomorrow';
+  return parseLocalDateKey(dateKey).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+/**
  * Exact Gregorian leap-year check.
  */
 export function isLeapYear(year: number): boolean {
