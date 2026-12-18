@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## 2026-12-18
 
-### Added — Deep Analytics sub-screens (PR TBD)
+### Added — Deep Analytics sub-screens ([#31](https://github.com/KushB13/Calorie-Tracker/pull/31))
 - Expanded Analytics into three dedicated sub-screens per `docs/design.md`: **Weight Trend** (with Y-axis bounds toggle), **Expenditure** (real historical daily TDEE curve, shaded Flux Range, and `3-day / 7-day / 14-day` change rows), and **Nutrition** (stacked vertical bars for Carbs, Fat, Protein, and Quick-Add kcal with quick `+` logging). ([#23](https://github.com/KushB13/Calorie-Tracker/issues/23))
 - Added the **`Chart Averaging` (`D / W / M`)** bottom sheet across all three analytics sub-screens.
 - Replaced flat TDEE lines in `Expenditure vs. Volume` with real historical daily TDEE points.
