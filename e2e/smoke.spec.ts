@@ -276,7 +276,7 @@ test('food log supports in-place meal edit, favorites, multi-unit servings, and 
   await page.getByRole('button', { name: 'Close food logger' }).click();
   await page.getByRole('button', { name: 'Edit Rolled Oats' }).first().click();
   await expect(page.getByRole('dialog', { name: /Edit Rolled Oats/ })).toBeVisible();
-  await page.getByRole('button', { name: 'dinner', exact: true }).click();
+  await page.getByRole('button', { name: /^dinner$/i }).click();
   await page.getByRole('button', { name: 'Save Changes' }).click();
   await expect(page.getByRole('dialog', { name: /Edit Rolled Oats/ })).toHaveCount(0);
   await check();

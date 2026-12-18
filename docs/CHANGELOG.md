@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## 2026-12-18
 
-### Added — In-place meal editing, Favorites/Recents, multi-unit servings, and Recipe/Custom Food CRUD (PR TBD)
+### Added — In-place meal editing, Favorites/Recents, multi-unit servings, and Recipe/Custom Food CRUD ([#33](https://github.com/KushB13/Calorie-Tracker/pull/33))
 - Added **in-place meal editing** (`MealEditModal`) when tapping any logged meal card in Food Log to adjust serving size, unit, meal slot, or logged hour while preserving 84 micronutrients. ([#20](https://github.com/KushB13/Calorie-Tracker/issues/20))
 - Replaced hardcoded starter favorites with persisted **user-pinned Favorites** (`userDoc.favoriteFoodIds`) and **Recent & Frequent** foods computed from daily logs (`computeRecentAndFavoriteFoods`).
 - Added **multi-unit serving entry** (`g`, `serving`, `oz`, `cup`, `tbsp`) in `FoodLoggerSheet` and `MealEditModal`.
