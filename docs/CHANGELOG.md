@@ -19,6 +19,14 @@ _Nothing yet._
 
 ---
 
+## 2026-12-18
+
+### Added — Daily hydration goal bar (PR TBD)
+- Added a **Hydration** card to the Food Log Timeline with a daily progress bar, decrement/undo button, unit-aware quick-add presets (`+8 / +16 / +24 fl oz` in Imperial, `+250 / +500 / +750 ml` in Metric), and an inline **Custom** panel to log any amount or update your daily water goal. ([#21](https://github.com/KushB13/Calorie-Tracker/issues/21))
+- Water targets are stored canonically in `ml` and convert cleanly to `fl oz` at display boundaries.
+
+---
+
 ## 2026-12-13
 
 ### Infrastructure — Full Application Audit & Competitor Backlog ([#27](https://github.com/KushB13/Calorie-Tracker/pull/27))
