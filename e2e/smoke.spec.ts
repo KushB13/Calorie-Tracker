@@ -248,7 +248,7 @@ test('deep analytics sub-screens switch between Weight Trend, Expenditure, and N
 
   await page.getByRole('button', { name: 'Toggle Y-axis bounds' }).click();
 
-  await page.getByRole('button', { name: 'Expenditure', exact: true }).click();
+  await page.getByRole('tab', { name: 'Expenditure', exact: true }).click();
   await expect(page.getByText('EXPENDITURE', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Expenditure Changes')).toBeVisible();
   await expect(page.getByText('3-day')).toBeVisible();
@@ -260,7 +260,7 @@ test('deep analytics sub-screens switch between Weight Trend, Expenditure, and N
   await page.getByRole('radio', { name: /W — Weekly/ }).click();
   await expect(page.getByRole('button', { name: 'Chart averaging' })).toContainText('W');
 
-  await page.getByRole('button', { name: 'Nutrition', exact: true }).click();
+  await page.getByRole('tab', { name: 'Nutrition', exact: true }).click();
   await expect(page.getByText('NUTRITION', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('img', { name: 'Nutrition stacked bars chart' })).toBeVisible();
   await check();
