@@ -3,7 +3,6 @@ import {
   ArrowRightLeft,
   CheckSquare,
   Copy,
-  Droplets,
   Plus,
   Sparkles,
   Square,
@@ -17,9 +16,9 @@ import { FoodLoggerSheet, type LoggerTab } from '@/components/nutrition/FoodLogg
 import { GapCloserModal } from '@/components/nutrition/GapCloserModal';
 import { MicronutrientCoachCard } from '@/components/nutrition/MicronutrientCoachCard';
 import { FoodLogDateNav } from '@/components/nutrition/FoodLogDateNav';
+import { HydrationCard } from '@/components/nutrition/HydrationCard';
 import { getTargetMacrosForDate } from '@/lib/adaptiveEngine';
 import { addDaysToLocalKey, formatHourLabel, formatShortDate, getDayOfWeekIndex } from '@/utils/date';
-import { formatWater } from '@/utils/units';
 
 export interface NutritionScreenProps {
   externalLoggerTab?: LoggerTab | null;
@@ -37,7 +36,6 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
   const removeMealEntry = useAppStore((s) => s.removeMealEntry);
   const removeQuickAddEntry = useAppStore((s) => s.removeQuickAddEntry);
   const copyOrMoveMeals = useAppStore((s) => s.copyOrMoveMeals);
-  const updateWaterMl = useAppStore((s) => s.updateWaterMl);
 
   const [subView, setSubView] = useState<'log' | 'micros'>('log');
   const [loggerOpen, setLoggerOpen] = useState(false);
@@ -169,9 +167,10 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
           </div>
         </div>
 
-        {/* Sub-view Switcher + Hydration */}
+        {/* Sub-view Switcher */}
         <div className="flex items-center justify-between gap-2 pt-1">
           <SegmentedControl
+            fullWidth
             size="sm"
             value={subView}
             onChange={setSubView}
@@ -180,19 +179,6 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
               { value: 'micros', label: '84 Micros' },
             ]}
           />
-          <div className="flex items-center gap-1.5">
-            <Droplets className="w-4 h-4 text-[#5B9DF9]" />
-            <span className="text-[13px] font-semibold tabular-telemetry text-[#DCDCDC]">
-              {formatWater(todayLog?.waterMl || 0, userDoc.profile.unitSystem)}
-            </span>
-            <button
-              type="button"
-              onClick={() => updateWaterMl(selectedDate, 250)}
-              className="px-3.5 py-1.5 min-h-[36px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] font-semibold tabular-telemetry text-white cursor-pointer whitespace-nowrap"
-            >
-              +250ml
-            </button>
-          </div>
         </div>
       </div>
 
@@ -200,6 +186,8 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
       <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-4 pb-6 space-y-3">
         {subView === 'log' ? (
           <>
+            <HydrationCard />
+
             {/* Multi-select Copy/Move Toolbar */}
             {selectedMealIds.length > 0 && (
               <div className="p-3 rounded-2xl bg-[#222222] border border-white/40 flex flex-wrap items-center justify-between gap-2">

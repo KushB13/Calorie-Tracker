@@ -238,6 +238,31 @@ test('fitness shows target muscles and multi-week RIR cards', async ({ page }) =
   await check();
 });
 
+test('food log hydration card logs and decrements water in user units', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'nutrition');
+
+  const region = page.getByRole('region', { name: 'Daily Hydration' });
+  await expect(region).toBeVisible();
+  const getWaterMl = () =>
+    page.evaluate(`(async () => {
+      const { useAppStore } = await import('/src/store/useAppStore.ts');
+      const state = useAppStore.getState();
+      return state.dailyLogs[state.selectedDate]?.waterMl ?? 0;
+    })()`);
+
+  const before = Number(await getWaterMl());
+  const addBtn = region.getByRole('button', { name: '+8 fl oz' });
+  await expect(addBtn).toBeVisible();
+  await addBtn.click();
+  await expect.poll(() => getWaterMl()).toBeGreaterThan(before);
+
+  const removeBtn = region.getByRole('button', { name: /^Remove / });
+  await removeBtn.click();
+  await expect.poll(() => getWaterMl()).toBe(before);
+  await check();
+});
+
 test('profile drill-in opens from Dashboard', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
