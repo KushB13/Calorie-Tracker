@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { useAppStore } from '@/store/useAppStore';
 
 export interface BottomSheetModalProps {
   open: boolean;
@@ -25,6 +26,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
 }) => {
   useEffect(() => {
     if (!open) return;
+    useAppStore.getState().registerOpenModal();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -32,6 +34,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
+      useAppStore.getState().unregisterOpenModal();
       window.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = prevOverflow;
     };

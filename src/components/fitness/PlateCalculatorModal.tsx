@@ -23,6 +23,16 @@ const PLATE_COLORS: Record<number, string> = {
   1.25: '#7A7A7A',
 };
 
+export function syncPlateTargetWeight(
+  prev: { open: boolean; initialWeightDisplay: number; targetWeight: number },
+  next: { open: boolean; initialWeightDisplay: number }
+): number {
+  if (next.open && (!prev.open || next.initialWeightDisplay !== prev.initialWeightDisplay)) {
+    return next.initialWeightDisplay;
+  }
+  return prev.targetWeight;
+}
+
 export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
   open,
   onClose,
@@ -30,6 +40,21 @@ export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
   unitSystem,
 }) => {
   const [targetWeight, setTargetWeight] = useState(initialWeightDisplay);
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [prevInitialWeight, setPrevInitialWeight] = useState(initialWeightDisplay);
+
+  if (open !== prevOpen || initialWeightDisplay !== prevInitialWeight) {
+    const synced = syncPlateTargetWeight(
+      { open: prevOpen, initialWeightDisplay: prevInitialWeight, targetWeight },
+      { open, initialWeightDisplay }
+    );
+    setPrevOpen(open);
+    setPrevInitialWeight(initialWeightDisplay);
+    if (synced !== targetWeight) {
+      setTargetWeight(synced);
+    }
+  }
+
   const breakdown = calculateBarbellPlates(targetWeight, unitSystem);
 
   return (
