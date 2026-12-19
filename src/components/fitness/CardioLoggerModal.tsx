@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
-import { Footprints, HeartPulse } from 'lucide-react';
+import { Footprints, HeartPulse, Trash2 } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import { useAppStore } from '@/store/useAppStore';
-import { CARDIO_MODALITIES, estimateCardioCalories } from '@/lib/fitnessEngine';
+import {
+  CARDIO_MODALITIES,
+  estimateCardioCalories,
+  syncModalStepsState,
+} from '@/lib/fitnessEngine';
 import type { CardioEntry } from '@/types';
 
 export interface CardioLoggerModalProps {
@@ -16,12 +20,25 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
   const selectedDate = useAppStore((s) => s.selectedDate);
   const dailyLogs = useAppStore((s) => s.dailyLogs);
   const addCardioSession = useAppStore((s) => s.addCardioSession);
+  const removeCardioSession = useAppStore((s) => s.removeCardioSession);
   const updateSteps = useAppStore((s) => s.updateSteps);
+
+  const storedSteps = dailyLogs[selectedDate]?.steps ?? 0;
+  const syncKey = `${open}:${selectedDate}:${storedSteps}`;
 
   const [modality, setModality] = useState<CardioEntry['modality']>('incline_walk');
   const [intensity, setIntensity] = useState<CardioEntry['intensity']>('moderate');
   const [durationMinutes, setDurationMinutes] = useState(30);
-  const [steps, setSteps] = useState(dailyLogs[selectedDate]?.steps || 8000);
+  const [prevSyncKey, setPrevSyncKey] = useState(syncKey);
+  const [steps, setSteps] = useState(storedSteps);
+
+  const synced = syncModalStepsState(prevSyncKey, syncKey, steps, storedSteps);
+  if (synced.key !== prevSyncKey) {
+    setPrevSyncKey(synced.key);
+    setSteps(synced.steps);
+  }
+
+  const loggedSessions = dailyLogs[selectedDate]?.cardioSessions || [];
 
   const preview = estimateCardioCalories({
     modality,
@@ -94,7 +111,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
                 key={key}
                 type="button"
                 onClick={() => setModality(key)}
-                className={`p-2.5 rounded-xl border text-left text-[12px] cursor-pointer transition-colors ${
+                className={`p-2.5 min-h-[36px] rounded-xl border text-left text-[12px] cursor-pointer transition-colors ${
                   modality === key
                     ? 'bg-[#2B2B2B] border-white text-white font-medium'
                     : 'bg-[#181818] border-[#2A2A2A] text-[#B0B0B0] hover:text-white'
@@ -122,7 +139,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
                   key={int}
                   type="button"
                   onClick={() => setIntensity(int)}
-                  className={`px-3 py-2 rounded-xl border text-[12px] capitalize cursor-pointer transition-colors ${
+                  className={`px-3 py-2 min-h-[36px] rounded-xl border text-[12px] capitalize cursor-pointer transition-colors ${
                     intensity === int
                       ? 'bg-white border-white text-[#121212] font-semibold'
                       : 'bg-[#181818] border-[#2A2A2A] text-[#B0B0B0]'
@@ -148,6 +165,47 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
           >
             Add Cardio Session
           </button>
+        </div>
+
+        {/* Logged Cardio Sessions for Selected Date */}
+        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-semibold text-white">
+              Logged Cardio Sessions ({loggedSessions.length})
+            </span>
+            <span className="text-[12px] tabular-telemetry text-[#B0B0B0]">
+              {loggedSessions.reduce((sum, c) => sum + c.durationMinutes, 0)}m total
+            </span>
+          </div>
+          {loggedSessions.length === 0 ? (
+            <div className="text-[12.5px] text-[#B0B0B0]">
+              No cardio sessions logged for {selectedDate} yet.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {loggedSessions.map((c) => (
+                <div
+                  key={c.id}
+                  className="px-3 py-2.5 rounded-xl bg-[#181818] border border-[#2A2A2A] flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[13.5px] font-medium text-white truncate">{c.label}</div>
+                    <div className="text-[12px] tabular-telemetry text-[#B0B0B0] capitalize">
+                      {c.durationMinutes} min • {c.intensity} • ~{c.estimatedCaloriesBurned} kcal
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeCardioSession(selectedDate, c.id)}
+                    aria-label={`Delete ${c.label}`}
+                    className="w-9 h-9 rounded-full bg-[#262626] hover:bg-[#343434] text-[#B0B0B0] hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </BottomSheetModal>

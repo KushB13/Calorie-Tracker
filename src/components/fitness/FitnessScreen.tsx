@@ -19,6 +19,7 @@ import { SplitArchitectModal } from '@/components/fitness/SplitArchitectModal';
 import { ReadinessCoachCard } from '@/components/fitness/ReadinessCoachCard';
 import { TargetMusclesStrip } from '@/components/fitness/TargetMusclesStrip';
 import { TrainingBlockCard } from '@/components/fitness/TrainingBlockCard';
+import { WorkoutHistoryDetailModal } from '@/components/fitness/WorkoutHistoryDetailModal';
 import {
   computeTargetMuscles,
   computeWeeklyMuscleVolume,
@@ -53,6 +54,8 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
   const [swapForExerciseId, setSwapForExerciseId] = useState<string | null>(null);
   const [cardioOpen, setCardioOpen] = useState(false);
   const [splitArchitectOpen, setSplitArchitectOpen] = useState(false);
+  const [inspectingWorkout, setInspectingWorkout] = useState<WorkoutSession | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const activeGym = useMemo(
     () =>
@@ -292,51 +295,85 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
         <TelemetryCard title="Recent Completed Workouts">
           {recentWorkouts.length === 0 ? (
             <div className="py-6 text-center type-subtext">
-              No completed workouts yet—start a session above to track e1RM & PRs.
+              No completed workouts yet—start a session above to track e1RM &amp; PRs.
             </div>
           ) : (
             <div className="divide-y divide-[#2A2A2A]">
-              {recentWorkouts.map((w) => (
-                <div key={w.id} className="py-3 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-[#A882F6]/15 flex items-center justify-center text-[#A882F6] shrink-0">
-                      <Dumbbell className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="type-row-title truncate">{w.splitDayName}</span>
-                        {w.prsHit.length > 0 && (
-                          <span
-                            title={w.prsHit.map((pr) => pr.label).join('\n')}
-                            aria-label={w.prsHit.map((pr) => pr.label).join(', ')}
-                            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/35 text-[#F8D053] text-[12px] font-semibold tabular-telemetry shrink-0"
-                          >
-                            <Award className="w-3.5 h-3.5" aria-hidden="true" />
-                            {w.prsHit.length} {w.prsHit.length === 1 ? 'PR' : 'PRs'}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[12.5px] tabular-telemetry text-[#B0B0B0] mt-0.5">
-                        {formatShortDate(w.date)} • {w.exercises.length} ex • {w.hardSetsCount}{' '}
-                        sets • {w.durationMinutes}m
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[13px] tabular-telemetry font-semibold text-white">
-                      {formatVolume(w.totalVolumeKg, userDoc.profile.unitSystem)}
-                    </span>
+              {recentWorkouts.map((w) => {
+                const confirming = confirmDeleteId === w.id;
+                return (
+                  <div key={w.id} className="py-3 flex items-center justify-between gap-2">
                     <button
                       type="button"
-                      onClick={() => deleteWorkout(w.id)}
-                      aria-label="Delete workout"
-                      className="w-9 h-9 rounded-full flex items-center justify-center text-[#8E8E8E] hover:text-white hover:bg-[#2B2B2B] cursor-pointer"
+                      onClick={() => setInspectingWorkout(w)}
+                      aria-label={`Inspect ${w.splitDayName}`}
+                      className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-xl hover:bg-[#222222] -mx-1 px-1 py-1 transition-colors cursor-pointer"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <div className="w-9 h-9 rounded-xl bg-[#A882F6]/15 flex items-center justify-center text-[#A882F6] shrink-0">
+                        <Dumbbell className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="type-row-title truncate">{w.splitDayName}</span>
+                          {w.prsHit.length > 0 && (
+                            <span
+                              title={w.prsHit.map((pr) => pr.label).join('\n')}
+                              aria-label={w.prsHit.map((pr) => pr.label).join(', ')}
+                              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/35 text-[#F8D053] text-[12px] font-semibold tabular-telemetry shrink-0"
+                            >
+                              <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                              {w.prsHit.length} {w.prsHit.length === 1 ? 'PR' : 'PRs'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[12.5px] tabular-telemetry text-[#B0B0B0] mt-0.5">
+                          {formatShortDate(w.date)} • {w.exercises.length} ex • {w.hardSetsCount}{' '}
+                          sets • {w.durationMinutes}m
+                        </div>
+                      </div>
                     </button>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {confirming ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="min-h-[36px] px-2.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[12.5px] font-semibold text-white cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              deleteWorkout(w.id);
+                              setConfirmDeleteId(null);
+                            }}
+                            aria-label={`Confirm delete ${w.splitDayName}`}
+                            className="min-h-[36px] px-3 rounded-full bg-[#EF4444] hover:bg-[#DC2626] text-[12.5px] font-semibold text-white cursor-pointer"
+                          >
+                            Confirm
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-[13px] tabular-telemetry font-semibold text-white">
+                            {formatVolume(w.totalVolumeKg, userDoc.profile.unitSystem)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(w.id)}
+                            aria-label="Delete workout"
+                            className="w-9 h-9 rounded-full flex items-center justify-center text-[#8E8E8E] hover:text-white hover:bg-[#2B2B2B] cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </TelemetryCard>
@@ -351,6 +388,17 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
         gymEquipment={activeGym?.equipment || ['bodyweight']}
         swapForExerciseId={swapForExerciseId}
         onSelectExercise={handleSelectOrSwapExercise}
+      />
+
+      <WorkoutHistoryDetailModal
+        workout={inspectingWorkout}
+        unitSystem={userDoc.profile.unitSystem}
+        onDelete={(workoutId) => {
+          deleteWorkout(workoutId);
+          setInspectingWorkout(null);
+          setConfirmDeleteId(null);
+        }}
+        onClose={() => setInspectingWorkout(null)}
       />
 
       <CardioLoggerModal open={cardioOpen} onClose={() => setCardioOpen(false)} />

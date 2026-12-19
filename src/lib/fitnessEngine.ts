@@ -5,13 +5,14 @@ import type {
   LoggedExercise,
   MuscleGroup,
   PRBadge,
+  SetType,
   UnitSystem,
   WorkoutSession,
   WorkoutSet,
 } from '@/types';
 import { EXERCISE_BY_ID, EXERCISE_LIBRARY, getSwapAlternatives } from '@/data/exercises';
 import { getLocalDateWindow } from '@/utils/date';
-import { kgToLbs, lbsToKg } from '@/utils/units';
+import { displayWeightValue, kgToLbs, lbsToKg } from '@/utils/units';
 
 /**
  * Epley Estimated 1RM formula: weight * (1 + reps / 30).
@@ -598,6 +599,109 @@ export function buildRuleBasedCoachReply(params: {
     content:
       'I can help you **progress loads** (+2.5–5 lb at ≥2 RIR), **swap exercises** for missing gym gear or joint comfort, **plan warm-up ramps**, or audit your **weekly MEV/MAV/MRV volume**. Try asking: *"Suggest progressive overload for today"* or *"Swap my first exercise for dumbbells"*.',
   };
+}
+
+// ----------------------------------------------------------------------------
+// Active Workout Logger Parity helpers (Issue #24)
+// ----------------------------------------------------------------------------
+
+export function formatElapsedSessionTime(startedAt: number, nowMs: number): string {
+  const totalSeconds = Math.max(0, Math.floor((nowMs - startedAt) / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
+}
+
+export function getPreviousExerciseSets(
+  exerciseId: string,
+  historicalWorkouts: WorkoutSession[],
+  currentSessionId?: string
+): WorkoutSet[] {
+  const sorted = [...historicalWorkouts]
+    .filter((w) => w.id !== currentSessionId)
+    .sort(
+      (a, b) =>
+        b.date.localeCompare(a.date) ||
+        (b.completedAt ?? b.updatedAt ?? 0) - (a.completedAt ?? a.updatedAt ?? 0)
+    );
+
+  for (const w of sorted) {
+    const match = w.exercises.find((e) => e.exerciseId === exerciseId);
+    if (!match) continue;
+    const working = match.sets.filter((s) => s.completed && s.setType !== 'warmup');
+    if (working.length > 0) return working;
+    const anyDone = match.sets.filter((s) => s.completed);
+    if (anyDone.length > 0) return anyDone;
+  }
+  return [];
+}
+
+export function formatPreviousSetLabel(
+  set: WorkoutSet | undefined,
+  unitSystem: UnitSystem
+): string {
+  if (!set) return '—';
+  return `${displayWeightValue(set.weightKg, unitSystem, 1)}×${set.reps}`;
+}
+
+export function cycleRirValue(current?: number): number {
+  const val = typeof current === 'number' && Number.isFinite(current) ? Math.round(current) : 2;
+  switch (val) {
+    case 3:
+      return 2;
+    case 2:
+      return 1;
+    case 1:
+      return 0;
+    case 0:
+      return 4;
+    default:
+      return 3;
+  }
+}
+
+export function getTechniqueMeta(
+  setType: SetType,
+  supersetGroup?: string
+): { badge: string; label: string; tip: string } | null {
+  switch (setType) {
+    case 'superset': {
+      const grp = supersetGroup ? `-${supersetGroup}` : '';
+      return {
+        badge: `SS${grp}`,
+        label: supersetGroup ? `Superset ${supersetGroup}` : 'Superset',
+        tip: 'Pair with the next exercise in this group before taking a full rest.',
+      };
+    }
+    case 'myoreps':
+      return {
+        badge: 'MYO',
+        label: 'Myoreps',
+        tip: 'Take the activation set near failure, rest 15–20s, then hit 3–5 mini-set reps.',
+      };
+    case 'partial':
+      return {
+        badge: 'P',
+        label: 'Partials',
+        tip: 'After full ROM failure, extend the set with controlled lengthened-range partials.',
+      };
+    default:
+      return null;
+  }
+}
+
+export function syncModalStepsState(
+  prevKey: string,
+  nextKey: string,
+  currentSteps: number,
+  storedSteps: number
+): { key: string; steps: number } {
+  if (prevKey !== nextKey) {
+    return { key: nextKey, steps: storedSteps };
+  }
+  return { key: prevKey, steps: currentSteps };
 }
 
 export function resolveExerciseById(
