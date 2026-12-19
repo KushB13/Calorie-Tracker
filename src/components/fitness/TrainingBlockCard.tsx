@@ -1,22 +1,26 @@
 import React, { useMemo, useState } from 'react';
-import { EXERCISE_BY_ID } from '@/data/exercises';
-import { VOLUME_LANDMARKS_CONFIG, buildRirBlock, rirBadgeColors } from '@/lib/fitnessEngine';
+import {
+  VOLUME_LANDMARKS_CONFIG,
+  buildRirBlock,
+  resolveSplitExercises,
+  rirBadgeColors,
+} from '@/lib/fitnessEngine';
 import type { ExerciseDefinition, SplitDayPlan } from '@/types';
 
 /**
  * Exercise list with horizontally scrollable multi-week RIR progression cards
  * (docs/design.md §8 FITNESS). One tab per split day; RIR follows the planned 3 → 2 → 1 taper.
  */
-export const TrainingBlockCard: React.FC<{ splitDays: SplitDayPlan[] }> = ({ splitDays }) => {
+export const TrainingBlockCard: React.FC<{
+  splitDays: SplitDayPlan[];
+  customExercises?: Record<string, ExerciseDefinition>;
+}> = ({ splitDays, customExercises }) => {
   const [activeDayId, setActiveDayId] = useState(splitDays[0]?.id);
   const activeDay = splitDays.find((d) => d.id === activeDayId) || splitDays[0];
 
   const exercises = useMemo(
-    () =>
-      (activeDay?.targetExerciseIds || [])
-        .map((id) => EXERCISE_BY_ID[id])
-        .filter((e): e is ExerciseDefinition => Boolean(e)),
-    [activeDay]
+    () => resolveSplitExercises(activeDay?.targetExerciseIds, customExercises),
+    [activeDay, customExercises]
   );
 
   if (!activeDay) return null;

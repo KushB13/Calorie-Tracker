@@ -70,6 +70,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const openQuickDock = useAppStore((s) => s.openQuickDock);
   const quickDockOpen = useAppStore((s) => s.quickDockOpen);
+  const openModalCount = useAppStore((s) => s.openModalCount);
   const restTimerRunning = useAppStore((s) => s.restTimerRunning);
   const restTimerSeconds = useAppStore((s) => s.restTimerSeconds);
   const tickRestTimer = useAppStore((s) => s.tickRestTimer);
@@ -92,7 +93,8 @@ export const AppShell: React.FC<AppShellProps> = ({
   const showSearchPillBar = !hideSearchPillBar && activeTab === 'nutrition';
 
   const isStrategyTab = activeTab === 'analytics';
-  const buddyLaneVisible = Boolean(onOpenBuddyChat) && !hideBuddyRoamer;
+  const effectiveHideBuddyRoamer = hideBuddyRoamer || openModalCount > 0;
+  const buddyLaneVisible = Boolean(onOpenBuddyChat) && !effectiveHideBuddyRoamer;
 
   const navClick = (tab: NavTab) => setActiveTab(tab);
 
@@ -136,7 +138,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       {onOpenBuddyChat && (
         <BuddyRoamer
           aboveSearchBar={showSearchPillBar}
-          hidden={hideBuddyRoamer}
+          hidden={effectiveHideBuddyRoamer}
           onOpenBuddyChat={onOpenBuddyChat}
         />
       )}

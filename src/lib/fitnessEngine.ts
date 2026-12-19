@@ -9,7 +9,7 @@ import type {
   WorkoutSession,
   WorkoutSet,
 } from '@/types';
-import { EXERCISE_LIBRARY, getSwapAlternatives } from '@/data/exercises';
+import { EXERCISE_BY_ID, EXERCISE_LIBRARY, getSwapAlternatives } from '@/data/exercises';
 import { getLocalDateWindow } from '@/utils/date';
 import { kgToLbs, lbsToKg } from '@/utils/units';
 
@@ -598,4 +598,20 @@ export function buildRuleBasedCoachReply(params: {
     content:
       'I can help you **progress loads** (+2.5–5 lb at ≥2 RIR), **swap exercises** for missing gym gear or joint comfort, **plan warm-up ramps**, or audit your **weekly MEV/MAV/MRV volume**. Try asking: *"Suggest progressive overload for today"* or *"Swap my first exercise for dumbbells"*.',
   };
+}
+
+export function resolveExerciseById(
+  id: string,
+  customExercises?: Record<string, ExerciseDefinition>
+): ExerciseDefinition | undefined {
+  return customExercises?.[id] ?? EXERCISE_BY_ID[id];
+}
+
+export function resolveSplitExercises(
+  exerciseIds: string[] | undefined,
+  customExercises?: Record<string, ExerciseDefinition>
+): ExerciseDefinition[] {
+  return (exerciseIds || [])
+    .map((id) => resolveExerciseById(id, customExercises))
+    .filter((e): e is ExerciseDefinition => Boolean(e));
 }

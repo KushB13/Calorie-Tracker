@@ -150,6 +150,14 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const strictLactoVeg = userDoc?.profile?.strictNoMeatFishEggs ?? true;
 
   useEffect(() => {
+    if (!open) return;
+    useAppStore.getState().registerOpenModal();
+    return () => {
+      useAppStore.getState().unregisterOpenModal();
+    };
+  }, [open]);
+
+  useEffect(() => {
     if (open) {
       setTab(initialTab);
       setSelectedFood(null);
