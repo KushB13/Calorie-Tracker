@@ -21,6 +21,11 @@ _Nothing yet._
 
 ## 2026-12-18
 
+### Added — Strategy countdown hero and goal action bar ([#30](https://github.com/KushB13/Calorie-Tracker/pull/30))
+- Added a horizontal goal action bar below the **Strategy** header with **Check In Early**, **New Goal**, and **Edit Goal** buttons wired to `WeeklyCheckInModal` and a new `GoalEditorModal` using `HorizontalRulerDial` controls. ([#22](https://github.com/KushB13/Calorie-Tracker/issues/22))
+- Replaced the static `CHECK IN` circle with a **dual-ring concentric countdown hero** showing Goal progress (green outer ring), Check-In countdown (white inner ring), and days remaining until your next check-in, transforming into the breathing white `CHECK IN` circle when due.
+- Kept the bottom-nav Strategy notification dot in sync with the hero readiness state.
+
 ### Added — Daily hydration goal bar ([#29](https://github.com/KushB13/Calorie-Tracker/pull/29))
 - Added a **Hydration** card to the Food Log Timeline with a daily progress bar, decrement/undo button, unit-aware quick-add presets (`+8 / +16 / +24 fl oz` in Imperial, `+250 / +500 / +750 ml` in Metric), and an inline **Custom** panel to log any amount or update your daily water goal. ([#21](https://github.com/KushB13/Calorie-Tracker/issues/21))
 - Water targets are stored canonically in `ml` and convert cleanly to `fl oz` at display boundaries.

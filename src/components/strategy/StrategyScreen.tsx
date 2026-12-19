@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { MoreVertical, ShieldCheck } from 'lucide-react';
+import { Clock, MoreVertical, Pencil, Plus, ShieldCheck } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { MacroColumnsGrid } from '@/components/ui/MacroColumnsGrid';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -7,7 +7,10 @@ import { HorizontalRulerDial } from '@/components/ui/HorizontalRulerDial';
 import { ObsidianOptionIcon } from '@/components/ui/ObsidianIcons';
 import { WeeklyCheckInModal } from '@/components/nutrition/WeeklyCheckInModal';
 import { SplitArchitectModal } from '@/components/fitness/SplitArchitectModal';
+import { CheckInCountdownHero } from '@/components/strategy/CheckInCountdownHero';
+import { GoalEditorModal } from '@/components/strategy/GoalEditorModal';
 import { computeAdaptiveTDEE, reconcileSafeMacroTargets } from '@/lib/adaptiveEngine';
+import { computeCheckInCountdown } from '@/lib/strategyEngine';
 import { formatShortDate } from '@/utils/date';
 import type { ProgramMode } from '@/types';
 
@@ -38,9 +41,16 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
   const saveUserDocument = useAppStore((s) => s.saveUserDocument);
 
   const [checkInOpen, setCheckInOpen] = useState(false);
+  const [goalModalOpen, setGoalModalOpen] = useState(false);
+  const [goalModalMode, setGoalModalMode] = useState<'new' | 'edit'>('edit');
   const [splitArchitectOpen, setSplitArchitectOpen] = useState(false);
   const [activeChannel, setActiveChannel] = useState<TuneChannel>('calories');
   const [floorNotice, setFloorNotice] = useState<string | null>(null);
+
+  const countdown = useMemo(
+    () => computeCheckInCountdown({ userDoc, checkIns, biometrics }),
+    [userDoc, checkIns, biometrics]
+  );
 
   const adaptive = useMemo(
     () =>
@@ -123,9 +133,9 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
 
   return (
     <div className="min-h-dvh flex flex-col">
-      {/* Upper Matte Charcoal Stage (#1B1B1B) with Hero White CHECK IN Circle */}
-      <div className="bg-[#1B1B1B] px-5 pt-5 pb-8">
-        <header className="flex items-center justify-between mb-8">
+      {/* Upper Matte Charcoal Stage (#1B1B1B) with Goal Action Bar & Dual-Ring Check-In Hero */}
+      <div className="bg-[#1B1B1B] px-5 pt-5 pb-7">
+        <header className="flex items-center justify-between mb-4">
           <h1 className="mf-display-title text-[21px]">STRATEGY</h1>
           <button
             type="button"
@@ -137,19 +147,50 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
           </button>
         </header>
 
-        {/* Giant Centered Pure-White CHECK IN Circle (Screenshot 21) */}
-        <div className="flex justify-center py-3">
+        {/* Horizontal Scrollable Goal Action Bar (docs/design.md §8) */}
+        <div
+          role="group"
+          aria-label="Goal and check-in actions"
+          className="flex items-center gap-2 overflow-x-auto pb-1 mb-5"
+        >
           <button
             type="button"
             onClick={() => setCheckInOpen(true)}
-            className="w-[188px] h-[188px] rounded-full bg-white hover:opacity-95 active:scale-[0.97] transition-all mf-checkin-pulse flex flex-col items-center justify-center text-center cursor-pointer px-4"
+            className="mf-press h-[38px] px-3.5 rounded-full bg-[#262626] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <span className="mf-display-title text-[17px] !text-[#121212] tracking-[0.01em]">
-              CHECK IN
-            </span>
-            <span className="text-[14px] text-[#7A7A7A] mt-1 font-medium">it&apos;s time</span>
+            <Clock className="w-3.5 h-3.5 text-[#DCDCDC]" aria-hidden="true" />
+            <span>Check In Early</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setGoalModalMode('new');
+              setGoalModalOpen(true);
+            }}
+            className="mf-press h-[38px] px-3.5 rounded-full bg-[#262626] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5 text-[#DCDCDC]" aria-hidden="true" />
+            <span>New Goal</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setGoalModalMode('edit');
+              setGoalModalOpen(true);
+            }}
+            className="mf-press h-[38px] px-3.5 rounded-full bg-[#262626] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Pencil className="w-3.5 h-3.5 text-[#DCDCDC]" aria-hidden="true" />
+            <span>Edit Goal</span>
           </button>
         </div>
+
+        {/* Dual-Ring Concentric Check-In Countdown Hero / Ready CHECK IN Circle */}
+        <CheckInCountdownHero
+          countdown={countdown}
+          checkInDay={userDoc.activePlan.checkInDay}
+          onOpenCheckIn={() => setCheckInOpen(true)}
+        />
       </div>
 
       {/* Lower Deep Dark Section (#121212) — "In Progress" */}
@@ -325,6 +366,11 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
       </div>
 
       <WeeklyCheckInModal open={checkInOpen} onClose={() => setCheckInOpen(false)} />
+      <GoalEditorModal
+        open={goalModalOpen}
+        mode={goalModalMode}
+        onClose={() => setGoalModalOpen(false)}
+      />
       <SplitArchitectModal
         open={splitArchitectOpen}
         onClose={() => setSplitArchitectOpen(false)}

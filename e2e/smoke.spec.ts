@@ -263,6 +263,28 @@ test('food log hydration card logs and decrements water in user units', async ({
   await check();
 });
 
+test('strategy shows goal action bar and switches to countdown hero after check-in', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'analytics');
+
+  await expect(page.getByRole('button', { name: 'Check In Early' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New Goal' })).toBeVisible();
+  const editGoal = page.getByRole('button', { name: 'Edit Goal' });
+  await expect(editGoal).toBeVisible();
+
+  await editGoal.click();
+  await expect(page.getByRole('dialog', { name: 'Edit Goal' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close modal' }).click();
+
+  await page.getByRole('button', { name: 'Check In Early' }).click();
+  await expect(page.getByRole('dialog', { name: 'Weekly Check-In' })).toBeVisible();
+  await page.getByRole('button', { name: 'Hold', exact: true }).click();
+  await expect(page.getByText('until check-in')).toBeVisible();
+  await check();
+});
+
 test('profile drill-in opens from Dashboard', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
