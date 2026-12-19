@@ -21,6 +21,13 @@ _Nothing yet._
 
 ## 2026-12-18
 
+### Added — In-place meal editing, Favorites/Recents, multi-unit servings, and Recipe/Custom Food CRUD ([#33](https://github.com/KushB13/Calorie-Tracker/pull/33))
+- Added **in-place meal editing** (`MealEditModal`) when tapping any logged meal card in Food Log to adjust serving size, unit, meal slot, or logged hour while preserving 84 micronutrients. ([#20](https://github.com/KushB13/Calorie-Tracker/issues/20))
+- Replaced hardcoded starter favorites with persisted **user-pinned Favorites** (`userDoc.favoriteFoodIds`) and **Recent & Frequent** foods computed from daily logs (`computeRecentAndFavoriteFoods`).
+- Added **multi-unit serving entry** (`g`, `serving`, `oz`, `cup`, `tbsp`) in `FoodLoggerSheet` and `MealEditModal`.
+- Included saved `customRecipes` in `searchFoods()`, added parsed ingredient editing/removal and `aiNotice` display on the **Recipes** tab, and added Edit/Delete controls for saved Custom Foods and Recipes (with Firestore delete helpers).
+- Added pre-commit inline Edit/Remove for **AI Text** parsed items and a **"Create Custom Food with this barcode"** CTA in `BarcodeScanner` when a UPC lookup is not found.
+
 ### Added — Customize Dashboard and real historical Expenditure sparkline ([#32](https://github.com/KushB13/Calorie-Tracker/pull/32))
 - Added the **Customize Dashboard** sub-screen to toggle and reorder **Primary Focus** widgets, **Insights & Analytics** cards, and **Nutrition** bars (including per-bar `Consumed / Remaining` modes), saved in `userDoc.dashboardConfig`. ([#25](https://github.com/KushB13/Calorie-Tracker/issues/25))
 - Added **7-Day Steps**, **Closer Look at Your Macros**, and **Tape Measurements** cards to the Dashboard.

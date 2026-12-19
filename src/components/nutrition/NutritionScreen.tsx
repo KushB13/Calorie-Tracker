@@ -13,12 +13,16 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SegmentedProgressBar } from '@/components/ui/SegmentedProgressBar';
 import { MicronutrientPanel } from '@/components/nutrition/MicronutrientPanel';
 import { FoodLoggerSheet, type LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
+import { MealEditModal } from '@/components/nutrition/MealEditModal';
 import { GapCloserModal } from '@/components/nutrition/GapCloserModal';
 import { MicronutrientCoachCard } from '@/components/nutrition/MicronutrientCoachCard';
 import { FoodLogDateNav } from '@/components/nutrition/FoodLogDateNav';
 import { HydrationCard } from '@/components/nutrition/HydrationCard';
+import { STARTER_FOOD_BY_ID } from '@/data/starterFoods';
+import { recipeToFoodItem } from '@/services/foodService';
 import { getTargetMacrosForDate } from '@/lib/adaptiveEngine';
 import { addDaysToLocalKey, formatHourLabel, formatShortDate, getDayOfWeekIndex } from '@/utils/date';
+import type { MealEntry } from '@/types';
 
 export interface NutritionScreenProps {
   externalLoggerTab?: LoggerTab | null;
@@ -33,6 +37,9 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
   const selectedDate = useAppStore((s) => s.selectedDate);
   const dailyLogs = useAppStore((s) => s.dailyLogs);
   const workouts = useAppStore((s) => s.workouts);
+  const customFoods = useAppStore((s) => s.customFoods);
+  const customRecipes = useAppStore((s) => s.customRecipes);
+  const updateMealEntry = useAppStore((s) => s.updateMealEntry);
   const removeMealEntry = useAppStore((s) => s.removeMealEntry);
   const removeQuickAddEntry = useAppStore((s) => s.removeQuickAddEntry);
   const copyOrMoveMeals = useAppStore((s) => s.copyOrMoveMeals);
@@ -40,6 +47,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
   const [subView, setSubView] = useState<'log' | 'micros'>('log');
   const [loggerOpen, setLoggerOpen] = useState(false);
   const [gapCloserOpen, setGapCloserOpen] = useState(false);
+  const [editingMeal, setEditingMeal] = useState<MealEntry | null>(null);
   const [loggerTab, setLoggerTab] = useState<LoggerTab>('search');
   const [selectedMealIds, setSelectedMealIds] = useState<string[]>([]);
   const [targetTransferDate, setTargetTransferDate] = useState<string>(() =>
@@ -294,7 +302,12 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                                     <Square className="w-5 h-5" />
                                   )}
                                 </button>
-                                <div className="min-w-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingMeal(meal)}
+                                  aria-label={`Edit ${meal.name}`}
+                                  className="min-w-0 flex-1 text-left py-1 rounded-lg hover:bg-[#2B2B2B]/60 transition-colors cursor-pointer"
+                                >
                                   <div className="text-[15.5px] font-medium text-[#F5F5F5] truncate">
                                     {meal.name}
                                   </div>
@@ -303,7 +316,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                                     {Math.round(meal.fatG)}F {Math.round(meal.carbsG)}C •{' '}
                                     {meal.servingLabel}
                                   </div>
-                                </div>
+                                </button>
                               </div>
                               <button
                                 type="button"
@@ -366,6 +379,22 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
         open={loggerOpen}
         initialTab={loggerTab}
         onClose={() => setLoggerOpen(false)}
+      />
+
+      <MealEditModal
+        meal={editingMeal}
+        sourceFood={
+          editingMeal
+            ? customFoods[editingMeal.foodId] ||
+              STARTER_FOOD_BY_ID[editingMeal.foodId] ||
+              (customRecipes[editingMeal.foodId]
+                ? recipeToFoodItem(customRecipes[editingMeal.foodId])
+                : undefined)
+            : undefined
+        }
+        onSave={(updated) => updateMealEntry(selectedDate, updated.id, updated)}
+        onDelete={(mealId) => removeMealEntry(selectedDate, mealId)}
+        onClose={() => setEditingMeal(null)}
       />
 
       <GapCloserModal open={gapCloserOpen} onClose={() => setGapCloserOpen(false)} />

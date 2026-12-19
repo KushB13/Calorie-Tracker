@@ -141,12 +141,24 @@ export async function syncCustomFood(uid: string, food: FoodItem): Promise<void>
   });
 }
 
+export async function deleteRemoteCustomFood(uid: string, foodId: string): Promise<void> {
+  const { db } = getFirebaseServices();
+  if (!db) return;
+  await deleteDoc(doc(db, 'users', uid, 'customFoods', foodId));
+}
+
 export async function syncCustomRecipe(uid: string, recipe: CustomRecipe): Promise<void> {
   const { db } = getFirebaseServices();
   if (!db) return;
   await setDoc(doc(db, 'users', uid, 'customRecipes', recipe.id), stripUndefined(recipe), {
     merge: true,
   });
+}
+
+export async function deleteRemoteCustomRecipe(uid: string, recipeId: string): Promise<void> {
+  const { db } = getFirebaseServices();
+  if (!db) return;
+  await deleteDoc(doc(db, 'users', uid, 'customRecipes', recipeId));
 }
 
 export interface SnapshotHydrationHandlers {

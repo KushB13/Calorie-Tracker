@@ -175,6 +175,7 @@ export interface UserDocument {
   activeGymProfileId: string;
   cycleTrackingEnabled: boolean;
   shortcutsConfig: ShortcutsConfig;
+  favoriteFoodIds?: string[];
   dashboardConfig?: DashboardConfig;
   updatedAt: number;
   clientMutationId?: string;
