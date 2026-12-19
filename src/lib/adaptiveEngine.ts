@@ -396,3 +396,139 @@ export function reconcileSafeMacroTargets(
     safetyFloorKcal,
   };
 }
+
+export interface HistoricalTDEEPoint {
+  date: string;
+  estimatedTDEE: number;
+  fluxLow: number;
+  fluxHigh: number;
+  status: 'updating' | 'holding';
+  confidenceScore: number;
+}
+
+export interface ExpenditureChangeRow {
+  label: '3-day' | '7-day' | '14-day';
+  days: number;
+  deltaKcal: number;
+  direction: 'increase' | 'decrease' | 'steady';
+  sparkValues: number[];
+}
+
+export function computeHistoricalTDEESeries(params: {
+  userDoc: UserDocument;
+  dailyLogs: Record<string, DailyLog>;
+  biometrics: Record<string, BiometricEntry>;
+  endDateKey: string;
+  windowDays?: number;
+}): HistoricalTDEEPoint[] {
+  const { userDoc, dailyLogs, biometrics, endDateKey } = params;
+  const clampedWindow = Math.max(1, Math.min(365, Math.round(params.windowDays ?? 30)));
+  const dateKeys = getLocalDateWindow(endDateKey, clampedWindow);
+
+  const emaSeries = computeEmaWeightSeries(biometrics, endDateKey, clampedWindow + 28);
+  const emaByDate = new Map<string, EmaPoint>();
+  for (const pt of emaSeries) {
+    emaByDate.set(pt.date, pt);
+  }
+
+  let runningTDEE = userDoc.activePlan.initialTDEE || userDoc.currentTDEE || 2200;
+  const points: HistoricalTDEEPoint[] = [];
+
+  for (const date of dateKeys) {
+    const win14 = getLocalDateWindow(date, 14);
+    const loggedCalories: number[] = [];
+    const stepCounts: number[] = [];
+    const windowEma: EmaPoint[] = [];
+
+    for (const d of win14) {
+      const log = dailyLogs[d];
+      if (log && log.dailyTotals.calories > 0) {
+        loggedCalories.push(log.dailyTotals.calories);
+      }
+      if (log && log.steps > 0) {
+        stepCounts.push(log.steps);
+      }
+      const emaPt = emaByDate.get(d);
+      if (emaPt) {
+        windowEma.push(emaPt);
+      }
+    }
+
+    const weighInDaysCount = windowEma.filter((p) => typeof p.scaleWeightKg === 'number').length;
+
+    let stepModifierKcal = 0;
+    if (userDoc.expenditureModifiers.stepInformed && stepCounts.length >= 3) {
+      const avgSteps = stepCounts.reduce((a, b) => a + b, 0) / stepCounts.length;
+      const stepDelta = avgSteps - userDoc.expenditureModifiers.baselineSteps;
+      stepModifierKcal = Math.max(-120, Math.min(120, Math.round((stepDelta / 1000) * 32)));
+    }
+
+    let status: 'updating' | 'holding' = 'holding';
+    let confidenceScore = 0;
+
+    if (weighInDaysCount >= 2 && loggedCalories.length >= 3 && windowEma.length >= 2) {
+      const avgLoggedCalories =
+        loggedCalories.reduce((a, b) => a + b, 0) / loggedCalories.length;
+      const actualDays = Math.max(
+        1,
+        diffLocalDateKeys(windowEma[0].date, windowEma[windowEma.length - 1].date)
+      );
+      const deltaTrendWeightLbs =
+        kgToLbs(windowEma[windowEma.length - 1].emaTrendWeightKg) -
+        kgToLbs(windowEma[0].emaTrendWeightKg);
+      const rawTDEE = avgLoggedCalories - (deltaTrendWeightLbs * 3500) / actualDays;
+      confidenceScore = Math.min(
+        100,
+        Math.round(
+          Math.min(1, loggedCalories.length / 10) * 55 +
+            Math.min(1, weighInDaysCount / 7) * 45
+        )
+      );
+      const alpha = 0.08 * (confidenceScore / 100);
+      const target = rawTDEE + stepModifierKcal * 0.2;
+      const stepDelta = Math.max(-35, Math.min(35, (target - runningTDEE) * alpha));
+      runningTDEE = Math.max(1200, runningTDEE + stepDelta);
+      status = 'updating';
+    } else {
+      confidenceScore = Math.min(
+        55,
+        Math.round((loggedCalories.length / 7) * 30 + (weighInDaysCount / 4) * 25)
+      );
+      runningTDEE = Math.max(1200, runningTDEE + stepModifierKcal * 0.03);
+      status = 'holding';
+    }
+
+    const fluxHalfWidth = Math.round(45 + ((100 - confidenceScore) / 100) * 95);
+    points.push({
+      date,
+      estimatedTDEE: Math.round(runningTDEE),
+      fluxLow: Math.max(1000, Math.round(runningTDEE - fluxHalfWidth)),
+      fluxHigh: Math.round(runningTDEE + fluxHalfWidth),
+      status,
+      confidenceScore,
+    });
+  }
+
+  return points;
+}
+
+export function computeExpenditureChanges(series: HistoricalTDEEPoint[]): ExpenditureChangeRow[] {
+  const horizons: { label: '3-day' | '7-day' | '14-day'; days: number }[] = [
+    { label: '3-day', days: 3 },
+    { label: '7-day', days: 7 },
+    { label: '14-day', days: 14 },
+  ];
+
+  return horizons.map(({ label, days }) => {
+    if (series.length === 0) {
+      return { label, days, deltaKcal: 0, direction: 'steady', sparkValues: [] };
+    }
+    const last = series[series.length - 1].estimatedTDEE;
+    const prevIdx = Math.max(0, series.length - 1 - days);
+    const prev = series[prevIdx].estimatedTDEE;
+    const deltaKcal = Math.round((last - prev) * 10) / 10;
+    const direction = deltaKcal > 3 ? 'increase' : deltaKcal < -3 ? 'decrease' : 'steady';
+    const sparkValues = series.slice(-(days + 1)).map((p) => p.estimatedTDEE);
+    return { label, days, deltaKcal, direction, sparkValues };
+  });
+}

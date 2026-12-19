@@ -36,10 +36,11 @@ import {
 } from '@/utils/date';
 import { displayWeightValue, formatVolume, formatWeight, weightUnitLabel } from '@/utils/units';
 import type { QuickActionType } from '@/components/layout/QuickActionDock';
+import type { AnalyticsSubScreen } from '@/lib/analyticsEngine';
 
 export interface HubScreenProps {
   onQuickAction: (action: QuickActionType) => void;
-  onOpenAnalytics: () => void;
+  onOpenAnalytics: (view?: AnalyticsSubScreen) => void;
   onOpenProfile: () => void;
 }
 
@@ -657,7 +658,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               </button>
               <button
                 type="button"
-                onClick={onOpenAnalytics}
+                onClick={() => onOpenAnalytics('weight_trend')}
                 className="min-h-[36px] px-1 whitespace-nowrap text-[14px] font-medium text-white underline underline-offset-4 cursor-pointer"
               >
                 See All
@@ -670,7 +671,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             {/* Expenditure Mini Card */}
             <button
               type="button"
-              onClick={onOpenAnalytics}
+              onClick={() => onOpenAnalytics('expenditure')}
               className="p-3.5 rounded-2xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2A2A2A] text-left flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
             >
               <div>
@@ -690,7 +691,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             {/* Weight Trend Mini Card */}
             <button
               type="button"
-              onClick={onOpenAnalytics}
+              onClick={() => onOpenAnalytics('weight_trend')}
               className="p-3.5 rounded-2xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2A2A2A] text-left flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
             >
               <div>
