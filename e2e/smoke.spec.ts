@@ -255,7 +255,9 @@ test('fitness active workout shows elapsed timer, previous copy, RIR badge, note
 
   // Inspect a completed workout history detail modal
   await page.getByRole('button', { name: /^Inspect / }).first().click();
-  await expect(page.getByRole('button', { name: 'Delete Workout' })).toBeVisible();
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: 'Delete Workout', exact: true })
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Close modal' }).click();
 
   // Start workout session and verify timer, carousel, Info/Targets/Group, RIR badge, notes, and custom exercise CRUD
