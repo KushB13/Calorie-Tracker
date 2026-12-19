@@ -16,13 +16,14 @@ import type { BuddyDestination } from '@/lib/buddyEngine';
 import { WeighInModal } from '@/components/profile/WeighInModal';
 import { AppErrorBoundary } from '@/components/ui/AppErrorBoundary';
 import { useAppStore } from '@/store/useAppStore';
-import { diffLocalDateKeys, toLocalDateKey } from '@/utils/date';
+import { computeCheckInCountdown } from '@/lib/strategyEngine';
 
 export const App: React.FC = () => {
   const authUid = useAppStore((s) => s.authUid);
   const authDisplayName = useAppStore((s) => s.authDisplayName);
   const authEmail = useAppStore((s) => s.authEmail);
   const userDoc = useAppStore((s) => s.userDoc);
+  const biometrics = useAppStore((s) => s.biometrics);
   const checkIns = useAppStore((s) => s.checkIns);
   const activeTab = useAppStore((s) => s.activeTab);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
@@ -49,12 +50,9 @@ export const App: React.FC = () => {
   };
 
   const checkInDue = useMemo(() => {
-    const todayKey = toLocalDateKey();
-    const dates = Object.keys(checkIns).sort();
-    const latest = dates[dates.length - 1];
-    if (!latest) return true;
-    return diffLocalDateKeys(latest, todayKey) >= 7;
-  }, [checkIns]);
+    if (!userDoc) return false;
+    return computeCheckInCountdown({ userDoc, checkIns, biometrics }).isCheckInReady;
+  }, [userDoc, checkIns, biometrics]);
 
   const handleQuickAction = (action: QuickActionType) => {
     setDrillInView('none');
