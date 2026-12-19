@@ -87,9 +87,21 @@ export function parseHydrationInputToMl(displayValue: number, unitSystem: UnitSy
   return Math.round(displayValue * 1000);
 }
 
+export function mlToFlOz(ml: number): number {
+  return Math.round(ml * ML_TO_OZ);
+}
+
+export function flOzToMl(flOz: number): number {
+  return Math.round(flOz * OZ_TO_ML);
+}
+
+export function waterUnitLabel(unitSystem: UnitSystem): 'fl oz' | 'ml' {
+  return unitSystem === 'imperial' ? 'fl oz' : 'ml';
+}
+
 export function formatWater(ml: number, unitSystem: UnitSystem): string {
   if (unitSystem === 'imperial') {
-    return `${Math.round(ml * ML_TO_OZ)} fl oz`;
+    return `${mlToFlOz(ml)} fl oz`;
   }
   return `${Math.round(ml)} ml`;
 }

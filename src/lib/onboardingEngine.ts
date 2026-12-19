@@ -1616,3 +1616,61 @@ export function buildUserDocumentFromOnboarding(
     updatedAt: Date.now(),
   };
 }
+
+export interface OnboardingNavState {
+  stageIntro: OnboardingStage | null;
+  showGoalSummary: boolean;
+  stepIdx: number;
+}
+
+export type OnboardingBackResult =
+  | { action: 'cancel' }
+  | { action: 'noop' }
+  | { action: 'update'; next: OnboardingNavState };
+
+export function resolveOnboardingBackTransition(
+  state: OnboardingNavState,
+  visibleNodes: OnboardingNode[],
+  hasCancel: boolean
+): OnboardingBackResult {
+  const safeIdx = Math.min(state.stepIdx, Math.max(0, visibleNodes.length - 1));
+  if (state.stageIntro === 'basics') {
+    return hasCancel ? { action: 'cancel' } : { action: 'noop' };
+  }
+  if (state.stageIntro === 'goal') {
+    return {
+      action: 'update',
+      next: { stageIntro: null, showGoalSummary: false, stepIdx: Math.max(0, safeIdx - 1) },
+    };
+  }
+  if (state.stageIntro === 'program') {
+    return {
+      action: 'update',
+      next: { stageIntro: null, showGoalSummary: true, stepIdx: safeIdx },
+    };
+  }
+  if (state.showGoalSummary) {
+    return {
+      action: 'update',
+      next: { stageIntro: null, showGoalSummary: false, stepIdx: Math.max(0, safeIdx - 1) },
+    };
+  }
+  if (safeIdx <= 0) {
+    return {
+      action: 'update',
+      next: { stageIntro: 'basics', showGoalSummary: false, stepIdx: 0 },
+    };
+  }
+  const currentNode = visibleNodes[safeIdx];
+  const prevNode = visibleNodes[safeIdx - 1];
+  if (currentNode && prevNode && currentNode.stage !== prevNode.stage) {
+    return {
+      action: 'update',
+      next: { stageIntro: currentNode.stage, showGoalSummary: false, stepIdx: safeIdx },
+    };
+  }
+  return {
+    action: 'update',
+    next: { stageIntro: null, showGoalSummary: false, stepIdx: safeIdx - 1 },
+  };
+}

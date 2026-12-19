@@ -130,6 +130,7 @@ export interface UserProfile {
   trainingMode: TrainingMode;
   weeklyLiftingDays: number;
   dailyStepBracket: '<4k' | '4k-7k' | '7k-10k' | '10k+';
+  waterTargetMl?: number;
 }
 
 export type PrimaryFocusWidgetId = 'weekly_nutrition' | 'training_pulse' | 'micronutrients';
