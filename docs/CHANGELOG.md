@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## 2026-12-19
 
-### Added — Active Workout Logger parity, history detail modal, cardio CRUD, and custom exercise CRUD (PR TBD)
+### Added — Active Workout Logger parity, history detail modal, cardio CRUD, and custom exercise CRUD ([#34](https://github.com/KushB13/Calorie-Tracker/pull/34))
 - Added a live `JetBrains Mono` elapsed session timer, horizontal exercise thumbnail carousel, inline **Info**/**Targets** (with 1-tap overload apply) panels, guided **Superset / Myorep / Partial** grouping UI, per-set **Previous** column with 1-tap copy, corner-docked color-coded circular **RIR** badges, and per-exercise **Notes** input in `ActiveWorkoutLogger`. ([#24](https://github.com/KushB13/Calorie-Tracker/issues/24))
 - Added `WorkoutHistoryDetailModal` for inspecting completed workouts and guarded workout deletion with inline confirmation on `FitnessScreen` (plus custom exercise lookup when launching splits).
 - Fixed `CardioLoggerModal` stale step count on reopen/date switch (`LL-009`) and added a **Logged Cardio Sessions** list with per-session delete.

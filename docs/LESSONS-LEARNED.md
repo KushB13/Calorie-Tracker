@@ -55,7 +55,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-009: `CardioLoggerModal` shows stale step count on reopen or date switch
 
-- **Seen:** 2026-12-19 · Issue [#24](https://github.com/KushB13/Calorie-Tracker/issues/24) · Fixed in PR TBD
+- **Seen:** 2026-12-19 · Issue [#24](https://github.com/KushB13/Calorie-Tracker/issues/24) · Fixed in PR [#34](https://github.com/KushB13/Calorie-Tracker/pull/34)
 - **Area:** Fitness (`src/components/fitness/CardioLoggerModal.tsx`)
 - **Symptoms:** Opening the Cardio & Daily Steps modal after switching `selectedDate` or after steps changed elsewhere kept showing the initial step count from when `FitnessScreen` first mounted (or defaulted to `8000` when the stored value was `0`).
 - **Root cause:** `CardioLoggerModal` stayed mounted while closed and initialized `steps` with `useState(dailyLogs[selectedDate]?.steps || 8000)` only once on mount, never re-syncing when `open`, `selectedDate`, or `dailyLogs[selectedDate]?.steps` changed.
