@@ -10,7 +10,7 @@ import type {
   WorkoutSession,
   WorkoutSet,
 } from '@/types';
-import { EXERCISE_LIBRARY, getSwapAlternatives } from '@/data/exercises';
+import { EXERCISE_BY_ID, EXERCISE_LIBRARY, getSwapAlternatives } from '@/data/exercises';
 import { getLocalDateWindow } from '@/utils/date';
 import { displayWeightValue, kgToLbs, lbsToKg } from '@/utils/units';
 
@@ -704,3 +704,18 @@ export function syncModalStepsState(
   return { key: prevKey, steps: currentSteps };
 }
 
+export function resolveExerciseById(
+  id: string,
+  customExercises?: Record<string, ExerciseDefinition>
+): ExerciseDefinition | undefined {
+  return customExercises?.[id] ?? EXERCISE_BY_ID[id];
+}
+
+export function resolveSplitExercises(
+  exerciseIds: string[] | undefined,
+  customExercises?: Record<string, ExerciseDefinition>
+): ExerciseDefinition[] {
+  return (exerciseIds || [])
+    .map((id) => resolveExerciseById(id, customExercises))
+    .filter((e): e is ExerciseDefinition => Boolean(e));
+}

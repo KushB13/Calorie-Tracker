@@ -24,8 +24,44 @@ _Nothing yet._
 ### Added — Active Workout Logger parity, history detail modal, cardio CRUD, and custom exercise CRUD ([#34](https://github.com/KushB13/Calorie-Tracker/pull/34))
 - Added a live `JetBrains Mono` elapsed session timer, horizontal exercise thumbnail carousel, inline **Info**/**Targets** (with 1-tap overload apply) panels, guided **Superset / Myorep / Partial** grouping UI, per-set **Previous** column with 1-tap copy, corner-docked color-coded circular **RIR** badges, and per-exercise **Notes** input in `ActiveWorkoutLogger`. ([#24](https://github.com/KushB13/Calorie-Tracker/issues/24))
 - Added `WorkoutHistoryDetailModal` for inspecting completed workouts and guarded workout deletion with inline confirmation on `FitnessScreen` (plus custom exercise lookup when launching splits).
-- Fixed `CardioLoggerModal` stale step count on reopen/date switch (`LL-009`) and added a **Logged Cardio Sessions** list with per-session delete.
+- Fixed `CardioLoggerModal` stale step count on reopen/date switch (`LL-014`) and added a **Logged Cardio Sessions** list with per-session delete.
 - Expanded `ExerciseLibraryModal` custom exercise form with multi-select equipment chips, rep range, rest time presets, compound toggle, and coaching cues, plus **Edit / Delete** controls for saved custom exercises (`deleteCustomExercise`).
+
+## 2026-12-18
+
+### Added — In-place meal editing, Favorites/Recents, multi-unit servings, and Recipe/Custom Food CRUD ([#33](https://github.com/KushB13/Calorie-Tracker/pull/33))
+- Added **in-place meal editing** (`MealEditModal`) when tapping any logged meal card in Food Log to adjust serving size, unit, meal slot, or logged hour while preserving 84 micronutrients. ([#20](https://github.com/KushB13/Calorie-Tracker/issues/20))
+- Replaced hardcoded starter favorites with persisted **user-pinned Favorites** (`userDoc.favoriteFoodIds`) and **Recent & Frequent** foods computed from daily logs (`computeRecentAndFavoriteFoods`).
+- Added **multi-unit serving entry** (`g`, `serving`, `oz`, `cup`, `tbsp`) in `FoodLoggerSheet` and `MealEditModal`.
+- Included saved `customRecipes` in `searchFoods()`, added parsed ingredient editing/removal and `aiNotice` display on the **Recipes** tab, and added Edit/Delete controls for saved Custom Foods and Recipes (with Firestore delete helpers).
+- Added pre-commit inline Edit/Remove for **AI Text** parsed items and a **"Create Custom Food with this barcode"** CTA in `BarcodeScanner` when a UPC lookup is not found.
+
+### Added — Customize Dashboard and real historical Expenditure sparkline ([#32](https://github.com/KushB13/Calorie-Tracker/pull/32))
+- Added the **Customize Dashboard** sub-screen to toggle and reorder **Primary Focus** widgets, **Insights & Analytics** cards, and **Nutrition** bars (including per-bar `Consumed / Remaining` modes), saved in `userDoc.dashboardConfig`. ([#25](https://github.com/KushB13/Calorie-Tracker/issues/25))
+- Added **7-Day Steps**, **Closer Look at Your Macros**, and **Tape Measurements** cards to the Dashboard.
+- Replaced the synthetic linear Expenditure sparkline with real historical daily TDEE values (`computeHistoricalTDEESeries`), also used for the Energy Balance expenditure baseline.
+
+### Added — Deep Analytics sub-screens ([#31](https://github.com/KushB13/Calorie-Tracker/pull/31))
+- Expanded Analytics into three dedicated sub-screens per `docs/design.md`: **Weight Trend** (with Y-axis bounds toggle), **Expenditure** (real historical daily TDEE curve, shaded Flux Range, and `3-day / 7-day / 14-day` change rows), and **Nutrition** (stacked vertical bars for Carbs, Fat, Protein, and Quick-Add kcal with quick `+` logging). ([#23](https://github.com/KushB13/Calorie-Tracker/issues/23))
+- Added the **`Chart Averaging` (`D / W / M`)** bottom sheet across all three analytics sub-screens.
+- Replaced flat TDEE lines in `Expenditure vs. Volume` with real historical daily TDEE points.
+
+### Added — Strategy countdown hero and goal action bar ([#30](https://github.com/KushB13/Calorie-Tracker/pull/30))
+- Added a horizontal goal action bar below the **Strategy** header with **Check In Early**, **New Goal**, and **Edit Goal** buttons wired to `WeeklyCheckInModal` and a new `GoalEditorModal` using `HorizontalRulerDial` controls. ([#22](https://github.com/KushB13/Calorie-Tracker/issues/22))
+- Replaced the static `CHECK IN` circle with a **dual-ring concentric countdown hero** showing Goal progress (green outer ring), Check-In countdown (white inner ring), and days remaining until your next check-in, transforming into the breathing white `CHECK IN` circle when due.
+- Kept the bottom-nav Strategy notification dot in sync with the hero readiness state.
+
+### Added — Daily hydration goal bar ([#29](https://github.com/KushB13/Calorie-Tracker/pull/29))
+- Added a **Hydration** card to the Food Log Timeline with a daily progress bar, decrement/undo button, unit-aware quick-add presets (`+8 / +16 / +24 fl oz` in Imperial, `+250 / +500 / +750 ml` in Metric), and an inline **Custom** panel to log any amount or update your daily water goal. ([#21](https://github.com/KushB13/Calorie-Tracker/issues/21))
+- Water targets are stored canonically in `ml` and convert cleanly to `fl oz` at display boundaries.
+
+### Fixed ([#28](https://github.com/KushB13/Calorie-Tracker/pull/28))
+- Fixed 5 audit bugs ([#19](https://github.com/KushB13/Calorie-Tracker/issues/19)):
+  - **Plate Calculator** now updates its target weight whenever you open it for a different exercise.
+  - **Custom exercises** are now resolved properly when launching splits, viewing the Training Block, and previewing splits in Split Architect (no longer dropped or shown as raw IDs).
+  - **Onboarding Back button** on stage intro screens now steps back to the previous step/summary instead of advancing forward (and hides on initial `Basics` when cancel is unavailable).
+  - **Pixel Buddy** now automatically hides whenever any bottom sheet or modal (`BottomSheetModal`, `FoodLoggerSheet`) is open—including modals owned by child screens like `GapCloserModal`.
+  - **Profile tap targets:** raised the `Photo` upload label (and adjacent `Log` button) and allergy chip remove buttons to the `36px` minimum height/hit area with clear labels.
 
 ---
 

@@ -30,6 +30,7 @@ export interface InteractiveTelemetryChartProps {
   referenceLine?: number;
   referenceLabel?: string;
   emptyMessage?: string;
+  yAxisPaddingMode?: 'auto' | 'wide';
 }
 
 function buildSmoothPath(points: { x: number; y: number }[]): string {
@@ -74,6 +75,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
   referenceLine,
   referenceLabel,
   emptyMessage = 'Log telemetry entries to reveal longitudinal trends.',
+  yAxisPaddingMode = 'auto',
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -110,8 +112,10 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
     if (mode === 'bar') minVal = Math.min(0, minVal);
 
     const span = maxVal - minVal || Math.max(1, Math.abs(maxVal) * 0.08 || 5);
-    const yMin = mode === 'bar' ? Math.min(0, minVal) : minVal - span * 0.16;
-    const yMax = maxVal + span * 0.16;
+    const padAmount =
+      yAxisPaddingMode === 'wide' ? Math.max(span * 0.45, Math.abs(maxVal) * 0.04) : span * 0.16;
+    const yMin = mode === 'bar' ? Math.min(0, minVal) : minVal - padAmount;
+    const yMax = maxVal + padAmount;
     const barMax = barValues.length > 0 ? Math.max(...barValues, 1) * 1.15 : 1;
 
     const xAt = (idx: number) =>
@@ -167,7 +171,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
       bandPath,
       ticks,
     };
-  }, [data, mode, plotH, plotW, pad.left, pad.top, referenceLine, showConfidenceBand]);
+  }, [data, mode, plotH, plotW, pad.left, pad.top, referenceLine, showConfidenceBand, yAxisPaddingMode]);
 
   if (!computed || data.length === 0) {
     return (

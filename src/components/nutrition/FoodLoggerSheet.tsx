@@ -13,6 +13,7 @@ import {
   Search,
   Send,
   Sparkles,
+  Star,
   Trash2,
   UtensilsCrossed,
   X,
@@ -38,7 +39,14 @@ import {
   type FoodPlanScore,
   type ParsedMealItem,
 } from '@/services/aiService';
-import { STARTER_FOOD_BY_ID } from '@/data/starterFoods';
+import {
+  computeRecentAndFavoriteFoods,
+  formatServingLabel,
+  getServingUnitsForFood,
+  gramsToServingQuantity,
+  servingQuantityToGrams,
+  type ServingUnitId,
+} from '@/lib/nutritionEngine';
 import { formatHourLabel, getDayOfWeekIndex } from '@/utils/date';
 import { getTargetMacrosForDate } from '@/lib/adaptiveEngine';
 import type { CustomRecipe, FoodItem, MealEntry, MicronutrientMap, RecipeIngredient } from '@/types';
@@ -58,19 +66,11 @@ export interface FoodLoggerSheetProps {
   onClose: () => void;
 }
 
-const FAVORITE_STARTER_IDS = [
-  { id: 'starter_greek_yogurt_0', short: 'Greek Yog...', emoji: '🥣' },
-  { id: 'starter_lowfat_paneer', short: 'Paneer', emoji: '🧀' },
-  { id: 'starter_rolled_oats', short: 'Oats', emoji: '🌾' },
-  { id: 'starter_whey_isolate', short: 'Whey Iso', emoji: '🥤' },
-  { id: 'starter_tofu_extra_firm', short: 'Firm Tofu', emoji: '🧈' },
-];
-
 /**
  * Exact MacroFactor Food Logger Sheet (Screenshot 27):
  * - Floating top pill bar: circular X, time pill (7 PM), blue-progress calorie pill (635 / 2310)
  * - Underlined horizontal tab bar: Scan | Search | AI | Quick Add | Recipes | Custom | Photo
- * - Favorites horizontal icon strip + Latest list with circular '+' buttons
+ * - User-pinned Favorites & Recent/Frequent strips + Latest list with Star pin & '+' buttons
  * - Bottom pinned search bar + pure-white "Log Foods" CTA
  */
 export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
@@ -88,7 +88,10 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const addQuickAddEntry = useAppStore((s) => s.addQuickAddEntry);
   const setDayQuickEstimate = useAppStore((s) => s.setDayQuickEstimate);
   const saveCustomFood = useAppStore((s) => s.saveCustomFood);
+  const deleteCustomFood = useAppStore((s) => s.deleteCustomFood);
   const saveCustomRecipe = useAppStore((s) => s.saveCustomRecipe);
+  const deleteCustomRecipe = useAppStore((s) => s.deleteCustomRecipe);
+  const toggleFavoriteFood = useAppStore((s) => s.toggleFavoriteFood);
 
   const [tab, setTab] = useState<LoggerTab>(initialTab);
   const [mealSlot, setMealSlot] = useState<MealEntry['mealSlot']>('lunch');
@@ -100,12 +103,14 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [searchingUsda, setSearchingUsda] = useState(false);
   const [remoteNotice, setRemoteNotice] = useState<string | null>(null);
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
-  const [grams, setGrams] = useState(100);
+  const [servingUnit, setServingUnit] = useState<ServingUnitId>('g');
+  const [servingQty, setServingQty] = useState(100);
   const [sessionLoggedCount, setSessionLoggedCount] = useState(0);
 
   // AI Text & Photo
   const [aiText, setAiText] = useState('');
   const [aiParsed, setAiParsed] = useState<ParsedMealItem[]>([]);
+  const [editingAiTextIdx, setEditingAiTextIdx] = useState<number | null>(null);
   const [aiNotice, setAiNotice] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [photoMode, setPhotoMode] = useState<'meal_photo' | 'nutrition_label'>('meal_photo');
@@ -120,12 +125,17 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [photoError, setPhotoError] = useState<string | null>(null);
 
   // Recipe & Custom Food Builder
+  const [editingRecipeId, setEditingRecipeId] = useState<string | null>(null);
+  const [editingRecipeCreatedAt, setEditingRecipeCreatedAt] = useState<number | null>(null);
   const [recipeName, setRecipeName] = useState('');
   const [recipeServings, setRecipeServings] = useState(2);
   const [recipeText, setRecipeText] = useState('');
   const [recipeIngredients, setRecipeIngredients] = useState<RecipeIngredient[]>([]);
+
+  const [editingCustomFoodId, setEditingCustomFoodId] = useState<string | null>(null);
   const [customFoodName, setCustomFoodName] = useState('');
   const [customBrand, setCustomBrand] = useState('');
+  const [customBarcode, setCustomBarcode] = useState('');
   const [customServingG, setCustomServingG] = useState(100);
   const [customServingLabel, setCustomServingLabel] = useState('1 serving (100g)');
   const [customKcal, setCustomKcal] = useState(180);
@@ -148,12 +158,22 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   );
 
   const strictLactoVeg = userDoc?.profile?.strictNoMeatFishEggs ?? true;
+  const favoriteFoodIds = userDoc?.favoriteFoodIds || [];
+
+  useEffect(() => {
+    if (!open) return;
+    useAppStore.getState().registerOpenModal();
+    return () => {
+      useAppStore.getState().unregisterOpenModal();
+    };
+  }, [open]);
 
   useEffect(() => {
     if (open) {
       setTab(initialTab);
       setSelectedFood(null);
       setSessionLoggedCount(0);
+      setEditingAiTextIdx(null);
     }
   }, [open, initialTab]);
 
@@ -165,6 +185,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       const res = await searchFoods({
         query,
         customFoods,
+        customRecipes,
         includeRemoteUsda: query.trim().length >= 2,
         strictNoMeatFishEggs: strictLactoVeg,
       });
@@ -179,7 +200,20 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [open, tab, query, customFoods, strictLactoVeg]);
+  }, [open, tab, query, customFoods, customRecipes, strictLactoVeg]);
+
+  const recentAndFavs = useMemo(
+    () =>
+      computeRecentAndFavoriteFoods({
+        dailyLogs,
+        customFoods,
+        customRecipes,
+        favoriteFoodIds: userDoc?.favoriteFoodIds || [],
+        strictNoMeatFishEggs: strictLactoVeg,
+        maxItems: 10,
+      }),
+    [customFoods, customRecipes, dailyLogs, strictLactoVeg, userDoc?.favoriteFoodIds]
+  );
 
   const todayTotals = dailyLogs[selectedDate]?.dailyTotals || {
     calories: 0,
@@ -226,7 +260,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const targets = getTargetMacrosForDate(userDoc, isTrainingDay);
   const consumedKcal = dailyLogs[selectedDate]?.dailyTotals.calories || 0;
 
-  const quickLogFood = (food: FoodItem, customGrams?: number) => {
+  const quickLogFood = (food: FoodItem, customGrams?: number, customServingLabel?: string) => {
     addMealEntry(
       selectedDate,
       createMealEntryFromFood({
@@ -234,19 +268,34 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
         grams: customGrams ?? food.servingSizeG,
         mealSlot,
         loggedHour,
+        recipeId: food.source === 'recipe' ? food.id : undefined,
+        servingLabel: customServingLabel,
       })
     );
     setSessionLoggedCount((c) => c + 1);
   };
 
   const handleSelectFood = (food: FoodItem) => {
+    const defaultG = Math.max(1, food.servingSizeG || 100);
     setSelectedFood(food);
-    setGrams(food.servingSizeG || 100);
+    setServingUnit('g');
+    setServingQty(defaultG);
   };
 
   const handleLogSelectedFood = () => {
     if (!selectedFood) return;
-    quickLogFood(selectedFood, grams);
+    const computedGrams = servingQuantityToGrams(
+      servingQty,
+      servingUnit,
+      selectedFood.servingSizeG || 100
+    );
+    const label = formatServingLabel(
+      servingQty,
+      servingUnit,
+      computedGrams,
+      selectedFood.servingLabel
+    );
+    quickLogFood(selectedFood, computedGrams, label);
     setSelectedFood(null);
   };
 
@@ -397,13 +446,92 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     if (editingPhotoIdx === idx) setEditingPhotoIdx(null);
   };
 
+  const handleUpdateAiTextItem = (
+    idx: number,
+    patch: { name?: string; grams?: number; kcal?: number; proteinG?: number; carbsG?: number; fatG?: number }
+  ) => {
+    setAiParsed((prev) =>
+      prev.map((it, i) => {
+        if (i !== idx) return it;
+        const nextGrams = Math.max(1, Math.round(patch.grams ?? it.grams));
+        const curMult = it.grams / 100;
+        const nextKcal = patch.kcal ?? Math.round(it.food.caloriesPer100g * curMult);
+        const nextP = patch.proteinG ?? Math.round(it.food.proteinPer100g * curMult * 10) / 10;
+        const nextC = patch.carbsG ?? Math.round(it.food.carbsPer100g * curMult * 10) / 10;
+        const nextF = patch.fatG ?? Math.round(it.food.fatPer100g * curMult * 10) / 10;
+        const per100 = 100 / nextGrams;
+        return {
+          ...it,
+          grams: nextGrams,
+          food: {
+            ...it.food,
+            name: patch.name !== undefined ? patch.name : it.food.name,
+            servingSizeG: nextGrams,
+            servingLabel: `${nextGrams}g`,
+            caloriesPer100g: Math.max(0, Math.round(nextKcal * per100)),
+            proteinPer100g: Math.max(0, Math.round(nextP * per100 * 10) / 10),
+            carbsPer100g: Math.max(0, Math.round(nextC * per100 * 10) / 10),
+            fatPer100g: Math.max(0, Math.round(nextF * per100 * 10) / 10),
+          },
+        };
+      })
+    );
+  };
+
+  const handleRemoveAiTextItem = (idx: number) => {
+    setAiParsed((prev) => prev.filter((_, i) => i !== idx));
+    if (editingAiTextIdx === idx) setEditingAiTextIdx(null);
+  };
+
+  const handleUpdateRecipeIngredientGrams = (idx: number, nextGramsRaw: number) => {
+    const nextGrams = Math.max(1, Math.round(nextGramsRaw || 1));
+    setRecipeIngredients((prev) =>
+      prev.map((ing, i) => {
+        if (i !== idx) return ing;
+        const ratio = nextGrams / Math.max(1, ing.grams);
+        const micros: MicronutrientMap = {};
+        for (const [k, v] of Object.entries(ing.micronutrients || {})) {
+          micros[k] = Math.round(v * ratio * 1000) / 1000;
+        }
+        return {
+          ...ing,
+          grams: nextGrams,
+          calories: Math.round(ing.calories * ratio),
+          proteinG: Math.round(ing.proteinG * ratio * 10) / 10,
+          carbsG: Math.round(ing.carbsG * ratio * 10) / 10,
+          fatG: Math.round(ing.fatG * ratio * 10) / 10,
+          micronutrients: micros,
+        };
+      })
+    );
+  };
+
   const handleParseRecipe = async () => {
     if (!recipeText.trim()) return;
     setAiLoading(true);
+    setAiNotice(null);
     const res = await parseRecipeIngredients(recipeText, strictLactoVeg);
     setRecipeIngredients(res.ingredients);
     setAiNotice(res.guardrailNotice || null);
     setAiLoading(false);
+  };
+
+  const resetRecipeForm = () => {
+    setEditingRecipeId(null);
+    setEditingRecipeCreatedAt(null);
+    setRecipeName('');
+    setRecipeServings(2);
+    setRecipeText('');
+    setRecipeIngredients([]);
+  };
+
+  const handleEditRecipe = (rec: CustomRecipe) => {
+    setEditingRecipeId(rec.id);
+    setEditingRecipeCreatedAt(rec.createdAt);
+    setRecipeName(rec.name);
+    setRecipeServings(rec.servings);
+    setRecipeIngredients(rec.ingredients);
+    setAiNotice(null);
   };
 
   const handleSaveRecipe = (explodeImmediately: boolean) => {
@@ -420,7 +548,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       }
     }
     const recipe: CustomRecipe = {
-      id: `recipe_${Date.now()}`,
+      id: editingRecipeId || `recipe_${Date.now()}`,
       name: recipeName.trim(),
       servings: Math.max(1, recipeServings),
       ingredients: recipeIngredients,
@@ -430,19 +558,55 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       carbsPerServing: Math.round((totalC / Math.max(1, recipeServings)) * 10) / 10,
       fatPerServing: Math.round((totalF / Math.max(1, recipeServings)) * 10) / 10,
       micronutrientsPerServing: microsPerServing,
-      createdAt: Date.now(),
+      createdAt: editingRecipeCreatedAt ?? Date.now(),
     };
     saveCustomRecipe(recipe);
     if (explodeImmediately) {
       explodeRecipeToMealEntries(recipe, 1, mealSlot, loggedHour).forEach((m) =>
         addMealEntry(selectedDate, m)
       );
+      resetRecipeForm();
       onClose();
     } else {
-      setRecipeName('');
-      setRecipeText('');
-      setRecipeIngredients([]);
+      resetRecipeForm();
     }
+  };
+
+  const resetCustomFoodForm = () => {
+    setEditingCustomFoodId(null);
+    setCustomFoodName('');
+    setCustomBrand('');
+    setCustomBarcode('');
+    setCustomServingG(100);
+    setCustomServingLabel('1 serving (100g)');
+    setCustomKcal(180);
+    setCustomP(14);
+    setCustomC(18);
+    setCustomF(6);
+    setCustomFiber(3);
+    setCustomLactoVeg(true);
+  };
+
+  const handleEditCustomFood = (food: FoodItem) => {
+    const mult = Math.max(1, food.servingSizeG || 100) / 100;
+    setEditingCustomFoodId(food.id);
+    setCustomFoodName(food.name);
+    setCustomBrand(food.brand || '');
+    setCustomBarcode(food.barcode || '');
+    setCustomServingG(food.servingSizeG || 100);
+    setCustomServingLabel(food.servingLabel || `${food.servingSizeG || 100}g`);
+    setCustomKcal(Math.round(food.caloriesPer100g * mult));
+    setCustomP(Math.round(food.proteinPer100g * mult * 10) / 10);
+    setCustomC(Math.round(food.carbsPer100g * mult * 10) / 10);
+    setCustomF(Math.round(food.fatPer100g * mult * 10) / 10);
+    setCustomFiber(Math.round((food.micronutrientsPer100g?.dietary_fiber || 0) * mult * 10) / 10);
+    setCustomLactoVeg(!food.containsMeatFishOrEggs);
+  };
+
+  const handleCreateCustomFoodFromBarcode = (barcode: string) => {
+    resetCustomFoodForm();
+    setCustomBarcode(barcode);
+    setTab('custom');
   };
 
   const handleCreateCustomFood = (e: React.FormEvent, logImmediately = true) => {
@@ -453,10 +617,12 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     const round1 = (n: number) => Math.round(Math.max(0, n) * per100Factor * 10) / 10;
     const fiberPer100 = round1(customFiber);
 
+    const existingFood = editingCustomFoodId ? customFoods[editingCustomFoodId] : undefined;
     const food: FoodItem = {
-      id: `custom_${Date.now()}`,
+      id: editingCustomFoodId || `custom_${Date.now()}`,
       name: customFoodName.trim(),
       brand: customBrand.trim() || undefined,
+      barcode: customBarcode.trim() || undefined,
       source: 'custom',
       servingSizeG: safeServingG,
       servingLabel: customServingLabel.trim() || `${safeServingG}g`,
@@ -464,15 +630,17 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       proteinPer100g: round1(customP),
       carbsPer100g: round1(customC),
       fatPer100g: round1(customF),
-      micronutrientsPer100g: fiberPer100 > 0 ? { dietary_fiber: fiberPer100 } : {},
+      micronutrientsPer100g: {
+        ...(existingFood?.micronutrientsPer100g || {}),
+        ...(fiberPer100 > 0 ? { dietary_fiber: fiberPer100 } : {}),
+      },
       dietaryTags: customLactoVeg ? ['lacto_vegetarian'] : [],
       containsMeatFishOrEggs: !customLactoVeg,
     };
     saveCustomFood(food);
-    setCustomFoodName('');
-    setCustomBrand('');
+    resetCustomFoodForm();
     if (logImmediately) {
-      quickLogFood(food, safeServingG);
+      quickLogFood(food, safeServingG, food.servingLabel);
       onClose();
     }
   };
@@ -588,100 +756,196 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
               ))}
             </div>
 
-            {selectedFood ? (
-              <div className="p-4 rounded-2xl bg-[#222222] border-2 border-white space-y-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-[16px] font-semibold text-white">{selectedFood.name}</div>
-                    <div className="text-[12px] text-[#B0B0B0]">
-                      {selectedFood.source.replace(/_/g, ' ')} • Default {selectedFood.servingLabel}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedFood(null)}
-                    className="text-[12px] text-[#B0B0B0] hover:text-white cursor-pointer"
-                  >
-                    Back
-                  </button>
-                </div>
+            {selectedFood ? (() => {
+              const unitOptions = getServingUnitsForFood(selectedFood);
+              const activeUnit = unitOptions.find((u) => u.id === servingUnit) || unitOptions[0];
+              const computedGrams = servingQuantityToGrams(
+                servingQty,
+                servingUnit,
+                selectedFood.servingSizeG || 100
+              );
+              const previewLabel = formatServingLabel(
+                servingQty,
+                servingUnit,
+                computedGrams,
+                selectedFood.servingLabel
+              );
+              const isFav = favoriteFoodIds.includes(selectedFood.id);
 
-                <NumericKeypadStepper
-                  label="PORTION (GRAMS)"
-                  value={grams}
-                  onChange={setGrams}
-                  step={10}
-                  min={5}
-                  max={2000}
-                  unit="g"
-                  decimals={0}
-                />
-
-                <div className="grid grid-cols-4 gap-2 text-center tabular-telemetry">
-                  {[
-                    { l: 'KCAL', v: Math.round((selectedFood.caloriesPer100g * grams) / 100), c: '#5B9DF9' },
-                    { l: 'PRO', v: `${Math.round((selectedFood.proteinPer100g * grams) / 10) / 10}g`, c: '#F5805B' },
-                    { l: 'FAT', v: `${Math.round((selectedFood.fatPer100g * grams) / 10) / 10}g`, c: '#F8D053' },
-                    { l: 'CARB', v: `${Math.round((selectedFood.carbsPer100g * grams) / 10) / 10}g`, c: '#50B87F' },
-                  ].map((m) => (
-                    <div key={m.l} className="py-2 rounded-xl bg-[#181818]">
-                      <div className="text-[12px] text-[#8E8E8E]">{m.l}</div>
-                      <div className="text-[14px] font-bold" style={{ color: m.c }}>
-                        {m.v}
+              return (
+                <div className="p-4 rounded-2xl bg-[#222222] border-2 border-white space-y-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[16px] font-semibold text-white">{selectedFood.name}</div>
+                      <div className="text-[12px] text-[#B0B0B0]">
+                        {selectedFood.source.replace(/_/g, ' ')} • Default {selectedFood.servingLabel}
                       </div>
                     </div>
-                  ))}
-                </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleFavoriteFood(selectedFood.id)}
+                        aria-label={isFav ? `Unpin ${selectedFood.name}` : `Pin ${selectedFood.name} to favorites`}
+                        aria-pressed={isFav}
+                        className="w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center cursor-pointer"
+                      >
+                        <Star
+                          className={`w-4 h-4 ${isFav ? 'text-[#F8D053] fill-[#F8D053]' : 'text-[#B0B0B0]'}`}
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedFood(null)}
+                        className="min-h-[36px] px-2.5 text-[13px] text-[#B0B0B0] hover:text-white cursor-pointer"
+                      >
+                        Back
+                      </button>
+                    </div>
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={handleLogSelectedFood}
-                  className="w-full h-11 mf-btn-white text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Check className="w-4 h-4 stroke-[2.5]" />
-                  <span>Add to Food Log</span>
-                </button>
-              </div>
-            ) : (
+                  {/* Multi-unit serving pills */}
+                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    {unitOptions.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          const nextQty = gramsToServingQuantity(
+                            computedGrams,
+                            opt.id,
+                            selectedFood.servingSizeG || 100
+                          );
+                          setServingUnit(opt.id);
+                          setServingQty(nextQty);
+                        }}
+                        className={`shrink-0 px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
+                          servingUnit === opt.id
+                            ? 'bg-white text-[#121212] font-semibold'
+                            : 'bg-[#2B2B2B] text-[#B0B0B0] hover:text-white'
+                        }`}
+                      >
+                        {opt.shortLabel}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <NumericKeypadStepper
+                      label={`PORTION (${activeUnit.shortLabel.toUpperCase()})`}
+                      value={servingQty}
+                      onChange={setServingQty}
+                      step={activeUnit.step}
+                      min={activeUnit.decimals === 0 ? 1 : 0.1}
+                      max={activeUnit.id === 'g' ? 2000 : 100}
+                      unit={activeUnit.shortLabel}
+                      decimals={activeUnit.decimals}
+                    />
+                    <div className="text-[12px] tabular-telemetry text-[#B0B0B0] px-0.5">
+                      Logs as <strong className="text-white">{previewLabel}</strong> ({computedGrams}g)
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2 text-center tabular-telemetry">
+                    {[
+                      { l: 'KCAL', v: Math.round((selectedFood.caloriesPer100g * computedGrams) / 100), c: '#5B9DF9' },
+                      { l: 'PRO', v: `${Math.round((selectedFood.proteinPer100g * computedGrams) / 10) / 10}g`, c: '#F5805B' },
+                      { l: 'FAT', v: `${Math.round((selectedFood.fatPer100g * computedGrams) / 10) / 10}g`, c: '#F8D053' },
+                      { l: 'CARB', v: `${Math.round((selectedFood.carbsPer100g * computedGrams) / 10) / 10}g`, c: '#50B87F' },
+                    ].map((m) => (
+                      <div key={m.l} className="py-2 rounded-xl bg-[#181818]">
+                        <div className="text-[12px] text-[#8E8E8E]">{m.l}</div>
+                        <div className="text-[14px] font-bold" style={{ color: m.c }}>
+                          {m.v}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleLogSelectedFood}
+                    className="w-full h-11 mf-btn-white text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Check className="w-4 h-4 stroke-[2.5]" />
+                    <span>Add to Food Log</span>
+                  </button>
+                </div>
+              );
+            })() : (
               <>
                 {tab === 'search' && (
                   <div className="space-y-4">
-                    {/* Favorites Horizontal Strip (Screenshot 27) */}
+                    {/* Pinned Favorites Horizontal Strip */}
                     {!query && (
-                      <div>
-                        <div className="text-[14px] font-semibold text-white mb-2.5">Favorites</div>
-                        <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-                          {FAVORITE_STARTER_IDS.map((fav) => {
-                            const f = STARTER_FOOD_BY_ID[fav.id];
-                            if (!f) return null;
-                            return (
-                              <button
-                                key={fav.id}
-                                type="button"
-                                onClick={() => quickLogFood(f)}
-                                className="flex flex-col items-center gap-1.5 shrink-0 w-[68px] cursor-pointer group"
-                              >
-                                <div className="relative w-12 h-12 rounded-2xl bg-[#262626] group-hover:bg-[#343434] flex items-center justify-center text-[24px]">
-                                  <span>{fav.emoji}</span>
-                                  <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#343434] border border-[#1B1B1B] text-white flex items-center justify-center">
-                                    <Plus className="w-3 h-3" />
-                                  </span>
-                                </div>
-                                <span className="text-[12px] text-[#DCDCDC] truncate w-full text-center">
-                                  {fav.short}
-                                </span>
-                              </button>
-                            );
-                          })}
+                      <div className="space-y-3">
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[14px] font-semibold text-white">Favorites</span>
+                            <span className="text-[12px] text-[#B0B0B0]">
+                              Tap ★ on any food to pin
+                            </span>
+                          </div>
+                          {recentAndFavs.favorites.length === 0 ? (
+                            <div className="px-3 py-2.5 rounded-xl bg-[#222222] border border-[#2A2A2A] text-[12px] text-[#B0B0B0]">
+                              No pinned favorites yet. Tap the star icon beside any food below to keep it here.
+                            </div>
+                          ) : (
+                            <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                              {recentAndFavs.favorites.map((f) => (
+                                <button
+                                  key={f.id}
+                                  type="button"
+                                  onClick={() => quickLogFood(f)}
+                                  className="shrink-0 max-w-[140px] px-3 py-2 min-h-[36px] rounded-xl bg-[#262626] hover:bg-[#343434] border border-[#343434] text-left cursor-pointer transition-colors"
+                                >
+                                  <div className="flex items-center gap-1.5">
+                                    <Star className="w-3.5 h-3.5 text-[#F8D053] fill-[#F8D053] shrink-0" />
+                                    <span className="text-[12.5px] font-medium text-white truncate">
+                                      {f.name}
+                                    </span>
+                                  </div>
+                                  <div className="text-[12px] tabular-telemetry text-[#B0B0B0] mt-0.5">
+                                    {Math.round((f.caloriesPer100g * f.servingSizeG) / 100)} kcal
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </div>
+
+                        {recentAndFavs.recents.length > 0 && (
+                          <div>
+                            <div className="text-[14px] font-semibold text-white mb-2">
+                              Recent &amp; Frequent
+                            </div>
+                            <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                              {recentAndFavs.recents.map((item) => (
+                                <button
+                                  key={item.food.id}
+                                  type="button"
+                                  onClick={() => quickLogFood(item.food)}
+                                  className="shrink-0 max-w-[155px] px-3 py-2 min-h-[36px] rounded-xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2A2A2A] text-left cursor-pointer transition-colors"
+                                >
+                                  <div className="text-[12.5px] font-medium text-white truncate">
+                                    {item.food.name}
+                                  </div>
+                                  <div className="text-[12px] tabular-telemetry text-[#B0B0B0] mt-0.5">
+                                    {item.count}× logged •{' '}
+                                    {Math.round((item.food.caloriesPer100g * item.food.servingSizeG) / 100)} kcal
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
 
-                    {/* Latest / Search Results List (Screenshot 27) */}
+                    {/* Latest / Search Results List */}
                     <div>
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-[14px] font-semibold text-white">
-                          {query ? 'Search Results' : 'Whole Foods (Lacto-Veg Lab)'}
+                          {query ? 'Search Results' : 'Whole Foods & Saved Recipes'}
                         </span>
                         {searchingUsda && (
                           <span className="text-[12px] text-[#5B9DF9]">Searching USDA...</span>
@@ -697,10 +961,11 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                           const p = Math.round((food.proteinPer100g * food.servingSizeG) / 100);
                           const f = Math.round((food.fatPer100g * food.servingSizeG) / 100);
                           const c = Math.round((food.carbsPer100g * food.servingSizeG) / 100);
+                          const isFav = favoriteFoodIds.includes(food.id);
                           return (
                             <div
                               key={food.id}
-                              className="py-3 flex items-center justify-between gap-2.5"
+                              className="py-3 flex items-center justify-between gap-2"
                             >
                               <button
                                 type="button"
@@ -709,6 +974,11 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                               >
                                 <div className="text-[14px] font-medium text-white truncate">
                                   {food.name}
+                                  {food.source === 'recipe' && (
+                                    <span className="ml-1.5 text-[12px] text-[#A882F6]">
+                                      • Recipe
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="text-[12px] tabular-telemetry text-[#B0B0B0] mt-0.5 flex items-center gap-1.5 flex-wrap">
                                   <span className="inline-flex items-center gap-0.5 text-[#DCDCDC]">
@@ -720,6 +990,17 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                                   <span>{c}C</span>
                                   <span>• {food.servingLabel}</span>
                                 </div>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => toggleFavoriteFood(food.id)}
+                                aria-label={isFav ? `Unpin ${food.name}` : `Pin ${food.name} to favorites`}
+                                aria-pressed={isFav}
+                                className="w-9 h-9 rounded-full bg-[#222222] hover:bg-[#343434] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                              >
+                                <Star
+                                  className={`w-4 h-4 ${isFav ? 'text-[#F8D053] fill-[#F8D053]' : 'text-[#8E8E8E]'}`}
+                                />
                               </button>
                               <button
                                 type="button"
@@ -742,6 +1023,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                     customFoods={customFoods}
                     strictNoMeatFishEggs={strictLactoVeg}
                     onFoodFound={handleSelectFood}
+                    onCreateCustomFoodWithBarcode={handleCreateCustomFoodFromBarcode}
                   />
                 )}
 
@@ -777,15 +1059,88 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                     )}
                     {aiParsed.length > 0 && (
                       <div className="space-y-2">
-                        {aiParsed.map((it, i) => (
-                          <div
-                            key={i}
-                            className="p-3 rounded-xl bg-[#262626] flex justify-between text-[13px]"
-                          >
-                            <span className="text-white">{it.food.name}</span>
-                            <span className="tabular-telemetry text-[#5B9DF9]">{it.grams}g</span>
-                          </div>
-                        ))}
+                        {aiParsed.map((it, i) => {
+                          const mult = it.grams / 100;
+                          const itemKcal = Math.round(it.food.caloriesPer100g * mult);
+                          const itemP = Math.round(it.food.proteinPer100g * mult * 10) / 10;
+                          const itemC = Math.round(it.food.carbsPer100g * mult * 10) / 10;
+                          const itemF = Math.round(it.food.fatPer100g * mult * 10) / 10;
+                          const isEditing = editingAiTextIdx === i;
+                          return (
+                            <div
+                              key={`${it.food.id}_${i}`}
+                              className="p-3 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="text-[13.5px] font-semibold text-white truncate">
+                                    {it.food.name}
+                                  </div>
+                                  <div className="text-[12px] tabular-telemetry text-[#B0B0B0]">
+                                    {it.grams}g • {itemKcal} kcal • {itemP}P / {itemF}F / {itemC}C
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingAiTextIdx(isEditing ? null : i)}
+                                    className="px-3 py-1.5 min-h-[36px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] text-white inline-flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Pencil className="w-3 h-3" />
+                                    <span>{isEditing ? 'Done' : 'Edit'}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveAiTextItem(i)}
+                                    aria-label={`Remove ${it.food.name}`}
+                                    className="w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[#B0B0B0] hover:text-white flex items-center justify-center cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+
+                              {isEditing && (
+                                <div className="pt-2 border-t border-[#2A2A2A] space-y-2">
+                                  <input
+                                    type="text"
+                                    aria-label="Parsed item name"
+                                    value={it.food.name}
+                                    onChange={(e) => handleUpdateAiTextItem(i, { name: e.target.value })}
+                                    className="w-full h-9 px-3 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[12.5px] text-white"
+                                  />
+                                  <div className="grid grid-cols-5 gap-1.5 text-[12px]">
+                                    {[
+                                      { label: 'Grams', val: it.grams, key: 'grams' as const },
+                                      { label: 'Kcal', val: itemKcal, key: 'kcal' as const },
+                                      { label: 'Pro g', val: itemP, key: 'proteinG' as const },
+                                      { label: 'Carb g', val: itemC, key: 'carbsG' as const },
+                                      { label: 'Fat g', val: itemF, key: 'fatG' as const },
+                                    ].map((field) => (
+                                      <label key={field.key} className="block">
+                                        <span className="text-[12px] text-[#8E8E8E] block mb-0.5">
+                                          {field.label}
+                                        </span>
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          step={field.key === 'grams' || field.key === 'kcal' ? 1 : 0.5}
+                                          value={field.val}
+                                          onChange={(e) =>
+                                            handleUpdateAiTextItem(i, {
+                                              [field.key]: Math.max(0, Number(e.target.value) || 0),
+                                            })
+                                          }
+                                          className="w-full h-8 px-2 rounded-lg bg-[#1B1B1B] border border-[#343434] tabular-telemetry text-white text-[12px]"
+                                        />
+                                      </label>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
                         <button
                           type="button"
                           onClick={() => handleCommitParsedItems(aiParsed)}
@@ -1158,37 +1513,73 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             key={rec.id}
                             className="p-3 rounded-xl bg-[#262626] flex items-center justify-between gap-2"
                           >
-                            <div>
-                              <div className="text-[13.5px] font-medium text-white">{rec.name}</div>
+                            <div className="min-w-0">
+                              <div className="text-[13.5px] font-medium text-white truncate">
+                                {rec.name}
+                              </div>
                               <div className="text-[12px] tabular-telemetry text-[#B0B0B0]">
                                 {rec.caloriesPerServing} kcal/serv • {rec.ingredients.length} items
                               </div>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                explodeRecipeToMealEntries(rec, 1, mealSlot, loggedHour).forEach(
-                                  (m) => addMealEntry(selectedDate, m)
-                                );
-                                onClose();
-                              }}
-                              className="px-3 py-1.5 min-h-[36px] rounded-full bg-white text-[#121212] text-[13px] font-semibold cursor-pointer"
-                            >
-                              Explode
-                            </button>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleEditRecipe(rec)}
+                                aria-label={`Edit recipe ${rec.name}`}
+                                className="w-9 h-9 rounded-full bg-[#343434] hover:bg-[#444444] text-white flex items-center justify-center cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  deleteCustomRecipe(rec.id);
+                                  if (editingRecipeId === rec.id) resetRecipeForm();
+                                }}
+                                aria-label={`Delete recipe ${rec.name}`}
+                                className="w-9 h-9 rounded-full bg-[#343434] hover:bg-[#444444] text-[#B0B0B0] hover:text-white flex items-center justify-center cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  explodeRecipeToMealEntries(rec, 1, mealSlot, loggedHour).forEach(
+                                    (m) => addMealEntry(selectedDate, m)
+                                  );
+                                  onClose();
+                                }}
+                                className="px-3 py-1.5 min-h-[36px] rounded-full bg-white text-[#121212] text-[13px] font-semibold cursor-pointer"
+                              >
+                                Explode
+                              </button>
+                            </div>
                           </div>
                         ))}
                       </div>
                     )}
 
                     <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#343434] space-y-2.5">
-                      <div className="flex items-center gap-2 text-[13.5px] font-semibold text-white">
-                        <UtensilsCrossed className="w-4 h-4" /> Import / Build Recipe
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-[13.5px] font-semibold text-white">
+                          <UtensilsCrossed className="w-4 h-4" />
+                          <span>{editingRecipeId ? 'Edit Recipe' : 'Import / Build Recipe'}</span>
+                        </div>
+                        {editingRecipeId && (
+                          <button
+                            type="button"
+                            onClick={resetRecipeForm}
+                            className="min-h-[36px] px-2.5 text-[12.5px] text-[#B0B0B0] hover:text-white cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        )}
                       </div>
                       <div className="grid grid-cols-3 gap-2">
                         <input
                           type="text"
                           placeholder="Recipe Name"
+                          aria-label="Recipe Name"
                           value={recipeName}
                           onChange={(e) => setRecipeName(e.target.value)}
                           className="col-span-2 h-9 px-3 rounded-xl bg-[#181818] border border-[#343434] text-[13px] text-white"
@@ -1196,6 +1587,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         <input
                           type="number"
                           min={1}
+                          aria-label="Recipe Servings"
                           value={recipeServings}
                           onChange={(e) => setRecipeServings(Math.max(1, Number(e.target.value)))}
                           className="h-9 px-3 rounded-xl bg-[#181818] border border-[#343434] tabular-telemetry text-[13px] text-white"
@@ -1210,27 +1602,80 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       />
                       <button
                         type="button"
+                        disabled={aiLoading}
                         onClick={() => void handleParseRecipe()}
-                        className="h-9 px-4 rounded-full bg-[#343434] text-white text-[13px] font-medium cursor-pointer"
+                        className="min-h-[36px] px-4 rounded-full bg-[#343434] text-white text-[13px] font-medium cursor-pointer disabled:opacity-50"
                       >
-                        Parse Ingredients
+                        {aiLoading ? 'Parsing...' : 'Parse Ingredients'}
                       </button>
+
+                      {aiNotice && (
+                        <div className="p-2.5 rounded-xl bg-[#163360] text-[12px] text-white">
+                          {aiNotice}
+                        </div>
+                      )}
+
                       {recipeIngredients.length > 0 && (
-                        <div className="grid grid-cols-2 gap-2 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => handleSaveRecipe(false)}
-                            className="h-9 rounded-xl bg-[#343434] text-white text-[13px] cursor-pointer"
-                          >
-                            Save Recipe
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleSaveRecipe(true)}
-                            className="h-9 mf-btn-white text-[13px] cursor-pointer"
-                          >
-                            Save &amp; Explode
-                          </button>
+                        <div className="space-y-2 pt-1">
+                          <div className="text-[12px] font-semibold uppercase tracking-wider text-[#B0B0B0]">
+                            Parsed Ingredients ({recipeIngredients.length})
+                          </div>
+                          <div className="space-y-1.5">
+                            {recipeIngredients.map((ing, idx) => (
+                              <div
+                                key={`${ing.foodId}_${idx}`}
+                                className="px-3 py-2 rounded-xl bg-[#181818] border border-[#2A2A2A] flex items-center justify-between gap-2"
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-[12.5px] font-medium text-white truncate">
+                                    {ing.name}
+                                  </div>
+                                  <div className="text-[12px] tabular-telemetry text-[#B0B0B0]">
+                                    {ing.calories} kcal • {Math.round(ing.proteinG)}P{' '}
+                                    {Math.round(ing.fatG)}F {Math.round(ing.carbsG)}C
+                                  </div>
+                                </div>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  aria-label={`${ing.name} grams`}
+                                  value={ing.grams}
+                                  onChange={(e) =>
+                                    handleUpdateRecipeIngredientGrams(idx, Number(e.target.value))
+                                  }
+                                  className="w-16 h-9 px-2 rounded-lg bg-[#262626] border border-[#343434] tabular-telemetry text-[12.5px] text-white text-center"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setRecipeIngredients((prev) =>
+                                      prev.filter((_, i) => i !== idx)
+                                    )
+                                  }
+                                  aria-label={`Remove ingredient ${ing.name}`}
+                                  className="w-9 h-9 rounded-full bg-[#262626] hover:bg-[#343434] text-[#B0B0B0] hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="grid grid-cols-2 gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => handleSaveRecipe(false)}
+                              className="min-h-[38px] rounded-xl bg-[#343434] text-white text-[13px] cursor-pointer"
+                            >
+                              {editingRecipeId ? 'Update Recipe' : 'Save Recipe'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSaveRecipe(true)}
+                              className="min-h-[38px] mf-btn-white text-[13px] cursor-pointer"
+                            >
+                              Save &amp; Explode
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -1246,15 +1691,26 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <div className="text-[14.5px] font-semibold text-white">
-                            Custom Food Builder
+                            {editingCustomFoodId ? 'Edit Custom Food' : 'Custom Food Builder'}
                           </div>
                           <div className="text-[12px] text-[#B0B0B0]">
                             Enter nutrition per serving — auto-normalized for accurate gram scaling.
                           </div>
                         </div>
-                        <span className="px-2.5 py-1 rounded-full bg-[#2B2B2B] text-[12px] tabular-telemetry text-[#5B9DF9] shrink-0">
-                          {customServingG}g
-                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {editingCustomFoodId && (
+                            <button
+                              type="button"
+                              onClick={resetCustomFoodForm}
+                              className="min-h-[36px] px-2.5 text-[12.5px] text-[#B0B0B0] hover:text-white cursor-pointer"
+                            >
+                              Cancel Edit
+                            </button>
+                          )}
+                          <span className="px-2.5 py-1 rounded-full bg-[#2B2B2B] text-[12px] tabular-telemetry text-[#5B9DF9]">
+                            {customServingG}g
+                          </span>
+                        </div>
                       </div>
 
                       <div className="space-y-2">
@@ -1266,13 +1722,24 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                           onChange={(e) => setCustomFoodName(e.target.value)}
                           className="w-full h-10 px-3 rounded-xl bg-[#181818] border border-[#343434] text-[13px] text-white placeholder:text-[#9E9E9E]"
                         />
-                        <input
-                          type="text"
-                          placeholder="Brand / Source (optional)"
-                          value={customBrand}
-                          onChange={(e) => setCustomBrand(e.target.value)}
-                          className="w-full h-9 px-3 rounded-xl bg-[#181818] border border-[#343434] text-[12.5px] text-white placeholder:text-[#9E9E9E]"
-                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            placeholder="Brand / Source (optional)"
+                            value={customBrand}
+                            onChange={(e) => setCustomBrand(e.target.value)}
+                            className="w-full h-9 px-3 rounded-xl bg-[#181818] border border-[#343434] text-[12.5px] text-white placeholder:text-[#9E9E9E]"
+                          />
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            aria-label="Barcode / UPC"
+                            placeholder="Barcode / UPC (optional)"
+                            value={customBarcode}
+                            onChange={(e) => setCustomBarcode(e.target.value)}
+                            className="w-full h-9 px-3 rounded-xl bg-[#181818] border border-[#343434] tabular-telemetry text-[12.5px] text-white placeholder:text-[#9E9E9E]"
+                          />
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
@@ -1357,9 +1824,9 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                           type="button"
                           onClick={(e) => handleCreateCustomFood(e, false)}
                           disabled={!customFoodName.trim()}
-                          className="h-10 rounded-full bg-[#343434] hover:bg-[#343434] disabled:opacity-40 text-white text-[12.5px] font-semibold cursor-pointer transition-colors"
+                          className="h-10 rounded-full bg-[#343434] hover:bg-[#444444] disabled:opacity-40 text-white text-[12.5px] font-semibold cursor-pointer transition-colors"
                         >
-                          Save to Library
+                          {editingCustomFoodId ? 'Save Changes' : 'Save to Library'}
                         </button>
                         <button
                           type="submit"
@@ -1386,14 +1853,11 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             return (
                               <div
                                 key={food.id}
-                                className="px-3.5 py-2.5 rounded-xl bg-[#262626] border border-[#2A2A2A] flex items-center justify-between gap-2.5"
+                                className="px-3.5 py-2.5 rounded-xl bg-[#262626] border border-[#2A2A2A] flex items-center justify-between gap-2"
                               >
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setSelectedFood(food);
-                                    setGrams(food.servingSizeG);
-                                  }}
+                                  onClick={() => handleSelectFood(food)}
                                   className="min-w-0 flex-1 text-left cursor-pointer"
                                 >
                                   <div className="text-[13.5px] font-medium text-white truncate">
@@ -1414,7 +1878,26 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => quickLogFood(food, food.servingSizeG)}
+                                  onClick={() => handleEditCustomFood(food)}
+                                  aria-label={`Edit custom food ${food.name}`}
+                                  className="w-9 h-9 rounded-full bg-[#343434] hover:bg-[#444444] text-white flex items-center justify-center shrink-0 cursor-pointer"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    deleteCustomFood(food.id);
+                                    if (editingCustomFoodId === food.id) resetCustomFoodForm();
+                                  }}
+                                  aria-label={`Delete custom food ${food.name}`}
+                                  className="w-9 h-9 rounded-full bg-[#343434] hover:bg-[#444444] text-[#B0B0B0] hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => quickLogFood(food, food.servingSizeG, food.servingLabel)}
                                   aria-label={`Log ${food.name}`}
                                   className="w-9 h-9 rounded-full bg-[#343434] hover:bg-white hover:text-[#121212] text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                                 >

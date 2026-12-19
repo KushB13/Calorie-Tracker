@@ -20,11 +20,11 @@ import { ReadinessCoachCard } from '@/components/fitness/ReadinessCoachCard';
 import { TargetMusclesStrip } from '@/components/fitness/TargetMusclesStrip';
 import { TrainingBlockCard } from '@/components/fitness/TrainingBlockCard';
 import { WorkoutHistoryDetailModal } from '@/components/fitness/WorkoutHistoryDetailModal';
-import { EXERCISE_BY_ID } from '@/data/exercises';
 import {
   computeTargetMuscles,
   computeWeeklyMuscleVolume,
   computeWorkoutMetrics,
+  resolveSplitExercises,
 } from '@/lib/fitnessEngine';
 import { formatShortDate } from '@/utils/date';
 import { formatVolume } from '@/utils/units';
@@ -99,10 +99,10 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
   });
 
   const launchSplitWorkout = (splitDay?: SplitDayPlan) => {
-    const exercises: LoggedExercise[] = (splitDay?.targetExerciseIds || [])
-      .map((id) => customExercises[id] || EXERCISE_BY_ID[id])
-      .filter((e): e is ExerciseDefinition => Boolean(e))
-      .map((def) => buildLoggedExercise(def, def.isCompound ? 60 : 20));
+    const exercises: LoggedExercise[] = resolveSplitExercises(
+      splitDay?.targetExerciseIds,
+      customExercises
+    ).map((def) => buildLoggedExercise(def, def.isCompound ? 60 : 20));
 
     const session: WorkoutSession = {
       id: `workout_${Date.now()}`,
@@ -278,7 +278,12 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
         )}
 
         {/* Multi-week RIR progression for the planned exercises (program overview only) */}
-        {!activeWorkout && <TrainingBlockCard splitDays={userDoc.activePlan.splitDays} />}
+        {!activeWorkout && (
+          <TrainingBlockCard
+            splitDays={userDoc.activePlan.splitDays}
+            customExercises={customExercises}
+          />
+        )}
 
         {/* Feature #4: Auto-Regulation & Deload Readiness Coach (Intelligence Key) */}
         <ReadinessCoachCard weeklyVolume={weeklyVolume} />

@@ -238,6 +238,148 @@ test('fitness shows target muscles and multi-week RIR cards', async ({ page }) =
   await check();
 });
 
+test('food log hydration card logs and decrements water in user units', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'nutrition');
+
+  const region = page.getByRole('region', { name: 'Daily Hydration' });
+  await expect(region).toBeVisible();
+  const getWaterMl = () =>
+    page.evaluate(`(async () => {
+      const { useAppStore } = await import('/src/store/useAppStore.ts');
+      const state = useAppStore.getState();
+      return state.dailyLogs[state.selectedDate]?.waterMl ?? 0;
+    })()`);
+
+  const before = Number(await getWaterMl());
+  const addBtn = region.getByRole('button', { name: '+8 fl oz' });
+  await expect(addBtn).toBeVisible();
+  await addBtn.click();
+  await expect.poll(() => getWaterMl()).toBeGreaterThan(before);
+
+  const removeBtn = region.getByRole('button', { name: /^Remove / });
+  await removeBtn.click();
+  await expect.poll(() => getWaterMl()).toBe(before);
+  await check();
+});
+
+test('strategy shows goal action bar and switches to countdown hero after check-in', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'analytics');
+
+  await expect(page.getByRole('button', { name: 'Check In Early' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New Goal' })).toBeVisible();
+  const editGoal = page.getByRole('button', { name: 'Edit Goal' });
+  await expect(editGoal).toBeVisible();
+
+  await editGoal.click();
+  await expect(page.getByRole('dialog', { name: 'Edit Goal' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close modal' }).click();
+
+  await page.getByRole('button', { name: 'Check In Early' }).click();
+  await expect(page.getByRole('dialog', { name: 'Weekly Check-In' })).toBeVisible();
+  await page.getByRole('button', { name: 'Hold', exact: true }).click();
+  await expect(page.getByText('until check-in')).toBeVisible();
+  await check();
+});
+
+test('deep analytics sub-screens switch between Weight Trend, Expenditure, and Nutrition with Chart Averaging', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await page.getByRole('button', { name: 'See All' }).click();
+  await expect(page.getByText('WEIGHT TREND', { exact: true }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Toggle Y-axis bounds' }).click();
+
+  await page.getByRole('tab', { name: 'Expenditure', exact: true }).click();
+  await expect(page.getByText('EXPENDITURE', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Expenditure Changes')).toBeVisible();
+  await expect(page.getByText('3-day')).toBeVisible();
+  await expect(page.getByText('7-day')).toBeVisible();
+  await expect(page.getByText('14-day')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Chart averaging' }).click();
+  await expect(page.getByRole('dialog', { name: 'Chart Averaging' })).toBeVisible();
+  await page.getByRole('radio', { name: /W — Weekly/ }).click();
+  await expect(page.getByRole('button', { name: 'Chart averaging' })).toContainText('W');
+
+  await page.getByRole('tab', { name: 'Nutrition', exact: true }).click();
+  await expect(page.getByText('NUTRITION', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Nutrition stacked bars chart' })).toBeVisible();
+  await check();
+});
+
+test('dashboard shows Steps, Macros, Tape cards and Customize Dashboard persists toggles', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await expect(page.getByText('7-Day Steps')).toBeVisible();
+  await expect(page.getByText('Closer Look at Your Macros')).toBeVisible();
+  await expect(page.getByText('Tape Measurements')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Customize Dashboard' }).click();
+  await expect(page.getByText('CUSTOMIZE DASHBOARD', { exact: true })).toBeVisible();
+
+  const stepsToggle = page.getByRole('switch', { name: 'Toggle 7-Day Steps' });
+  await expect(stepsToggle).toHaveAttribute('aria-checked', 'true');
+  await stepsToggle.click();
+  await expect(stepsToggle).toHaveAttribute('aria-checked', 'false');
+
+  await page.getByRole('button', { name: 'Save dashboard layout' }).click();
+  await expect(page.getByText('DASHBOARD', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('7-Day Steps')).toHaveCount(0);
+  await check();
+});
+
+test('food log supports in-place meal edit, favorites, multi-unit servings, and custom food from barcode', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await page.route('**/world.openfoodfacts.org/**', (route) =>
+    route.fulfill({ status: 404, contentType: 'application/json', body: '{}' })
+  );
+  await page.route('**/api.nal.usda.gov/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"foods":[]}' })
+  );
+  await boot(page, 'nutrition');
+
+  await page.getByRole('button', { name: 'Log Food', exact: true }).click();
+  await expect(page.getByText('Recent & Frequent')).toBeVisible();
+
+  // Pin first food in the search list and verify it appears under Favorites
+  const pinBtn = page.getByRole('button', { name: /^Pin .* to favorites$/ }).first();
+  await pinBtn.click();
+  await expect(page.getByRole('button', { name: /^Unpin / }).first()).toBeVisible();
+
+  // Switch serving unit to oz and log a food (search hides Recents/Favorites quick-log buttons)
+  await page.getByPlaceholder('Search for a food').fill('Rolled Oats');
+  await page.getByRole('button', { name: /Rolled Oats/ }).first().click();
+  await page.getByRole('button', { name: 'oz', exact: true }).click();
+  await expect(page.getByText(/PORTION \(OZ\)/)).toBeVisible();
+  await page.getByRole('button', { name: 'Add to Food Log' }).click();
+
+  // Missing barcode lookup offers Create Custom Food CTA prefilling the barcode
+  await page.getByRole('button', { name: 'Scan', exact: true }).click();
+  await page.getByPlaceholder('Enter UPC / EAN (e.g. 0894700010045)').fill('0009998887771');
+  await page.getByRole('button', { name: 'Lookup' }).click();
+  await page.getByRole('button', { name: 'Create Custom Food with this barcode' }).click();
+  await expect(page.getByLabel('Barcode / UPC')).toHaveValue('0009998887771');
+
+  // Close sheet and edit the logged meal card in place
+  await page.getByRole('button', { name: 'Close food logger' }).click();
+  await page.getByRole('button', { name: 'Edit Rolled Oats' }).first().click();
+  await expect(page.getByRole('dialog', { name: /Edit Rolled Oats/ })).toBeVisible();
+  await page.getByRole('button', { name: /^dinner$/i }).click();
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(page.getByRole('dialog', { name: /Edit Rolled Oats/ })).toHaveCount(0);
+  await check();
+});
+
 test('fitness active workout shows elapsed timer, previous copy, RIR badge, notes, history detail, cardio CRUD, and custom exercise CRUD', async ({
   page,
 }) => {

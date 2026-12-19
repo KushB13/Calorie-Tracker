@@ -25,6 +25,8 @@ import { toLocalDateKey } from '@/utils/date';
 import {
   clearDemoSnapshot,
   createMutationId,
+  deleteRemoteCustomFood,
+  deleteRemoteCustomRecipe,
   deleteRemoteWorkout,
   loadDemoSnapshot,
   saveDemoSnapshot,
@@ -111,6 +113,7 @@ export interface AppState {
   selectedDate: string;
   quickDockOpen: boolean;
   quickDockInitialAction: string | null;
+  openModalCount: number;
 
   // Domain Data
   userDoc: UserDocument | null;
@@ -134,6 +137,8 @@ export interface AppState {
   setSelectedDate: (dateKey: string) => void;
   openQuickDock: (initialAction?: string | null) => void;
   closeQuickDock: () => void;
+  registerOpenModal: () => void;
+  unregisterOpenModal: () => void;
 
   // Auth / Hydration (Read-only from snapshots — NEVER triggers Firestore write loops)
   setAuthSession: (params: {
@@ -163,7 +168,9 @@ export interface AppState {
   setActiveGymProfile: (profileId: string) => void;
   upsertGymProfile: (profile: GymProfile) => void;
   addMealEntry: (dateKey: string, meal: MealEntry) => void;
+  updateMealEntry: (dateKey: string, mealId: string, updated: MealEntry) => void;
   removeMealEntry: (dateKey: string, mealId: string) => void;
+  toggleFavoriteFood: (foodId: string) => void;
   copyOrMoveMeals: (
     fromDate: string,
     toDate: string,
@@ -184,7 +191,9 @@ export interface AppState {
   saveBiometricEntry: (entry: BiometricEntry) => void;
   saveCheckIn: (checkIn: WeeklyCheckIn, applyTargets?: boolean) => void;
   saveCustomFood: (food: FoodItem) => void;
+  deleteCustomFood: (foodId: string) => void;
   saveCustomRecipe: (recipe: CustomRecipe) => void;
+  deleteCustomRecipe: (recipeId: string) => void;
   saveCustomExercise: (exercise: ExerciseDefinition) => void;
   deleteCustomExercise: (exerciseId: string) => void;
 
@@ -226,6 +235,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   selectedDate: toLocalDateKey(),
   quickDockOpen: false,
   quickDockInitialAction: null,
+  openModalCount: 0,
 
   userDoc: null,
   dailyLogs: {},
@@ -255,6 +265,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   openQuickDock: (initialAction = null) =>
     set({ quickDockOpen: true, quickDockInitialAction: initialAction }),
   closeQuickDock: () => set({ quickDockOpen: false, quickDockInitialAction: null }),
+  registerOpenModal: () => set((s) => ({ openModalCount: s.openModalCount + 1 })),
+  unregisterOpenModal: () => set((s) => ({ openModalCount: Math.max(0, s.openModalCount - 1) })),
 
   setAuthSession: ({ authMode, uid, email, displayName, syncStatus }) =>
     set((s) => ({
@@ -308,6 +320,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       activeWorkout: null,
       restTimerRunning: false,
       restTimerSeconds: 0,
+      openModalCount: 0,
       activeTab: 'hub',
     }),
 
@@ -393,6 +406,31 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  updateMealEntry: (dateKey, mealId, updated) => {
+    const existing = get().dailyLogs[dateKey];
+    if (!existing) return;
+    const meals = existing.meals.map((m) => (m.id === mealId ? updated : m));
+    const { dailyTotals, dailyMicronutrients } = computeDailyTotalsAndMicros(
+      meals,
+      existing.quickAdds,
+      existing.dayQuickEstimateKcal
+    );
+    const nextLog: DailyLog = {
+      ...existing,
+      meals,
+      dailyTotals,
+      dailyMicronutrients,
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncDailyLog(state.authUid, nextLog);
+    }
+  },
+
   removeMealEntry: (dateKey, mealId) => {
     const existing = get().dailyLogs[dateKey];
     if (!existing) return;
@@ -416,6 +454,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (state.authMode === 'firebase' && state.authUid) {
       void syncDailyLog(state.authUid, nextLog);
     }
+  },
+
+  toggleFavoriteFood: (foodId) => {
+    const current = get().userDoc;
+    if (!current || !foodId) return;
+    const existing = current.favoriteFoodIds || [];
+    const favoriteFoodIds = existing.includes(foodId)
+      ? existing.filter((id) => id !== foodId)
+      : [foodId, ...existing];
+    get().saveUserDocument({ ...current, favoriteFoodIds });
   },
 
   copyOrMoveMeals: (fromDate, toDate, mealIds, mode) => {
@@ -682,12 +730,38 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  deleteCustomFood: (foodId) => {
+    set((s) => {
+      const next = { ...s.customFoods };
+      delete next[foodId];
+      return { customFoods: next };
+    });
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void deleteRemoteCustomFood(state.authUid, foodId);
+    }
+  },
+
   saveCustomRecipe: (recipe) => {
     set((s) => ({ customRecipes: { ...s.customRecipes, [recipe.id]: recipe } }));
     const state = get();
     persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncCustomRecipe(state.authUid, recipe);
+    }
+  },
+
+  deleteCustomRecipe: (recipeId) => {
+    set((s) => {
+      const next = { ...s.customRecipes };
+      delete next[recipeId];
+      return { customRecipes: next };
+    });
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void deleteRemoteCustomRecipe(state.authUid, recipeId);
     }
   },
 

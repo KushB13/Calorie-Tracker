@@ -7,6 +7,7 @@ export interface BarcodeScannerProps {
   customFoods: Record<string, FoodItem>;
   strictNoMeatFishEggs: boolean;
   onFoodFound: (food: FoodItem) => void;
+  onCreateCustomFoodWithBarcode?: (barcode: string) => void;
 }
 
 const QUICK_LOOKUP_UPCS = [
@@ -20,24 +21,30 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
   customFoods,
   strictNoMeatFishEggs,
   onFoodFound,
+  onCreateCustomFoodWithBarcode,
 }) => {
   const [manualCode, setManualCode] = useState('');
   const [cameraActive, setCameraActive] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [notFoundBarcode, setNotFoundBarcode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const scannerRef = useRef<{ stop: () => Promise<void> } | null>(null);
   const regionId = 'obsidian-barcode-reader';
 
   const handleLookup = async (code: string) => {
+    const clean = code.trim();
     setLoading(true);
     setStatusMsg(null);
-    const { food, notice } = await lookupBarcode(code, customFoods, strictNoMeatFishEggs);
+    setNotFoundBarcode(null);
+    const { food, notice } = await lookupBarcode(clean, customFoods, strictNoMeatFishEggs);
     setLoading(false);
     if (food) {
       stopCamera();
+      setNotFoundBarcode(null);
       onFoodFound(food);
     } else {
       setStatusMsg(notice || 'Barcode not recognized.');
+      if (clean) setNotFoundBarcode(clean);
     }
   };
 
@@ -118,7 +125,10 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
             inputMode="numeric"
             placeholder="Enter UPC / EAN (e.g. 0894700010045)"
             value={manualCode}
-            onChange={(e) => setManualCode(e.target.value)}
+            onChange={(e) => {
+              setManualCode(e.target.value);
+              if (notFoundBarcode) setNotFoundBarcode(null);
+            }}
             className="flex-1 h-10 px-3.5 rounded-xl bg-[#1B1B1B] border border-[#343434] tabular-telemetry text-[13px] text-white placeholder:text-[#9E9E9E]"
           />
           <button
@@ -132,8 +142,17 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
         </form>
 
         {statusMsg && (
-          <div className="p-2.5 rounded-xl bg-[#163360] text-[12px] text-white">
-            {statusMsg}
+          <div className="p-3 rounded-xl bg-[#163360] text-[12.5px] text-white space-y-2.5">
+            <div>{statusMsg}</div>
+            {notFoundBarcode && onCreateCustomFoodWithBarcode && (
+              <button
+                type="button"
+                onClick={() => onCreateCustomFoodWithBarcode(notFoundBarcode)}
+                className="w-full h-10 mf-btn-white text-[13px] cursor-pointer"
+              >
+                Create Custom Food with this barcode
+              </button>
+            )}
           </div>
         )}
       </div>
