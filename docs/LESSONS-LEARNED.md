@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-009](#ll-009-cardiologgermodal-shows-stale-step-count-on-reopen-or-date-switch) | `CardioLoggerModal` shows stale step count on reopen or date switch | Fitness |
 | [LL-008](#ll-008-food-search-bar-shows-on-every-main-tab) | Food search bar shows on every main tab | UI |
 | [LL-007](#ll-007-ai-key-error-hides-googles-real-reason) | AI key error hides Google's real reason | AI |
 | [LL-006](#ll-006-production-site-uses-old-api-keys) | Production site uses old API keys | Deploy |
@@ -51,6 +52,16 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-009: `CardioLoggerModal` shows stale step count on reopen or date switch
+
+- **Seen:** 2026-12-19 · Issue [#24](https://github.com/KushB13/Calorie-Tracker/issues/24) · Fixed in PR TBD
+- **Area:** Fitness (`src/components/fitness/CardioLoggerModal.tsx`)
+- **Symptoms:** Opening the Cardio & Daily Steps modal after switching `selectedDate` or after steps changed elsewhere kept showing the initial step count from when `FitnessScreen` first mounted (or defaulted to `8000` when the stored value was `0`).
+- **Root cause:** `CardioLoggerModal` stayed mounted while closed and initialized `steps` with `useState(dailyLogs[selectedDate]?.steps || 8000)` only once on mount, never re-syncing when `open`, `selectedDate`, or `dailyLogs[selectedDate]?.steps` changed.
+- **Fix:** Added a pure `syncModalStepsState` helper (`src/lib/fitnessEngine.ts`) and synchronized `steps` during render whenever `${open}:${selectedDate}:${storedSteps}` changes, defaulting missing entries to `0` (`?? 0`).
+- **How to spot it:** Open a modal backed by store data, close it, switch dates or update the underlying store field, and reopen the modal — if the old value persists, check for un-synced `useState(propOrStoreValue)`.
+- **Prevention:** Unit-test `syncModalStepsState` in `src/__tests__/activeWorkoutParity.test.ts`; prefer keyed inner forms or render-time key synchronization on persistent modals.
 
 ## LL-008: Food search bar shows on every main tab
 

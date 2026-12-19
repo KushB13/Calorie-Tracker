@@ -238,6 +238,57 @@ test('fitness shows target muscles and multi-week RIR cards', async ({ page }) =
   await check();
 });
 
+test('fitness active workout shows elapsed timer, previous copy, RIR badge, notes, history detail, cardio CRUD, and custom exercise CRUD', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'fitness');
+
+  // Cardio modal lists & deletes logged sessions cleanly
+  await page.getByRole('button', { name: 'Cardio', exact: true }).click();
+  await expect(page.getByText(/Logged Cardio Sessions/)).toBeVisible();
+  await page.getByRole('button', { name: 'Add Cardio Session' }).click();
+  await page.getByRole('button', { name: 'Cardio', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Delete Incline Treadmill Walk/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Delete Incline Treadmill Walk/ }).click();
+  await page.getByRole('button', { name: 'Close modal' }).click();
+
+  // Inspect a completed workout history detail modal
+  await page.getByRole('button', { name: /^Inspect / }).first().click();
+  await expect(page.getByRole('button', { name: 'Delete Workout' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close modal' }).click();
+
+  // Start workout session and verify timer, carousel, Info/Targets/Group, RIR badge, notes, and custom exercise CRUD
+  await page.getByRole('button', { name: 'Start Session' }).first().click();
+  await expect(page.getByLabel('Session elapsed time')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Workout exercises carousel' })).toBeVisible();
+  await page.getByRole('button', { name: 'Info', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Targets', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Group', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Superset A', exact: true }).first().click();
+  await expect(page.getByText('Superset A:')).toBeVisible();
+
+  await page.getByLabel(/^Notes for /).first().fill('Seat 4, slow eccentric');
+  await page.getByRole('button', { name: /^Set 1 RIR / }).first().click();
+
+  // Open Exercise Library and create + edit + delete a custom exercise
+  await page.getByRole('button', { name: /Add Exercise from Library/ }).click();
+  await page.getByRole('button', { name: 'Custom', exact: true }).click();
+  await page.getByLabel('Custom exercise name').fill('Cable Y-Raise');
+  await page.getByRole('button', { name: 'Cables', exact: true }).click();
+  await page.getByRole('button', { name: 'Save & Add Exercise' }).click();
+  await expect(page.getByRole('heading', { name: 'Cable Y-Raise' })).toBeVisible();
+
+  await page.getByRole('button', { name: /Add Exercise from Library/ }).click();
+  await page.getByLabel('Edit Cable Y-Raise').click();
+  await page.getByLabel('Custom exercise name').fill('Cable Y-Raise v2');
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(page.getByText('Cable Y-Raise v2')).toBeVisible();
+  await page.getByLabel('Delete Cable Y-Raise v2').click();
+  await expect(page.getByText('Cable Y-Raise v2')).toHaveCount(0);
+  await check();
+});
+
 test('profile drill-in opens from Dashboard', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');

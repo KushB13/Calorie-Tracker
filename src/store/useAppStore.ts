@@ -186,6 +186,7 @@ export interface AppState {
   saveCustomFood: (food: FoodItem) => void;
   saveCustomRecipe: (recipe: CustomRecipe) => void;
   saveCustomExercise: (exercise: ExerciseDefinition) => void;
+  deleteCustomExercise: (exerciseId: string) => void;
 
   // Workout Session Actions
   startWorkoutSession: (session: WorkoutSession) => void;
@@ -692,6 +693,15 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   saveCustomExercise: (exercise) => {
     set((s) => ({ customExercises: { ...s.customExercises, [exercise.id]: exercise } }));
+    persistIfDemo(get());
+  },
+
+  deleteCustomExercise: (exerciseId) => {
+    set((s) => {
+      const next = { ...s.customExercises };
+      delete next[exerciseId];
+      return { customExercises: next };
+    });
     persistIfDemo(get());
   },
 
