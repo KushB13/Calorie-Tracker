@@ -133,6 +133,33 @@ export interface UserProfile {
   waterTargetMl?: number;
 }
 
+export type PrimaryFocusWidgetId = 'weekly_nutrition' | 'training_pulse' | 'micronutrients';
+export type InsightCardId =
+  | 'expenditure'
+  | 'weight_trend'
+  | 'steps_7d'
+  | 'macro_split'
+  | 'tape_measurements'
+  | 'strength_split'
+  | 'micros_84'
+  | 'energy_balance';
+export type NutritionBarId = 'calories' | 'protein' | 'fat' | 'carbs';
+
+export interface DashboardWidgetPref<T extends string> {
+  id: T;
+  visible: boolean;
+}
+
+export interface DashboardNutritionPref extends DashboardWidgetPref<NutritionBarId> {
+  mode: 'consumed' | 'remaining';
+}
+
+export interface DashboardConfig {
+  primaryFocus: DashboardWidgetPref<PrimaryFocusWidgetId>[];
+  insights: DashboardWidgetPref<InsightCardId>[];
+  nutritionBars: DashboardNutritionPref[];
+}
+
 export interface UserDocument {
   uid: string;
   profile: UserProfile;
@@ -148,6 +175,7 @@ export interface UserDocument {
   activeGymProfileId: string;
   cycleTrackingEnabled: boolean;
   shortcutsConfig: ShortcutsConfig;
+  dashboardConfig?: DashboardConfig;
   updatedAt: number;
   clientMutationId?: string;
 }

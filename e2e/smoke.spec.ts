@@ -313,6 +313,29 @@ test('deep analytics sub-screens switch between Weight Trend, Expenditure, and N
   await check();
 });
 
+test('dashboard shows Steps, Macros, Tape cards and Customize Dashboard persists toggles', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await expect(page.getByText('7-Day Steps')).toBeVisible();
+  await expect(page.getByText('Closer Look at Your Macros')).toBeVisible();
+  await expect(page.getByText('Tape Measurements')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Customize Dashboard' }).click();
+  await expect(page.getByText('CUSTOMIZE DASHBOARD', { exact: true })).toBeVisible();
+
+  const stepsToggle = page.getByRole('switch', { name: 'Toggle 7-Day Steps' });
+  await expect(stepsToggle).toHaveAttribute('aria-checked', 'true');
+  await stepsToggle.click();
+  await expect(stepsToggle).toHaveAttribute('aria-checked', 'false');
+
+  await page.getByRole('button', { name: 'Save dashboard layout' }).click();
+  await expect(page.getByText('DASHBOARD', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('7-Day Steps')).toHaveCount(0);
+  await check();
+});
+
 test('profile drill-in opens from Dashboard', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');

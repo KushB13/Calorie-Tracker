@@ -4,6 +4,7 @@ import { OnboardingWizard } from '@/components/onboarding/OnboardingWizard';
 import { AppShell } from '@/components/layout/AppShell';
 import { QuickActionDock, type QuickActionType } from '@/components/layout/QuickActionDock';
 import { HubScreen } from '@/components/hub/HubScreen';
+import { CustomizeDashboardScreen } from '@/components/hub/CustomizeDashboardScreen';
 import { NutritionScreen } from '@/components/nutrition/NutritionScreen';
 import type { LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
 import { FitnessScreen } from '@/components/fitness/FitnessScreen';
@@ -39,10 +40,10 @@ export const App: React.FC = () => {
   const [rerunningOnboarding, setRerunningOnboarding] = useState(false);
   const [analyticsInitialView, setAnalyticsInitialView] =
     useState<AnalyticsSubScreen>('weight_trend');
-  // Dedicated drill-in sub-views ("< Weight Trend", "< Profile", "< Pixel Buddy")
-  const [drillInView, setDrillInView] = useState<'none' | 'weight_trend' | 'profile' | 'buddy'>(
-    'none'
-  );
+  // Dedicated drill-in sub-views ("< Weight Trend", "< Profile", "< Pixel Buddy", "< Customize Dashboard")
+  const [drillInView, setDrillInView] = useState<
+    'none' | 'weight_trend' | 'profile' | 'buddy' | 'customize_dashboard'
+  >('none');
 
   const openAnalytics = (view: AnalyticsSubScreen = 'weight_trend') => {
     setAnalyticsInitialView(view);
@@ -193,6 +194,8 @@ export const App: React.FC = () => {
                   onBack={() => setDrillInView('none')}
                   onNavigateDestination={handleBuddyNavigate}
                 />
+              ) : drillInView === 'customize_dashboard' ? (
+                <CustomizeDashboardScreen onBack={() => setDrillInView('none')} />
               ) : drillInView === 'profile' ? (
                 <ProfileLabScreen
                   onBack={() => setDrillInView('none')}
@@ -209,6 +212,7 @@ export const App: React.FC = () => {
                       onQuickAction={handleQuickAction}
                       onOpenAnalytics={openAnalytics}
                       onOpenProfile={() => setDrillInView('profile')}
+                      onOpenCustomize={() => setDrillInView('customize_dashboard')}
                     />
                   )}
                   {activeTab === 'nutrition' && (
