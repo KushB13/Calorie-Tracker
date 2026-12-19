@@ -113,6 +113,7 @@ export interface AppState {
   selectedDate: string;
   quickDockOpen: boolean;
   quickDockInitialAction: string | null;
+  openModalCount: number;
 
   // Domain Data
   userDoc: UserDocument | null;
@@ -136,6 +137,8 @@ export interface AppState {
   setSelectedDate: (dateKey: string) => void;
   openQuickDock: (initialAction?: string | null) => void;
   closeQuickDock: () => void;
+  registerOpenModal: () => void;
+  unregisterOpenModal: () => void;
 
   // Auth / Hydration (Read-only from snapshots — NEVER triggers Firestore write loops)
   setAuthSession: (params: {
@@ -231,6 +234,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   selectedDate: toLocalDateKey(),
   quickDockOpen: false,
   quickDockInitialAction: null,
+  openModalCount: 0,
 
   userDoc: null,
   dailyLogs: {},
@@ -260,6 +264,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   openQuickDock: (initialAction = null) =>
     set({ quickDockOpen: true, quickDockInitialAction: initialAction }),
   closeQuickDock: () => set({ quickDockOpen: false, quickDockInitialAction: null }),
+  registerOpenModal: () => set((s) => ({ openModalCount: s.openModalCount + 1 })),
+  unregisterOpenModal: () => set((s) => ({ openModalCount: Math.max(0, s.openModalCount - 1) })),
 
   setAuthSession: ({ authMode, uid, email, displayName, syncStatus }) =>
     set((s) => ({
@@ -313,6 +319,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       activeWorkout: null,
       restTimerRunning: false,
       restTimerSeconds: 0,
+      openModalCount: 0,
       activeTab: 'hub',
     }),
 

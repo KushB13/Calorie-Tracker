@@ -4,24 +4,27 @@ import { OnboardingWizard } from '@/components/onboarding/OnboardingWizard';
 import { AppShell } from '@/components/layout/AppShell';
 import { QuickActionDock, type QuickActionType } from '@/components/layout/QuickActionDock';
 import { HubScreen } from '@/components/hub/HubScreen';
+import { CustomizeDashboardScreen } from '@/components/hub/CustomizeDashboardScreen';
 import { NutritionScreen } from '@/components/nutrition/NutritionScreen';
 import type { LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
 import { FitnessScreen } from '@/components/fitness/FitnessScreen';
 import { StrategyScreen } from '@/components/strategy/StrategyScreen';
 import { AnalyticsScreen } from '@/components/analytics/AnalyticsScreen';
+import type { AnalyticsSubScreen } from '@/lib/analyticsEngine';
 import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
 import { BuddyChatScreen } from '@/components/buddy/BuddyChatScreen';
 import type { BuddyDestination } from '@/lib/buddyEngine';
 import { WeighInModal } from '@/components/profile/WeighInModal';
 import { AppErrorBoundary } from '@/components/ui/AppErrorBoundary';
 import { useAppStore } from '@/store/useAppStore';
-import { diffLocalDateKeys, toLocalDateKey } from '@/utils/date';
+import { computeCheckInCountdown } from '@/lib/strategyEngine';
 
 export const App: React.FC = () => {
   const authUid = useAppStore((s) => s.authUid);
   const authDisplayName = useAppStore((s) => s.authDisplayName);
   const authEmail = useAppStore((s) => s.authEmail);
   const userDoc = useAppStore((s) => s.userDoc);
+  const biometrics = useAppStore((s) => s.biometrics);
   const checkIns = useAppStore((s) => s.checkIns);
   const activeTab = useAppStore((s) => s.activeTab);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
@@ -35,18 +38,22 @@ export const App: React.FC = () => {
     null
   );
   const [rerunningOnboarding, setRerunningOnboarding] = useState(false);
-  // Dedicated drill-in sub-views ("< Weight Trend", "< Profile", "< Pixel Buddy")
-  const [drillInView, setDrillInView] = useState<'none' | 'weight_trend' | 'profile' | 'buddy'>(
-    'none'
-  );
+  const [analyticsInitialView, setAnalyticsInitialView] =
+    useState<AnalyticsSubScreen>('weight_trend');
+  // Dedicated drill-in sub-views ("< Weight Trend", "< Profile", "< Pixel Buddy", "< Customize Dashboard")
+  const [drillInView, setDrillInView] = useState<
+    'none' | 'weight_trend' | 'profile' | 'buddy' | 'customize_dashboard'
+  >('none');
+
+  const openAnalytics = (view: AnalyticsSubScreen = 'weight_trend') => {
+    setAnalyticsInitialView(view);
+    setDrillInView('weight_trend');
+  };
 
   const checkInDue = useMemo(() => {
-    const todayKey = toLocalDateKey();
-    const dates = Object.keys(checkIns).sort();
-    const latest = dates[dates.length - 1];
-    if (!latest) return true;
-    return diffLocalDateKeys(latest, todayKey) >= 7;
-  }, [checkIns]);
+    if (!userDoc) return false;
+    return computeCheckInCountdown({ userDoc, checkIns, biometrics }).isCheckInReady;
+  }, [userDoc, checkIns, biometrics]);
 
   const handleQuickAction = (action: QuickActionType) => {
     setDrillInView('none');
@@ -177,12 +184,18 @@ export const App: React.FC = () => {
           >
             <div key={screenKey} className="mf-screen-enter">
               {drillInView === 'weight_trend' ? (
-                <AnalyticsScreen onBack={() => setDrillInView('none')} />
+                <AnalyticsScreen
+                  initialView={analyticsInitialView}
+                  onBack={() => setDrillInView('none')}
+                  onQuickLogFood={() => handleQuickAction('search_usda')}
+                />
               ) : drillInView === 'buddy' ? (
                 <BuddyChatScreen
                   onBack={() => setDrillInView('none')}
                   onNavigateDestination={handleBuddyNavigate}
                 />
+              ) : drillInView === 'customize_dashboard' ? (
+                <CustomizeDashboardScreen onBack={() => setDrillInView('none')} />
               ) : drillInView === 'profile' ? (
                 <ProfileLabScreen
                   onBack={() => setDrillInView('none')}
@@ -197,8 +210,9 @@ export const App: React.FC = () => {
                   {activeTab === 'hub' && (
                     <HubScreen
                       onQuickAction={handleQuickAction}
-                      onOpenAnalytics={() => setDrillInView('weight_trend')}
+                      onOpenAnalytics={openAnalytics}
                       onOpenProfile={() => setDrillInView('profile')}
+                      onOpenCustomize={() => setDrillInView('customize_dashboard')}
                     />
                   )}
                   {activeTab === 'nutrition' && (
@@ -216,7 +230,7 @@ export const App: React.FC = () => {
                   {activeTab === 'analytics' && (
                     <StrategyScreen
                       onOpenProfile={() => setDrillInView('profile')}
-                      onOpenAnalytics={() => setDrillInView('weight_trend')}
+                      onOpenAnalytics={() => openAnalytics('weight_trend')}
                     />
                   )}
                   {activeTab === 'profile' && (
