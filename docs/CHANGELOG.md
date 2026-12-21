@@ -19,6 +19,19 @@ _Nothing yet._
 
 ---
 
+## 2026-12-21
+
+### Fixed ([#47](https://github.com/KushB13/Calorie-Tracker/pull/47))
+- Fixed 6 critical data-integrity bugs ([#36](https://github.com/KushB13/Calorie-Tracker/issues/36)):
+- **Custom exercises Firestore sync (`LL-015`):** Signed-in Firebase accounts now sync, delete, and hydrate `users/{uid}/customExercises` across reloads and devices.
+- **Profile unit-toggle draft drift (`LL-016`):** Re-synced `ProfileLabScreen` drafts whenever units or `userDoc` values change so switching `lbs ↔ kg` never corrupts `goalWeightKg` on save.
+- **AI meal item gram edits (`LL-017`):** Changing `Grams` on AI Photo or AI Text items now preserves per-100g density and scales calories, macros, and micronutrients proportionally.
+- **Omega-3 key mismatch (`LL-018`):** Standardized on `ala_omega3` (with legacy `omega_3_ala` read fallback) across AI Photo analysis, Nutrition Facts, and Profile pinned micronutrients.
+- **Split Architect custom exercises (`LL-019`):** Removed the built-in-only filter so valid custom exercises are kept in AI-generated splits.
+- **Progress photo storage guard (`LL-020`):** Downscaled progress photos to stay within a safe 280 KB byte budget, guarded Demo `localStorage` headroom, and added calm visible error feedback instead of silently dropping writes.
+
+---
+
 ## 2026-12-19
 
 ### Added — Active Workout Logger parity, history detail modal, cardio CRUD, and custom exercise CRUD ([#34](https://github.com/KushB13/Calorie-Tracker/pull/34))

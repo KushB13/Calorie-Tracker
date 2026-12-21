@@ -25,6 +25,7 @@ import { toLocalDateKey } from '@/utils/date';
 import {
   clearDemoSnapshot,
   createMutationId,
+  deleteRemoteCustomExercise,
   deleteRemoteCustomFood,
   deleteRemoteCustomRecipe,
   deleteRemoteWorkout,
@@ -32,6 +33,7 @@ import {
   saveDemoSnapshot,
   syncBiometric,
   syncCheckIn,
+  syncCustomExercise,
   syncCustomFood,
   syncCustomRecipe,
   syncDailyLog,
@@ -156,6 +158,7 @@ export interface AppState {
   hydrateCheckIns: (checkIns: Record<string, WeeklyCheckIn>) => void;
   hydrateCustomFoods: (customFoods: Record<string, FoodItem>) => void;
   hydrateCustomRecipes: (customRecipes: Record<string, CustomRecipe>) => void;
+  hydrateCustomExercises: (customExercises: Record<string, ExerciseDefinition>) => void;
   hydrateFullDemoWorkspace: (snapshot: PersistedWorkspaceSnapshot) => void;
   resetWorkspaceOnSignOut: () => void;
 
@@ -287,6 +290,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   hydrateCheckIns: (checkIns) => set({ checkIns }),
   hydrateCustomFoods: (customFoods) => set({ customFoods }),
   hydrateCustomRecipes: (customRecipes) => set({ customRecipes }),
+  hydrateCustomExercises: (customExercises) => set({ customExercises }),
 
   hydrateFullDemoWorkspace: (snapshot) => {
     set({
@@ -767,7 +771,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   saveCustomExercise: (exercise) => {
     set((s) => ({ customExercises: { ...s.customExercises, [exercise.id]: exercise } }));
-    persistIfDemo(get());
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncCustomExercise(state.authUid, exercise);
+    }
   },
 
   deleteCustomExercise: (exerciseId) => {
@@ -776,7 +784,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       delete next[exerciseId];
       return { customExercises: next };
     });
-    persistIfDemo(get());
+    const state = get();
+    persistIfDemo(state);
+    if (state.authMode === 'firebase' && state.authUid) {
+      void deleteRemoteCustomExercise(state.authUid, exerciseId);
+    }
   },
 
   startWorkoutSession: (session) => set({ activeWorkout: session }),

@@ -40,6 +40,12 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-020](#ll-020-progress-photos-stored-as-unbounded-base64-in-document-storage) | Progress photos stored as unbounded base64 in document storage | Profile |
+| [LL-019](#ll-019-split-architect-validator-strips-custom-exercises) | Split Architect validator strips custom exercises | Fitness / AI |
+| [LL-018](#ll-018-omega-3-key-mismatch-omega_3_ala-vs-ala_omega3-zeroes-out-omega-3) | Omega-3 key mismatch (`omega_3_ala` vs `ala_omega3`) zeroes out Omega-3 | Nutrition / AI |
+| [LL-017](#ll-017-editing-grams-on-ai-meal-items-corrupts-per-100g-density) | Editing grams on AI meal items corrupts per-100g density | Food Log |
+| [LL-016](#ll-016-profilelabscreen-stale-draft-state-corrupts-goalweightkg-on-unit-toggle) | `ProfileLabScreen` stale draft state corrupts `goalWeightKg` on unit toggle | Profile |
+| [LL-015](#ll-015-customexercises-never-synced-to-or-hydrated-from-firestore) | `customExercises` never synced to or hydrated from Firestore | Fitness / Sync |
 | [LL-014](#ll-014-cardiologgermodal-shows-stale-step-count-on-reopen-or-date-switch) | `CardioLoggerModal` shows stale step count on reopen or date switch | Fitness |
 | [LL-013](#ll-013-sub-36px-photo-label-and-allergy-remove-buttons-in-profile) | Sub-36px Photo label and allergy remove buttons in Profile | UI |
 | [LL-012](#ll-012-pixel-buddy-overlays-child-screen-modals) | Pixel Buddy overlays child-screen modals | UI |
@@ -57,6 +63,66 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-020: Progress photos stored as unbounded base64 in document storage
+
+- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36) · Fixed in PR [#47](https://github.com/KushB13/Calorie-Tracker/pull/47)
+- **Area:** Profile (`src/components/profile/ProfileLabScreen.tsx`, `src/services/firestoreSync.ts`, `src/utils/dataIntegrity.ts`)
+- **Symptoms:** Uploading a detailed progress photo stored a 1024px base64 JPEG directly inside `biometrics[date].progressPhotoRef` with no byte cap and silently dropped Demo `localStorage` writes on `QuotaExceededError`.
+- **Root cause:** `handleUploadProgressPhoto` passed `compressImageToJpeg1024`'s raw data URL straight to `saveBiometricEntry`, and `saveDemoSnapshot` swallowed quota exceptions returning `void`.
+- **Fix:** Added `MAX_PROGRESS_PHOTO_BYTES` (`280_000`) and `isProgressPhotoWithinBudget` in `src/utils/dataIntegrity.ts`, downscaled oversized progress photos to `720px`/`560px` JPEG inside `ProfileLabScreen`, surfaced a calm `role="alert"` error if still over budget or demo storage is full (`getEstimatedDemoStorageBytes`), reset `input.value`, and returned a boolean from `saveDemoSnapshot`.
+- **How to spot it:** Upload a large photo in Profile → Data and inspect `dataUrl.length` or `localStorage.getItem('obsidian_demo_v1').length`.
+- **Prevention:** `src/__tests__/issue36DataIntegrity.test.ts` asserts byte-budget checks via `isProgressPhotoWithinBudget`.
+
+## LL-019: Split Architect validator strips custom exercises
+
+- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36) · Fixed in PR [#47](https://github.com/KushB13/Calorie-Tracker/pull/47)
+- **Area:** Fitness / AI (`src/services/aiService.ts`)
+- **Symptoms:** AI-generated splits silently dropped custom exercises even though `SplitArchitectModal` passed them in `availableExercises`.
+- **Root cause:** `generateDynamicSplitPlan` filtered returned IDs by `validIdSet.has(id) && Boolean(EXERCISE_BY_ID[id])`, where `EXERCISE_BY_ID` only contains static built-in exercises (`LL-010` pattern).
+- **Fix:** Removed the redundant `Boolean(EXERCISE_BY_ID[id])` check since `validIdSet` is already built from equipment-filtered `availableExercises`.
+- **How to spot it:** Search `src/` for `EXERCISE_BY_ID[` checks that omit `customExercises`.
+- **Prevention:** `src/__tests__/issue36DataIntegrity.test.ts` verifies the redundant guard is absent from `aiService.ts`.
+
+## LL-018: Omega-3 key mismatch (`omega_3_ala` vs `ala_omega3`) zeroes out Omega-3
+
+- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36) · Fixed in PR [#47](https://github.com/KushB13/Calorie-Tracker/pull/47)
+- **Area:** Nutrition / AI (`src/services/aiService.ts`, `src/components/profile/ProfileLabScreen.tsx`)
+- **Symptoms:** AI-scanned foods never credited Omega-3 toward the 84-micronutrient panel, starter/USDA foods displayed `0 g` Omega-3 ALA in the AI Photo Nutrition Facts card, and pinning Omega-3 in Profile used an unrecognized key.
+- **Root cause:** `aiService.ts` and `ProfileLabScreen.tsx` used `omega_3_ala`, while the canonical dataset (`src/data/micronutrients.ts`, `starterFoods.ts`, `foodService.ts`) uses `ala_omega3`.
+- **Fix:** Updated `analyzeFoodPhoto` to write `ala_omega3` and `total_omega3`, updated `computeFoodNutritionFacts` to read `mic.ala_omega3 ?? mic.omega_3_ala ?? 0` (preserving legacy items), and switched `FEATURED_MICRO_KEYS` in `ProfileLabScreen` to `'ala_omega3'`.
+- **How to spot it:** Search `src/` for `omega_3_ala`.
+- **Prevention:** `src/__tests__/issue36DataIntegrity.test.ts` tests canonical reads, legacy fallback, and forbids `'omega_3_ala'` writes/keys in `aiService.ts` and `ProfileLabScreen.tsx`.
+
+## LL-017: Editing grams on AI meal items corrupts per-100g density
+
+- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36) · Fixed in PR [#47](https://github.com/KushB13/Calorie-Tracker/pull/47)
+- **Area:** Food Log (`src/components/nutrition/FoodLoggerSheet.tsx`, `src/utils/dataIntegrity.ts`)
+- **Symptoms:** Changing `Grams` inline on an AI Photo or AI Text item (e.g., `100g → 200g`) left total calories/macros frozen at the old values while doubling micronutrients and silently halving `caloriesPer100g`/`proteinPer100g`/`carbsPer100g`/`fatPer100g`.
+- **Root cause:** `handleUpdatePhotoItem` and `handleUpdateAiTextItem` calculated `nextKcal`/`nextP`/`nextC`/`nextF` using the *old* `it.grams / 100`, then divided by the *new* `grams`.
+- **Fix:** Extracted `applyParsedMealItemPatch` in `src/utils/dataIntegrity.ts` so unedited per-100g densities are preserved when `grams` changes, and only explicitly edited macro/kcal fields recompute their own per-100g density.
+- **How to spot it:** Double `Grams` on an AI-parsed item and verify kcal/macros/micros all double instead of staying flat.
+- **Prevention:** `src/__tests__/issue36DataIntegrity.test.ts` covers doubling grams (preserving per-100g density + scaling micros) and single-macro overrides.
+
+## LL-016: `ProfileLabScreen` stale draft state corrupts `goalWeightKg` on unit toggle
+
+- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36) · Fixed in PR [#47](https://github.com/KushB13/Calorie-Tracker/pull/47)
+- **Area:** Profile (`src/components/profile/ProfileLabScreen.tsx`, `src/utils/dataIntegrity.ts`)
+- **Symptoms:** Toggling `Imperial → Metric` left e.g. `"180"` in the goal weight input; saving `Goals & Macros` interpreted `180` as `180 kg` (~397 lb), overwriting `goalWeightKg`.
+- **Root cause:** Local draft `useState` fields initialized once on mount and never re-synced when `unitSystem` or `userDoc` changed (`LL-009` pattern).
+- **Fix:** Added `getProfileDraftSyncKey` and `buildProfileDrafts` in `src/utils/dataIntegrity.ts` and synchronized drafts during render whenever the canonical key changes.
+- **How to spot it:** Toggle `lbs ↔ kg` in Profile and check whether `goalWeightDraft` converts immediately.
+- **Prevention:** `src/__tests__/issue36DataIntegrity.test.ts` verifies draft key changes and clean Imperial ↔ Metric round-trips with zero drift.
+
+## LL-015: `customExercises` never synced to or hydrated from Firestore
+
+- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36) · Fixed in PR [#47](https://github.com/KushB13/Calorie-Tracker/pull/47)
+- **Area:** Fitness / Sync (`src/services/firestoreSync.ts`, `src/store/useAppStore.ts`, `src/components/AuthGate.tsx`)
+- **Symptoms:** Signed-in Firebase users lost all custom exercises on page reload or across devices.
+- **Root cause:** `saveCustomExercise` and `deleteCustomExercise` only called `persistIfDemo(get())`, and `firestoreSync.ts` / `AuthGate.tsx` lacked helpers and an `onSnapshot` listener for `users/{uid}/customExercises`.
+- **Fix:** Added `syncCustomExercise`, `deleteRemoteCustomExercise`, and the `customExercises` snapshot listener (skipping `hasPendingWrites`), added read-only `hydrateCustomExercises` to `useAppStore`, and wired both into `AuthGate`.
+- **How to spot it:** Check every subcollection in `docs/ARCHITECTURE.md` §4 has matching `sync*`, `deleteRemote*`, `onSnapshot`, and `hydrate*` wiring.
+- **Prevention:** `src/__tests__/issue36DataIntegrity.test.ts` verifies Firebase-mode save/delete calls and read-only hydration.
 
 ## LL-014: `CardioLoggerModal` shows stale step count on reopen or date switch
 

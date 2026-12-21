@@ -13,7 +13,7 @@ import {
   STARTER_FOOD_BY_ID,
   violatesLactoVegetarianConstraint,
 } from '@/data/starterFoods';
-import { EXERCISE_BY_ID, isExerciseAvailableInGym } from '@/data/exercises';
+import { isExerciseAvailableInGym } from '@/data/exercises';
 import { createMealEntryFromFood } from '@/services/foodService';
 import { buildSplitDays } from '@/lib/onboardingEngine';
 import {
@@ -968,7 +968,7 @@ export function computeFoodNutritionFacts(items: ParsedMealItem[]): FoodNutritio
     sum.vitaminDMcg += (mic.vitamin_d || 0) * m;
     sum.vitaminB12Mcg += (mic.vitamin_b12 || 0) * m;
     sum.zincMg += (mic.zinc || 0) * m;
-    sum.omega3G += (mic.omega_3_ala || 0) * m;
+    sum.omega3G += (mic.ala_omega3 ?? mic.omega_3_ala ?? 0) * m;
   }
   return {
     calories: Math.round(sum.calories),
@@ -1199,7 +1199,8 @@ export async function analyzeFoodPhoto(
                     vitamin_d: Math.max(0, safeNum(x.vitaminDMcgPer100g, 0)),
                     vitamin_b12: Math.max(0, safeNum(x.vitaminB12McgPer100g, 0)),
                     zinc: Math.max(0, safeNum(x.zincMgPer100g, 0)),
-                    omega_3_ala: Math.max(0, safeNum(x.omega3GPer100g, 0)),
+                    ala_omega3: Math.max(0, safeNum(x.omega3GPer100g, 0)),
+                    total_omega3: Math.max(0, safeNum(x.omega3GPer100g, 0)),
                   },
                   dietaryTags: strictNoMeatFishEggs ? ['lacto_vegetarian'] : [],
                   containsMeatFishOrEggs: false,
@@ -2142,9 +2143,7 @@ export async function generateDynamicSplitPlan(params: {
         };
         if (parsed.days && Array.isArray(parsed.days) && parsed.days.length >= 2) {
           const builtDays: SplitDayPlan[] = parsed.days.slice(0, days).map((d, idx) => {
-            const validIds = (d.exerciseIds || []).filter(
-              (id) => validIdSet.has(id) && Boolean(EXERCISE_BY_ID[id])
-            );
+            const validIds = (d.exerciseIds || []).filter((id) => validIdSet.has(id));
             const fallbackIds = pool
               .slice((idx * 4) % Math.max(1, pool.length - 5), ((idx * 4) % Math.max(1, pool.length - 5)) + 5)
               .map((e) => e.id);
