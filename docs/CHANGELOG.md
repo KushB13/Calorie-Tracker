@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## 2026-12-21
 
-### Fixed ([#PENDING](https://github.com/KushB13/Calorie-Tracker/pull/PENDING))
+### Fixed ([#51](https://github.com/KushB13/Calorie-Tracker/pull/51))
 - Completed **Phase 4 Accessibility, Reduced-Motion Audit & Expanded E2E Smoke Coverage** ([#39](https://github.com/KushB13/Calorie-Tracker/issues/39)):
   - **Reduced Motion (`prefers-reduced-motion: reduce`):** Paused Tailwind `animate-pulse`, `animate-spin`, `animate-bounce`, and `animate-ping` utilities in `src/index.css` and skipped `HorizontalRulerDial` momentum inertia rAF loops via shared `prefersReducedMotion()` (`src/utils/a11y.ts`).
   - **Modal & Sheet Accessibility:** Added a shared `useModalFocusTrap` hook (`src/components/ui/useModalFocusTrap.ts`) with nested-modal guards, initial focus, `Tab`/`Shift+Tab` trapping, focus restoration on close, `Escape` handling, and body scroll locking across `BottomSheetModal` (plus 1:1 pointer drag-to-dismiss on the drag handle) and `FoodLoggerSheet` (placed strictly above the early return per `LL-027`).
