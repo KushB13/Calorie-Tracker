@@ -103,7 +103,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Live Rest Timer Pill (Floating top-right inside frame when active) */}
       {restTimerRunning && (
         <div className="fixed top-3 left-1/2 -translate-x-1/2 z-40 w-full max-w-[400px] px-3 pointer-events-none flex justify-end">
-          <div className="pointer-events-auto bg-[#262626]/95 border border-[#444444] rounded-full px-3.5 py-1.5 shadow-xl flex items-center gap-2 mf-bubble-in">
+          <div className="pointer-events-auto bg-[#262626]/95 border border-[#444444] rounded-full pl-3.5 pr-1 py-0.5 shadow-xl flex items-center gap-2 mf-bubble-in">
             <Timer className="w-3.5 h-3.5 text-[#50B87F]" />
             <span className="font-mono-telemetry text-[12px] font-semibold text-white">
               {formatTimer(restTimerSeconds)}
@@ -111,7 +111,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={stopRestTimer}
-              className="text-[12px] text-[#B0B0B0] hover:text-white cursor-pointer"
+              className="min-h-[36px] px-3 rounded-full hover:bg-[#343434] text-[12.5px] font-medium text-[#B0B0B0] hover:text-white inline-flex items-center justify-center cursor-pointer transition-colors"
             >
               Skip
             </button>

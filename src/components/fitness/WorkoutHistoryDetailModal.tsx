@@ -137,7 +137,7 @@ export const WorkoutHistoryDetailModal: React.FC<WorkoutHistoryDetailModalProps>
                           s.completed ? 'text-white' : 'text-[#8E8E8E]'
                         }`}
                       >
-                        <span className="font-semibold text-[#B0B0B0] w-10">
+                        <span className="font-semibold text-[#B0B0B0] w-14 shrink-0 whitespace-nowrap">
                           {SET_TYPE_LABEL[s.setType] || 'W'} {s.setNumber}
                         </span>
                         <span className="flex-1 font-semibold">
@@ -174,7 +174,7 @@ export const WorkoutHistoryDetailModal: React.FC<WorkoutHistoryDetailModalProps>
                     onDelete(workout.id);
                     handleClose();
                   }}
-                  className="flex-1 min-h-[40px] px-4 rounded-full bg-[#EF4444] hover:bg-[#DC2626] text-[13px] font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 min-h-[40px] px-4 rounded-full bg-white hover:opacity-90 text-[13px] font-semibold text-[#121212] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span>Confirm Delete</span>
@@ -184,7 +184,7 @@ export const WorkoutHistoryDetailModal: React.FC<WorkoutHistoryDetailModalProps>
               <button
                 type="button"
                 onClick={() => setConfirmingId(workout.id)}
-                className="w-full min-h-[40px] px-4 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-[#F87171] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full min-h-[40px] px-4 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-[#DCDCDC] hover:text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
                 <span>Delete Workout</span>

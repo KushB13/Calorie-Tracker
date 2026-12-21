@@ -32,6 +32,9 @@ export interface InteractiveTelemetryChartProps {
   referenceLabel?: string;
   emptyMessage?: string;
   yAxisPaddingMode?: 'auto' | 'wide';
+  secondaryDashed?: boolean;
+  hidePrimaryLine?: boolean;
+  barsSharePrimaryScale?: boolean;
 }
 
 function buildSmoothPath(points: { x: number; y: number }[]): string {
@@ -77,6 +80,9 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
   referenceLabel,
   emptyMessage = 'Log telemetry entries to reveal longitudinal trends.',
   yAxisPaddingMode = 'auto',
+  secondaryDashed = false,
+  hidePrimaryLine = false,
+  barsSharePrimaryScale = false,
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -105,24 +111,30 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
       values.push(referenceLine);
     }
 
-    const effectiveVals = mode === 'bar' ? barValues : values;
+    const effectiveVals =
+      mode === 'bar'
+        ? barValues
+        : barsSharePrimaryScale
+          ? [...values, ...barValues]
+          : values;
     if (effectiveVals.length === 0) return null;
 
     let minVal = Math.min(...effectiveVals);
     let maxVal = Math.max(...effectiveVals);
-    if (mode === 'bar') minVal = Math.min(0, minVal);
+    if (mode === 'bar' || barsSharePrimaryScale) minVal = Math.min(0, minVal);
 
     const span = maxVal - minVal || Math.max(1, Math.abs(maxVal) * 0.08 || 5);
     const padAmount =
       yAxisPaddingMode === 'wide' ? Math.max(span * 0.45, Math.abs(maxVal) * 0.04) : span * 0.16;
-    const yMin = mode === 'bar' ? Math.min(0, minVal) : minVal - padAmount;
+    const yMin = mode === 'bar' || barsSharePrimaryScale ? Math.min(0, minVal) : minVal - padAmount;
     const yMax = maxVal + padAmount;
     const barMax = barValues.length > 0 ? Math.max(...barValues, 1) * 1.15 : 1;
 
     const xAt = (idx: number) =>
       data.length <= 1 ? pad.left + plotW / 2 : pad.left + (idx / (data.length - 1)) * plotW;
     const yAt = (v: number) => pad.top + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
-    const yBarAt = (v: number) => pad.top + plotH - (v / barMax) * (plotH * 0.62);
+    const yBarAt = (v: number) =>
+      barsSharePrimaryScale ? yAt(v) : pad.top + plotH - (v / barMax) * (plotH * 0.62);
 
     const primaryPts = data
       .map((d, idx) =>
@@ -175,7 +187,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
       bandPath,
       ticks,
     };
-  }, [data, mode, plotH, plotW, pad.left, pad.top, referenceLine, showConfidenceBand, yAxisPaddingMode]);
+  }, [data, mode, plotH, plotW, pad.left, pad.top, referenceLine, showConfidenceBand, yAxisPaddingMode, barsSharePrimaryScale]);
 
   if (!computed || data.length === 0) {
     return (
@@ -335,26 +347,27 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
                 height={h}
                 rx={3}
                 fill={barColor}
-                fillOpacity={isActive ? 0.95 : mode === 'combo' ? 0.42 : 0.85}
+                fillOpacity={isActive ? 0.98 : barsSharePrimaryScale ? 0.88 : mode === 'combo' ? 0.42 : 0.85}
               />
             );
           })}
 
-        {/* Secondary Raw Scale Line (MacroFactor deep purple #5C3F99 curve behind Trend Weight) */}
+        {/* Secondary Raw Scale Line (MacroFactor deep purple #5C3F99 curve behind Trend Weight or dashed Expenditure target) */}
         {mode !== 'bar' && secondaryAsLine && computed.secondaryPath && (
           <path
             d={computed.secondaryPath}
             fill="none"
             stroke={secondaryColor}
-            strokeWidth="1.8"
+            strokeWidth={secondaryDashed ? '2' : '1.8'}
+            strokeDasharray={secondaryDashed ? '4 4' : undefined}
             strokeLinecap="round"
             strokeLinejoin="round"
-            strokeOpacity="0.85"
+            strokeOpacity={secondaryDashed ? '0.95' : '0.85'}
           />
         )}
 
         {/* Primary Trend Curve */}
-        {mode !== 'bar' && computed.primaryPath && (
+        {mode !== 'bar' && !hidePrimaryLine && computed.primaryPath && (
           <path
             d={computed.primaryPath}
             fill="none"
@@ -367,6 +380,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
 
         {/* MacroFactor Hollow Dark-Centered Circle / Square Nodes */}
         {mode !== 'bar' &&
+          !hidePrimaryLine &&
           hollowNodes &&
           computed.primaryPts.map((pt, idx) => {
             if (idx % nodeStep !== 0 && idx !== computed.primaryPts.length - 1) return null;

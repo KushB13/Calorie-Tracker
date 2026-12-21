@@ -167,14 +167,24 @@ export const BuddyRoamer: React.FC<BuddyRoamerProps> = ({
         {/* Transient speech bubble (pointer-events-none so it never blocks taps) */}
         {speech && (
           <div
-            role="status"
-            className="mf-buddy-speech pointer-events-none absolute -top-10 left-1/2 whitespace-nowrap px-3.5 py-1.5 rounded-full bg-[#222222] border border-[#343434] text-[13px] font-medium text-white shadow-lg flex items-center gap-1.5"
+            className={`pointer-events-none absolute -top-10 ${
+              posPct < 28
+                ? 'left-0'
+                : posPct > 72
+                  ? 'right-0'
+                  : 'left-1/2 -translate-x-1/2'
+            }`}
           >
-            <span
-              className="w-1.5 h-1.5 rounded-full shrink-0"
-              style={{ backgroundColor: def.accent }}
-            />
-            <span>{speech}</span>
+            <div
+              role="status"
+              className="mf-bubble-in max-w-[calc(min(100vw,430px)-24px)] truncate whitespace-nowrap px-3.5 py-1.5 rounded-full bg-[#222222] border border-[#343434] text-[13px] font-medium text-white shadow-lg flex items-center gap-1.5"
+            >
+              <span
+                className="w-1.5 h-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: def.accent }}
+              />
+              <span className="truncate">{speech}</span>
+            </div>
           </div>
         )}
 

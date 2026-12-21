@@ -34,7 +34,7 @@ export const CheckInCountdownHero: React.FC<CheckInCountdownHeroProps> = ({
           <span className="mf-display-title text-[17px] !text-[#121212] tracking-[0.01em]">
             CHECK IN
           </span>
-          <span className="text-[14px] text-[#7A7A7A] mt-1 font-medium">it&apos;s time</span>
+          <span className="text-[14px] text-[#595959] mt-1 font-medium">it&apos;s time</span>
         </button>
       </div>
     );

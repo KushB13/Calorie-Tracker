@@ -81,7 +81,7 @@ export const SegmentedProgressBar: React.FC<SegmentedProgressBarProps> = ({
             className="absolute top-0 right-0 h-full rounded-r-full transition-all duration-400"
             style={{
               width: `${overflowBarPct}%`,
-              background: 'linear-gradient(90deg, #4A5568, #64748B)',
+              background: 'linear-gradient(90deg, var(--color-overflow-bg), var(--color-overflow-accent))',
             }}
           />
         )}

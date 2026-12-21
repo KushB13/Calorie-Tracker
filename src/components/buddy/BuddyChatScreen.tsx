@@ -632,8 +632,8 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
   return (
     <div className="min-h-dvh flex flex-col">
-      {/* UPPER MATTE CHARCOAL HERO (#1B1B1B — exact MacroFactor two-tone split) */}
-      <div className="bg-[#1B1B1B] px-4 pt-5 pb-5 space-y-4">
+      {/* UPPER MATTE CHARCOAL HERO (#181818 — exact MacroFactor two-tone split) */}
+      <div className="bg-[var(--bg-canvas)] px-4 pt-5 pb-5 space-y-4">
         <header className="flex items-center justify-between gap-2 px-0.5">
           <div className="flex items-center gap-2 min-w-0">
             <h1 className="mf-display-title text-[21px] truncate">{def.name.toUpperCase()}</h1>
@@ -653,7 +653,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               className={`mf-press h-9 px-3 rounded-full border text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                 roamEnabled
                   ? 'bg-[#2B2B2B] border-[#444444] text-white'
-                  : 'bg-[#1F1F1F] border-[#343434] text-[#B0B0B0]'
+                  : 'bg-[var(--bg-canvas-alt)] border-[#343434] text-[#B0B0B0]'
               }`}
             >
               {roamEnabled ? (
@@ -902,7 +902,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               key={p}
               type="button"
               onClick={() => void handleSend(p)}
-              className="mf-press shrink-0 px-3.5 py-2 rounded-full bg-[#222222] hover:bg-[#2B2B2B] border border-[#343434] text-[12.5px] text-[#F5F5F5] cursor-pointer"
+              className="mf-press shrink-0 min-h-[36px] px-3.5 py-1.5 inline-flex items-center rounded-full bg-[#222222] hover:bg-[#2B2B2B] border border-[#343434] text-[12.5px] text-[#F5F5F5] cursor-pointer"
             >
               {p}
             </button>

@@ -93,7 +93,7 @@ export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
                   return (
                     <div
                       key={`${p.plate}-${i}`}
-                      className="w-6 rounded flex items-center justify-center text-[12px] tabular-telemetry font-bold text-[#121212]"
+                      className="min-w-[36px] px-1.5 rounded flex items-center justify-center text-[12px] tabular-telemetry font-bold text-[#121212] whitespace-nowrap"
                       style={{ height: h, backgroundColor: col }}
                     >
                       {p.plate}

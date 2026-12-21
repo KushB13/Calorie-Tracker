@@ -57,10 +57,10 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
     color: string;
     configKey?: keyof ShortcutsConfig;
   }[] = [
-    { id: 'search_usda', label: 'Search Foods', sub: '66 lacto-veg + USDA', icon: Search, color: '#5B9DF9' },
+    { id: 'search_usda', label: 'Search Foods', sub: 'Whole foods + USDA', icon: Search, color: '#5B9DF9' },
     { id: 'scan_barcode', label: 'Scan Barcode', sub: 'Camera + Open Food Facts', icon: Barcode, color: '#50B87F', configKey: 'showBarcode' },
     { id: 'ai_text_log', label: 'AI Text Log', sub: 'Natural-language parser', icon: Sparkles, color: '#A882F6', configKey: 'showAiText' },
-    { id: 'ai_meal_photo', label: 'AI Meal Photo', sub: '1024px vision estimator', icon: Camera, color: '#F8D053', configKey: 'showAiPhoto' },
+    { id: 'ai_meal_photo', label: 'AI Meal Photo', sub: 'Photo meal estimator', icon: Camera, color: '#F8D053', configKey: 'showAiPhoto' },
     { id: 'label_scan', label: 'Label Scan', sub: 'Nutrition Facts OCR', icon: FileText, color: '#F5805B', configKey: 'showAiPhoto' },
     { id: 'recipe_import', label: 'Recipes', sub: 'Build, import & explode', icon: UtensilsCrossed, color: '#50B87F' },
     { id: 'quick_add', label: 'Quick Add', sub: 'Direct kcal / P / F / C', icon: Zap, color: '#5B9DF9', configKey: 'showQuickAdd' },

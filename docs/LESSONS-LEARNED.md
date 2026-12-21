@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-027](#ll-027-design-system-drift-sub-36px-tap-targets-contrast-and-overflow) | Design-system token drift, sub-36px tap targets, contrast & overflow | UI / Design |
 | [LL-026](#ll-026-ai-meal-photo-state-leaks-label-scan-mode-and-dropped-metadata) | AI Meal Photo stale state, `Label Scan` mode bug & dropped meal metadata | Food Log / AI |
 | [LL-025](#ll-025-destructive-deload-and-unconfirmed-workout-actions) | Destructive deload & unconfirmed workout discard/remove actions | Fitness |
 | [LL-024](#ll-024-buddy-chat-history-lost-on-unmount-and-metric-hardcoding) | Buddy chat history lost on unmount, incomplete undo & hardcoded metric copy | Pixel Buddy |
@@ -69,6 +70,16 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-027: Design-system drift, sub-36px tap targets, contrast, and overflow
+
+- **Seen:** 2026-12-21 · Issue [#38](https://github.com/KushB13/Calorie-Tracker/issues/38) · Fixed in PR [#50](https://github.com/KushB13/Calorie-Tracker/pull/50)
+- **Area:** UI / Design (`src/components/ui/`, `hub/`, `nutrition/`, `strategy/`, `analytics/`, `fitness/`, `buddy/`, `profile/`, `onboarding/`, `layout/`)
+- **Symptoms:** Multiple controls missed the `36px` tap-target floor (`ActiveWorkoutLogger` RIR button `w-6 h-6`, Rest Timer `Skip`, `NumericKeypadStepper` compact `w-8`, `CustomizeDashboardScreen` toggle `h-[28px]`, `BuddyChatScreen` quick prompts, AI Text edit inputs `h-8`, and `h-7`/`h-8` pills). Delete/discard buttons used crimson `#EF4444`/`#DC2626`/`#F87171` (reserved for `0–1 RIR` badges); `CheckInCountdownHero` rendered `text-[#7A7A7A]` on `#FFFFFF` (~4.28:1 contrast); `HubScreen` used `#FBBF24` PR badges and `#F5805B` line Energy Balance instead of bars + dashed `#E87E5D` line; `BodyHealthScoreCard` penalized calories above target symmetrically via `Math.abs`; `TapeMeasurementsCard` and `held` check-in statuses always showed green; upper canvases drifted between `#1B1B1B` and `#181818`; and tooltips, speech bubbles, `MacroColumnsGrid`, and plate chips clipped/overflowed on `360px`–`390px` viewports.
+- **Root cause:** Incremental feature PRs added local toggles, inline Tailwind hex literals, and fixed-width containers without a shared `InvertedToggleSwitch` primitive or an automated regression check against `docs/design.md` tokens, tap targets, and semantic color boundaries.
+- **Fix:** Created shared `InvertedToggleSwitch` (`48×28px` track inside `min-h-[36px]` hit target) and sliding-thumb `SegmentedControl`; bumped all sub-36px interactive controls and badges to `min-h-[36px]` / `w-9` / `w-10`; removed all non-RIR reds and off-palette hex drifts across `src/components/`; fixed `CheckInCountdownHero` contrast to `#595959`; aligned Weekly Nutrition (`bottom-[78%]` target tick), Energy Balance (bars + dashed `#E87E5D` line), `TapeMeasurementsCard`, `held` check-ins, and `BodyHealthScoreCard` adherence-neutral scoring; added edge clamping on `BuddyRoamer` and `NutritionStackedChart`; widened `MacroColumnsGrid`, `WorkoutHistoryDetailModal`, and `PlateCalculatorModal`; added `ActiveWorkoutLogger` sticky `48px` bar and `68×68px` monogram carousel; added `NutritionScreen` meal macro totals, food category illustrations, and Day Quick Estimate `Clear`; and added `FoodLoggerSheet` empty-search state, recipe AI error banner, quick-log toast (with unmount cleanup `useEffect` placed **above** the early `if (!open || !userDoc) return null;` guard to satisfy React Rules of Hooks), and search-tab-only pinned bar.
+- **How to spot it:** Search `src/components/` for `#EF4444`/`#DC2626`/`#F87171`, off-palette hex literals (`#1C1C1C`, `#2D2D2D`, `#65C486`, `#FBBF24`, etc.), `type="checkbox"`, or `w-6 h-6` / `h-8` on interactive elements; inspect tooltips and speech bubbles near left/right edges at `360px`–`390px`. If a modal crashes silently on open in E2E (`element(s) not found`), check for hooks placed after an early `return null`.
+- **Prevention:** Added `src/__tests__/issue38DesignCompliance.test.ts` verifying SSR semantics (`InvertedToggleSwitch`, `SegmentedControl`, `NumericKeypadStepper`, `MacroColumnsGrid`, `CheckInCountdownHero`, `NutritionStackedChart`) and scanning `src/components/` to forbid non-RIR reds, off-palette hex drifts, sub-12px fonts, native range sliders, key regression patterns, and any React hook call after `FoodLoggerSheet`'s early return.
 
 ## LL-026: AI Meal Photo state leaks, `Label Scan` mode, and dropped metadata
 

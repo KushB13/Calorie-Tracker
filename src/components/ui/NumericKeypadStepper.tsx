@@ -56,7 +56,7 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
           onClick={() => onChange(clamp(value - step))}
           aria-label={`Decrease ${label || 'value'}`}
           className={`${
-            compact ? 'w-8' : 'w-10'
+            compact ? 'w-9' : 'w-10'
           } h-full flex items-center justify-center text-[#B0B0B0] hover:text-white hover:bg-[#2B2B2B] active:bg-[#343434] transition-colors cursor-pointer shrink-0`}
         >
           <Minus className="w-3.5 h-3.5" />
@@ -108,7 +108,7 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
           onClick={() => onChange(clamp(value + step))}
           aria-label={`Increase ${label || 'value'}`}
           className={`${
-            compact ? 'w-8' : 'w-10'
+            compact ? 'w-9' : 'w-10'
           } h-full flex items-center justify-center text-[#B0B0B0] hover:text-white hover:bg-[#2B2B2B] active:bg-[#343434] transition-colors cursor-pointer shrink-0`}
         >
           <Plus className="w-3.5 h-3.5" />

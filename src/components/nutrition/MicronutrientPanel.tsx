@@ -221,7 +221,7 @@ export const MicronutrientPanel: React.FC = () => {
                             style={{
                               width: `${barWidth}%`,
                               backgroundColor: row.aboveUpperLimit
-                                ? '#64748B'
+                                ? 'var(--color-overflow-accent)'
                                 : row.percentOfDri >= 100
                                   ? '#50B87F'
                                   : cat.accent,

@@ -8,6 +8,7 @@ import {
   ChevronLeft,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import { InvertedToggleSwitch } from '@/components/ui/InvertedToggleSwitch';
 import { moveListItem, resolveDashboardConfig } from '@/lib/dashboardConfig';
 import type {
   DashboardConfig,
@@ -44,33 +45,6 @@ const NUTRITION_META: Record<NutritionBarId, { title: string; color: string }> =
   carbs: { title: 'Carbs', color: '#50B87F' },
 };
 
-const InvertedToggle: React.FC<{
-  checked: boolean;
-  label: string;
-  onChange: () => void;
-  disabled?: boolean;
-}> = ({ checked, label, onChange, disabled = false }) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={checked}
-    aria-label={label}
-    disabled={disabled}
-    onClick={onChange}
-    className={`w-[48px] h-[28px] rounded-full p-0.5 flex items-center transition-colors shrink-0 cursor-pointer disabled:opacity-50 ${
-      checked
-        ? 'bg-white justify-end'
-        : 'bg-[#2A2A2A] border border-[#444444] justify-start'
-    }`}
-  >
-    <span
-      aria-hidden="true"
-      className={`w-6 h-6 rounded-full transition-colors ${
-        checked ? 'bg-[#121212]' : 'bg-[#8E8E8E]'
-      }`}
-    />
-  </button>
-);
 
 export const CustomizeDashboardScreen: React.FC<CustomizeDashboardScreenProps> = ({ onBack }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
@@ -89,7 +63,7 @@ export const CustomizeDashboardScreen: React.FC<CustomizeDashboardScreenProps> =
 
   return (
     <div className="min-h-dvh flex flex-col bg-[#121212]">
-      <header className="sticky top-0 z-20 bg-[#1B1B1B]/95 backdrop-blur-md border-b border-[#262626] px-4 h-16 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-20 bg-[var(--bg-canvas)]/95 backdrop-blur-md border-b border-[#262626] px-4 h-16 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBack}
@@ -126,7 +100,7 @@ export const CustomizeDashboardScreen: React.FC<CustomizeDashboardScreenProps> =
                     <span className="text-[14px] font-semibold text-white leading-snug">
                       {meta.title}
                     </span>
-                    <InvertedToggle
+                    <InvertedToggleSwitch
                       checked={item.visible}
                       disabled={isLastVisible}
                       label={`Toggle ${meta.title}`}
@@ -242,7 +216,7 @@ export const CustomizeDashboardScreen: React.FC<CustomizeDashboardScreenProps> =
                     >
                       <ArrowDown className="w-4 h-4" />
                     </button>
-                    <InvertedToggle
+                    <InvertedToggleSwitch
                       checked={item.visible}
                       label={`Toggle ${meta.title}`}
                       onChange={() =>
@@ -328,7 +302,7 @@ export const CustomizeDashboardScreen: React.FC<CustomizeDashboardScreenProps> =
                     >
                       <ArrowDown className="w-4 h-4" />
                     </button>
-                    <InvertedToggle
+                    <InvertedToggleSwitch
                       checked={item.visible}
                       label={`Toggle ${meta.title}`}
                       onChange={() =>

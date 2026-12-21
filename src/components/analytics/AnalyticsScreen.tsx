@@ -314,8 +314,8 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
 
   return (
     <div className="min-h-dvh flex flex-col">
-      {/* Upper Matte Charcoal Hero Stage (#1B1B1B) */}
-      <div className="bg-[#1B1B1B] px-4 pt-5 pb-5 space-y-4">
+      {/* Upper Matte Charcoal Hero Stage (#181818) */}
+      <div className="bg-[var(--bg-canvas)] px-4 pt-5 pb-5 space-y-4">
         <header className="flex items-center justify-between gap-2">
           <button
             type="button"

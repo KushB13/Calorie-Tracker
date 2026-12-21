@@ -162,7 +162,7 @@ export function ScrollWheelPicker<T extends string | number = string | number>({
       onWheel={handleWheel}
       onKeyDown={handleKeyDown}
       style={{ touchAction: 'none' }}
-      className={`relative rounded-2xl bg-[#1F1F1F] border transition-colors select-none overflow-hidden overscroll-none ${
+      className={`relative rounded-2xl bg-[var(--bg-canvas-alt)] border transition-colors select-none overflow-hidden overscroll-none ${
         dragging
           ? 'border-white/45 cursor-grabbing'
           : 'border-[#2A2A2A] hover:border-[#444444] cursor-grab'
@@ -170,7 +170,7 @@ export function ScrollWheelPicker<T extends string | number = string | number>({
     >
       {/* Center Highlight Band */}
       <div
-        className="pointer-events-none absolute left-1.5 right-1.5 top-1/2 -translate-y-1/2 rounded-xl border-y border-[#3F3F3F] bg-[#2A2A2A]/75"
+        className="pointer-events-none absolute left-1.5 right-1.5 top-1/2 -translate-y-1/2 rounded-xl border-y border-[var(--border-card)] bg-[#2A2A2A]/75"
         style={{ height: ITEM_HEIGHT_PX }}
       />
 
@@ -206,8 +206,8 @@ export function ScrollWheelPicker<T extends string | number = string | number>({
                       ? 'text-[14px] text-[#8E8E8E]'
                       : 'text-[16px] text-[#8E8E8E]'
                     : compact
-                      ? 'text-[12px] text-[#4E4E4E]'
-                      : 'text-[14px] text-[#4E4E4E]'
+                      ? 'text-[12px] text-[#7A7A7A]'
+                      : 'text-[14px] text-[#7A7A7A]'
               }`}
             >
               <span className="truncate">{opt?.label ?? ''}</span>
