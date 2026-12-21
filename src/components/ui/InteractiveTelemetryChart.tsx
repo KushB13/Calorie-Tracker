@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { computeNextChartIndex } from '@/utils/a11y';
 
 export interface TelemetryDataPoint {
   date: string;
@@ -209,6 +210,13 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
     setActiveIndex(Math.round(ratio * (data.length - 1)));
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    const next = computeNextChartIndex(activeIndex, data.length, e.key);
+    if (next === null) return;
+    e.preventDefault();
+    setActiveIndex(next === 'clear' ? null : next);
+  };
+
   const activePoint = activeIndex !== null ? data[activeIndex] : null;
   const activeX = activeIndex !== null ? computed.xAt(activeIndex) : 0;
   const barWidth = Math.max(5, Math.min(14, (plotW / Math.max(1, data.length)) * 0.52));
@@ -220,6 +228,8 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
     <div className="relative w-full select-none">
       {activePoint && (
         <div
+          role="status"
+          aria-live="polite"
           className="pointer-events-none absolute -top-2 z-10 px-2.5 py-1.5 rounded-lg bg-[#262626]/95 border border-[#444444] shadow-lg flex items-center gap-2.5 text-[12px] tabular-telemetry whitespace-nowrap"
           style={{
             left: `clamp(6px, calc(${(activeX / width) * 100}% - 68px), calc(100% - 172px))`,
@@ -251,16 +261,16 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-auto touch-pan-y cursor-crosshair overflow-visible"
-        onMouseMove={(e) => handlePointer(e.clientX)}
-        onMouseLeave={() => setActiveIndex(null)}
-        onTouchStart={(e) => {
-          if (e.touches[0]) handlePointer(e.touches[0].clientX);
+        tabIndex={0}
+        className="w-full h-auto touch-pan-y cursor-crosshair overflow-visible focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40 rounded-lg"
+        onPointerDown={(e) => handlePointer(e.clientX)}
+        onPointerMove={(e) => {
+          if (e.pointerType === 'mouse' || e.buttons > 0) handlePointer(e.clientX);
         }}
-        onTouchMove={(e) => {
-          if (e.touches[0]) handlePointer(e.touches[0].clientX);
-        }}
-        onTouchEnd={() => setActiveIndex(null)}
+        onPointerLeave={() => setActiveIndex(null)}
+        onPointerCancel={() => setActiveIndex(null)}
+        onBlur={() => setActiveIndex(null)}
+        onKeyDown={handleKeyDown}
         role="img"
         aria-label={`${primaryLabel} chart`}
       >

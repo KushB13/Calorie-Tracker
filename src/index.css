@@ -397,6 +397,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-up,
+  .animate-pulse,
+  .animate-spin,
+  .animate-bounce,
+  .animate-ping,
   .mf-backdrop-in,
   .mf-screen-enter,
   .mf-drill-enter,

@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { computeNextTabIndex } from '@/utils/a11y';
 
 export interface SegmentedOption<T extends string> {
   value: T;
@@ -52,6 +53,17 @@ export function SegmentedControl<T extends string>({
 
   const showSlidingThumb = thumb !== null && thumb.width > 0;
 
+  const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    const nextIdx = computeNextTabIndex(idx, options.length, e.key);
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const nextOpt = options[nextIdx];
+    if (nextOpt) {
+      onChange(nextOpt.value);
+      btnRefs.current[nextIdx]?.focus();
+    }
+  };
+
   return (
     <div
       ref={listRef}
@@ -86,6 +98,8 @@ export function SegmentedControl<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
+            onKeyDown={(e) => handleKeyDown(e, idx)}
             onClick={() => onChange(opt.value)}
             className={[
               'relative z-10 flex items-center justify-center gap-1 rounded-full font-medium transition-colors duration-[180ms] cursor-pointer whitespace-nowrap min-h-[36px]',

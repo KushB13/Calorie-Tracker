@@ -328,6 +328,23 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
   const [thinking, setThinking] = useState(false);
   const [stageMood, setStageMood] = useState<BuddyMood>('happy');
   const [stageFacing, setStageFacing] = useState<'left' | 'right'>('right');
+  const [keyboardOffsetPx, setKeyboardOffsetPx] = useState(0);
+
+  useEffect(() => {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!vv) return;
+    const updateOffset = () => {
+      const occluded = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      setKeyboardOffsetPx(occluded > 80 ? occluded : 0);
+    };
+    updateOffset();
+    vv.addEventListener('resize', updateOffset);
+    vv.addEventListener('scroll', updateOffset);
+    return () => {
+      vv.removeEventListener('resize', updateOffset);
+      vv.removeEventListener('scroll', updateOffset);
+    };
+  }, []);
 
   useEffect(() => {
     if (messages.length === 0) {
@@ -895,7 +912,10 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
       </div>
 
       {/* Pinned MacroFactor-Style Bottom Prompt & Chat Pill Bar */}
-      <div className="fixed bottom-[66px] left-1/2 -translate-x-1/2 w-full max-w-[430px] z-25 bg-gradient-to-t from-[#121212] via-[#121212]/95 to-transparent px-3.5 pt-3 pb-2.5 space-y-2">
+      <div
+        className="fixed left-1/2 -translate-x-1/2 w-full max-w-[430px] z-25 bg-gradient-to-t from-[#121212] via-[#121212]/95 to-transparent px-3.5 pt-3 pb-2.5 space-y-2"
+        style={{ bottom: keyboardOffsetPx > 0 ? `${keyboardOffsetPx}px` : '66px' }}
+      >
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {quickPrompts.map((p) => (
             <button
@@ -918,6 +938,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
         >
           <input
             type="text"
+            aria-label={`Message ${def.name}`}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={`Ask ${def.name} anything or update your plan...`}

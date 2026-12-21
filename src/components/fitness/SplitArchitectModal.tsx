@@ -256,8 +256,11 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
 
           {/* Joint / Injury Notes */}
           <div className="space-y-1.5">
-            <label className="type-micro-label block">JOINT / EQUIPMENT PREFERENCES</label>
+            <label htmlFor="split-injury-notes" className="type-micro-label block">
+              JOINT / EQUIPMENT PREFERENCES
+            </label>
             <input
+              id="split-injury-notes"
               type="text"
               placeholder="e.g., shoulder-friendly pressing, avoid heavy axial loading"
               value={injuryNotes}

@@ -509,13 +509,15 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
         {/* 2. RADIO SINGLE SELECT CARDS (Duotone MacroFactor SVG badges + crisp design.md borders) */}
         {currentNode.inputType === 'single_select' && (
-          <div className="space-y-3">
+          <div className="space-y-3" role="radiogroup" aria-label={currentNode.title(answers)}>
             {options.map((opt) => {
               const selected = String(currentVal) === opt.value;
               return (
                 <button
                   key={opt.value}
                   type="button"
+                  role="radio"
+                  aria-checked={selected}
                   onClick={() => setAnswer(currentNode.id, opt.value)}
                   className={`w-full text-left px-4 py-3.5 rounded-[14px] transition-all cursor-pointer flex items-center justify-between gap-3.5 ${
                     selected
@@ -552,7 +554,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
         {/* 3. MULTI-SELECT CHIPS (Equipment, Allergies, Joints, Supplements, Priority Micronutrients) */}
         {currentNode.inputType === 'multi_select' && (
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5" role="group" aria-label={currentNode.title(answers)}>
             {options.map((opt) => {
               const arr = Array.isArray(currentVal) ? (currentVal as string[]) : [];
               const selected = arr.includes(opt.value);
@@ -564,6 +566,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 <button
                   key={opt.value}
                   type="button"
+                  aria-pressed={selected}
                   onClick={toggle}
                   className={`px-3.5 py-3 rounded-[14px] text-left text-[13.5px] transition-all cursor-pointer flex items-center justify-between gap-2 ${
                     selected
@@ -730,7 +733,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
         {/* 7. 3x3 VISUAL BODY FAT TORSO GRID (#222222 matte surfaces per docs/design.md) */}
         {currentNode.inputType === 'body_fat_grid' && (
-          <div className="space-y-3">
+          <div className="space-y-3" role="radiogroup" aria-label={currentNode.title(answers)}>
             <div className="grid grid-cols-3 gap-2.5">
               {options.map((opt, idx) => {
                 const selected = String(currentVal) === opt.value;
@@ -738,6 +741,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   <button
                     key={opt.value}
                     type="button"
+                    role="radio"
+                    aria-checked={selected}
                     onClick={() => setAnswer(currentNode.id, opt.value)}
                     className={`relative rounded-xl overflow-hidden bg-[#222222] pt-2 pb-1.5 transition-all cursor-pointer flex flex-col items-center ${
                       selected
@@ -761,6 +766,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             </div>
             <button
               type="button"
+              role="radio"
+              aria-checked={currentVal === 'unknown'}
               onClick={() => setAnswer(currentNode.id, 'unknown')}
               className={`w-full py-3.5 rounded-[14px] border text-[13.5px] font-semibold cursor-pointer transition-colors ${
                 currentVal === 'unknown'
@@ -801,7 +808,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
         {/* 9. TOGGLE */}
         {currentNode.inputType === 'toggle' && (
-          <div className="space-y-3">
+          <div className="space-y-3" role="radiogroup" aria-label={currentNode.title(answers)}>
             {[
               { val: true, label: 'Yes, Enable', icon: 'check' },
               { val: false, label: 'No, Not Right Now', icon: 'x' },
@@ -811,6 +818,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 <button
                   key={String(opt.val)}
                   type="button"
+                  role="radio"
+                  aria-checked={selected}
                   onClick={() => setAnswer(currentNode.id, opt.val)}
                   className={`w-full px-4 py-3.5 rounded-[14px] flex items-center justify-between cursor-pointer transition-all ${
                     selected

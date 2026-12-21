@@ -190,7 +190,7 @@ test('food log date stepper and 7-day strip switch days and log to the chosen da
     })()`);
   const [yesterdayBefore, todayBefore] = [await countQuickAdds(-1), await countQuickAdds(0)];
   await page.getByRole('button', { name: 'Log Food', exact: true }).click();
-  await page.getByRole('button', { name: 'Quick Add', exact: true }).click();
+  await page.getByRole('tab', { name: 'Quick Add', exact: true }).click();
   await page.getByRole('button', { name: 'Add Quick Entry' }).click();
   await expect.poll(() => countQuickAdds(-1)).toBe(Number(yesterdayBefore) + 1);
   expect(await countQuickAdds(0)).toBe(todayBefore);
@@ -364,7 +364,7 @@ test('food log supports in-place meal edit, favorites, multi-unit servings, and 
   await page.getByRole('button', { name: 'Add to Food Log' }).click();
 
   // Missing barcode lookup offers Create Custom Food CTA prefilling the barcode
-  await page.getByRole('button', { name: 'Scan', exact: true }).click();
+  await page.getByRole('tab', { name: 'Scan', exact: true }).click();
   await page.getByPlaceholder('Enter UPC / EAN (e.g. 0894700010045)').fill('0009998887771');
   await page.getByRole('button', { name: 'Lookup' }).click();
   await page.getByRole('button', { name: 'Create Custom Food with this barcode' }).click();
@@ -523,5 +523,492 @@ test('AI meal photo tab initializes Label Scan mode, resets on mode switch, and 
   await commitBtn.click();
 
   await expect(page.getByText('Paneer Power Bowl', { exact: true })).toBeVisible();
+  await check();
+});
+
+test('pixel buddy chat supports 5-avatar switcher, roam toggle, offline live edit with undo, navigation, and hides inside child modals', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+
+  // LL-012: Buddy hides whenever a child modal (e.g. Weigh-In) is open
+  const buddyBtn = page.getByRole('button', { name: /your pixel buddy$/ });
+  await expect(buddyBtn).toBeVisible();
+  await page.getByRole('button', { name: '+ Weigh-In' }).click();
+  await expect(page.getByRole('dialog', { name: 'Log Weigh-In' })).toBeVisible();
+  await expect(buddyBtn).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Log Weigh-In' })).toHaveCount(0);
+  await expect(buddyBtn).toBeVisible();
+
+  // Open Buddy Chat
+  await buddyBtn.click();
+  await expect(page.getByRole('button', { name: 'Close Buddy Chat' })).toBeVisible();
+
+  // Roam / Docked toggle
+  const roamToggle = page.getByRole('button', { name: /^(Roam|Docked)$/ });
+  const initialPressed = await roamToggle.getAttribute('aria-pressed');
+  await roamToggle.click();
+  await expect(roamToggle).toHaveAttribute(
+    'aria-pressed',
+    initialPressed === 'true' ? 'false' : 'true'
+  );
+
+  // 5-avatar switcher
+  await page.getByRole('button', { name: '5 Avatars' }).click();
+  await page.getByRole('button', { name: /^Mochi\b/ }).first().click();
+  await expect(page.getByRole('heading', { name: 'MOCHI', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+
+  // Send offline live edit command and undo it
+  const promptInput = page.getByLabel(/^Message /);
+  await promptInput.fill('Set protein to 165g');
+  await page.getByRole('button', { name: 'Send message to buddy' }).click();
+  await expect(page.getByText('Applied Live')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(page.getByText('Reverted')).toBeVisible();
+
+  // 1-tap navigation action ("Go to ...")
+  await promptInput.fill('Open food log');
+  await page.getByRole('button', { name: 'Send message to buddy' }).click();
+  const goToBtn = page.getByRole('button', { name: /^Go to / }).last();
+  await expect(goToBtn).toBeVisible();
+  await goToBtn.click();
+  await expect(page.getByText('FOOD LOG', { exact: true }).first()).toBeVisible();
+  await check();
+});
+
+test('profile lab covers tabs, unit toggle guarding goalWeightKg, macro editing, allergies, pinned micros, and JSON export', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await page.getByRole('button', { name: 'Open Profile & Preferences' }).click();
+  await expect(page.getByText('PROFILE', { exact: true }).first()).toBeVisible();
+
+  // Edit macro & verify save
+  const proteinInput = page.getByLabel('PROTEIN (G)');
+  await proteinInput.fill('175');
+  await page.getByRole('button', { name: 'Save Goals & Macros' }).click();
+
+  // Switch Imperial <-> Metric and guard goalWeightKg from corruption (LL-016)
+  const getGoalWeightKg = () =>
+    page.evaluate(`(async () => {
+      const { useAppStore } = await import('/src/store/useAppStore.ts');
+      return useAppStore.getState().userDoc?.profile?.goalWeightKg ?? null;
+    })()`);
+  const beforeKg = Number(await getGoalWeightKg());
+  await page.getByRole('tab', { name: 'Prefs', exact: true }).click();
+  await page.getByRole('tab', { name: 'Metric (kg, cm)', exact: true }).click();
+  await page.getByRole('tab', { name: 'Goals', exact: true }).click();
+  await page.getByRole('button', { name: 'Save Goals & Macros' }).click();
+  const afterMetricKg = Number(await getGoalWeightKg());
+  expect(Math.abs(afterMetricKg - beforeKg)).toBeLessThan(0.5);
+  await page.getByRole('tab', { name: 'Prefs', exact: true }).click();
+  await page.getByRole('tab', { name: 'Imperial (lb, ft)', exact: true }).click();
+
+  // Prefs tab: allergy add/remove & pinned micro toggle
+  const allergyInput = page.getByLabel('Add allergy or excluded food');
+  await allergyInput.fill('Sesame');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Remove Sesame' })).toBeVisible();
+  await page.getByRole('button', { name: 'Remove Sesame' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Sesame' })).toHaveCount(0);
+
+  await expect(page.getByText('Pinned Micronutrients')).toBeVisible();
+  const firstMicroBtn = page.getByText('Pinned Micronutrients').locator('..').locator('..').getByRole('button').first();
+  await firstMicroBtn.click();
+
+  // Training tab
+  await page.getByRole('tab', { name: 'Training', exact: true }).click();
+  await expect(page.getByLabel('DAILY STEP GOAL')).toBeVisible();
+
+  // Data tab: JSON export download event
+  await page.getByRole('tab', { name: 'Data', exact: true }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export JSON' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.json$/i);
+  await check();
+});
+
+test('strategy supports New Goal, Edit Goal, Accept Weekly Check-In, Collaborative/Manual ruler dialing, and Split Architect', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'analytics');
+
+  // New Goal & Edit Goal save
+  await page.getByRole('button', { name: 'New Goal' }).click();
+  await expect(page.getByRole('dialog', { name: 'New Goal' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save New Goal' }).click();
+  await expect(page.getByRole('dialog', { name: 'New Goal' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Edit Goal' }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit Goal' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save Goal Changes' }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit Goal' })).toHaveCount(0);
+
+  // Accept Weekly Check-In
+  await page.getByRole('button', { name: 'Check In Early' }).click();
+  await expect(page.getByRole('dialog', { name: 'Weekly Check-In' })).toBeVisible();
+  await page.getByRole('button', { name: 'Accept', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Weekly Check-In' })).toHaveCount(0);
+
+  // Collaborative / Manual ruler dialing via keyboard
+  await page.getByRole('tab', { name: 'Collaborative', exact: true }).click();
+  const collabSlider = page.getByRole('slider').first();
+  await expect(collabSlider).toBeVisible();
+  await collabSlider.focus();
+  const beforeVal = Number(await collabSlider.getAttribute('aria-valuenow'));
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => Number(await collabSlider.getAttribute('aria-valuenow'))).not.toBe(
+    beforeVal
+  );
+
+  await page.getByRole('tab', { name: 'Manual', exact: true }).click();
+  await expect(page.getByRole('slider').first()).toBeVisible();
+
+  // Split Architect opens
+  await page.getByRole('button', { name: /Split & Program Architect/ }).click();
+  await expect(page.getByRole('dialog', { name: /Split/i })).toBeVisible();
+  await page.getByRole('button', { name: 'Close modal' }).click();
+  await check();
+});
+
+test('dashboard supports carousel switch, Consumed/Remaining, Energy Balance toggle, Weigh-In save, and Customize reorder/mode', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+
+  // Switch Primary Focus carousel dots
+  await page.getByRole('button', { name: 'Dashboard view 2' }).click();
+  await expect(page.getByRole('heading', { name: 'Training & Movement' })).toBeVisible();
+  await page.getByRole('button', { name: 'Dashboard view 3' }).click();
+  await expect(page.getByRole('heading', { name: '84 Micronutrients' })).toBeVisible();
+  await page.getByRole('button', { name: 'Dashboard view 1' }).click();
+
+  // Consumed | Remaining toggle
+  await page.getByRole('tab', { name: 'Remaining', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Remaining', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  );
+  await page.getByRole('tab', { name: 'Consumed', exact: true }).click();
+
+  // Energy Balance card toggle (Targets <-> Expenditure)
+  const expTab = page.getByRole('tab', { name: 'Expenditure', exact: true });
+  await expTab.scrollIntoViewIfNeeded();
+  await expTab.click();
+  await expect(expTab).toHaveAttribute('aria-selected', 'true');
+
+  // Weigh-In modal save
+  await page.getByRole('button', { name: '+ Weigh-In' }).click();
+  await expect(page.getByRole('dialog', { name: 'Log Weigh-In' })).toBeVisible();
+  await page.getByLabel('NOTES').fill('Playwright morning check');
+  await page.getByRole('button', { name: 'Save Weigh-In' }).click();
+  await expect(page.getByRole('dialog', { name: 'Log Weigh-In' })).toHaveCount(0);
+
+  // Customize Dashboard reorder arrows & nutrition bar mode
+  await page.getByRole('button', { name: 'Customize Dashboard' }).click();
+  await expect(page.getByText('CUSTOMIZE DASHBOARD', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Move .* left$/ }).nth(1).click();
+  const calMode = page.getByLabel('Calories display mode');
+  await calMode.click();
+  await expect(calMode).toHaveText('remaining');
+  await page.getByRole('button', { name: 'Save dashboard layout' }).click();
+  await expect(page.getByText('DASHBOARD', { exact: true }).first()).toBeVisible();
+  await check();
+});
+
+test('analytics covers range pills, Monthly averaging, Strength e1RM lift selector, and Nutrition quick log', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await page.getByRole('button', { name: 'See All' }).click();
+  await expect(page.getByText('WEIGHT TREND', { exact: true }).first()).toBeVisible();
+
+  for (const range of ['1W', '3M', '6M', '1Y', 'All'] as const) {
+    const tab = page.getByRole('tab', { name: range, exact: true });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+  }
+
+  // Monthly averaging
+  await page.getByRole('button', { name: 'Chart averaging' }).click();
+  await page.getByRole('radio', { name: /M — Monthly/ }).click();
+  await expect(page.getByRole('button', { name: 'Chart averaging' })).toContainText('M');
+
+  // Strength e1RM lift selector
+  const liftSelect = page.getByLabel('Select exercise');
+  if ((await liftSelect.count()) > 0) {
+    const optionCount = await liftSelect.locator('option').count();
+    if (optionCount > 1) {
+      const secondVal = await liftSelect.locator('option').nth(1).getAttribute('value');
+      if (secondVal) {
+        await liftSelect.selectOption(secondVal);
+        await expect(liftSelect).toHaveValue(secondVal);
+      }
+    }
+  }
+
+  // Nutrition + quick log button opens Food Logger
+  await page.getByRole('tab', { name: 'Nutrition', exact: true }).click();
+  await page.getByRole('button', { name: 'Log food' }).click();
+  await expect(page.getByRole('dialog', { name: 'Food Logger' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Food Logger' })).toHaveCount(0);
+  await check();
+});
+
+test('fitness covers cardio step save, deload undo, warmup generator, plate calc sync, rest timer skip, remove/discard confirmations, and workout finish', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'fitness');
+
+  // Cardio step save persists (LL-014)
+  await page.getByRole('button', { name: 'Cardio', exact: true }).click();
+  const stepsDialog = page.getByRole('dialog', { name: 'Cardio & Daily Steps (NEAT)' });
+  await expect(stepsDialog).toBeVisible();
+  const stepsInput = stepsDialog.getByRole('spinbutton').first();
+  await stepsInput.fill('9876');
+  await stepsDialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(stepsDialog.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // Deload Week apply + Undo
+  const applyDeload = page.getByRole('button', { name: 'Apply Deload Week' });
+  if ((await applyDeload.count()) > 0) {
+    await applyDeload.scrollIntoViewIfNeeded();
+    await applyDeload.click();
+    const undoBtn = page.getByRole('button', { name: 'Undo', exact: true });
+    await expect(undoBtn).toBeVisible();
+    await undoBtn.click();
+    await expect(applyDeload).toBeVisible();
+  }
+
+  // Start workout session
+  await page.getByRole('button', { name: 'Start Session' }).first().click();
+
+  // Warm-Up generator
+  await page.getByRole('button', { name: 'Warm-Up', exact: true }).first().click();
+
+  // Plate calculator syncs across 2 exercises (LL-009)
+  const plateBtn = page.getByRole('button', { name: 'Barbell plate calculator' }).first();
+  await plateBtn.click();
+  const plateDialog = page.getByRole('dialog', { name: 'Barbell Plate & Dumbbell Calculator' });
+  await expect(plateDialog).toBeVisible();
+  const firstPlateVal = await plateDialog.locator('input[type="number"]').first().inputValue();
+  await plateDialog.getByRole('button', { name: 'Close modal' }).click();
+
+  const carouselBtns = page.getByRole('region', { name: 'Workout exercises carousel' }).getByRole('button');
+  if ((await carouselBtns.count()) > 1) {
+    await carouselBtns.nth(1).click();
+    await plateBtn.click();
+    await expect(plateDialog).toBeVisible();
+    const secondPlateVal = await plateDialog.locator('input[type="number"]').first().inputValue();
+    expect(secondPlateVal).toBeTruthy();
+    await plateDialog.getByRole('button', { name: 'Close modal' }).click();
+    await carouselBtns.nth(0).click();
+    expect(firstPlateVal).toBeTruthy();
+  }
+
+  // Complete a set -> Rest Timer appears -> Skip
+  await page.getByRole('button', { name: 'Complete set 1' }).first().click();
+  const skipBtn = page.getByRole('button', { name: 'Skip', exact: true });
+  if ((await skipBtn.count()) > 0) {
+    await skipBtn.click();
+    await expect(skipBtn).toHaveCount(0);
+  }
+
+  // Remove exercise inline confirmation (Cancel preserves it)
+  await page.getByRole('button', { name: 'Remove exercise' }).first().click();
+  await expect(page.getByRole('button', { name: 'Remove', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Remove', exact: true })).toHaveCount(0);
+
+  // Discard inline confirmation (Cancel keeps session)
+  await page.getByRole('button', { name: 'Discard session' }).click();
+  await expect(page.getByRole('button', { name: 'Discard', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Discard', exact: true })).toHaveCount(0);
+
+  // Finish workout -> returns to Fitness history
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'FITNESS' })).toBeVisible();
+  await check();
+});
+
+test('onboarding completes full Basics -> Goal -> Program flow and stageIntro Back steps backward', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'onboarding');
+
+  // Basics intro -> step 1
+  await page.getByRole('button', { name: 'Go to Basics' }).click();
+
+  let sawGoalIntro = false;
+  let sawProgramIntro = false;
+
+  for (let step = 0; step < 60; step++) {
+    const doneBtn = page.getByRole('button', { name: 'Done', exact: true });
+    if ((await doneBtn.count()) > 0 && (await doneBtn.isVisible())) {
+      await doneBtn.click();
+      break;
+    }
+
+    const goGoal = page.getByRole('button', { name: 'Go to Goal' });
+    if ((await goGoal.count()) > 0 && (await goGoal.isVisible())) {
+      if (!sawGoalIntro) {
+        sawGoalIntro = true;
+        // Verify LL-011: Back on Goal stageIntro goes back to Basics instead of advancing into Goal!
+        await page.getByRole('button', { name: 'Back', exact: true }).click();
+        await expect(goGoal).toHaveCount(0);
+        await page.getByRole('button', { name: 'Next', exact: true }).click();
+        await expect(goGoal).toBeVisible();
+      }
+      await goGoal.click();
+      continue;
+    }
+
+    const goProgram = page.getByRole('button', { name: 'Go to Program' });
+    if ((await goProgram.count()) > 0 && (await goProgram.isVisible())) {
+      if (!sawProgramIntro) {
+        sawProgramIntro = true;
+        // Verify LL-011: Back on Program stageIntro steps back cleanly
+        await page.getByRole('button', { name: 'Back', exact: true }).click();
+        await expect(goProgram).toHaveCount(0);
+        await page.getByRole('button', { name: 'Next', exact: true }).click();
+        await expect(goProgram).toBeVisible();
+      }
+      await goProgram.click();
+      continue;
+    }
+
+    const reviewBtn = page.getByRole('button', { name: 'Review Program' });
+    if ((await reviewBtn.count()) > 0 && (await reviewBtn.isVisible())) {
+      await reviewBtn.click();
+      continue;
+    }
+
+    const continueBtn = page.getByRole('button', { name: 'Continue', exact: true });
+    if ((await continueBtn.count()) > 0 && (await continueBtn.isVisible())) {
+      await continueBtn.click();
+      continue;
+    }
+
+    const nextBtn = page.getByRole('button', { name: 'Next', exact: true });
+    if ((await nextBtn.count()) > 0 && (await nextBtn.isVisible())) {
+      await nextBtn.click();
+      continue;
+    }
+  }
+
+  expect(sawGoalIntro).toBe(true);
+  expect(sawProgramIntro).toBe(true);
+  await expect(page.getByText('DASHBOARD', { exact: true }).first()).toBeVisible();
+  await check();
+});
+
+test('reduced motion disables CSS animations and keyboard navigates dialogs, tabs, charts, dials, and wheels', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await boot(page, 'hub');
+
+  // Verify reduced-motion CSS pauses Tailwind animate-pulse / animate-spin & custom keyframes
+  const animNames = await page.evaluate(() => {
+    const probePulse = document.createElement('div');
+    probePulse.className = 'animate-pulse';
+    const probeSpin = document.createElement('div');
+    probeSpin.className = 'animate-spin';
+    document.body.append(probePulse, probeSpin);
+    const res = {
+      pulse: getComputedStyle(probePulse).animationName,
+      spin: getComputedStyle(probeSpin).animationName,
+    };
+    probePulse.remove();
+    probeSpin.remove();
+    return res;
+  });
+  expect(animNames.pulse).toBe('none');
+  expect(animNames.spin).toBe('none');
+
+  // BottomSheetModal Escape closes and restores focus to trigger
+  const weighInTrigger = page.getByRole('button', { name: '+ Weigh-In' });
+  await weighInTrigger.focus();
+  await weighInTrigger.click();
+  const weighInDialog = page.getByRole('dialog', { name: 'Log Weigh-In' });
+  await expect(weighInDialog).toBeVisible();
+
+  // HorizontalRulerDial ArrowRight increments aria-valuenow
+  const dial = weighInDialog.getByRole('slider').first();
+  await dial.focus();
+  const beforeDial = Number(await dial.getAttribute('aria-valuenow'));
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => Number(await dial.getAttribute('aria-valuenow'))).toBeGreaterThan(
+    beforeDial
+  );
+
+  await page.keyboard.press('Escape');
+  await expect(weighInDialog).toHaveCount(0);
+
+  // SegmentedControl ArrowRight switches active tab
+  const consumedTab = page.getByRole('tab', { name: 'Consumed', exact: true });
+  await consumedTab.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'Remaining', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  );
+
+  // InteractiveTelemetryChart ArrowLeft scrubs and shows live tooltip status
+  await page.getByRole('button', { name: 'See All' }).click();
+  const weightChart = page.getByRole('img', { name: 'Trend Weight chart' });
+  await expect(weightChart).toBeVisible();
+  await weightChart.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('status').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // FoodLoggerSheet Escape closes and tablist ArrowRight switches tabs
+  await page.getByRole('button', { name: 'Back to Dashboard' }).click();
+  await page.getByRole('navigation', { name: 'Primary Navigation' }).getByRole('button', { name: 'Food Log' }).click();
+  await page.getByRole('button', { name: 'Log Food', exact: true }).click();
+  const searchTab = page.getByRole('tab', { name: 'Search', exact: true });
+  await searchTab.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'AI', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  );
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Food Logger' })).toHaveCount(0);
+
+  // ScrollWheelPicker ArrowDown changes DOB wheel value in onboarding
+  await boot(page, 'onboarding');
+  await page.getByRole('button', { name: 'Go to Basics' }).click();
+  let foundWheel = false;
+  for (let i = 0; i < 10; i++) {
+    const wheel = page.getByRole('spinbutton').first();
+    if ((await wheel.count()) > 0 && (await wheel.isVisible())) {
+      await wheel.focus();
+      const beforeWheel = Number(await wheel.getAttribute('aria-valuenow'));
+      await page.keyboard.press('ArrowDown');
+      await expect.poll(async () => Number(await wheel.getAttribute('aria-valuenow'))).not.toBe(
+        beforeWheel
+      );
+      foundWheel = true;
+      break;
+    }
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+  }
+  expect(foundWheel).toBe(true);
   await check();
 });

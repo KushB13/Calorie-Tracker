@@ -28,6 +28,7 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
   compact = false,
   decimals = 1,
 }) => {
+  const inputId = React.useId();
   const [isFocused, setIsFocused] = React.useState(false);
   const [draft, setDraft] = React.useState(Number.isNaN(value) ? '' : String(value));
 
@@ -45,7 +46,11 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
 
   return (
     <div className="flex flex-col gap-1">
-      {label && <span className="type-micro-label">{label}</span>}
+      {label && (
+        <label htmlFor={inputId} className="type-micro-label">
+          {label}
+        </label>
+      )}
       <div
         className={`inline-flex items-center rounded-xl bg-[#262626] border border-[#343434] overflow-hidden ${
           compact ? 'h-9' : 'h-11'
@@ -64,6 +69,8 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
 
         <div className="flex items-center justify-center flex-1 min-w-0 px-1">
           <input
+            id={inputId}
+            aria-label={label ? undefined : `Value${unit ? ` (${unit})` : ''}`}
             type="number"
             inputMode="decimal"
             step={step}

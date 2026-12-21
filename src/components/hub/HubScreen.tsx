@@ -535,6 +535,12 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                       <button
                         key={dateKey}
                         type="button"
+                        aria-pressed={active}
+                        aria-label={parseLocalDateKey(dateKey).toLocaleDateString('en-US', {
+                          weekday: 'long',
+                          month: 'long',
+                          day: 'numeric',
+                        })}
                         onClick={() => setSelectedDate(dateKey)}
                         className={`flex flex-col items-center py-2 px-1 rounded-[12px] transition-all cursor-pointer ${
                           active

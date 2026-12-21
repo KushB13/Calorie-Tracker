@@ -593,8 +593,11 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
 
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-2">
-                  <label className="type-micro-label block mb-1">DISPLAY NAME</label>
+                  <label htmlFor="profile-display-name" className="type-micro-label block mb-1">
+                    DISPLAY NAME
+                  </label>
                   <input
+                    id="profile-display-name"
                     type="text"
                     value={nameDraft}
                     onChange={(e) => setNameDraft(e.target.value)}
@@ -602,8 +605,11 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="type-micro-label block mb-1">AGE</label>
+                  <label htmlFor="profile-age" className="type-micro-label block mb-1">
+                    AGE
+                  </label>
                   <input
+                    id="profile-age"
                     type="number"
                     value={ageDraft}
                     onChange={(e) => setAgeDraft(e.target.value)}
@@ -614,10 +620,11 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="type-micro-label block mb-1">
+                  <label htmlFor="profile-goal-weight" className="type-micro-label block mb-1">
                     GOAL WEIGHT ({wtUnit.toUpperCase()})
                   </label>
                   <input
+                    id="profile-goal-weight"
                     type="number"
                     step="0.1"
                     placeholder="Optional"
@@ -627,8 +634,11 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="type-micro-label block mb-1">CALORIES (KCAL)</label>
+                  <label htmlFor="profile-calories" className="type-micro-label block mb-1">
+                    CALORIES (KCAL)
+                  </label>
                   <input
+                    id="profile-calories"
                     type="number"
                     value={calDraft}
                     onChange={(e) => setCalDraft(e.target.value)}
@@ -639,8 +649,11 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="type-micro-label block mb-1 text-[#F5805B]">PROTEIN (G)</label>
+                  <label htmlFor="profile-protein" className="type-micro-label block mb-1 text-[#F5805B]">
+                    PROTEIN (G)
+                  </label>
                   <input
+                    id="profile-protein"
                     type="number"
                     value={protDraft}
                     onChange={(e) => setProtDraft(e.target.value)}
@@ -648,8 +661,11 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="type-micro-label block mb-1 text-[#50B87F]">CARBS (G)</label>
+                  <label htmlFor="profile-carbs" className="type-micro-label block mb-1 text-[#50B87F]">
+                    CARBS (G)
+                  </label>
                   <input
+                    id="profile-carbs"
                     type="number"
                     value={carbDraft}
                     onChange={(e) => setCarbDraft(e.target.value)}
@@ -657,8 +673,11 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="type-micro-label block mb-1 text-[#F8D053]">FAT (G)</label>
+                  <label htmlFor="profile-fat" className="type-micro-label block mb-1 text-[#F8D053]">
+                    FAT (G)
+                  </label>
                   <input
+                    id="profile-fat"
                     type="number"
                     value={fatDraft}
                     onChange={(e) => setFatDraft(e.target.value)}
@@ -833,6 +852,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 <form onSubmit={handleAddAllergy} className="flex gap-2">
                   <input
                     type="text"
+                    aria-label="Add allergy or excluded food"
                     placeholder="Add allergy (e.g. Peanuts, Soy)..."
                     value={allergyDraft}
                     onChange={(e) => setAllergyDraft(e.target.value)}
@@ -981,8 +1001,11 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
 
               <div className="pt-2 border-t border-[#2A2A2A] flex items-end gap-2">
                 <div className="flex-1">
-                  <label className="type-micro-label block mb-1">DAILY STEP GOAL</label>
+                  <label htmlFor="profile-step-goal" className="type-micro-label block mb-1">
+                    DAILY STEP GOAL
+                  </label>
                   <input
+                    id="profile-step-goal"
                     type="number"
                     step={500}
                     value={stepGoalDraft}
@@ -1059,8 +1082,9 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                     <input
                       type="file"
                       accept="image/*"
+                      aria-label="Upload progress photo"
                       onChange={(e) => void handleUploadProgressPhoto(e)}
-                      className="hidden"
+                      className="sr-only"
                     />
                   </label>
                 </div>

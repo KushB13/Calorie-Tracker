@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from '@/utils/a11y';
 
 export interface HorizontalRulerDialProps {
   value: number;
@@ -142,7 +143,7 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
     if (activePointerIdRef.current !== e.pointerId) return;
     releaseActivePointer();
 
-    if (!withMomentum) return;
+    if (!withMomentum || prefersReducedMotion()) return;
     let vel = velocityPxPerMsRef.current; // px/ms
     if (Math.abs(vel) < 0.18) return;
 
