@@ -140,8 +140,8 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
 
   return (
     <div className="min-h-dvh flex flex-col">
-      {/* Upper Matte Charcoal Stage (#1B1B1B) with Goal Action Bar & Dual-Ring Check-In Hero */}
-      <div className="bg-[#1B1B1B] px-5 pt-5 pb-7">
+      {/* Upper Matte Charcoal Stage (#181818) with Goal Action Bar & Dual-Ring Check-In Hero */}
+      <div className="bg-[var(--bg-canvas)] px-5 pt-5 pb-7">
         <header className="flex items-center justify-between mb-4">
           <h1 className="mf-display-title text-[21px]">STRATEGY</h1>
           <button
@@ -225,7 +225,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
                 </span>
               </div>
             </div>
-            <span className="h-8 inline-flex items-center px-3 rounded-full bg-[#2B2B2B] text-[12.5px] font-medium text-[#DCDCDC]">
+            <span className="min-h-[36px] inline-flex items-center px-3.5 rounded-full bg-[#2B2B2B] text-[13px] font-medium text-[#DCDCDC] shrink-0">
               {userDoc.activePlan.checkInDay}s
             </span>
           </div>
@@ -347,7 +347,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
               </div>
             </div>
           </div>
-          <span className="px-3.5 py-1.5 rounded-full bg-white text-[#121212] text-[12px] font-semibold shrink-0">
+          <span className="min-h-[36px] inline-flex items-center px-3.5 rounded-full bg-white text-[#121212] text-[13px] font-semibold shrink-0">
             Design
           </span>
         </button>
@@ -365,7 +365,13 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
                 <span className="text-[#A882F6]">
                   {ci.previousTDEE} → {ci.newTDEE} kcal
                 </span>
-                <span className="capitalize text-[#50B87F]">{ci.status}</span>
+                <span
+                  className={`capitalize font-medium ${
+                    ci.status === 'accepted' ? 'text-[#50B87F]' : 'text-[#B0B0B0]'
+                  }`}
+                >
+                  {ci.status}
+                </span>
               </div>
             ))}
           </div>

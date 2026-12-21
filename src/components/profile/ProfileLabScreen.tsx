@@ -20,6 +20,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { useBuddyStore } from '@/store/useBuddyStore';
 import { BuddyPickerGrid } from '@/components/buddy/BuddyPickerGrid';
 import { BUDDY_SPRITES } from '@/components/buddy/buddySprites';
+import { InvertedToggleSwitch } from '@/components/ui/InvertedToggleSwitch';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { performSignOut } from '@/components/AuthGate';
 import { reconcileSafeMacroTargets } from '@/lib/adaptiveEngine';
@@ -402,8 +403,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
 
   return (
     <div className="min-h-dvh flex flex-col bg-[#121212]">
-      {/* Sticky Top Header (#1B1B1B — matches DASHBOARD, STRATEGY) */}
-      <header className="sticky top-0 z-20 bg-[#1B1B1B]/95 backdrop-blur-md border-b border-[#262626] px-4 h-16 flex items-center justify-between gap-2">
+      {/* Sticky Top Header (#181818 — matches DASHBOARD, STRATEGY) */}
+      <header className="sticky top-0 z-20 bg-[var(--bg-canvas)]/95 backdrop-blur-md border-b border-[#262626] px-4 h-16 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBack}
@@ -431,8 +432,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         </div>
       )}
 
-      {/* Upper Identity Banner (#1B1B1B) */}
-      <div className="bg-[#1B1B1B] px-4 pt-4 pb-4 space-y-3 border-b border-[#262626]">
+      {/* Upper Identity Banner (#181818) */}
+      <div className="bg-[var(--bg-canvas)] px-4 pt-4 pb-4 space-y-3 border-b border-[#262626]">
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-12 h-12 rounded-full bg-[#2B2B2B] border border-[#444444] flex items-center justify-center text-white font-bold text-[18px] shrink-0">
             {(userDoc.profile.displayName || 'A').charAt(0).toUpperCase()}
@@ -707,17 +708,11 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                   <div className="text-[13px] font-medium text-white">Cycle Phase Tagging</div>
                   <div className="text-[12px] text-[#B0B0B0]">Optional neutral daily tags</div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => toggleCycleTracking(!userDoc.cycleTrackingEnabled)}
-                  className={`px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-semibold cursor-pointer ${
-                    userDoc.cycleTrackingEnabled
-                      ? 'bg-white text-[#121212]'
-                      : 'bg-[#2B2B2B] text-[#B0B0B0]'
-                  }`}
-                >
-                  {userDoc.cycleTrackingEnabled ? 'On' : 'Off'}
-                </button>
+                <InvertedToggleSwitch
+                  checked={userDoc.cycleTrackingEnabled}
+                  label="Cycle Phase Tagging"
+                  onChange={() => toggleCycleTracking(!userDoc.cycleTrackingEnabled)}
+                />
               </div>
 
               {/* Quick-Action Dock Shortcuts */}
@@ -760,17 +755,11 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                   />
                   <span>Pixel Buddy Partner</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setBuddyRoamEnabled(!buddyRoamEnabled)}
-                  className={`px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-semibold cursor-pointer ${
-                    buddyRoamEnabled
-                      ? 'bg-white text-[#121212]'
-                      : 'bg-[#2B2B2B] text-[#B0B0B0]'
-                  }`}
-                >
-                  {buddyRoamEnabled ? 'Roaming On' : 'Docked'}
-                </button>
+                <InvertedToggleSwitch
+                  checked={buddyRoamEnabled}
+                  label="Pixel Buddy Roaming"
+                  onChange={() => setBuddyRoamEnabled(!buddyRoamEnabled)}
+                />
               </div>
               <p className="text-[12px] text-[#B0B0B0]">
                 Choose your 2D pixel companion. Tap your buddy on any screen to chat, ask coaching
@@ -795,9 +784,10 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                     Dairy allowed • filters food search &amp; AI logs
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
+                <InvertedToggleSwitch
+                  checked={userDoc.profile.strictNoMeatFishEggs}
+                  label="Strict No Meat, Fish, or Eggs"
+                  onChange={() =>
                     patchUserDoc(
                       (d) => {
                         d.profile.strictNoMeatFishEggs = !d.profile.strictNoMeatFishEggs;
@@ -806,14 +796,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                       'Dietary guardrail updated'
                     )
                   }
-                  className={`px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-semibold shrink-0 cursor-pointer ${
-                    userDoc.profile.strictNoMeatFishEggs
-                      ? 'bg-[#50B87F] text-[#121212]'
-                      : 'bg-[#2B2B2B] text-[#B0B0B0]'
-                  }`}
-                >
-                  {userDoc.profile.strictNoMeatFishEggs ? 'Active' : 'Off'}
-                </button>
+                />
               </div>
 
               <div className="flex flex-wrap gap-1.5">

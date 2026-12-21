@@ -155,7 +155,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
             max={unitSystem === 'imperial' ? 450 : 205}
             step={unitSystem === 'imperial' ? 0.5 : 0.2}
             unit={weightUnitLabel(unitSystem)}
-            accentColor="#65C486"
+            accentColor="#50B87F"
           />
         </div>
 

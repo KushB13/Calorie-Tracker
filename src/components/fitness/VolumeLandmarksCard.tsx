@@ -19,7 +19,7 @@ export const VolumeLandmarksCard: React.FC<VolumeLandmarksCardProps> = ({ landma
           <span className="w-2 h-2 rounded-full bg-[#A882F6]" /> MAV–MRV
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-[#64748B]" /> Base / Cap
+          <span className="w-2 h-2 rounded-full bg-[var(--color-overflow-accent)]" /> Base / Cap
         </span>
       </div>
       <div className="grid grid-cols-1 gap-2.5">
@@ -35,7 +35,7 @@ export const VolumeLandmarksCard: React.FC<VolumeLandmarksCardProps> = ({ landma
               : m.zone === 'mav_to_mrv'
                 ? '#A882F6'
                 : m.zone === 'above_mrv'
-                  ? '#5C6673'
+                  ? 'var(--color-overflow-accent)'
                   : '#7A7A7A';
 
           return (

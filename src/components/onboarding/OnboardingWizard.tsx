@@ -9,6 +9,7 @@ import {
   type OnboardingAnswers,
   type OnboardingStage,
 } from '@/lib/onboardingEngine';
+import { InvertedToggleSwitch } from '@/components/ui/InvertedToggleSwitch';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { HorizontalRulerDial } from '@/components/ui/HorizontalRulerDial';
 import { ScrollWheelPicker } from '@/components/ui/ScrollWheelPicker';
@@ -218,18 +219,18 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       <div className="mf-mobile-shell flex flex-col bg-[#1B1B1B] text-white">
         <header className="flex items-center justify-between px-4 h-12">
           {stageIntro === 'basics' && !onCancel ? (
-            <div className="w-9 h-9" />
+            <div className="w-10 h-10" />
           ) : (
             <button
               type="button"
               onClick={handleBackNavigation}
               aria-label="Back"
-              className="w-9 h-9 flex items-center justify-start text-white cursor-pointer"
+              className="w-10 h-10 flex items-center justify-start text-white cursor-pointer"
             >
               <ChevronLeft className="w-6 h-6" />
             </button>
           )}
-          <div className="w-9 h-9" />
+          <div className="w-10 h-10" />
         </header>
 
         <main className="flex-1 px-6 pt-5">
@@ -321,12 +322,12 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               type="button"
               onClick={handleBackNavigation}
               aria-label="Back"
-              className="w-9 h-9 flex items-center justify-start text-white cursor-pointer"
+              className="w-10 h-10 flex items-center justify-start text-white cursor-pointer"
             >
               <ChevronLeft className="w-6 h-6" />
             </button>
             <span className="text-[16px] font-semibold">Set New Goal</span>
-            <div className="w-8" />
+            <div className="w-10" />
           </div>
           <div className="mx-4 h-[3px] rounded-full bg-white" />
         </header>
@@ -429,7 +430,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             type="button"
             onClick={handleBack}
             aria-label="Back"
-            className="w-9 h-9 flex items-center justify-start text-white cursor-pointer"
+            className="w-10 h-10 flex items-center justify-start text-white cursor-pointer"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
@@ -440,7 +441,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             {safeIdx + 1}/{visibleNodes.length}
           </span>
         </div>
-        <div className="mx-4 h-[3px] rounded-full bg-[#3E3E3E] overflow-hidden">
+        <div className="mx-4 h-[3px] rounded-full bg-[var(--bg-surface-3)] overflow-hidden">
           <div
             className="h-full rounded-full bg-white transition-all duration-300"
             style={{ width: `${stageProgressPct}%` }}
@@ -490,21 +491,11 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center">
                 <Heart className="w-7 h-7 text-[#F5805B] fill-[#F5805B]" />
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={Boolean(currentVal)}
-                onClick={() => setAnswer(currentNode.id, !currentVal)}
-                className={`w-14 h-9 rounded-full p-1 transition-colors cursor-pointer flex items-center ${
-                  currentVal
-                    ? 'bg-white justify-end'
-                    : 'bg-[#2E2E2E] border border-[#555555] justify-start'
-                }`}
-              >
-                <span
-                  className={`w-6 h-6 rounded-full ${currentVal ? 'bg-[#121212]' : 'bg-white'}`}
-                />
-              </button>
+              <InvertedToggleSwitch
+                checked={Boolean(currentVal)}
+                label="Health Sync"
+                onChange={() => setAnswer(currentNode.id, !currentVal)}
+              />
             </div>
             <div>
               <div className="text-[17px] font-bold text-white">Health</div>
@@ -529,7 +520,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   className={`w-full text-left px-4 py-3.5 rounded-[14px] transition-all cursor-pointer flex items-center justify-between gap-3.5 ${
                     selected
                       ? 'bg-[#222222] border-2 border-white'
-                      : 'bg-[#1B1B1B] border-[1.5px] border-[#444444] hover:border-[#666666] hover:bg-[#202020]'
+                      : 'bg-[#1B1B1B] border-[1.5px] border-[#444444] hover:border-[#666666] hover:bg-[var(--bg-surface-1)]'
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
@@ -731,7 +722,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 max={unitSystem === 'imperial' ? 450 : 205}
                 step={unitSystem === 'imperial' ? 0.5 : 0.2}
                 unit={unitSystem === 'imperial' ? 'lb' : 'kg'}
-                accentColor={isPurple ? '#A882F6' : '#65C486'}
+                accentColor={isPurple ? '#A882F6' : '#50B87F'}
               />
             </div>
           );

@@ -36,7 +36,7 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
   max,
   step = 0.5,
   unit,
-  accentColor = '#65C486',
+  accentColor = '#50B87F',
   label,
   compact = false,
   formatValue,

@@ -46,11 +46,15 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
       waterSum += log.waterMl || 0;
       if (log.dailyTotals.calories > 0) {
         loggedDays += 1;
-        const calDiffPct =
-          Math.abs(log.dailyTotals.calories - userDoc.macroTargets.calories) /
-          Math.max(1, userDoc.macroTargets.calories);
+        // Adherence-neutral: never punish eating above target symmetrically via Math.abs.
+        // Credit intake up to target linearly, and keep a calm neutral floor above target.
+        const calRatio = log.dailyTotals.calories / Math.max(1, userDoc.macroTargets.calories);
+        const calScore =
+          calRatio <= 1
+            ? Math.max(0, calRatio)
+            : Math.max(0.75, 1 - (calRatio - 1) * 0.4);
         const proRatio = Math.min(1, log.dailyTotals.proteinG / Math.max(1, userDoc.macroTargets.proteinG));
-        calHitSum += Math.max(0, 1 - calDiffPct * 2.2) * 100;
+        calHitSum += calScore * 100;
         proHitSum += proRatio * 100;
       }
     }

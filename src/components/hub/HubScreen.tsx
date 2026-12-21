@@ -289,7 +289,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       return {
         date: d,
         label: formatShortDate(d),
-        primary: consumed > 0 ? Math.round(consumed) : null,
+        barValue: consumed > 0 ? Math.round(consumed) : null,
         secondary: Math.round(dayBaseline),
       };
     });
@@ -446,8 +446,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
 
   return (
     <div className="min-h-dvh flex flex-col">
-      {/* UPPER MATTE CHARCOAL DASHBOARD HERO (#1B1B1B — Screenshot 29) */}
-      <div className="bg-[#1B1B1B] px-4 pt-5 pb-5">
+      {/* UPPER MATTE CHARCOAL DASHBOARD HERO (#181818) */}
+      <div className="bg-[var(--bg-canvas)] px-4 pt-5 pb-5">
         <header className="flex items-center justify-between mb-5 px-0.5 gap-2">
           <div>
             <div className="text-[12px] font-semibold tracking-[0.04em] text-[#B0B0B0] tabular-telemetry">
@@ -544,25 +544,25 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                       >
                         <div className="flex flex-col gap-2.5 w-full items-center">
                           {dayBars.map((bar, bi) => {
-                            const fillPct = Math.min(100, Math.max(0, Math.round(bar.ratio * 100)));
+                            const fillPct = Math.min(100, Math.max(0, Math.round(bar.ratio * 78)));
                             const hitTarget = bar.ratio >= 0.98;
                             return (
                               <div
                                 key={bi}
-                                className="relative w-[18px] h-[36px] rounded-[3px] bg-[#2D2D2D] overflow-hidden flex items-end justify-center"
+                                className="relative w-[18px] h-[36px] rounded-[3px] bg-[var(--bg-surface-2)] overflow-hidden flex items-end justify-center"
                               >
-                                {/* Top Cap Tick Line (Screenshot 29) */}
-                                <div
-                                  className="absolute top-[4px] inset-x-[4px] h-[2px] rounded-full z-10"
-                                  style={{
-                                    backgroundColor: hitTarget ? '#FFFFFF' : '#6A6A6A',
-                                  }}
-                                />
                                 <div
                                   className="w-[7px] rounded-t-[2px] transition-all duration-300"
                                   style={{
                                     height: `${fillPct}%`,
                                     backgroundColor: bar.color,
+                                  }}
+                                />
+                                {/* Horizontal Target Tick Line at ~78% trough height (bars extend cleanly above) */}
+                                <div
+                                  className="absolute bottom-[78%] inset-x-[3px] h-[2px] rounded-full z-10 pointer-events-none"
+                                  style={{
+                                    backgroundColor: hitTarget ? '#FFFFFF' : 'rgba(255,255,255,0.55)',
                                   }}
                                 />
                               </div>
@@ -658,8 +658,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                   </div>
                 </div>
                 {todayWorkouts[0]?.prsHit.length > 0 && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBBF24]/20 text-[#FBBF24] text-[12px] tabular-telemetry">
-                    <Award className="w-3 h-3" /> {todayWorkouts[0].prsHit.length} PR
+                  <span className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/35 text-[#F8D053] text-[12px] font-semibold tabular-telemetry">
+                    <Award className="w-3.5 h-3.5" /> {todayWorkouts[0].prsHit.length} PR
                   </span>
                 )}
               </div>
@@ -968,7 +968,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                       <div className="text-[12px] uppercase tracking-wider text-[#8E8E8E]">
                         {energyMode === 'targets' ? 'Avg Target' : 'Est. TDEE'}
                       </div>
-                      <div className="text-[14px] font-bold tabular-telemetry text-[#F5805B]">
+                      <div className="text-[14px] font-bold tabular-telemetry text-[#E87E5D]">
                         {energyBalance.avgBaseline}{' '}
                         <span className="text-[12px] font-normal text-[#8E8E8E]">kcal</span>
                       </div>
@@ -987,14 +987,16 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                   <InteractiveTelemetryChart
                     data={energyBalance.points}
                     height={154}
-                    mode="line"
-                    primaryColor="#5B9DF9"
-                    secondaryColor="#F5805B"
-                    primaryLabel="Intake"
+                    mode="combo"
+                    barColor="#5B9DF9"
+                    secondaryColor="#E87E5D"
+                    barLabel="Intake"
                     secondaryLabel={energyMode === 'targets' ? 'Target' : 'TDEE'}
                     unit=" kcal"
                     secondaryAsLine
-                    hollowNodes
+                    secondaryDashed
+                    barsSharePrimaryScale
+                    hidePrimaryLine
                     yAxisRight
                     emptyMessage="Log meals to track your 14-day energy balance."
                   />

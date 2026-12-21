@@ -49,12 +49,12 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
             type="button"
             onClick={onBack}
             aria-label="Back"
-            className="w-9 h-9 flex items-center justify-start text-white cursor-pointer"
+            className="w-10 h-10 flex items-center justify-start text-white cursor-pointer"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
           <span className="text-[16px] font-medium text-white">Set New Program</span>
-          <div className="w-8" />
+          <div className="w-10" />
         </div>
         {/* 100% Full White Progress Bar */}
         <div className="mx-4 h-[3px] rounded-full bg-white" />

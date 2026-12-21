@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { ClearableNumberInput } from '@/components/ui/ClearableNumberInput';
+import { InvertedToggleSwitch } from '@/components/ui/InvertedToggleSwitch';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { BarcodeScanner } from '@/components/nutrition/BarcodeScanner';
@@ -127,7 +128,10 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [aiTextLoading, setAiTextLoading] = useState(false);
   const [photoLoading, setPhotoLoading] = useState(false);
   const [recipeNotice, setRecipeNotice] = useState<string | null>(null);
+  const [recipeError, setRecipeError] = useState<string | null>(null);
   const [recipeLoading, setRecipeLoading] = useState(false);
+  const [quickLogToast, setQuickLogToast] = useState<string | null>(null);
+  const quickLogTimerRef = useRef<number | null>(null);
   const [photoMode, setPhotoMode] = useState<'meal_photo' | 'nutrition_label'>(initialPhotoMode);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoCompressed, setPhotoCompressed] = useState<CompressedPhotoPayload | null>(null);
@@ -333,7 +337,23 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       })
     );
     setSessionLoggedCount((c) => c + 1);
+    setQuickLogToast(`Added ${food.name}`);
+    if (quickLogTimerRef.current !== null) {
+      window.clearTimeout(quickLogTimerRef.current);
+    }
+    quickLogTimerRef.current = window.setTimeout(() => {
+      setQuickLogToast(null);
+      quickLogTimerRef.current = null;
+    }, 2200);
   };
+
+  useEffect(() => {
+    return () => {
+      if (quickLogTimerRef.current !== null) {
+        window.clearTimeout(quickLogTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleSelectFood = (food: FoodItem) => {
     const defaultG = Math.max(1, food.servingSizeG || 100);
@@ -605,10 +625,18 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     if (!recipeText.trim()) return;
     setRecipeLoading(true);
     setRecipeNotice(null);
+    setRecipeError(null);
     try {
       const res = await parseRecipeIngredients(recipeText, strictLactoVeg);
       setRecipeIngredients(res.ingredients);
       setRecipeNotice(res.guardrailNotice || null);
+      if (res.ingredients.length === 0) {
+        setRecipeError('No ingredients could be matched. Try listing amounts like "200g paneer, 150g rice".');
+      }
+    } catch (err) {
+      setRecipeError(
+        err instanceof Error ? err.message : 'Could not parse recipe ingredients right now.'
+      );
     } finally {
       setRecipeLoading(false);
     }
@@ -622,6 +650,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     setRecipeText('');
     setRecipeIngredients([]);
     setRecipeNotice(null);
+    setRecipeError(null);
   };
 
   const handleEditRecipe = (rec: CustomRecipe) => {
@@ -631,6 +660,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     setRecipeServings(rec.servings);
     setRecipeIngredients(rec.ingredients);
     setRecipeNotice(null);
+    setRecipeError(null);
   };
 
   const handleSaveRecipe = (explodeImmediately: boolean) => {
@@ -795,7 +825,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
           </select>
 
           {/* Blue-Accented Calorie Progress Pill (Screenshot 27) */}
-          <div className="h-10 px-4 rounded-full bg-[#1C1C1C] border-2 border-[#5B9DF9] flex items-center gap-1 tabular-telemetry text-[13px] font-semibold text-white">
+          <div className="h-10 px-4 rounded-full bg-[var(--bg-canvas)] border-2 border-[#5B9DF9] flex items-center gap-1 tabular-telemetry text-[13px] font-semibold text-white">
             <span>{consumedKcal}</span>
             <span className="text-[#8E8E8E]">/</span>
             <span>{targets.calories}</span>
@@ -814,7 +844,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
           </div>
 
           {/* MacroFactor Underlined Horizontal Tab Strip (Screenshot 27) */}
-          <div className="flex items-center overflow-x-auto no-scrollbar border-b border-[#2D2D2D] px-2 shrink-0">
+          <div className="flex items-center overflow-x-auto no-scrollbar border-b border-[var(--border-hairline)] px-2 shrink-0">
             {tabs.map((t) => {
               const active = tab === t.id;
               const Icon = t.icon;
@@ -1109,13 +1139,36 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                                 type="button"
                                 onClick={() => quickLogFood(food)}
                                 aria-label={`Quick log ${food.name}`}
-                                className="w-9 h-9 rounded-full bg-[#2C2C2C] hover:bg-white hover:text-[#121212] text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                                className="w-9 h-9 rounded-full bg-[var(--bg-surface-2)] hover:bg-white hover:text-[#121212] text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                               >
                                 <Plus className="w-4 h-4" />
                               </button>
                             </div>
                           );
                         })}
+                        {query.trim().length > 0 &&
+                          !searchingUsda &&
+                          localResults.length === 0 &&
+                          remoteResults.length === 0 && (
+                            <div className="py-8 px-4 text-center space-y-2.5">
+                              <div className="text-[14px] font-medium text-[#DCDCDC]">
+                                No foods match &ldquo;{query.trim()}&rdquo;
+                              </div>
+                              <p className="text-[12.5px] text-[#B0B0B0]">
+                                Try a simpler term, scan a barcode, or create a custom entry.
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCustomFoodName(query.trim());
+                                  setTab('custom');
+                                }}
+                                className="min-h-[36px] px-4 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white cursor-pointer"
+                              >
+                                Create Custom Food
+                              </button>
+                            </div>
+                          )}
                       </div>
                     </div>
                   </div>
@@ -1212,7 +1265,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                                     onChange={(e) => handleUpdateAiTextItem(i, { name: e.target.value })}
                                     className="w-full h-9 px-3 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[12.5px] text-white"
                                   />
-                                  <div className="grid grid-cols-5 gap-1.5 text-[12px]">
+                                  <div className="grid grid-cols-3 gap-2 text-[12px]">
                                     {[
                                       { label: 'Grams', val: it.grams, key: 'grams' as const },
                                       { label: 'Kcal', val: itemKcal, key: 'kcal' as const },
@@ -1234,7 +1287,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                                               [field.key]: nextVal,
                                             })
                                           }
-                                          className="w-full h-8 px-2 rounded-lg bg-[#1B1B1B] border border-[#343434] tabular-telemetry text-white text-[12px]"
+                                          className="w-full min-h-[36px] h-9 px-2.5 rounded-lg bg-[#1B1B1B] border border-[#343434] tabular-telemetry text-white text-[12.5px]"
                                         />
                                       </label>
                                     ))}
@@ -1673,7 +1726,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                                     onChange={(e) => handleUpdatePhotoItem(idx, { name: e.target.value })}
                                     className="w-full min-h-[36px] h-9 px-3 rounded-xl bg-[#181818] border border-[#343434] text-[13px] text-white"
                                   />
-                                  <div className="grid grid-cols-5 gap-1.5 text-[12px]">
+                                  <div className="grid grid-cols-3 gap-2 text-[12px]">
                                     {[
                                       { label: 'Grams', val: it.grams, key: 'grams' as const },
                                       { label: 'Kcal', val: itemKcal, key: 'kcal' as const },
@@ -1831,6 +1884,15 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       >
                         {recipeLoading ? 'Parsing...' : 'Parse Ingredients'}
                       </button>
+
+                      {recipeError && (
+                        <AiErrorBanner
+                          compact
+                          message={recipeError}
+                          onRetry={() => void handleParseRecipe()}
+                          retrying={recipeLoading}
+                        />
+                      )}
 
                       {recipeNotice && (
                         <div className="p-2.5 rounded-xl bg-[#163360] text-[12px] text-white">
@@ -2003,7 +2065,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-5 gap-1.5">
+                      <div className="grid grid-cols-3 gap-2">
                         {[
                           { l: 'KCAL', color: '#5B9DF9', v: customKcal, s: setCustomKcal },
                           { l: 'PRO', color: '#F5805B', v: customP, s: setCustomP },
@@ -2031,7 +2093,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         ))}
                       </div>
 
-                      <label className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#181818] border border-[#2A2A2A] cursor-pointer">
+                      <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#181818] border border-[#2A2A2A]">
                         <div>
                           <div className="text-[12.5px] font-medium text-white">
                             Lacto-Vegetarian Compliant
@@ -2040,13 +2102,12 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             Dairy allowed • zero meat, fish, or eggs
                           </div>
                         </div>
-                        <input
-                          type="checkbox"
+                        <InvertedToggleSwitch
                           checked={customLactoVeg}
-                          onChange={(e) => setCustomLactoVeg(e.target.checked)}
-                          className="w-4 h-4 accent-white rounded cursor-pointer"
+                          label="Lacto-Vegetarian Compliant"
+                          onChange={() => setCustomLactoVeg((v) => !v)}
                         />
-                      </label>
+                      </div>
 
                       <div className="grid grid-cols-2 gap-2 pt-1">
                         <button
@@ -2209,40 +2270,54 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
             )}
           </div>
 
-          {/* MacroFactor Pinned Bottom Search Bar + Pure-White "Log Foods" Pill (Screenshot 27) */}
-          <div className="px-3.5 py-3 bg-[#181818] border-t border-[#2A2A2A] pb-safe flex items-center gap-2.5 shrink-0">
-            <div className="flex-1 h-11 rounded-full bg-[#2B2B2B] px-3.5 flex items-center gap-2">
-              <Search className="w-4 h-4 text-[#B0B0B0] shrink-0" />
-              <input
-                type="text"
-                placeholder="Search for a food"
-                value={query}
-                onFocus={() => setTab('search')}
-                onChange={(e) => {
-                  setTab('search');
-                  setQuery(e.target.value);
-                }}
-                className="w-full bg-transparent text-[13.5px] text-white placeholder:text-[#B0B0B0] focus:outline-none focus:shadow-none"
-              />
+          {/* Quick-Log Confirmation Toast */}
+          {quickLogToast && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="mx-3.5 mb-2 px-3.5 py-2 rounded-full bg-[#2B2B2B] border border-[#444444] text-[13px] font-medium text-white flex items-center gap-2 mf-bubble-in shrink-0"
+            >
+              <Check className="w-4 h-4 text-[#50B87F] shrink-0" aria-hidden="true" />
+              <span className="truncate">{quickLogToast}</span>
             </div>
-            {!(tab === 'ai_photo' && photoItems.length > 0) && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (tab === 'ai_text' && aiParsed.length > 0) {
-                    handleCommitParsedItems(aiParsed);
-                    return;
-                  }
-                  onClose();
-                }}
-                className="h-11 px-5 rounded-full bg-white text-[#121212] font-semibold text-[13.5px] shrink-0 cursor-pointer active:scale-95 transition-transform"
-              >
-                {tab === 'ai_text' && aiParsed.length > 0
-                  ? `Log ${aiParsed.length} Items`
-                  : 'Log Foods'}
-              </button>
-            )}
-          </div>
+          )}
+
+          {/* MacroFactor Pinned Bottom Search Bar (Search tab only) + Pure-White "Log Foods" Pill */}
+          {(tab === 'search' || !(tab === 'ai_photo' && photoItems.length > 0)) && (
+            <div className="px-3.5 py-3 bg-[#181818] border-t border-[#2A2A2A] pb-safe flex items-center gap-2.5 shrink-0">
+              {tab === 'search' && (
+                <div className="flex-1 h-11 rounded-full bg-[#2B2B2B] px-3.5 flex items-center gap-2">
+                  <Search className="w-4 h-4 text-[#B0B0B0] shrink-0" />
+                  <input
+                    type="text"
+                    placeholder="Search for a food"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    className="w-full bg-transparent text-[13.5px] text-white placeholder:text-[#B0B0B0] focus:outline-none focus:shadow-none"
+                  />
+                </div>
+              )}
+              {!(tab === 'ai_photo' && photoItems.length > 0) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (tab === 'ai_text' && aiParsed.length > 0) {
+                      handleCommitParsedItems(aiParsed);
+                      return;
+                    }
+                    onClose();
+                  }}
+                  className={`h-11 px-5 rounded-full bg-white text-[#121212] font-semibold text-[13.5px] shrink-0 cursor-pointer active:scale-95 transition-transform ${
+                    tab !== 'search' ? 'w-full' : ''
+                  }`}
+                >
+                  {tab === 'ai_text' && aiParsed.length > 0
+                    ? `Log ${aiParsed.length} Items`
+                    : 'Log Foods'}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

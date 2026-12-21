@@ -141,7 +141,7 @@ export const TapeMeasurementsCard: React.FC<{
           <div className="text-[14px] font-bold tabular-telemetry text-white mt-0.5">
             {g.latestText}
           </div>
-          <div className="text-[12px] tabular-telemetry text-[#50B87F] mt-0.5">
+          <div className="text-[12px] tabular-telemetry text-[#B0B0B0] mt-0.5">
             {g.deltaText ?? '—'}
           </div>
         </div>

@@ -70,10 +70,12 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
     <div className="relative w-full select-none">
       {activePoint && (
         <div
-          className="pointer-events-none absolute -top-2 z-10 px-2.5 py-1.5 rounded-lg bg-[#262626]/95 border border-[#444444] shadow-lg flex flex-wrap items-center gap-2 text-[12px] tabular-telemetry whitespace-nowrap"
-          style={{
-            left: `clamp(6px, calc(${(activeX / width) * 100}% - 85px), calc(100% - 210px))`,
-          }}
+          className="pointer-events-none absolute -top-2 z-10 max-w-[calc(100%-12px)] px-2.5 py-1.5 rounded-lg bg-[#262626]/95 border border-[#444444] shadow-lg flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] tabular-telemetry"
+          style={
+            activeX < width / 2
+              ? { left: '6px' }
+              : { right: '6px' }
+          }
         >
           <span className="text-[#B0B0B0]">{activePoint.label}</span>
           <span className="text-white font-semibold">{activePoint.totalKcal} kcal</span>

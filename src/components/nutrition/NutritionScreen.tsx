@@ -38,6 +38,61 @@ function getScoreColor(score: number): string {
   return '#A882F6';
 }
 
+const FoodCategoryIllustration: React.FC<{ meal: MealEntry }> = ({ meal }) => {
+  const n = meal.name.toLowerCase();
+  const pKcal = meal.proteinG * 4;
+  const fKcal = meal.fatG * 9;
+  const cKcal = meal.carbsG * 4;
+
+  // Pick a crisp semantic color & mini vector glyph by food category / dominant macro
+  let accent = '#50B87F';
+  let glyph: React.ReactNode = (
+    <>
+      <path d="M12 5C8 5 5.5 8 5.5 11.5C5.5 16 9 19 12 19C15 19 18.5 16 18.5 11.5C18.5 8 16 5 12 5Z" fill="#50B87F" fillOpacity="0.22" stroke="#50B87F" strokeWidth="1.8" />
+      <path d="M12 5C12.5 3.2 14 2.5 15.5 3" stroke="#50B87F" strokeWidth="1.8" strokeLinecap="round" />
+    </>
+  );
+
+  if (/(milk|yogurt|paneer|cheese|whey|protein|tofu|dal|lentil|bean|curd|shake)/.test(n) || (pKcal >= fKcal && pKcal >= cKcal && meal.proteinG >= 10)) {
+    accent = '#F5805B';
+    glyph = (
+      <>
+        <rect x="6" y="7" width="12" height="12" rx="3.5" fill="#F5805B" fillOpacity="0.22" stroke="#F5805B" strokeWidth="1.8" />
+        <path d="M9 11.5H15M9 15H13" stroke="#F5805B" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M9.5 7V5.2C9.5 4.5 10 4 10.7 4H13.3C14 4 14.5 4.5 14.5 5.2V7" stroke="#F5805B" strokeWidth="1.6" />
+      </>
+    );
+  } else if (/(avocado|almond|walnut|peanut|oil|butter|ghee|nut|seed|olive|coconut|flax|chia)/.test(n) || (fKcal > pKcal && fKcal >= cKcal && meal.fatG >= 8)) {
+    accent = '#F8D053';
+    glyph = (
+      <>
+        <path d="M12 4.5C9 4.5 6.5 8.5 6.5 13C6.5 16.6 9 19.5 12 19.5C15 19.5 17.5 16.6 17.5 13C17.5 8.5 15 4.5 12 4.5Z" fill="#F8D053" fillOpacity="0.22" stroke="#F8D053" strokeWidth="1.8" />
+        <circle cx="12" cy="14" r="2.4" fill="#F8D053" />
+      </>
+    );
+  } else if (/(oat|rice|roti|bread|pasta|quinoa|potato|banana|berry|apple|mango|fruit|toast|cereal|granola)/.test(n)) {
+    accent = '#5B9DF9';
+    glyph = (
+      <>
+        <path d="M5 13.5C5.5 17 8.4 19 12 19C15.6 19 18.5 17 19 13.5H5Z" fill="#5B9DF9" fillOpacity="0.22" stroke="#5B9DF9" strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M8.5 10.5C9 8.5 10.5 7 12 7C13.5 7 15 8.5 15.5 10.5" stroke="#5B9DF9" strokeWidth="1.8" strokeLinecap="round" />
+      </>
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="w-8 h-8 rounded-lg bg-[#262626] border border-[#343434] flex items-center justify-center shrink-0"
+      style={{ color: accent }}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        {glyph}
+      </svg>
+    </div>
+  );
+};
+
 export const NutritionScreen: React.FC<NutritionScreenProps> = ({
   externalLoggerTab,
   externalPhotoMode = 'meal_photo',
@@ -52,6 +107,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
   const updateMealEntry = useAppStore((s) => s.updateMealEntry);
   const removeMealEntry = useAppStore((s) => s.removeMealEntry);
   const removeQuickAddEntry = useAppStore((s) => s.removeQuickAddEntry);
+  const setDayQuickEstimate = useAppStore((s) => s.setDayQuickEstimate);
   const copyOrMoveMeals = useAppStore((s) => s.copyOrMoveMeals);
 
   const [subView, setSubView] = useState<'log' | 'micros'>('log');
@@ -125,8 +181,8 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
 
   return (
     <div className="min-h-dvh flex flex-col">
-      {/* Upper Matte Charcoal Food Log Header (#1B1B1B) */}
-      <div className="bg-[#1B1B1B] px-4 pt-5 pb-4 space-y-4">
+      {/* Upper Matte Charcoal Food Log Header (#181818) */}
+      <div className="bg-[var(--bg-canvas)] px-4 pt-5 pb-4 space-y-4">
         <header className="flex items-center justify-between gap-2">
           <h1 className="mf-display-title text-[21px]">FOOD LOG</h1>
           <div className="flex items-center gap-1.5">
@@ -242,23 +298,32 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
             )}
 
             {todayLog?.dayQuickEstimateKcal && (
-              <div className="p-3 rounded-xl bg-[#222222] border border-[#2A2A2A] flex items-center justify-between text-[12px]">
-                <span className="text-[#B0B0B0]">
+              <div className="p-3 rounded-xl bg-[#222222] border border-[#2A2A2A] flex items-center justify-between gap-2 text-[12px]">
+                <span className="text-[#B0B0B0] min-w-0">
                   Day Quick Estimate:{' '}
                   <strong className="tabular-telemetry text-white">
                     {todayLog.dayQuickEstimateKcal} kcal
                   </strong>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoggerTab('quick_add');
-                    setLoggerOpen(true);
-                  }}
-                  className="min-h-[36px] px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] font-semibold text-white cursor-pointer"
-                >
-                  Edit
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setDayQuickEstimate(selectedDate, undefined)}
+                    className="min-h-[36px] px-3 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] font-semibold text-[#B0B0B0] hover:text-white cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoggerTab('quick_add');
+                      setLoggerOpen(true);
+                    }}
+                    className="min-h-[36px] px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] font-semibold text-white cursor-pointer"
+                  >
+                    Edit
+                  </button>
+                </div>
               </div>
             )}
 
@@ -282,6 +347,9 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
               <>
                 {groupedMeals.map(([groupLabel, items]) => {
                   const groupKcal = items.reduce((s, i) => s + i.calories, 0);
+                  const groupP = Math.round(items.reduce((s, i) => s + i.proteinG, 0));
+                  const groupF = Math.round(items.reduce((s, i) => s + i.fatG, 0));
+                  const groupC = Math.round(items.reduce((s, i) => s + i.carbsG, 0));
                   // Partition items into cohesive AI Photo groups vs regular flat rows
                   const blocks: Array<
                     | { kind: 'single'; meal: MealEntry }
@@ -331,8 +399,10 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                             type="button"
                             onClick={() => setEditingMeal(meal)}
                             aria-label={`Edit ${meal.name}`}
-                            className="min-w-0 flex-1 text-left py-1 rounded-lg hover:bg-[#2B2B2B]/60 transition-colors cursor-pointer"
+                            className="min-w-0 flex-1 flex items-center gap-2.5 text-left py-1 rounded-lg hover:bg-[#2B2B2B]/60 transition-colors cursor-pointer"
                           >
+                            {!indented && <FoodCategoryIllustration meal={meal} />}
+                            <div className="min-w-0 flex-1">
                             <div
                               className={`${indented ? 'text-[14px]' : 'text-[15.5px]'} font-medium text-[#F5F5F5] truncate`}
                             >
@@ -342,6 +412,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                               {meal.calories} kcal • {Math.round(meal.proteinG)}P{' '}
                               {Math.round(meal.fatG)}F {Math.round(meal.carbsG)}C •{' '}
                               {meal.servingLabel}
+                            </div>
                             </div>
                           </button>
                         </div>
@@ -362,12 +433,16 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                       key={groupLabel}
                       className="rounded-[14px] bg-[#222222] border border-[#2A2A2A] overflow-hidden"
                     >
-                      <div className="px-3.5 h-11 bg-[#262626] flex items-center justify-between">
-                        <span className="text-[12.5px] font-bold text-white capitalize">
+                      <div className="px-3.5 min-h-[44px] py-2 bg-[#262626] flex items-center justify-between gap-2">
+                        <span className="text-[12.5px] font-bold text-white capitalize shrink-0">
                           {groupLabel}
                         </span>
-                        <span className="text-[12.5px] tabular-telemetry font-semibold text-[#5B9DF9]">
-                          {groupKcal} kcal
+                        <span className="text-[12px] tabular-telemetry font-semibold text-[#B0B0B0] truncate text-right">
+                          <span className="text-[#5B9DF9]">{groupKcal} kcal</span>
+                          <span className="mx-1.5 text-[#525252]">•</span>
+                          <span className="text-[#F5805B]">{groupP}P</span>{' '}
+                          <span className="text-[#F8D053]">{groupF}F</span>{' '}
+                          <span className="text-[#50B87F]">{groupC}C</span>
                         </span>
                       </div>
                       <div className="divide-y divide-[#2A2A2A]">

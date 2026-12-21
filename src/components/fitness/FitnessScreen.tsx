@@ -325,7 +325,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                             <span
                               title={w.prsHit.map((pr) => pr.label).join('\n')}
                               aria-label={w.prsHit.map((pr) => pr.label).join(', ')}
-                              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/35 text-[#F8D053] text-[12px] font-semibold tabular-telemetry shrink-0"
+                              className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/35 text-[#F8D053] text-[12px] font-semibold tabular-telemetry shrink-0"
                             >
                               <Award className="w-3.5 h-3.5" aria-hidden="true" />
                               {w.prsHit.length} {w.prsHit.length === 1 ? 'PR' : 'PRs'}
@@ -356,7 +356,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                               setConfirmDeleteId(null);
                             }}
                             aria-label={`Confirm delete ${w.splitDayName}`}
-                            className="min-h-[36px] px-3 rounded-full bg-[#EF4444] hover:bg-[#DC2626] text-[12.5px] font-semibold text-white cursor-pointer"
+                            className="min-h-[36px] px-3 rounded-full bg-white hover:opacity-90 text-[12.5px] font-semibold text-[#121212] cursor-pointer"
                           >
                             Confirm
                           </button>
