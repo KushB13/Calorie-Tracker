@@ -21,7 +21,8 @@ _Nothing yet._
 
 ## 2026-12-21
 
-### Fixed (Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36))
+### Fixed ([#47](https://github.com/KushB13/Calorie-Tracker/pull/47))
+- Fixed 6 critical data-integrity bugs ([#36](https://github.com/KushB13/Calorie-Tracker/issues/36)):
 - **Custom exercises Firestore sync (`LL-015`):** Signed-in Firebase accounts now sync, delete, and hydrate `users/{uid}/customExercises` across reloads and devices.
 - **Profile unit-toggle draft drift (`LL-016`):** Re-synced `ProfileLabScreen` drafts whenever units or `userDoc` values change so switching `lbs ↔ kg` never corrupts `goalWeightKg` on save.
 - **AI meal item gram edits (`LL-017`):** Changing `Grams` on AI Photo or AI Text items now preserves per-100g density and scales calories, macros, and micronutrients proportionally.

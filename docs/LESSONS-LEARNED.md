@@ -66,7 +66,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-020: Progress photos stored as unbounded base64 in document storage
 
-- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36)
+- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36) · Fixed in PR [#47](https://github.com/KushB13/Calorie-Tracker/pull/47)
 - **Area:** Profile (`src/components/profile/ProfileLabScreen.tsx`, `src/services/firestoreSync.ts`, `src/utils/dataIntegrity.ts`)
 - **Symptoms:** Uploading a detailed progress photo stored a 1024px base64 JPEG directly inside `biometrics[date].progressPhotoRef` with no byte cap and silently dropped Demo `localStorage` writes on `QuotaExceededError`.
 - **Root cause:** `handleUploadProgressPhoto` passed `compressImageToJpeg1024`'s raw data URL straight to `saveBiometricEntry`, and `saveDemoSnapshot` swallowed quota exceptions returning `void`.
@@ -76,7 +76,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-019: Split Architect validator strips custom exercises
 
-- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36)
+- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36) · Fixed in PR [#47](https://github.com/KushB13/Calorie-Tracker/pull/47)
 - **Area:** Fitness / AI (`src/services/aiService.ts`)
 - **Symptoms:** AI-generated splits silently dropped custom exercises even though `SplitArchitectModal` passed them in `availableExercises`.
 - **Root cause:** `generateDynamicSplitPlan` filtered returned IDs by `validIdSet.has(id) && Boolean(EXERCISE_BY_ID[id])`, where `EXERCISE_BY_ID` only contains static built-in exercises (`LL-010` pattern).
@@ -86,7 +86,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-018: Omega-3 key mismatch (`omega_3_ala` vs `ala_omega3`) zeroes out Omega-3
 
-- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36)
+- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36) · Fixed in PR [#47](https://github.com/KushB13/Calorie-Tracker/pull/47)
 - **Area:** Nutrition / AI (`src/services/aiService.ts`, `src/components/profile/ProfileLabScreen.tsx`)
 - **Symptoms:** AI-scanned foods never credited Omega-3 toward the 84-micronutrient panel, starter/USDA foods displayed `0 g` Omega-3 ALA in the AI Photo Nutrition Facts card, and pinning Omega-3 in Profile used an unrecognized key.
 - **Root cause:** `aiService.ts` and `ProfileLabScreen.tsx` used `omega_3_ala`, while the canonical dataset (`src/data/micronutrients.ts`, `starterFoods.ts`, `foodService.ts`) uses `ala_omega3`.
@@ -96,7 +96,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-017: Editing grams on AI meal items corrupts per-100g density
 
-- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36)
+- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36) · Fixed in PR [#47](https://github.com/KushB13/Calorie-Tracker/pull/47)
 - **Area:** Food Log (`src/components/nutrition/FoodLoggerSheet.tsx`, `src/utils/dataIntegrity.ts`)
 - **Symptoms:** Changing `Grams` inline on an AI Photo or AI Text item (e.g., `100g → 200g`) left total calories/macros frozen at the old values while doubling micronutrients and silently halving `caloriesPer100g`/`proteinPer100g`/`carbsPer100g`/`fatPer100g`.
 - **Root cause:** `handleUpdatePhotoItem` and `handleUpdateAiTextItem` calculated `nextKcal`/`nextP`/`nextC`/`nextF` using the *old* `it.grams / 100`, then divided by the *new* `grams`.
@@ -106,7 +106,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-016: `ProfileLabScreen` stale draft state corrupts `goalWeightKg` on unit toggle
 
-- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36)
+- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36) · Fixed in PR [#47](https://github.com/KushB13/Calorie-Tracker/pull/47)
 - **Area:** Profile (`src/components/profile/ProfileLabScreen.tsx`, `src/utils/dataIntegrity.ts`)
 - **Symptoms:** Toggling `Imperial → Metric` left e.g. `"180"` in the goal weight input; saving `Goals & Macros` interpreted `180` as `180 kg` (~397 lb), overwriting `goalWeightKg`.
 - **Root cause:** Local draft `useState` fields initialized once on mount and never re-synced when `unitSystem` or `userDoc` changed (`LL-009` pattern).
@@ -116,7 +116,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-015: `customExercises` never synced to or hydrated from Firestore
 
-- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36)
+- **Seen:** 2026-12-21 · Issue [#36](https://github.com/KushB13/Calorie-Tracker/issues/36) · Fixed in PR [#47](https://github.com/KushB13/Calorie-Tracker/pull/47)
 - **Area:** Fitness / Sync (`src/services/firestoreSync.ts`, `src/store/useAppStore.ts`, `src/components/AuthGate.tsx`)
 - **Symptoms:** Signed-in Firebase users lost all custom exercises on page reload or across devices.
 - **Root cause:** `saveCustomExercise` and `deleteCustomExercise` only called `persistIfDemo(get())`, and `firestoreSync.ts` / `AuthGate.tsx` lacked helpers and an `onSnapshot` listener for `users/{uid}/customExercises`.
