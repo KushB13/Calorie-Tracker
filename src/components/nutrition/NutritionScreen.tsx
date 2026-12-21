@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRightLeft,
+  Camera,
   CheckSquare,
   Copy,
   Plus,
@@ -26,11 +27,20 @@ import type { MealEntry } from '@/types';
 
 export interface NutritionScreenProps {
   externalLoggerTab?: LoggerTab | null;
+  externalPhotoMode?: 'meal_photo' | 'nutrition_label';
   onClearExternalLoggerTab?: () => void;
+}
+
+function getScoreColor(score: number): string {
+  if (score >= 82) return '#50B87F';
+  if (score >= 66) return '#5B9DF9';
+  if (score >= 48) return '#F8D053';
+  return '#A882F6';
 }
 
 export const NutritionScreen: React.FC<NutritionScreenProps> = ({
   externalLoggerTab,
+  externalPhotoMode = 'meal_photo',
   onClearExternalLoggerTab,
 }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
@@ -49,6 +59,9 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
   const [gapCloserOpen, setGapCloserOpen] = useState(false);
   const [editingMeal, setEditingMeal] = useState<MealEntry | null>(null);
   const [loggerTab, setLoggerTab] = useState<LoggerTab>('search');
+  const [loggerPhotoMode, setLoggerPhotoMode] = useState<'meal_photo' | 'nutrition_label'>(
+    'meal_photo'
+  );
   const [selectedMealIds, setSelectedMealIds] = useState<string[]>([]);
   const [targetTransferDate, setTargetTransferDate] = useState<string>(() =>
     addDaysToLocalKey(selectedDate, 1)
@@ -63,10 +76,11 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
   React.useEffect(() => {
     if (externalLoggerTab) {
       setLoggerTab(externalLoggerTab);
+      setLoggerPhotoMode(externalPhotoMode);
       setLoggerOpen(true);
       onClearExternalLoggerTab?.();
     }
-  }, [externalLoggerTab, onClearExternalLoggerTab]);
+  }, [externalLoggerTab, externalPhotoMode, onClearExternalLoggerTab]);
 
   const todayLog = dailyLogs[selectedDate];
   const isTrainingDay = useMemo(() => {
@@ -268,6 +282,81 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
               <>
                 {groupedMeals.map(([groupLabel, items]) => {
                   const groupKcal = items.reduce((s, i) => s + i.calories, 0);
+                  // Partition items into cohesive AI Photo groups vs regular flat rows
+                  const blocks: Array<
+                    | { kind: 'single'; meal: MealEntry }
+                    | { kind: 'photo_group'; title: string; meals: MealEntry[] }
+                  > = [];
+                  const photoGroupIndex = new Map<string, number>();
+
+                  for (const meal of items) {
+                    const title = meal.mealGroupTitle?.trim();
+                    if (title) {
+                      const existingIdx = photoGroupIndex.get(title);
+                      if (existingIdx !== undefined) {
+                        const existing = blocks[existingIdx];
+                        if (existing.kind === 'photo_group') {
+                          existing.meals.push(meal);
+                        }
+                      } else {
+                        photoGroupIndex.set(title, blocks.length);
+                        blocks.push({ kind: 'photo_group', title, meals: [meal] });
+                      }
+                    } else {
+                      blocks.push({ kind: 'single', meal });
+                    }
+                  }
+
+                  const renderMealRow = (meal: MealEntry, indented = false) => {
+                    const checked = selectedMealIds.includes(meal.id);
+                    return (
+                      <div
+                        key={meal.id}
+                        className={`${indented ? 'px-3 py-2' : 'px-3.5 py-2.5'} flex items-center justify-between gap-2`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => toggleSelectMeal(meal.id)}
+                            aria-label={`Select ${meal.name}`}
+                            className="w-9 h-9 -ml-2 rounded-full inline-flex items-center justify-center text-[#8E8E8E] hover:text-white cursor-pointer shrink-0"
+                          >
+                            {checked ? (
+                              <CheckSquare className="w-5 h-5 text-white" />
+                            ) : (
+                              <Square className="w-5 h-5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingMeal(meal)}
+                            aria-label={`Edit ${meal.name}`}
+                            className="min-w-0 flex-1 text-left py-1 rounded-lg hover:bg-[#2B2B2B]/60 transition-colors cursor-pointer"
+                          >
+                            <div
+                              className={`${indented ? 'text-[14px]' : 'text-[15.5px]'} font-medium text-[#F5F5F5] truncate`}
+                            >
+                              {meal.name}
+                            </div>
+                            <div className="text-[12.5px] tabular-telemetry text-[#B0B0B0] mt-0.5 truncate">
+                              {meal.calories} kcal • {Math.round(meal.proteinG)}P{' '}
+                              {Math.round(meal.fatG)}F {Math.round(meal.carbsG)}C •{' '}
+                              {meal.servingLabel}
+                            </div>
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeMealEntry(selectedDate, meal.id)}
+                          aria-label={`Delete ${meal.name}`}
+                          className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full text-[#8E8E8E] hover:text-white hover:bg-[#2B2B2B] cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  };
+
                   return (
                     <div
                       key={groupLabel}
@@ -282,50 +371,64 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                         </span>
                       </div>
                       <div className="divide-y divide-[#2A2A2A]">
-                        {items.map((meal) => {
-                          const checked = selectedMealIds.includes(meal.id);
+                        {blocks.map((block) => {
+                          if (block.kind === 'single') {
+                            return renderMealRow(block.meal, false);
+                          }
+                          const gMeals = block.meals;
+                          const totalKcal = gMeals.reduce((s, m) => s + m.calories, 0);
+                          const totalP = Math.round(gMeals.reduce((s, m) => s + m.proteinG, 0));
+                          const totalF = Math.round(gMeals.reduce((s, m) => s + m.fatG, 0));
+                          const totalC = Math.round(gMeals.reduce((s, m) => s + m.carbsG, 0));
+                          const thumb = gMeals.find((m) => m.photoThumbnailUrl)?.photoThumbnailUrl;
+                          const explanation = gMeals.find((m) => m.aiExplanation)?.aiExplanation;
+                          const score = gMeals.find((m) => m.foodScore)?.foodScore;
+
                           return (
                             <div
-                              key={meal.id}
-                              className="px-3.5 py-2.5 flex items-center justify-between gap-2"
+                              key={`ai_group_${block.title}_${gMeals[0].id}`}
+                              className="p-3 bg-[#222222] space-y-2.5"
                             >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <button
-                                  type="button"
-                                  onClick={() => toggleSelectMeal(meal.id)}
-                                  aria-label={`Select ${meal.name}`}
-                                  className="w-9 h-9 -ml-2 rounded-full inline-flex items-center justify-center text-[#8E8E8E] hover:text-white cursor-pointer shrink-0"
-                                >
-                                  {checked ? (
-                                    <CheckSquare className="w-5 h-5 text-white" />
-                                  ) : (
-                                    <Square className="w-5 h-5" />
+                              <div className="flex items-start gap-3">
+                                {thumb ? (
+                                  <img
+                                    src={thumb}
+                                    alt={block.title}
+                                    className="w-12 h-12 rounded-xl object-cover border border-[#2A2A2A] bg-[#181818] shrink-0"
+                                  />
+                                ) : (
+                                  <div className="w-12 h-12 rounded-xl bg-[#2B2B2B] border border-[#343434] flex items-center justify-center shrink-0">
+                                    <Camera className="w-5 h-5 text-[#B0B0B0]" aria-hidden="true" />
+                                  </div>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="text-[15.5px] font-semibold text-white leading-snug truncate">
+                                      {block.title}
+                                    </div>
+                                    {score && (
+                                      <span
+                                        className="text-[12px] font-bold tabular-telemetry px-2 py-0.5 rounded-lg bg-[#181818] border border-[#2A2A2A] shrink-0"
+                                        style={{ color: getScoreColor(score.score) }}
+                                      >
+                                        {score.score}/100
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[12.5px] tabular-telemetry text-[#B0B0B0] mt-0.5">
+                                    {totalKcal} kcal • {totalP}P {totalF}F {totalC}C •{' '}
+                                    {gMeals.length} item{gMeals.length > 1 ? 's' : ''}
+                                  </div>
+                                  {explanation && (
+                                    <p className="text-[12.5px] text-[#DCDCDC] leading-[1.4] mt-1 line-clamp-2">
+                                      {explanation}
+                                    </p>
                                   )}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingMeal(meal)}
-                                  aria-label={`Edit ${meal.name}`}
-                                  className="min-w-0 flex-1 text-left py-1 rounded-lg hover:bg-[#2B2B2B]/60 transition-colors cursor-pointer"
-                                >
-                                  <div className="text-[15.5px] font-medium text-[#F5F5F5] truncate">
-                                    {meal.name}
-                                  </div>
-                                  <div className="text-[12.5px] tabular-telemetry text-[#B0B0B0] mt-0.5 truncate">
-                                    {meal.calories} kcal • {Math.round(meal.proteinG)}P{' '}
-                                    {Math.round(meal.fatG)}F {Math.round(meal.carbsG)}C •{' '}
-                                    {meal.servingLabel}
-                                  </div>
-                                </button>
+                                </div>
                               </div>
-                              <button
-                                type="button"
-                                onClick={() => removeMealEntry(selectedDate, meal.id)}
-                                aria-label={`Delete ${meal.name}`}
-                                className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full text-[#8E8E8E] hover:text-white hover:bg-[#2B2B2B] cursor-pointer"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                              <div className="rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] divide-y divide-[#2A2A2A]">
+                                {gMeals.map((m) => renderMealRow(m, true))}
+                              </div>
                             </div>
                           );
                         })}
@@ -378,11 +481,24 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
       <FoodLoggerSheet
         open={loggerOpen}
         initialTab={loggerTab}
+        initialPhotoMode={loggerPhotoMode}
         onClose={() => setLoggerOpen(false)}
       />
 
       <MealEditModal
         meal={editingMeal}
+        groupThumbnailUrl={
+          editingMeal?.photoThumbnailUrl ||
+          (editingMeal?.mealGroupTitle
+            ? (todayLog?.meals || []).find(
+                (m) =>
+                  m.mealGroupTitle === editingMeal.mealGroupTitle &&
+                  m.loggedHour === editingMeal.loggedHour &&
+                  m.mealSlot === editingMeal.mealSlot &&
+                  Boolean(m.photoThumbnailUrl)
+              )?.photoThumbnailUrl
+            : undefined)
+        }
         sourceFood={
           editingMeal
             ? customFoods[editingMeal.foodId] ||

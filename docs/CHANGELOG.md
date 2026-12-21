@@ -21,6 +21,13 @@ _Nothing yet._
 
 ## 2026-12-21
 
+### Fixed ([#49](https://github.com/KushB13/Calorie-Tracker/pull/49))
+- Redesigned **AI Meal Photo** results and fixed photo-flow bugs ([#35](https://github.com/KushB13/Calorie-Tracker/issues/35)):
+  - **Meal Title & Explanation (`analyzeFoodPhoto`):** AI photo analysis now returns a cohesive `mealTitle`, concise plain-English `explanation`, and optional `aiConfidence` (with deterministic fallbacks derived from detected items when offline or missing).
+  - **Redesigned Photo Results Layout (`FoodLoggerSheet`):** Moved the editable Meal Title, Explanation, portion multiplier chips (`0.5× / 1× / 1.5× / 2×`), and adherence-neutral Plan Fit Score card **above** the scooted-down, uncropped `aspect-video object-contain` photo preview with **Retake**, **Zoom**, and **Remove** controls, and replaced dual commit buttons with a single primary **`Log Meal • {kcal} kcal`** CTA.
+  - **Food Log & Edit Persistence:** Extended `MealEntry` with optional `mealGroupTitle`, `aiExplanation`, `foodScore`, `aiConfidence`, and a budget-clamped thumbnail (`MAX_MEAL_THUMBNAIL_BYTES` = 18 KB, stored once per group). Logged AI-photo meals now render as cohesive `#222222` Food Log cards with expandable **AI Scan Details** inside `MealEditModal`.
+  - **Quick-Action, State & Accessibility Fixes (`LL-026`):** Wired `Label Scan` to open directly in `nutrition_label` mode; cleared stale photo state on close/reopen and when switching `Meal Photo` ↔ `Label Scan` (with stale-response request guards); disabled commit CTAs while refining; used `sr-only` file inputs; bumped inline photo edit inputs to `36px`; replaced the top-pill `🥣` emoji with a monochrome SVG icon; and corrected the `drawSourceToJpeg1024` fill comment.
+
 ### Fixed ([#48](https://github.com/KushB13/Calorie-Tracker/pull/48))
 - Fixed analytics calculation, stale modal state, workout logging, and food-log edge-case bugs ([#37](https://github.com/KushB13/Calorie-Tracker/issues/37)):
   - **Analytics & Telemetry:** Prevented quick-add double-counting in stacked Nutrition bars when a day estimate is set; aligned `6M`/`1Y`/`All` date windows across Weight Trend, Expenditure, and Nutrition; synced `AnalyticsScreen` with `initialView` changes; rendered hollow square `Holding` nodes matching the Expenditure legend; used the user's hydration target in `BodyHealthScoreCard` with live same-day pillar updates; refreshed `TrendForecastCard` on same-day changes; replaced the flat Dashboard Expenditure band with real `fluxLow`/`fluxHigh` polygons; and displayed real workout timestamps in the Dashboard timeline.

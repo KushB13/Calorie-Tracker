@@ -578,7 +578,7 @@ function drawSourceToJpeg1024(
   if (!ctx) {
     throw new Error('Canvas context unavailable.');
   }
-  // White fill behind transparent PNGs so JPEG encoding never produces black artifacts
+  // Matte dark fill behind transparent PNGs so JPEG encoding matches the Obsidian theme
   ctx.fillStyle = '#1B1B1B';
   ctx.fillRect(0, 0, width, height);
   ctx.drawImage(source, 0, 0, width, height);
@@ -1083,6 +1083,56 @@ export function computeFoodPlanScore(
   };
 }
 
+function shortenItemName(name: string): string {
+  const cleaned = cleanPlainText(name)
+    .replace(/\s*\([^)]*\)/g, '')
+    .split(',')[0]
+    .trim();
+  return cleaned || 'Meal Item';
+}
+
+export function buildFallbackMealTitleAndExplanation(
+  items: ParsedMealItem[],
+  mode: 'meal_photo' | 'nutrition_label',
+  facts: FoodNutritionFacts
+): { mealTitle: string; explanation: string } {
+  if (items.length === 0) {
+    return {
+      mealTitle: mode === 'nutrition_label' ? 'Scanned Label' : 'Scanned Meal',
+      explanation: 'No food items detected yet. Add brief context or retake the photo for a clearer estimate.',
+    };
+  }
+
+  const shortNames = items.map((it) => shortenItemName(it.food.name));
+  const totalGrams = items.reduce((s, it) => s + Math.max(0, Math.round(it.grams)), 0);
+
+  let mealTitle: string;
+  if (mode === 'nutrition_label') {
+    mealTitle = items.length === 1 ? shortNames[0] : `${shortNames[0]} Label`;
+  } else if (shortNames.length === 1) {
+    mealTitle = shortNames[0];
+  } else if (shortNames.length === 2) {
+    mealTitle = `${shortNames[0]} & ${shortNames[1]}`;
+  } else {
+    mealTitle = `${shortNames[0]}, ${shortNames[1]} & ${shortNames[2]}`;
+  }
+
+  const itemList =
+    shortNames.length === 1
+      ? `${shortNames[0]} (${Math.round(items[0].grams)}g)`
+      : shortNames
+          .slice(0, 3)
+          .map((n, i) => `${n} (${Math.round(items[i].grams)}g)`)
+          .join(', ') + (items.length > 3 ? ` plus ${items.length - 3} more` : '');
+
+  const explanation =
+    mode === 'nutrition_label'
+      ? `Read nutrition values for ${itemList} totaling ${facts.calories} kcal (${Math.round(facts.proteinG)}g protein, ${Math.round(facts.carbsG)}g carbs, ${Math.round(facts.fatG)}g fat). Verify the serving size matches what you are logging.`
+      : `Estimated ${items.length} item${items.length > 1 ? 's' : ''}: ${itemList} — about ${totalGrams}g and ${facts.calories} kcal total. Portions are visual estimates; adjust grams or use a multiplier chip before logging.`;
+
+  return { mealTitle: mealTitle.slice(0, 68), explanation };
+}
+
 export async function analyzeFoodPhoto(
   file: File | null,
   mode: 'meal_photo' | 'nutrition_label',
@@ -1095,6 +1145,9 @@ export async function analyzeFoodPhoto(
 ): Promise<{
   previewUrl: string;
   compressed: CompressedPhotoPayload;
+  mealTitle: string;
+  explanation: string;
+  aiConfidence?: 'high' | 'medium' | 'low';
   items: ParsedMealItem[];
   nutritionFacts: FoodNutritionFacts;
   foodScore: FoodPlanScore;
@@ -1128,7 +1181,7 @@ export async function analyzeFoodPhoto(
           ? `USER PLAN CONTEXT: Goal=${planCtx.goal}, Remaining Today=${Math.round(planCtx.remainingCalories)} kcal (${Math.round(planCtx.remainingProteinG)}P / ${Math.round(planCtx.remainingCarbsG)}C / ${Math.round(planCtx.remainingFatG)}F), Allergies=${(planCtx.allergies || []).join(', ') || 'None'}, Low Micros=${(planCtx.lowestMicros || []).join(', ') || 'None'}.`
           : '',
         'Return ONLY valid JSON object (no markdown asterisks):',
-        '{"items":[{"name":string,"grams":number,"caloriesPer100g":number,"proteinPer100g":number,"carbsPer100g":number,"fatPer100g":number,"fiberPer100g":number,"sugarPer100g":number,"saturatedFatPer100g":number,"sodiumMgPer100g":number,"potassiumMgPer100g":number,"calciumMgPer100g":number,"ironMgPer100g":number,"magnesiumMgPer100g":number,"vitaminCMgPer100g":number,"vitaminDMcgPer100g":number,"vitaminB12McgPer100g":number,"zincMgPer100g":number,"omega3GPer100g":number}],"foodScore":{"score":number (0..100),"grade":"Excellent Fit"|"Strong Fit"|"Moderate Fit"|"Occasional Treat","why":string (1-2 concise plain sentences tied to their body & plan),"highlights":string[],"watchouts":string[]}}',
+        '{"mealTitle":string (3-7 word dish or product title, e.g. "Paneer & Basmati Power Bowl"),"explanation":string (1-2 concise plain sentences explaining what was identified and key portion assumptions),"confidence":"high"|"medium"|"low","items":[{"name":string,"grams":number,"caloriesPer100g":number,"proteinPer100g":number,"carbsPer100g":number,"fatPer100g":number,"fiberPer100g":number,"sugarPer100g":number,"saturatedFatPer100g":number,"sodiumMgPer100g":number,"potassiumMgPer100g":number,"calciumMgPer100g":number,"ironMgPer100g":number,"magnesiumMgPer100g":number,"vitaminCMgPer100g":number,"vitaminDMcgPer100g":number,"vitaminB12McgPer100g":number,"zincMgPer100g":number,"omega3GPer100g":number}],"foodScore":{"score":number (0..100),"grade":"Excellent Fit"|"Strong Fit"|"Moderate Fit"|"Occasional Treat","why":string (1-2 concise plain sentences tied to their body & plan),"highlights":string[],"watchouts":string[]}}',
       ]
         .filter(Boolean)
         .join('\n');
@@ -1155,6 +1208,9 @@ export async function analyzeFoodPhoto(
 
       if (rawText) {
         const parsed = JSON.parse(extractJsonBlock(rawText)) as {
+          mealTitle?: string;
+          explanation?: string;
+          confidence?: string;
           items?: Record<string, unknown>[];
           foodScore?: Partial<FoodPlanScore>;
         } | null;
@@ -1235,9 +1291,23 @@ export async function analyzeFoodPhoto(
                   }
                 : fallbackScore;
 
+            const fallbackCopy = buildFallbackMealTitleAndExplanation(items, mode, facts);
+            const rawTitle = parsed && !Array.isArray(parsed) ? cleanPlainText(parsed.mealTitle) : '';
+            const rawExplanation =
+              parsed && !Array.isArray(parsed) ? cleanPlainText(parsed.explanation) : '';
+            const rawConfidence =
+              parsed && !Array.isArray(parsed) ? cleanPlainText(parsed.confidence).toLowerCase() : '';
+            const aiConfidence: 'high' | 'medium' | 'low' | undefined =
+              rawConfidence === 'high' || rawConfidence === 'medium' || rawConfidence === 'low'
+                ? rawConfidence
+                : undefined;
+
             return {
               previewUrl: compressed.dataUrl,
               compressed,
+              mealTitle: rawTitle || fallbackCopy.mealTitle,
+              explanation: rawExplanation || fallbackCopy.explanation,
+              aiConfidence,
               items,
               nutritionFacts: facts,
               foodScore,
@@ -1276,10 +1346,14 @@ export async function analyzeFoodPhoto(
   const fallbackItems = rawFallback.filter((x): x is ParsedMealItem => x !== null);
   const fallbackFacts = computeFoodNutritionFacts(fallbackItems);
   const fallbackScore = computeFoodPlanScore(fallbackFacts, planCtx);
+  const fallbackCopy = buildFallbackMealTitleAndExplanation(fallbackItems, mode, fallbackFacts);
 
   return {
     previewUrl: compressed.dataUrl,
     compressed,
+    mealTitle: fallbackCopy.mealTitle,
+    explanation: fallbackCopy.explanation,
+    aiConfidence: 'low',
     items: fallbackItems,
     nutritionFacts: fallbackFacts,
     foodScore: fallbackScore,

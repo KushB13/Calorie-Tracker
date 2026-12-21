@@ -1,9 +1,13 @@
 import type { ParsedMealItem } from '@/services/aiService';
-import type { UserDocument } from '@/types';
+import { createMealEntryFromFood } from '@/services/foodService';
+import type { MealEntry, MealFoodScore, UserDocument } from '@/types';
 import { displayWeightValue } from '@/utils/units';
 
 /** Safe base64 JPEG byte budget well under Firestore's 1 MiB document cap and localStorage limits. */
 export const MAX_PROGRESS_PHOTO_BYTES = 280_000;
+
+/** Compact thumbnail budget for logged AI meal photos so dozens of entries fit safely in Firestore & localStorage. */
+export const MAX_MEAL_THUMBNAIL_BYTES = 18_000;
 
 export interface ParsedMealItemPatch {
   name?: string;
@@ -98,4 +102,131 @@ export function isProgressPhotoWithinBudget(
 ): boolean {
   const bytes = estimateDataUrlBytes(dataUrl);
   return bytes > 0 && bytes <= maxBytes;
+}
+
+export function isMealThumbnailWithinBudget(
+  dataUrl?: string,
+  maxBytes = MAX_MEAL_THUMBNAIL_BYTES
+): boolean {
+  if (!dataUrl || !dataUrl.startsWith('data:image/')) return false;
+  const bytes = estimateDataUrlBytes(dataUrl);
+  return bytes > 0 && bytes <= maxBytes;
+}
+
+export function clampMealThumbnail(dataUrl?: string): string | undefined {
+  return isMealThumbnailWithinBudget(dataUrl) ? dataUrl : undefined;
+}
+
+/**
+ * Generates a tiny JPEG thumbnail (max 160px, falling back to 120px) strictly within
+ * MAX_MEAL_THUMBNAIL_BYTES. Returns undefined safely when canvas is unavailable or over budget.
+ */
+export async function createMealThumbnailDataUrl(
+  sourceDataUrl: string
+): Promise<string | undefined> {
+  if (!sourceDataUrl || typeof document === 'undefined' || typeof Image === 'undefined') {
+    return undefined;
+  }
+  const img = await new Promise<HTMLImageElement | null>((resolve) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => resolve(null);
+    el.src = sourceDataUrl;
+  });
+  if (!img || !img.width || !img.height) return undefined;
+
+  const attempts = [
+    { maxDim: 160, quality: 0.55 },
+    { maxDim: 120, quality: 0.45 },
+    { maxDim: 96, quality: 0.38 },
+  ];
+
+  for (const { maxDim, quality } of attempts) {
+    let w = img.naturalWidth || img.width;
+    let h = img.naturalHeight || img.height;
+    if (w > maxDim || h > maxDim) {
+      if (w >= h) {
+        h = Math.max(1, Math.round((h / w) * maxDim));
+        w = maxDim;
+      } else {
+        w = Math.max(1, Math.round((w / h) * maxDim));
+        h = maxDim;
+      }
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
+    ctx.fillStyle = '#1B1B1B';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const out = canvas.toDataURL('image/jpeg', quality);
+    if (isMealThumbnailWithinBudget(out)) {
+      return out;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Scales a list of AI-parsed meal items by a portion multiplier (e.g. 0.5x, 1x, 1.5x, 2x)
+ * while keeping per-100g densities untouched so toggling multipliers never drifts.
+ */
+export function scaleParsedMealItems(
+  items: ParsedMealItem[],
+  multiplier: number
+): ParsedMealItem[] {
+  const safeMult = Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1;
+  if (safeMult === 1) return items;
+  return items.map((it) => {
+    const nextGrams = Math.max(5, Math.round(it.grams * safeMult));
+    return {
+      ...it,
+      grams: nextGrams,
+      food: {
+        ...it.food,
+        servingSizeG: nextGrams,
+        servingLabel: `${nextGrams}g`,
+      },
+    };
+  });
+}
+
+/**
+ * Maps analyzed AI photo items into MealEntry rows carrying shared meal title,
+ * explanation, score, confidence, and a budget-clamped thumbnail on the first item.
+ */
+export function mapPhotoItemsToMealEntries(params: {
+  items: ParsedMealItem[];
+  mealSlot: MealEntry['mealSlot'];
+  loggedHour: number;
+  mealGroupTitle?: string;
+  aiExplanation?: string;
+  foodScore?: MealFoodScore | null;
+  photoThumbnailUrl?: string | null;
+  aiConfidence?: 'high' | 'medium' | 'low';
+  portionMultiplier?: number;
+}): MealEntry[] {
+  const scaled = scaleParsedMealItems(params.items, params.portionMultiplier ?? 1).filter(
+    (it) => it && it.food && Number.isFinite(it.grams) && it.grams > 0
+  );
+  const safeTitle = params.mealGroupTitle?.trim() || undefined;
+  const safeExplanation = params.aiExplanation?.trim() || undefined;
+  const safeThumb = clampMealThumbnail(params.photoThumbnailUrl ?? undefined);
+  const safeScore = params.foodScore || undefined;
+
+  return scaled.map((it, idx) =>
+    createMealEntryFromFood({
+      food: it.food,
+      grams: it.grams,
+      mealSlot: params.mealSlot,
+      loggedHour: params.loggedHour,
+      mealGroupTitle: safeTitle,
+      aiExplanation: safeExplanation,
+      foodScore: safeScore,
+      photoThumbnailUrl: idx === 0 ? safeThumb : undefined,
+      aiConfidence: params.aiConfidence,
+    })
+  );
 }

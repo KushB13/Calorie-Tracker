@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Sparkles, Trash2 } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import {
@@ -16,6 +16,7 @@ import type { FoodItem, MealEntry } from '@/types';
 
 export interface MealEditModalProps {
   meal: MealEntry | null;
+  groupThumbnailUrl?: string;
   sourceFood?: FoodItem;
   onSave: (updated: MealEntry) => void;
   onDelete: (mealId: string) => void;
@@ -32,11 +33,17 @@ const MEAL_SLOTS: MealEntry['mealSlot'][] = [
 
 const MealEditForm: React.FC<{
   meal: MealEntry;
+  groupThumbnailUrl?: string;
   sourceFood?: FoodItem;
   onSave: (updated: MealEntry) => void;
   onDelete: (mealId: string) => void;
   onClose: () => void;
-}> = ({ meal, sourceFood, onSave, onDelete, onClose }) => {
+}> = ({ meal, groupThumbnailUrl, sourceFood, onSave, onDelete, onClose }) => {
+  const [aiDetailsOpen, setAiDetailsOpen] = useState(false);
+  const thumbnailUrl = meal.photoThumbnailUrl || groupThumbnailUrl;
+  const hasAiDetails = Boolean(
+    meal.mealGroupTitle || meal.aiExplanation || meal.foodScore || thumbnailUrl
+  );
   const baseServingG = sourceFood?.servingSizeG || meal.grams || 100;
   const unitOptions = useMemo(
     () =>
@@ -196,6 +203,78 @@ const MealEditForm: React.FC<{
         </select>
       </div>
 
+      {/* Expandable AI Scan Details */}
+      {hasAiDetails && (
+        <div className="rounded-2xl bg-[#222222] border border-[#2A2A2A] overflow-hidden">
+          <button
+            type="button"
+            aria-expanded={aiDetailsOpen}
+            onClick={() => setAiDetailsOpen((prev) => !prev)}
+            className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#2B2B2B]/60 transition-colors"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Sparkles className="w-4 h-4 text-[#5B9DF9] shrink-0" aria-hidden="true" />
+              <span className="text-[13px] font-semibold text-white truncate">
+                AI Scan Details
+                {meal.foodScore ? ` • ${meal.foodScore.score}/100` : ''}
+              </span>
+            </div>
+            {aiDetailsOpen ? (
+              <ChevronUp className="w-4 h-4 text-[#B0B0B0] shrink-0" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[#B0B0B0] shrink-0" />
+            )}
+          </button>
+
+          {aiDetailsOpen && (
+            <div className="px-3.5 pb-3.5 pt-2 border-t border-[#2A2A2A] space-y-2.5">
+              {meal.mealGroupTitle && (
+                <div className="text-[14px] font-semibold text-white">
+                  {meal.mealGroupTitle}
+                </div>
+              )}
+              {thumbnailUrl && (
+                <div className="aspect-video rounded-xl bg-[#181818] border border-[#2A2A2A] overflow-hidden">
+                  <img
+                    src={thumbnailUrl}
+                    alt={meal.mealGroupTitle || meal.name}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              )}
+              {meal.aiExplanation && (
+                <p className="text-[13px] text-[#DCDCDC] leading-[1.45]">
+                  {meal.aiExplanation}
+                </p>
+              )}
+              {meal.foodScore && (() => {
+                const s = meal.foodScore.score;
+                const color =
+                  s >= 82 ? '#50B87F' : s >= 66 ? '#5B9DF9' : s >= 48 ? '#F8D053' : '#A882F6';
+                return (
+                  <div className="p-3 rounded-xl bg-[#181818] border border-[#2A2A2A] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13px] font-semibold text-white">
+                        {meal.foodScore.grade}
+                      </span>
+                      <span
+                        className="text-[13px] font-bold tabular-telemetry"
+                        style={{ color }}
+                      >
+                        {s}/100
+                      </span>
+                    </div>
+                    <p className="text-[12.5px] text-[#DCDCDC] leading-[1.4]">
+                      {meal.foodScore.why}
+                    </p>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Actions */}
       <div className="flex items-center gap-2 pt-2">
         <button
@@ -227,6 +306,7 @@ const MealEditForm: React.FC<{
 
 export const MealEditModal: React.FC<MealEditModalProps> = ({
   meal,
+  groupThumbnailUrl,
   sourceFood,
   onSave,
   onDelete,
@@ -242,6 +322,7 @@ export const MealEditModal: React.FC<MealEditModalProps> = ({
       <MealEditForm
         key={meal.id}
         meal={meal}
+        groupThumbnailUrl={groupThumbnailUrl}
         sourceFood={sourceFood}
         onSave={onSave}
         onDelete={onDelete}
