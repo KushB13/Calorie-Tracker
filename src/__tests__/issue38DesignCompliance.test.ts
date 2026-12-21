@@ -173,6 +173,11 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
     expect(foodLogger).toContain('recipeError');
     expect(foodLogger).toContain('quickLogToast');
     expect(foodLogger).toContain('Create Custom Food');
+    const earlyReturnIdx = foodLogger.indexOf('if (!open || !userDoc) return null;');
+    expect(earlyReturnIdx).toBeGreaterThan(-1);
+    expect(foodLogger.slice(earlyReturnIdx)).not.toMatch(
+      /\buse(Effect|LayoutEffect|State|Memo|Callback|Ref)\s*\(/
+    );
 
     const nutritionScreen = readRel('components/nutrition/NutritionScreen.tsx');
     expect(nutritionScreen).toContain('setDayQuickEstimate(selectedDate, undefined)');

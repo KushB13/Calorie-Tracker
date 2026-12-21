@@ -316,6 +316,14 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     [scaledPhotoItems]
   );
 
+  useEffect(() => {
+    return () => {
+      if (quickLogTimerRef.current !== null) {
+        window.clearTimeout(quickLogTimerRef.current);
+      }
+    };
+  }, []);
+
   if (!open || !userDoc) return null;
 
   const isTrainingDay =
@@ -346,14 +354,6 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       quickLogTimerRef.current = null;
     }, 2200);
   };
-
-  useEffect(() => {
-    return () => {
-      if (quickLogTimerRef.current !== null) {
-        window.clearTimeout(quickLogTimerRef.current);
-      }
-    };
-  }, []);
 
   const handleSelectFood = (food: FoodItem) => {
     const defaultG = Math.max(1, food.servingSizeG || 100);
