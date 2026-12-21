@@ -39,6 +39,7 @@ import {
   type FoodPlanScore,
   type ParsedMealItem,
 } from '@/services/aiService';
+import { applyParsedMealItemPatch } from '@/utils/dataIntegrity';
 import {
   computeRecentAndFavoriteFoods,
   formatServingLabel,
@@ -408,30 +409,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     patch: { name?: string; grams?: number; kcal?: number; proteinG?: number; carbsG?: number; fatG?: number }
   ) => {
     setPhotoItems((prev) => {
-      const next = prev.map((it, i) => {
-        if (i !== idx) return it;
-        const grams = Math.max(5, Math.round(patch.grams ?? it.grams));
-        const curMult = it.grams / 100;
-        const nextKcal = patch.kcal ?? Math.round(it.food.caloriesPer100g * curMult);
-        const nextP = patch.proteinG ?? Math.round(it.food.proteinPer100g * curMult * 10) / 10;
-        const nextC = patch.carbsG ?? Math.round(it.food.carbsPer100g * curMult * 10) / 10;
-        const nextF = patch.fatG ?? Math.round(it.food.fatPer100g * curMult * 10) / 10;
-        const per100 = 100 / grams;
-        return {
-          ...it,
-          grams,
-          food: {
-            ...it.food,
-            name: patch.name !== undefined ? patch.name : it.food.name,
-            servingSizeG: grams,
-            servingLabel: `${grams}g`,
-            caloriesPer100g: Math.max(0, Math.round(nextKcal * per100)),
-            proteinPer100g: Math.max(0, Math.round(nextP * per100 * 10) / 10),
-            carbsPer100g: Math.max(0, Math.round(nextC * per100 * 10) / 10),
-            fatPer100g: Math.max(0, Math.round(nextF * per100 * 10) / 10),
-          },
-        };
-      });
+      const next = prev.map((it, i) => (i === idx ? applyParsedMealItemPatch(it, patch, 5) : it));
       setPhotoScore(computeFoodPlanScore(computeFoodNutritionFacts(next), photoPlanContext));
       return next;
     });
@@ -451,30 +429,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     patch: { name?: string; grams?: number; kcal?: number; proteinG?: number; carbsG?: number; fatG?: number }
   ) => {
     setAiParsed((prev) =>
-      prev.map((it, i) => {
-        if (i !== idx) return it;
-        const nextGrams = Math.max(1, Math.round(patch.grams ?? it.grams));
-        const curMult = it.grams / 100;
-        const nextKcal = patch.kcal ?? Math.round(it.food.caloriesPer100g * curMult);
-        const nextP = patch.proteinG ?? Math.round(it.food.proteinPer100g * curMult * 10) / 10;
-        const nextC = patch.carbsG ?? Math.round(it.food.carbsPer100g * curMult * 10) / 10;
-        const nextF = patch.fatG ?? Math.round(it.food.fatPer100g * curMult * 10) / 10;
-        const per100 = 100 / nextGrams;
-        return {
-          ...it,
-          grams: nextGrams,
-          food: {
-            ...it.food,
-            name: patch.name !== undefined ? patch.name : it.food.name,
-            servingSizeG: nextGrams,
-            servingLabel: `${nextGrams}g`,
-            caloriesPer100g: Math.max(0, Math.round(nextKcal * per100)),
-            proteinPer100g: Math.max(0, Math.round(nextP * per100 * 10) / 10),
-            carbsPer100g: Math.max(0, Math.round(nextC * per100 * 10) / 10),
-            fatPer100g: Math.max(0, Math.round(nextF * per100 * 10) / 10),
-          },
-        };
-      })
+      prev.map((it, i) => (i === idx ? applyParsedMealItemPatch(it, patch, 1) : it))
     );
   };
 

@@ -26,14 +26,20 @@ import { reconcileSafeMacroTargets } from '@/lib/adaptiveEngine';
 import { buildSplitDays } from '@/lib/onboardingEngine';
 import { MICRONUTRIENTS } from '@/data/micronutrients';
 import { compressImageToJpeg1024 } from '@/services/aiService';
+import { getEstimatedDemoStorageBytes } from '@/services/firestoreSync';
 import {
-  displayWeightValue,
   formatHeight,
   formatMeasurement,
   formatWeight,
   parseWeightInputToKg,
   weightUnitLabel,
 } from '@/utils/units';
+import {
+  buildProfileDrafts,
+  getProfileDraftSyncKey,
+  isProgressPhotoWithinBudget,
+  MAX_PROGRESS_PHOTO_BYTES,
+} from '@/utils/dataIntegrity';
 import type {
   DietaryPattern,
   PrimaryGoal,
@@ -76,7 +82,7 @@ const FEATURED_MICRO_KEYS = [
   'calcium',
   'zinc',
   'potassium',
-  'omega_3_ala',
+  'ala_omega3',
   'dietary_fiber',
   'vitamin_c',
   'folate',
@@ -112,26 +118,37 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
 
   const [section, setSection] = useState<ProfileSection>('goals');
   const [savedToast, setSavedToast] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [allergyDraft, setAllergyDraft] = useState('');
 
   const unitSystem = userDoc.profile.unitSystem;
   const wtUnit = weightUnitLabel(unitSystem);
 
-  // Editable local fields synced with store
-  const [nameDraft, setNameDraft] = useState(userDoc.profile.displayName);
-  const [ageDraft, setAgeDraft] = useState(String(userDoc.profile.age));
-  const [goalWeightDraft, setGoalWeightDraft] = useState(
-    userDoc.profile.goalWeightKg
-      ? String(displayWeightValue(userDoc.profile.goalWeightKg, unitSystem, 1))
-      : ''
-  );
-  const [calDraft, setCalDraft] = useState(String(userDoc.macroTargets.calories));
-  const [protDraft, setProtDraft] = useState(String(userDoc.macroTargets.proteinG));
-  const [carbDraft, setCarbDraft] = useState(String(userDoc.macroTargets.carbsG));
-  const [fatDraft, setFatDraft] = useState(String(userDoc.macroTargets.fatG));
-  const [stepGoalDraft, setStepGoalDraft] = useState(
-    String(userDoc.expenditureModifiers.baselineSteps || 8000)
-  );
+  // Editable local fields synchronized whenever unitSystem or canonical userDoc fields change
+  const draftSyncKey = getProfileDraftSyncKey(userDoc);
+  const initialDrafts = buildProfileDrafts(userDoc);
+  const [lastDraftSyncKey, setLastDraftSyncKey] = useState(draftSyncKey);
+  const [nameDraft, setNameDraft] = useState(initialDrafts.nameDraft);
+  const [ageDraft, setAgeDraft] = useState(initialDrafts.ageDraft);
+  const [goalWeightDraft, setGoalWeightDraft] = useState(initialDrafts.goalWeightDraft);
+  const [calDraft, setCalDraft] = useState(initialDrafts.calDraft);
+  const [protDraft, setProtDraft] = useState(initialDrafts.protDraft);
+  const [carbDraft, setCarbDraft] = useState(initialDrafts.carbDraft);
+  const [fatDraft, setFatDraft] = useState(initialDrafts.fatDraft);
+  const [stepGoalDraft, setStepGoalDraft] = useState(initialDrafts.stepGoalDraft);
+
+  if (draftSyncKey !== lastDraftSyncKey) {
+    const synced = buildProfileDrafts(userDoc);
+    setLastDraftSyncKey(draftSyncKey);
+    setNameDraft(synced.nameDraft);
+    setAgeDraft(synced.ageDraft);
+    setGoalWeightDraft(synced.goalWeightDraft);
+    setCalDraft(synced.calDraft);
+    setProtDraft(synced.protDraft);
+    setCarbDraft(synced.carbDraft);
+    setFatDraft(synced.fatDraft);
+    setStepGoalDraft(synced.stepGoalDraft);
+  }
 
   const flashSaved = (msg: string) => {
     setSavedToast(msg);
@@ -276,16 +293,77 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  const downscaleDataUrl = (dataUrl: string, maxDim: number, quality: number): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const srcW = img.naturalWidth || img.width;
+        const srcH = img.naturalHeight || img.height;
+        const scale = Math.min(1, maxDim / Math.max(srcW, srcH, 1));
+        const width = Math.max(1, Math.round(srcW * scale));
+        const height = Math.max(1, Math.round(srcH * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas context unavailable.'));
+          return;
+        }
+        ctx.fillStyle = '#1B1B1B';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => reject(new Error('Could not decode image for thumbnail compression.'));
+      img.src = dataUrl;
+    });
+
   const handleUploadProgressPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const inputEl = e.currentTarget;
+    const file = inputEl.files?.[0];
     if (!file) return;
-    const compressed = await compressImageToJpeg1024(file);
-    const existing = biometrics[selectedDate] || {
-      date: selectedDate,
-      measurements: {},
-      updatedAt: Date.now(),
-    };
-    saveBiometricEntry({ ...existing, progressPhotoRef: compressed.dataUrl });
+    setPhotoError(null);
+    try {
+      const compressed = await compressImageToJpeg1024(file);
+      let safeDataUrl = compressed.dataUrl;
+      if (!isProgressPhotoWithinBudget(safeDataUrl)) {
+        safeDataUrl = await downscaleDataUrl(safeDataUrl, 720, 0.72);
+      }
+      if (!isProgressPhotoWithinBudget(safeDataUrl)) {
+        safeDataUrl = await downscaleDataUrl(safeDataUrl, 560, 0.58);
+      }
+      if (!isProgressPhotoWithinBudget(safeDataUrl)) {
+        setPhotoError(
+          `Photo is still too large after compression (limit ${Math.round(MAX_PROGRESS_PHOTO_BYTES / 1000)} KB). Try a smaller or lower-resolution photo.`
+        );
+        return;
+      }
+      if (
+        useAppStore.getState().authMode === 'demo' &&
+        getEstimatedDemoStorageBytes() + safeDataUrl.length > 4_200_000
+      ) {
+        setPhotoError(
+          'Local demo storage is nearly full. Export your JSON backup or remove older photos before adding another.'
+        );
+        return;
+      }
+      const existing = biometrics[selectedDate] || {
+        date: selectedDate,
+        measurements: {},
+        updatedAt: Date.now(),
+      };
+      saveBiometricEntry({ ...existing, progressPhotoRef: safeDataUrl });
+      flashSaved('Progress photo saved');
+    } catch (err) {
+      setPhotoError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Could not save progress photo. Try a JPEG, PNG, or WebP image.'
+      );
+    } finally {
+      inputEl.value = '';
+    }
   };
 
   const photoBiometrics = Object.values(biometrics)
@@ -963,6 +1041,15 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                   </label>
                 </div>
               </div>
+
+              {photoError && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[12.5px] text-[#DCDCDC]"
+                >
+                  {photoError}
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-2 text-[12px]">
                 <div className="p-2.5 rounded-xl bg-[#262626]">

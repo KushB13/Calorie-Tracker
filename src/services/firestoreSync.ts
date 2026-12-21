@@ -67,11 +67,21 @@ export function loadDemoSnapshot(): PersistedWorkspaceSnapshot | null {
   }
 }
 
-export function saveDemoSnapshot(snapshot: PersistedWorkspaceSnapshot): void {
+export function getEstimatedDemoStorageBytes(): number {
+  try {
+    return localStorage.getItem(DEMO_STORAGE_KEY)?.length ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveDemoSnapshot(snapshot: PersistedWorkspaceSnapshot): boolean {
   try {
     localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(snapshot));
+    return true;
   } catch {
-    // Storage quota exceeded — ignore gracefully in demo mode
+    // Storage quota exceeded — report false so callers can notify the user
+    return false;
   }
 }
 
@@ -161,6 +171,20 @@ export async function deleteRemoteCustomRecipe(uid: string, recipeId: string): P
   await deleteDoc(doc(db, 'users', uid, 'customRecipes', recipeId));
 }
 
+export async function syncCustomExercise(uid: string, exercise: ExerciseDefinition): Promise<void> {
+  const { db } = getFirebaseServices();
+  if (!db) return;
+  await setDoc(doc(db, 'users', uid, 'customExercises', exercise.id), stripUndefined(exercise), {
+    merge: true,
+  });
+}
+
+export async function deleteRemoteCustomExercise(uid: string, exerciseId: string): Promise<void> {
+  const { db } = getFirebaseServices();
+  if (!db) return;
+  await deleteDoc(doc(db, 'users', uid, 'customExercises', exerciseId));
+}
+
 export interface SnapshotHydrationHandlers {
   onUserDoc: (userDoc: UserDocument | null) => void;
   onDailyLogs: (logs: Record<string, DailyLog>) => void;
@@ -169,6 +193,7 @@ export interface SnapshotHydrationHandlers {
   onCheckIns: (checkIns: Record<string, WeeklyCheckIn>) => void;
   onCustomFoods: (foods: Record<string, FoodItem>) => void;
   onCustomRecipes: (recipes: Record<string, CustomRecipe>) => void;
+  onCustomExercises: (exercises: Record<string, ExerciseDefinition>) => void;
   onSyncStatus: (status: SyncStatus) => void;
   onInitialReady: () => void;
 }
@@ -301,6 +326,18 @@ export function subscribeToUserWorkspace(
         map[d.id] = d.data() as CustomRecipe;
       });
       handlers.onCustomRecipes(map);
+    })
+  );
+
+  // 8. Custom Exercises
+  unsubscribers.push(
+    onSnapshot(collection(db, 'users', uid, 'customExercises'), (snap) => {
+      if (snap.metadata.hasPendingWrites) return;
+      const map: Record<string, ExerciseDefinition> = {};
+      snap.forEach((d) => {
+        map[d.id] = d.data() as ExerciseDefinition;
+      });
+      handlers.onCustomExercises(map);
     })
   );
 
