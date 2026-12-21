@@ -14,14 +14,14 @@
 
 ## How AI Assistants Should Use This Roadmap
 
-1. **Build from Active Sprint (Phase 3) first.** Read the linked GitHub Issue in full before writing code.
+1. **Build from Active Sprint (Phase 4) first.** Read the linked GitHub Issue in full before writing code.
 2. **One issue = one branch = one PR.** Do not bundle multiple roadmap items into a single PR.
-3. **Do not jump ahead** to Phase 4/5 items or build anything listed under *Out of Scope* in [`docs/PRD.md`](PRD.md) unless the repository owner opens/approves an issue for it.
+3. **Do not jump ahead** to Phase 5 items or build anything listed under *Out of Scope* in [`docs/PRD.md`](PRD.md) unless the repository owner opens/approves an issue for it.
 4. **Update this file** when a phase milestone ships (move completed items to *Shipped* or mark them `[x]` with their PR link).
 
 ---
 
-## Phase 0–2: Foundation, Core Engines & Design Alignment (Shipped)
+## Phase 0–3: Foundation, Core Engines, Design Alignment & Initial Parity (Shipped)
 
 Everything below is already live on `main` (see [`docs/CHANGELOG.md`](CHANGELOG.md) for PRs and dates):
 
@@ -36,30 +36,39 @@ Everything below is already live on `main` (see [`docs/CHANGELOG.md`](CHANGELOG.
 
 ---
 
-## Phase 3: Completed
+## Phase 4: Shipped — MacroFactor / MFP / Strong Parity & Audit Fixes
 
-All Phase 3 items have shipped or have open PRs linked under *Shipped* above.
+Completed and merged on `main`:
+
+- [x] **Daily Water Intake Goal Bar, Imperial `fl oz` Controls & Custom Hydration Logging:** ([Issue #21](https://github.com/KushB13/Calorie-Tracker/issues/21) · [PR #29](https://github.com/KushB13/Calorie-Tracker/pull/29))
+- [x] **Strategy Dual-Ring Check-In Countdown Hero & Goal Action Bar (`Check In Early`, `New Goal`, `Edit Goal`):** ([Issue #22](https://github.com/KushB13/Calorie-Tracker/issues/22) · [PR #30](https://github.com/KushB13/Calorie-Tracker/pull/30))
+- [x] **Deep Analytics Sub-Screens (`Nutrition` 30d Stacked Bars, `Expenditure` Flux Range & Historical TDEE, `D/W/M` Chart Averaging):** ([Issue #23](https://github.com/KushB13/Calorie-Tracker/issues/23) · [PR #31](https://github.com/KushB13/Calorie-Tracker/pull/31))
+- [x] **Customize Dashboard Screen & Real Historical Expenditure Sparkline:** ([Issue #25](https://github.com/KushB13/Calorie-Tracker/issues/25) · [PR #32](https://github.com/KushB13/Calorie-Tracker/pull/32))
+- [x] **In-Place Meal Editing, User Favorites/Recents, Multi-Unit Servings & Recipe/Custom Food Edit/Delete:** ([Issue #20](https://github.com/KushB13/Calorie-Tracker/issues/20) · [PR #33](https://github.com/KushB13/Calorie-Tracker/pull/33))
+- [x] **Active Workout Logger Parity (Live Elapsed Timer, `Previous` Column, Exercise Notes, Workout History Detail Modal):** ([Issue #24](https://github.com/KushB13/Calorie-Tracker/issues/24) · [PR #34](https://github.com/KushB13/Calorie-Tracker/pull/34))
+- [x] **Fix Critical Data Loss & Corruption Bugs (`customExercises` Firestore Sync, Unit Toggle Drift, AI Gram Edits, Omega-3 Key, Split Architect Custom Exercises, Progress Photo Budget):** ([Issue #36](https://github.com/KushB13/Calorie-Tracker/issues/36) · [PR #47](https://github.com/KushB13/Calorie-Tracker/pull/47))
+- [x] **Fix Analytics Calculation, Stale Modal State, Workout & Food-Log Edge-Case Bugs:** ([Issue #37](https://github.com/KushB13/Calorie-Tracker/issues/37) · [PR #48](https://github.com/KushB13/Calorie-Tracker/pull/48))
+- [x] **Redesign AI Meal Photo Results (Meal Title, Explanation, Repositioned Image & Food Log Card):** ([Issue #35](https://github.com/KushB13/Calorie-Tracker/issues/35) · [PR #49](https://github.com/KushB13/Calorie-Tracker/pull/49))
+- [x] **Align Food Log, Dashboard, Strategy, Fitness & Profile with `docs/design.md` Tokens & Tap Targets:** ([Issue #38](https://github.com/KushB13/Calorie-Tracker/issues/38) · [PR #50](https://github.com/KushB13/Calorie-Tracker/pull/50))
+- [x] **Accessibility, Reduced-Motion Audit & Expanded E2E Smoke Coverage:** ([Issue #39](https://github.com/KushB13/Calorie-Tracker/issues/39) · [PR #51](https://github.com/KushB13/Calorie-Tracker/pull/51))
 
 ---
 
-## Phase 4: Active Sprint — MacroFactor / MFP / Strong Parity & Polish
+## Phase 4: Active Sprint — Remaining Competitor Parity & Polish
 
 Backed by open GitHub Issues from the full application & competitor audit:
 
-- [ ] **In-Place Meal Editing, User Favorites/Recents, Multi-Unit Servings & Recipe/Custom Food Edit/Delete:** ([Issue #20](https://github.com/KushB13/Calorie-Tracker/issues/20))
-- [ ] **Daily Water Intake Goal Bar, Imperial `fl oz` Controls & Custom Hydration Logging:** ([Issue #21](https://github.com/KushB13/Calorie-Tracker/issues/21))
-- [ ] **Strategy Dual-Ring Check-In Countdown Hero & Goal Action Bar (`Check In Early`, `New Goal`, `Edit Goal`):** ([Issue #22](https://github.com/KushB13/Calorie-Tracker/issues/22))
-- [ ] **Deep Analytics Sub-Screens (`Nutrition` 30d Stacked Bars, `Expenditure` Flux Range & Historical TDEE, `D/W/M` Chart Averaging):** ([Issue #23](https://github.com/KushB13/Calorie-Tracker/issues/23))
-- [ ] **Active Workout Logger Parity (Live Elapsed Timer, `Previous` Column, Exercise Notes, Workout History Detail Modal):** ([Issue #24](https://github.com/KushB13/Calorie-Tracker/issues/24))
-- [ ] **Customize Dashboard Screen & Real Historical Expenditure Sparkline:** ([Issue #25](https://github.com/KushB13/Calorie-Tracker/issues/25))
-- [x] **Accessibility, Reduced-Motion Audit & Expanded E2E Smoke Coverage:** ([Issue #39](https://github.com/KushB13/Calorie-Tracker/issues/39) · [PR #51](https://github.com/KushB13/Calorie-Tracker/pull/51))
+- [ ] **Food Logging Parity vs MacroFactor, MFP, Cronometer & Cal AI (Voice Log, Quick-Copy, Inline Multipliers, Fiber/Sugar/Sodium):** ([Issue #40](https://github.com/KushB13/Calorie-Tracker/issues/40))
+- [ ] **Dashboard, Strategy & Body Tracking Parity (Daily Nutrition 270° Arc, Pinned Nutrients, Measurement Charts, Photo Viewer, Goal History):** ([Issue #41](https://github.com/KushB13/Calorie-Tracker/issues/41))
+- [ ] **Fitness & Strength Parity vs Strong & Hevy (Routine CRUD, Per-Exercise e1RM Graphs, Repeat/Edit Workout, Gym Profile CRUD):** ([Issue #42](https://github.com/KushB13/Calorie-Tracker/issues/42))
+- [ ] **Docs: Sync `ROADMAP.md` with Shipped PRs #29–#34 & #47–#51, Link Backlog Issues & Clarify Canonical Design Tokens:** ([Issue #43](https://github.com/KushB13/Calorie-Tracker/issues/43) — _in progress_)
 
 ---
 
 ## Phase 5: Future / Save for Later (Requires Explicit Issue & Owner Approval)
 
-Do **not** start these without an explicit GitHub Issue and owner sign-off:
+Do **not** start these without owner sign-off:
 
-- [ ] **PWA / Offline App Shell Enhancements:** Installable manifest, service-worker asset caching, and offline queue status indicators (without decorative status pills).
-- [ ] **Light & System Theme Implementation:** Full token palettes for the `Light` and `System` cards shown in `MORE / PROFILE` Theme picker.
-- [ ] **Recipe & Meal-Template Sharing (JSON):** Export/import single custom recipes or workout split templates as portable JSON snippets.
+- [ ] **PWA Installable Manifest, Service Worker & Offline Caching:** ([Issue #44](https://github.com/KushB13/Calorie-Tracker/issues/44)) — Installable manifest, service-worker asset caching, and offline queue status indicators (without decorative status pills).
+- [ ] **Light & System Theme Implementation:** ([Issue #45](https://github.com/KushB13/Calorie-Tracker/issues/45)) — Full token palettes for the `Light` and `System` cards shown in `MORE / PROFILE` 3-column Theme picker.
+- [ ] **Recipe & Workout Split Template Sharing (JSON):** ([Issue #46](https://github.com/KushB13/Calorie-Tracker/issues/46)) — Export/import single custom recipes or workout split templates as portable JSON snippets.

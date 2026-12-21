@@ -55,6 +55,8 @@ Defined canonically in `src/styles/tokens.css`:
 | `--text-secondary` | `#B0B0B0` | Subtitles, date ranges, `of 2643` secondary targets, axis labels (high contrast on `#181818`/`#222222`) |
 | `--text-muted` | `#7A7A7A` | Completed/dimmed workout set rows, empty calendar dates, inactive nav icons |
 
+> **Canonical `#181818` vs `#1B1B1B` rule:** `--bg-canvas` (`#181818`) is the single canonical upper hero canvas for primary screens (`DASHBOARD`, `FOOD LOG`, `STRATEGY`, `FITNESS` / Active Workout Logger, `PIXEL BUDDY CHAT`, and `AUTHENTICATION`). `--bg-canvas-alt` (`#1B1B1B`) is reserved strictly for onboarding screens, hollow chart node centers, modal/bottom-sheet base canvases, and recessed inner card wells—do not substitute `#1B1B1B` for main upper hero stages. (Aligned across components in [PR #50](https://github.com/KushB13/Calorie-Tracker/pull/50).)
+
 ---
 
 ## 3. Strict 3-Font Typography & Anti-Squint Hierarchy
@@ -100,7 +102,7 @@ The application uses **exclusively these three font families**—never load or f
 | **Weight Trend (EMA)** | `#A882F6` | `--color-trend` | Lavender trend curve with hollow `#1B1B1B`-filled circular nodes |
 | **Raw Scale Weight** | `#5C3F99` | `--color-scale-raw` | Muted deep-violet raw scale line layered beneath EMA trend |
 | **Expenditure Curve & Flux Range** | `#E87E5D` (`rgba(232,126,93,0.22)` band) | `--color-expenditure` | Coral-orange expenditure curve with hollow nodes, shaded confidence `Flux Range`, Energy Balance horizontal dashed target line, and 7-day `Steps` bars |
-| **Weigh-In Habit & Goal Ring** | `#50B87F` | `--color-habit-weigh` | `Weigh-In` 30-day dot matrix, Strategy outer `Goal` progress ring, positive measurement deltas, Weight Ruler green needle |
+| **Weigh-In Habit & Goal Ring** | `#50B87F` | `--color-habit-weigh` / `--color-ruler-green` | `Weigh-In` 30-day dot matrix, Strategy outer `Goal` progress ring, positive measurement deltas, Weight Ruler green needle (do **not** use the retired `#65C486` hex; standardized on `#50B87F` in [PR #50](https://github.com/KushB13/Calorie-Tracker/pull/50)) |
 | **Personal Records** | `#F8D053` | `--color-pr` | Gold e1RM / Volume / Rep PR badges |
 
 ### Strength & RIR (Reps in Reserve) Intensity Badges
