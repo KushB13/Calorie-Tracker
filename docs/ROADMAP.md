@@ -61,7 +61,7 @@ Backed by open GitHub Issues from the full application & competitor audit:
 - [ ] **Food Logging Parity vs MacroFactor, MFP, Cronometer & Cal AI (Voice Log, Quick-Copy, Inline Multipliers, Fiber/Sugar/Sodium):** ([Issue #40](https://github.com/KushB13/Calorie-Tracker/issues/40))
 - [ ] **Dashboard, Strategy & Body Tracking Parity (Daily Nutrition 270° Arc, Pinned Nutrients, Measurement Charts, Photo Viewer, Goal History):** ([Issue #41](https://github.com/KushB13/Calorie-Tracker/issues/41))
 - [ ] **Fitness & Strength Parity vs Strong & Hevy (Routine CRUD, Per-Exercise e1RM Graphs, Repeat/Edit Workout, Gym Profile CRUD):** ([Issue #42](https://github.com/KushB13/Calorie-Tracker/issues/42))
-- [ ] **Docs: Sync `ROADMAP.md` with Shipped PRs #29–#34 & #47–#51, Link Backlog Issues & Clarify Canonical Design Tokens:** ([Issue #43](https://github.com/KushB13/Calorie-Tracker/issues/43) — _in progress_)
+- [x] **Docs: Sync `ROADMAP.md` with Shipped PRs #29–#34 & #47–#51, Link Backlog Issues & Clarify Canonical Design Tokens:** ([Issue #43](https://github.com/KushB13/Calorie-Tracker/issues/43) · [PR #52](https://github.com/KushB13/Calorie-Tracker/pull/52))
 
 ---
 

@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## 2026-12-21
 
-### Infrastructure (PR pending)
+### Infrastructure ([#52](https://github.com/KushB13/Calorie-Tracker/pull/52))
 - Synced [`docs/ROADMAP.md`](ROADMAP.md) with all shipped PRs and linked open backlog issues ([#43](https://github.com/KushB13/Calorie-Tracker/issues/43)):
   - Moved shipped Phase 4 items ([#20](https://github.com/KushB13/Calorie-Tracker/issues/20)–[#25](https://github.com/KushB13/Calorie-Tracker/issues/25) via PRs [#29](https://github.com/KushB13/Calorie-Tracker/pull/29)–[#34](https://github.com/KushB13/Calorie-Tracker/pull/34)) and audit/polish deliveries ([#35](https://github.com/KushB13/Calorie-Tracker/issues/35)–[#39](https://github.com/KushB13/Calorie-Tracker/issues/39) via PRs [#47](https://github.com/KushB13/Calorie-Tracker/pull/47)–[#51](https://github.com/KushB13/Calorie-Tracker/pull/51)) into the Shipped section, and updated active-sprint instructions from Phase 3 to Phase 4.
   - Linked remaining open Phase 4 parity issues ([#40](https://github.com/KushB13/Calorie-Tracker/issues/40)–[#42](https://github.com/KushB13/Calorie-Tracker/issues/42)), this doc sync ([#43](https://github.com/KushB13/Calorie-Tracker/issues/43)), and Phase 5 future issues ([#44](https://github.com/KushB13/Calorie-Tracker/issues/44)–[#46](https://github.com/KushB13/Calorie-Tracker/issues/46)).
