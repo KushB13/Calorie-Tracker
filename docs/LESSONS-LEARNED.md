@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-026](#ll-026-ai-meal-photo-state-leaks-label-scan-mode-and-dropped-metadata) | AI Meal Photo stale state, `Label Scan` mode bug & dropped meal metadata | Food Log / AI |
 | [LL-025](#ll-025-destructive-deload-and-unconfirmed-workout-actions) | Destructive deload & unconfirmed workout discard/remove actions | Fitness |
 | [LL-024](#ll-024-buddy-chat-history-lost-on-unmount-and-metric-hardcoding) | Buddy chat history lost on unmount, incomplete undo & hardcoded metric copy | Pixel Buddy |
 | [LL-023](#ll-023-numeric-inputs-cannot-be-cleared-on-mobile) | Numeric inputs cannot be cleared on mobile & Imperial goal round-trip drift | Food Log / UI |
@@ -68,6 +69,16 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-026: AI Meal Photo state leaks, `Label Scan` mode, and dropped metadata
+
+- **Seen:** 2026-12-21 · Issue [#35](https://github.com/KushB13/Calorie-Tracker/issues/35) · Fixed in PR #PENDING
+- **Area:** Food Log / AI (`src/services/aiService.ts`, `src/components/nutrition/FoodLoggerSheet.tsx`, `src/components/nutrition/NutritionScreen.tsx`, `src/components/nutrition/MealEditModal.tsx`, `src/App.tsx`, `src/utils/dataIntegrity.ts`, `src/types/index.ts`)
+- **Symptoms:** The `Label Scan` quick action opened `FoodLoggerSheet` in `meal_photo` mode instead of `nutrition_label`. Switching `Meal Photo` ↔ `Label Scan` or closing/reopening the sheet retained stale photo previews, items, and scores. Mid-flight **Refine** left stale pre-refine items committable. Logged AI photo meals dropped their title, explanation, score, and thumbnail, rendering as unrelated flat rows. Photo previews used `max-h-44 object-cover` (cropping nutrition labels), inline photo edit inputs used `h-8` (32px), file inputs used `className="hidden"`, and `drawSourceToJpeg1024` had a misleading `// White fill` comment on `#1B1B1B`.
+- **Root cause:** `App.tsx` mapped `label_scan` only to tab `'ai_photo'` without passing `photoMode`; `FoodLoggerSheet` lacked a centralized `resetPhotoState()` + request-ID race guard across mode switches and sheet close/open; `analyzeFoodPhoto` and `MealEntry` lacked `mealTitle`, `explanation`, `foodScore`, `aiConfidence`, and budget-clamped thumbnail fields; and two commit buttons (`Log N Scanned Items` and `Log N Photo`) duplicated the primary action.
+- **Fix:** Updated `analyzeFoodPhoto` to return `mealTitle`, `explanation`, and optional `aiConfidence` with deterministic offline fallbacks; extended `MealEntry` and `createMealEntryFromFood` with optional metadata plus a `MAX_MEAL_THUMBNAIL_BYTES` (`18_000`) thumbnail helper stored once per group; wired `externalPhotoMode` from `App.tsx` → `NutritionScreen` → `FoodLoggerSheet`; added `resetPhotoState()` with `photoRequestIdRef` cancellation guards; disabled commit CTAs during `photoLoading`; redesigned the Photo tab results layout (Title, Explanation, multiplier chips, Plan Fit Score above `aspect-video object-contain` preview with Retake/Zoom/Remove, `sr-only` inputs, `min-h-[36px]` edit boxes, single `Log Meal • {kcal} kcal` CTA); replaced `🥣` with a monochrome SVG icon; and grouped AI photo meals in `NutritionScreen` with expandable `AI Scan Details` in `MealEditModal`.
+- **How to spot it:** Tap `Label Scan` in Quick Capture and check whether the `Label Scan` mode pill has `aria-pressed="true"`; upload a photo, switch modes or close/reopen, and verify old results disappear; inspect `MealEntry` after logging to ensure title/explanation/score persist.
+- **Prevention:** Unit tests in `src/__tests__/issue35AiMealPhoto.test.ts` verify `analyzeFoodPhoto` fallback/mocked Gemini parsing, thumbnail byte budgets, multiplier scaling, `MealEntry` mapping, and SSR rendering; E2E smoke test in `e2e/smoke.spec.ts` exercises `Label Scan` init, layout ordering, zoom lightbox, mode-switch reset, and Food Log card rendering.
 
 ## LL-025: Destructive deload and unconfirmed workout actions
 

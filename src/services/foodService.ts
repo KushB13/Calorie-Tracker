@@ -316,8 +316,25 @@ export function createMealEntryFromFood(params: {
   loggedHour: number;
   recipeId?: string;
   servingLabel?: string;
+  mealGroupTitle?: string;
+  aiExplanation?: string;
+  foodScore?: MealEntry['foodScore'];
+  photoThumbnailUrl?: string;
+  aiConfidence?: MealEntry['aiConfidence'];
 }): MealEntry {
-  const { food, grams, mealSlot, loggedHour, recipeId, servingLabel } = params;
+  const {
+    food,
+    grams,
+    mealSlot,
+    loggedHour,
+    recipeId,
+    servingLabel,
+    mealGroupTitle,
+    aiExplanation,
+    foodScore,
+    photoThumbnailUrl,
+    aiConfidence,
+  } = params;
   const safeGrams = Math.max(1, Math.round(grams));
   const factor = safeGrams / 100;
   const micros: MicronutrientMap = {};
@@ -327,7 +344,7 @@ export function createMealEntryFromFood(params: {
     }
   }
 
-  return {
+  const entry: MealEntry = {
     id: `meal_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     foodId: food.id,
     name: food.name,
@@ -346,6 +363,14 @@ export function createMealEntryFromFood(params: {
     recipeId,
     source: food.source,
   };
+
+  if (mealGroupTitle) entry.mealGroupTitle = mealGroupTitle;
+  if (aiExplanation) entry.aiExplanation = aiExplanation;
+  if (foodScore) entry.foodScore = foodScore;
+  if (photoThumbnailUrl) entry.photoThumbnailUrl = photoThumbnailUrl;
+  if (aiConfidence) entry.aiConfidence = aiConfidence;
+
+  return entry;
 }
 
 /**

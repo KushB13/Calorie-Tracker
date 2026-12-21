@@ -34,6 +34,9 @@ export const App: React.FC = () => {
 
   const [weighInOpen, setWeighInOpen] = useState(false);
   const [nutritionLoggerTab, setNutritionLoggerTab] = useState<LoggerTab | null>(null);
+  const [nutritionPhotoMode, setNutritionPhotoMode] = useState<'meal_photo' | 'nutrition_label'>(
+    'meal_photo'
+  );
   const [fitnessTrigger, setFitnessTrigger] = useState<'start_coach' | 'solo' | 'cardio' | null>(
     null
   );
@@ -86,6 +89,11 @@ export const App: React.FC = () => {
       quick_add: 'quick_add',
       quick_edit_day: 'quick_add',
     };
+    if (action === 'label_scan') {
+      setNutritionPhotoMode('nutrition_label');
+    } else if (action === 'ai_meal_photo') {
+      setNutritionPhotoMode('meal_photo');
+    }
     setNutritionLoggerTab(map[action] || 'search');
     setActiveTab('nutrition');
   };
@@ -218,6 +226,7 @@ export const App: React.FC = () => {
                   {activeTab === 'nutrition' && (
                     <NutritionScreen
                       externalLoggerTab={nutritionLoggerTab}
+                      externalPhotoMode={nutritionPhotoMode}
                       onClearExternalLoggerTab={() => setNutritionLoggerTab(null)}
                     />
                   )}

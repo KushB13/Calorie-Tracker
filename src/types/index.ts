@@ -205,6 +205,14 @@ export interface FoodItem {
   category?: string;
 }
 
+export interface MealFoodScore {
+  score: number; // 0..100
+  grade: 'Excellent Fit' | 'Strong Fit' | 'Moderate Fit' | 'Occasional Treat';
+  why: string;
+  highlights: string[];
+  watchouts: string[];
+}
+
 export interface MealEntry {
   id: string;
   foodId: string;
@@ -223,6 +231,11 @@ export interface MealEntry {
   micronutrients: MicronutrientMap;
   recipeId?: string;
   source: FoodItem['source'];
+  mealGroupTitle?: string;
+  aiExplanation?: string;
+  foodScore?: MealFoodScore;
+  photoThumbnailUrl?: string;
+  aiConfidence?: 'high' | 'medium' | 'low';
 }
 
 export interface QuickAddEntry {

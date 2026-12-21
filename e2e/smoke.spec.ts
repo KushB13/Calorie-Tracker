@@ -448,3 +448,80 @@ test('weight trend analytics opens from Dashboard', async ({ page }) => {
   await expect(page.getByText('WEIGHT TREND', { exact: true }).first()).toBeVisible();
   await check();
 });
+
+test('AI meal photo tab initializes Label Scan mode, resets on mode switch, and displays redesigned results', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+
+  // Open Quick Capture Dock and launch Label Scan
+  await page.getByRole('button', { name: 'Open Quick Capture Dock' }).click();
+  await page.getByRole('button', { name: /Label Scan/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Food Logger' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Label Scan', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await expect(page.getByRole('button', { name: 'Meal Photo', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  );
+
+  // Switch back to Meal Photo and upload a tiny synthetic PNG image
+  await page.getByRole('button', { name: 'Meal Photo', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Meal Photo', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+
+  const tinyPngBase64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  await page.getByLabel('Upload Image').setInputFiles({
+    name: 'meal.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(tinyPngBase64, 'base64'),
+  });
+
+  // Meal Title & Explanation appear above the scooted-down photo preview
+  const mealTitleInput = page.getByLabel('Meal title');
+  await expect(mealTitleInput).toBeVisible();
+  const previewBtn = page.getByRole('button', { name: 'Zoom photo preview' });
+  await expect(previewBtn).toBeVisible();
+
+  const titleBox = await mealTitleInput.boundingBox();
+  const previewBox = await previewBtn.boundingBox();
+  expect(titleBox).not.toBeNull();
+  expect(previewBox).not.toBeNull();
+  expect(titleBox!.y).toBeLessThan(previewBox!.y);
+
+  // Single primary CTA (no duplicate "Log N Photo" button)
+  const commitBtn = page.getByRole('button', { name: /^Log Meal • \d+ kcal$/ });
+  await expect(commitBtn).toBeVisible();
+  await expect(page.getByRole('button', { name: /Log \d+ Photo/ })).toHaveCount(0);
+
+  // Tap-to-zoom lightbox opens and closes
+  await previewBtn.click();
+  await expect(page.getByRole('dialog', { name: 'Full photo preview' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close photo preview' }).click();
+  await expect(page.getByRole('dialog', { name: 'Full photo preview' })).toHaveCount(0);
+
+  // Switching mode clears stale results
+  await page.getByRole('button', { name: 'Label Scan', exact: true }).click();
+  await expect(page.getByLabel('Meal title')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Zoom photo preview' })).toHaveCount(0);
+
+  // Re-upload in Meal Photo mode and commit into Food Log
+  await page.getByRole('button', { name: 'Meal Photo', exact: true }).click();
+  await page.getByLabel('Upload Image').setInputFiles({
+    name: 'meal.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(tinyPngBase64, 'base64'),
+  });
+  await expect(mealTitleInput).toBeVisible();
+  await mealTitleInput.fill('Paneer Power Bowl');
+  await commitBtn.click();
+
+  await expect(page.getByText('Paneer Power Bowl', { exact: true })).toBeVisible();
+  await check();
+});

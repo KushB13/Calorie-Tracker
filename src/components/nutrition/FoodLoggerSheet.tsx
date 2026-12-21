@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Barcode,
   BookOpen,
@@ -6,10 +6,12 @@ import {
   Check,
   FileText,
   Flame,
+  Maximize2,
   Pencil,
   Plus,
   PlusCircle,
   Rocket,
+  RotateCcw,
   Search,
   Send,
   Sparkles,
@@ -40,7 +42,12 @@ import {
   type FoodPlanScore,
   type ParsedMealItem,
 } from '@/services/aiService';
-import { applyParsedMealItemPatch } from '@/utils/dataIntegrity';
+import {
+  applyParsedMealItemPatch,
+  createMealThumbnailDataUrl,
+  mapPhotoItemsToMealEntries,
+  scaleParsedMealItems,
+} from '@/utils/dataIntegrity';
 import {
   computeRecentAndFavoriteFoods,
   formatServingLabel,
@@ -66,6 +73,7 @@ export type LoggerTab =
 export interface FoodLoggerSheetProps {
   open: boolean;
   initialTab?: LoggerTab;
+  initialPhotoMode?: 'meal_photo' | 'nutrition_label';
   onClose: () => void;
 }
 
@@ -79,6 +87,7 @@ export interface FoodLoggerSheetProps {
 export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   open,
   initialTab = 'search',
+  initialPhotoMode = 'meal_photo',
   onClose,
 }) => {
   const userDoc = useAppStore((s) => s.userDoc);
@@ -119,16 +128,25 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [photoLoading, setPhotoLoading] = useState(false);
   const [recipeNotice, setRecipeNotice] = useState<string | null>(null);
   const [recipeLoading, setRecipeLoading] = useState(false);
-  const [photoMode, setPhotoMode] = useState<'meal_photo' | 'nutrition_label'>('meal_photo');
+  const [photoMode, setPhotoMode] = useState<'meal_photo' | 'nutrition_label'>(initialPhotoMode);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoCompressed, setPhotoCompressed] = useState<CompressedPhotoPayload | null>(null);
+  const [photoThumbnail, setPhotoThumbnail] = useState<string | null>(null);
   const [photoItems, setPhotoItems] = useState<ParsedMealItem[]>([]);
+  const [photoMealTitle, setPhotoMealTitle] = useState('');
+  const [photoExplanation, setPhotoExplanation] = useState('');
+  const [photoConfidence, setPhotoConfidence] = useState<'high' | 'medium' | 'low' | undefined>(
+    undefined
+  );
+  const [photoMultiplier, setPhotoMultiplier] = useState<number>(1);
   const [photoScore, setPhotoScore] = useState<FoodPlanScore | null>(null);
   const [photoContextPrompt, setPhotoContextPrompt] = useState('');
   const [editingPhotoIdx, setEditingPhotoIdx] = useState<number | null>(null);
   const [photoSummary, setPhotoSummary] = useState<string | null>(null);
+  const [photoZoomOpen, setPhotoZoomOpen] = useState(false);
   const [aiTextError, setAiTextError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const photoRequestIdRef = useRef(0);
 
   // Recipe & Custom Food Builder
   const [editingRecipeId, setEditingRecipeId] = useState<string | null>(null);
@@ -172,16 +190,44 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     };
   }, [open]);
 
+  const resetPhotoState = () => {
+    photoRequestIdRef.current += 1;
+    setPhotoLoading(false);
+    setPhotoPreview(null);
+    setPhotoCompressed(null);
+    setPhotoThumbnail(null);
+    setPhotoItems([]);
+    setPhotoMealTitle('');
+    setPhotoExplanation('');
+    setPhotoConfidence(undefined);
+    setPhotoMultiplier(1);
+    setPhotoScore(null);
+    setPhotoContextPrompt('');
+    setEditingPhotoIdx(null);
+    setPhotoSummary(null);
+    setPhotoError(null);
+    setPhotoZoomOpen(false);
+  };
+
   useEffect(() => {
     if (open) {
       setTab(initialTab);
+      setPhotoMode(initialPhotoMode);
+      resetPhotoState();
       setSelectedFood(null);
       setSessionLoggedCount(0);
       setEditingAiTextIdx(null);
       setLoggedHour(new Date().getHours());
+    } else {
+      resetPhotoState();
+    }
+  }, [open, initialTab, initialPhotoMode, selectedDate]);
+
+  useEffect(() => {
+    if (open) {
       setDayEstKcal(storedDayEst ? String(storedDayEst) : '');
     }
-  }, [open, initialTab, selectedDate, storedDayEst]);
+  }, [open, selectedDate, storedDayEst]);
 
   useEffect(() => {
     if (!open || tab !== 'search') return;
@@ -256,7 +302,15 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     };
   }, [userDoc, selectedDate, workouts, todayTotals, strictLactoVeg]);
 
-  const livePhotoFacts = useMemo(() => computeFoodNutritionFacts(photoItems), [photoItems]);
+  const scaledPhotoItems = useMemo(
+    () => scaleParsedMealItems(photoItems, photoMultiplier),
+    [photoItems, photoMultiplier]
+  );
+
+  const livePhotoFacts = useMemo(
+    () => computeFoodNutritionFacts(scaledPhotoItems),
+    [scaledPhotoItems]
+  );
 
   if (!open || !userDoc) return null;
 
@@ -343,23 +397,56 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     setAiTextNotice(null);
     setAiTextError(null);
     setEditingAiTextIdx(null);
-    setPhotoItems([]);
-    setPhotoScore(null);
-    setPhotoPreview(null);
-    setPhotoCompressed(null);
-    setPhotoSummary(null);
-    setPhotoContextPrompt('');
-    setEditingPhotoIdx(null);
-    setPhotoError(null);
+    resetPhotoState();
     setAiText('');
     onClose();
+  };
+
+  const handleCommitPhotoItems = () => {
+    if (photoLoading || photoItems.length === 0) return;
+    const entries = mapPhotoItemsToMealEntries({
+      items: photoItems,
+      mealSlot,
+      loggedHour,
+      mealGroupTitle: photoMealTitle,
+      aiExplanation: photoExplanation,
+      foodScore: photoScore,
+      photoThumbnailUrl: photoThumbnail,
+      aiConfidence: photoConfidence,
+      portionMultiplier: photoMultiplier,
+    });
+    if (entries.length === 0) return;
+    entries.forEach((entry) => addMealEntry(selectedDate, entry));
+    setSessionLoggedCount((c) => c + entries.length);
+    const label = photoMealTitle.trim() || entries[0].name;
+    useBuddyStore
+      .getState()
+      .announce(entries.length === 1 ? `Logged ${label}!` : `Logged ${label} (${entries.length} items)!`);
+    resetPhotoState();
+    onClose();
+  };
+
+  const handleSwitchPhotoMode = (nextMode: 'meal_photo' | 'nutrition_label') => {
+    if (nextMode === photoMode) return;
+    setPhotoMode(nextMode);
+    resetPhotoState();
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const inputEl = e.currentTarget;
     const file = inputEl.files?.[0];
     if (!file) return;
+    const reqId = ++photoRequestIdRef.current;
     setPhotoLoading(true);
+    setPhotoItems([]);
+    setPhotoScore(null);
+    setPhotoMealTitle('');
+    setPhotoExplanation('');
+    setPhotoConfidence(undefined);
+    setPhotoMultiplier(1);
+    setPhotoThumbnail(null);
+    setPhotoSummary(null);
+    setPhotoZoomOpen(false);
     setEditingPhotoIdx(null);
     setPhotoError(null);
     try {
@@ -367,13 +454,26 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
         planContext: photoPlanContext,
         userContext: photoContextPrompt,
       });
+      if (photoRequestIdRef.current !== reqId) return;
       setPhotoPreview(res.previewUrl || null);
       setPhotoCompressed(res.compressed || null);
       setPhotoItems(Array.isArray(res.items) ? res.items : []);
+      setPhotoMealTitle(res.mealTitle || '');
+      setPhotoExplanation(res.explanation || '');
+      setPhotoConfidence(res.aiConfidence);
+      setPhotoMultiplier(1);
       setPhotoScore(res.foodScore || null);
       setPhotoSummary(res.summary || null);
       setPhotoError(res.apiError || null);
+      if (res.previewUrl) {
+        void createMealThumbnailDataUrl(res.previewUrl).then((thumb) => {
+          if (photoRequestIdRef.current === reqId) {
+            setPhotoThumbnail(thumb || null);
+          }
+        });
+      }
     } catch (err) {
+      if (photoRequestIdRef.current !== reqId) return;
       const detail = err instanceof Error && err.message ? err.message : '';
       setPhotoError(
         detail || 'Could not process this image file. Try a JPEG, PNG, or WebP photo.'
@@ -384,12 +484,15 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       } catch {
         // ignore reset errors on unmounted input
       }
-      setPhotoLoading(false);
+      if (photoRequestIdRef.current === reqId) {
+        setPhotoLoading(false);
+      }
     }
   };
 
   const handleRefinePhotoWithPrompt = async (customContext?: string) => {
     if (!photoCompressed || photoLoading) return;
+    const reqId = ++photoRequestIdRef.current;
     const contextToUse = customContext !== undefined ? customContext : photoContextPrompt;
     setPhotoLoading(true);
     setEditingPhotoIdx(null);
@@ -400,16 +503,36 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
         userContext: contextToUse,
         existingCompressed: photoCompressed,
       });
+      if (photoRequestIdRef.current !== reqId) return;
       setPhotoItems(Array.isArray(res.items) ? res.items : []);
+      setPhotoMealTitle(res.mealTitle || '');
+      setPhotoExplanation(res.explanation || '');
+      setPhotoConfidence(res.aiConfidence);
+      setPhotoMultiplier(1);
       setPhotoScore(res.foodScore || null);
       setPhotoSummary(res.summary || null);
       setPhotoError(res.apiError || null);
       if (customContext === undefined) setPhotoContextPrompt('');
     } catch {
+      if (photoRequestIdRef.current !== reqId) return;
       setPhotoError('Nutrition & Photo AI key failed while refining this photo. Tap Retry.');
     } finally {
-      setPhotoLoading(false);
+      if (photoRequestIdRef.current === reqId) {
+        setPhotoLoading(false);
+      }
     }
+  };
+
+  const handleSelectPhotoMultiplier = (nextMult: number) => {
+    setPhotoMultiplier(nextMult);
+    setPhotoScore(
+      photoItems.length > 0
+        ? computeFoodPlanScore(
+            computeFoodNutritionFacts(scaleParsedMealItems(photoItems, nextMult)),
+            photoPlanContext
+          )
+        : null
+    );
   };
 
   const handleUpdatePhotoItem = (
@@ -417,16 +540,25 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     patch: { name?: string; grams?: number; kcal?: number; proteinG?: number; carbsG?: number; fatG?: number }
   ) => {
     setPhotoItems((prev) => {
-      const next = prev.map((it, i) => (i === idx ? applyParsedMealItemPatch(it, patch, 5) : it));
+      const base = photoMultiplier === 1 ? prev : scaleParsedMealItems(prev, photoMultiplier);
+      const next = base.map((it, i) => (i === idx ? applyParsedMealItemPatch(it, patch, 5) : it));
       setPhotoScore(computeFoodPlanScore(computeFoodNutritionFacts(next), photoPlanContext));
       return next;
     });
+    if (photoMultiplier !== 1) setPhotoMultiplier(1);
   };
 
   const handleRemovePhotoItem = (idx: number) => {
     setPhotoItems((prev) => {
       const next = prev.filter((_, i) => i !== idx);
-      setPhotoScore(next.length > 0 ? computeFoodPlanScore(computeFoodNutritionFacts(next), photoPlanContext) : null);
+      setPhotoScore(
+        next.length > 0
+          ? computeFoodPlanScore(
+              computeFoodNutritionFacts(scaleParsedMealItems(next, photoMultiplier)),
+              photoPlanContext
+            )
+          : null
+      );
       return next;
     });
     setEditingPhotoIdx((prev) => shiftEditingIndexAfterDelete(prev, idx));
@@ -669,8 +801,8 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
             <span>{targets.calories}</span>
           </div>
 
-          <div className="h-10 px-3 rounded-full bg-[#2B2B2B] text-white tabular-telemetry text-[12px] flex items-center gap-1">
-            <span>🥣</span>
+          <div className="h-10 px-3 rounded-full bg-[#2B2B2B] text-white tabular-telemetry text-[12px] flex items-center gap-1.5">
+            <UtensilsCrossed className="w-3.5 h-3.5 text-[#B0B0B0]" aria-hidden="true" />
             <span>+{sessionLoggedCount}</span>
           </div>
         </div>
@@ -1129,69 +1261,79 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
-                        onClick={() => setPhotoMode('meal_photo')}
-                        className={`p-3 rounded-xl border text-[12.5px] font-medium flex items-center gap-2 cursor-pointer ${
+                        aria-pressed={photoMode === 'meal_photo'}
+                        onClick={() => handleSwitchPhotoMode('meal_photo')}
+                        className={`min-h-[44px] p-3 rounded-xl border text-[13px] font-medium flex items-center justify-center gap-2 cursor-pointer transition-colors ${
                           photoMode === 'meal_photo'
-                            ? 'border-2 border-white bg-[#262626] text-white'
-                            : 'border-[#343434] bg-[#181818] text-[#B0B0B0]'
+                            ? 'border-2 border-white bg-[#2B2B2B] text-white'
+                            : 'border-[#343434] bg-[#222222] text-[#B0B0B0] hover:text-white'
                         }`}
                       >
                         <Camera className="w-4 h-4" /> Meal Photo
                       </button>
                       <button
                         type="button"
-                        onClick={() => setPhotoMode('nutrition_label')}
-                        className={`p-3 rounded-xl border text-[12.5px] font-medium flex items-center gap-2 cursor-pointer ${
+                        aria-pressed={photoMode === 'nutrition_label'}
+                        onClick={() => handleSwitchPhotoMode('nutrition_label')}
+                        className={`min-h-[44px] p-3 rounded-xl border text-[13px] font-medium flex items-center justify-center gap-2 cursor-pointer transition-colors ${
                           photoMode === 'nutrition_label'
-                            ? 'border-2 border-white bg-[#262626] text-white'
-                            : 'border-[#343434] bg-[#181818] text-[#B0B0B0]'
+                            ? 'border-2 border-white bg-[#2B2B2B] text-white'
+                            : 'border-[#343434] bg-[#222222] text-[#B0B0B0] hover:text-white'
                         }`}
                       >
                         <FileText className="w-4 h-4" /> Label Scan
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <label className="p-4 rounded-2xl border border-dashed border-[#444444] bg-[#222222] hover:bg-[#2A2A2A] text-center cursor-pointer transition-colors">
-                        <input
-                          type="file"
-                          accept="image/*"
-                          capture="environment"
-                          onChange={(e) => void handlePhotoUpload(e)}
-                          className="hidden"
-                        />
-                        <Camera className="w-5 h-5 text-white mx-auto mb-1.5" />
-                        <div className="text-[13px] font-semibold text-white">
-                          {photoLoading ? 'Analyzing...' : 'Take Photo'}
-                        </div>
-                        <div className="text-[12px] text-[#B0B0B0] mt-0.5">Use camera</div>
-                      </label>
-                      <label className="p-4 rounded-2xl border border-dashed border-[#444444] bg-[#222222] hover:bg-[#2A2A2A] text-center cursor-pointer transition-colors">
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => void handlePhotoUpload(e)}
-                          className="hidden"
-                        />
-                        <FileText className="w-5 h-5 text-[#5B9DF9] mx-auto mb-1.5" />
-                        <div className="text-[13px] font-semibold text-white">
-                          {photoLoading ? 'Analyzing...' : 'Upload Image'}
-                        </div>
-                        <div className="text-[12px] text-[#B0B0B0] mt-0.5">From library</div>
-                      </label>
-                    </div>
+                    {!photoPreview && photoItems.length === 0 && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="p-4 rounded-2xl border border-dashed border-[#444444] bg-[#222222] hover:bg-[#2B2B2B] focus-within:ring-2 focus-within:ring-white/60 text-center cursor-pointer transition-colors">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            aria-label="Take Photo"
+                            onChange={(e) => void handlePhotoUpload(e)}
+                            className="sr-only"
+                          />
+                          <Camera className="w-5 h-5 text-white mx-auto mb-1.5" />
+                          <div className="text-[13px] font-semibold text-white">
+                            {photoLoading ? 'Analyzing...' : 'Take Photo'}
+                          </div>
+                          <div className="text-[12px] text-[#B0B0B0] mt-0.5">Use camera</div>
+                        </label>
+                        <label className="p-4 rounded-2xl border border-dashed border-[#444444] bg-[#222222] hover:bg-[#2B2B2B] focus-within:ring-2 focus-within:ring-white/60 text-center cursor-pointer transition-colors">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            aria-label="Upload Image"
+                            onChange={(e) => void handlePhotoUpload(e)}
+                            className="sr-only"
+                          />
+                          <FileText className="w-5 h-5 text-[#5B9DF9] mx-auto mb-1.5" />
+                          <div className="text-[13px] font-semibold text-white">
+                            {photoLoading ? 'Analyzing...' : 'Upload Image'}
+                          </div>
+                          <div className="text-[12px] text-[#B0B0B0] mt-0.5">From library</div>
+                        </label>
+                      </div>
+                    )}
 
                     {photoLoading && (
                       <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2A2A2A] flex items-center gap-3 animate-pulse">
-                        <div className="w-8 h-8 rounded-xl bg-[#2B2B2B] border border-[#343434] flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-xl bg-[#2B2B2B] border border-[#343434] flex items-center justify-center shrink-0">
                           <Sparkles className="w-4 h-4 text-[#5B9DF9]" />
                         </div>
                         <div className="min-w-0">
                           <div className="text-[13px] font-semibold text-white">
-                            Analyzing photo with Nutrition AI...
+                            {photoCompressed
+                              ? 'Refining meal estimate...'
+                              : photoMode === 'nutrition_label'
+                                ? 'Reading nutrition label...'
+                                : 'Analyzing meal photo...'}
                           </div>
                           <div className="text-[12px] text-[#B0B0B0]">
-                            Compressing to 1024px JPEG &amp; estimating macros + micronutrients
+                            Estimating portions, macros, and micronutrients
                           </div>
                         </div>
                       </div>
@@ -1209,51 +1351,65 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       />
                     )}
 
-                    {photoPreview && (
-                      <img
-                        src={photoPreview}
-                        alt="Meal preview"
-                        className="w-full max-h-44 object-cover rounded-2xl border border-[#2A2A2A] mf-card-enter"
-                      />
-                    )}
-
-                    {/* Prompt AI to give context or fix inaccuracies */}
-                    {photoCompressed && (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void handleRefinePhotoWithPrompt();
-                        }}
-                        className="p-3 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2"
-                      >
-                        <div className="text-[12px] font-semibold uppercase tracking-wider text-[#B0B0B0]">
-                          Add Context or Correct AI
+                    {/* 1. Meal Header Card (Editable Title, Explanation & Portion Multiplier Chips) */}
+                    {photoItems.length > 0 && (
+                      <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3 mf-card-enter">
+                        <div className="flex items-start gap-2">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                aria-label="Meal title"
+                                value={photoMealTitle}
+                                onChange={(e) => setPhotoMealTitle(e.target.value)}
+                                placeholder={
+                                  photoMode === 'nutrition_label' ? 'Scanned label' : 'Meal title'
+                                }
+                                className="flex-1 min-w-0 min-h-[36px] px-2 -ml-2 rounded-lg bg-transparent hover:bg-[#2B2B2B]/60 focus:bg-[#1B1B1B] focus:outline-none focus:ring-1 focus:ring-white/40 text-[18px] font-bold text-white leading-snug"
+                              />
+                              <Pencil className="w-4 h-4 text-[#8E8E8E] shrink-0" aria-hidden="true" />
+                            </div>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            value={photoContextPrompt}
-                            onChange={(e) => setPhotoContextPrompt(e.target.value)}
-                            placeholder='e.g. "Low-fat paneer, 1 tsp oil, 1.5 cups rice"'
-                            className="flex-1 h-10 px-3.5 rounded-full bg-[#1B1B1B] border border-[#343434] text-[12.5px] text-white placeholder:text-[#9E9E9E]"
-                          />
-                          <button
-                            type="submit"
-                            disabled={photoLoading || !photoContextPrompt.trim()}
-                            className="h-10 px-3.5 rounded-full mf-btn-white text-[12px] inline-flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-45"
-                          >
-                            <Send className="w-3.5 h-3.5" />
-                            <span>Refine</span>
-                          </button>
+
+                        {photoExplanation && (
+                          <p className="text-[14px] text-[#DCDCDC] leading-[1.45]">
+                            {photoExplanation}
+                          </p>
+                        )}
+
+                        <div
+                          className="flex items-center gap-1.5 flex-wrap pt-0.5"
+                          role="group"
+                          aria-label="Portion multiplier"
+                        >
+                          {[0.5, 1, 1.5, 2].map((mult) => {
+                            const active = photoMultiplier === mult;
+                            return (
+                              <button
+                                key={mult}
+                                type="button"
+                                aria-pressed={active}
+                                disabled={photoLoading}
+                                onClick={() => handleSelectPhotoMultiplier(mult)}
+                                className={`min-h-[36px] px-3.5 rounded-full text-[13px] font-semibold tabular-telemetry transition-colors cursor-pointer disabled:opacity-50 ${
+                                  active
+                                    ? 'bg-white text-[#121212]'
+                                    : 'bg-[#2B2B2B] text-[#B0B0B0] hover:text-white'
+                                }`}
+                              >
+                                {mult}×
+                              </button>
+                            );
+                          })}
+                          <span className="ml-auto text-[12px] tabular-telemetry text-[#B0B0B0]">
+                            {livePhotoFacts.calories} kcal • {scaledPhotoItems.reduce((s, it) => s + it.grams, 0)}g
+                          </span>
                         </div>
-                      </form>
+                      </div>
                     )}
 
-                    {photoSummary && (
-                      <div className="text-[12px] text-[#B0B0B0] px-0.5">{photoSummary}</div>
-                    )}
-
-                    {/* Personalized Food Score & Why */}
+                    {/* 2. Plan Fit Score Card (compact, adherence-neutral) */}
                     {photoScore && photoItems.length > 0 && (() => {
                       const scoreVal = Number.isFinite(photoScore.score) ? photoScore.score : 70;
                       const highlights = Array.isArray(photoScore.highlights) ? photoScore.highlights : [];
@@ -1267,18 +1423,18 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                               ? '#F8D053'
                               : '#A882F6';
                       return (
-                        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3 mf-card-enter">
+                        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5 mf-card-enter">
                           <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
-                              <div className="text-[12px] font-semibold uppercase tracking-wider text-[#B0B0B0]">
-                                Food Score for Your Plan
+                              <div className="text-[12px] font-semibold text-[#B0B0B0]">
+                                Plan Fit Score
                               </div>
-                              <div className="text-[15px] font-bold text-white mt-0.5">
+                              <div className="text-[15.5px] font-bold text-white mt-0.5">
                                 {photoScore.grade || 'Strong Fit'}
                               </div>
                             </div>
                             <div
-                              className="w-13 h-13 rounded-2xl bg-[#1B1B1B] border-2 flex flex-col items-center justify-center shrink-0 tabular-telemetry"
+                              className="w-13 h-13 rounded-2xl bg-[#181818] border-2 flex flex-col items-center justify-center shrink-0 tabular-telemetry"
                               style={{ borderColor: scoreColor }}
                             >
                               <span className="text-[18px] font-bold leading-none" style={{ color: scoreColor }}>
@@ -1288,14 +1444,14 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             </div>
                           </div>
 
-                          <p className="text-[12.5px] text-[#DCDCDC] leading-relaxed">
+                          <p className="text-[13px] text-[#DCDCDC] leading-[1.45]">
                             {photoScore.why}
                           </p>
 
                           {highlights.length > 0 && (
                             <div className="space-y-1">
                               {highlights.map((h, i) => (
-                                <div key={i} className="flex items-start gap-1.5 text-[12px] text-[#F5F5F5]">
+                                <div key={i} className="flex items-start gap-2 text-[12px] text-[#F5F5F5]">
                                   <span className="w-1.5 h-1.5 rounded-full bg-[#50B87F] mt-1.5 shrink-0" />
                                   <span>{h}</span>
                                 </div>
@@ -1304,9 +1460,9 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                           )}
 
                           {watchouts.length > 0 && (
-                            <div className="space-y-1 pt-1 border-t border-[#2A2A2A]">
+                            <div className="space-y-1 pt-1.5 border-t border-[#2A2A2A]">
                               {watchouts.map((w, i) => (
-                                <div key={i} className="flex items-start gap-1.5 text-[12px] text-[#B0B0B0]">
+                                <div key={i} className="flex items-start gap-2 text-[12px] text-[#B0B0B0]">
                                   <span className="w-1.5 h-1.5 rounded-full bg-[#F8D053] mt-1.5 shrink-0" />
                                   <span>{w}</span>
                                 </div>
@@ -1317,15 +1473,101 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       );
                     })()}
 
-                    {/* Full Nutrition Facts Breakdown */}
+                    {/* 3. Repositioned Uncropped Photo Preview with Retake / Zoom / Remove */}
+                    {photoPreview && (
+                      <div className="p-3 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5 mf-card-enter">
+                        <button
+                          type="button"
+                          onClick={() => setPhotoZoomOpen(true)}
+                          aria-label="Zoom photo preview"
+                          className="block w-full aspect-video rounded-xl bg-[#181818] border border-[#2A2A2A] overflow-hidden cursor-pointer relative group"
+                        >
+                          <img
+                            src={photoPreview}
+                            alt={
+                              photoMode === 'nutrition_label'
+                                ? 'Nutrition label preview'
+                                : 'Meal preview'
+                            }
+                            className="w-full h-full object-contain"
+                          />
+                        </button>
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="min-h-[36px] px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] focus-within:ring-2 focus-within:ring-white/60 text-[13px] font-medium text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              aria-label="Retake photo"
+                              onChange={(e) => void handlePhotoUpload(e)}
+                              className="sr-only"
+                            />
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Retake</span>
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setPhotoZoomOpen(true)}
+                              className="min-h-[36px] px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] font-medium text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                            >
+                              <Maximize2 className="w-3.5 h-3.5" />
+                              <span>Zoom</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={resetPhotoState}
+                              className="min-h-[36px] px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] font-medium text-[#B0B0B0] hover:text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Remove</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 4. Add Context or Refine Input Bar */}
+                    {photoCompressed && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void handleRefinePhotoWithPrompt();
+                        }}
+                        className="p-3 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2"
+                      >
+                        <div className="text-[12px] font-semibold text-[#B0B0B0]">
+                          Add Context or Refine
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            aria-label="Add context or correct AI"
+                            value={photoContextPrompt}
+                            onChange={(e) => setPhotoContextPrompt(e.target.value)}
+                            placeholder='e.g. "Low-fat paneer, 1 tsp oil, 1.5 cups rice"'
+                            className="flex-1 min-h-[40px] px-3.5 rounded-full bg-[#181818] border border-[#343434] text-[13px] text-white placeholder:text-[#8E8E8E]"
+                          />
+                          <button
+                            type="submit"
+                            disabled={photoLoading || !photoContextPrompt.trim()}
+                            className="min-h-[40px] px-3.5 rounded-full mf-btn-white text-[13px] inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-45"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                            <span>{photoLoading ? 'Refining...' : 'Refine'}</span>
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {/* 5. Full Nutrition Facts & Editable Detected Items */}
                     {photoItems.length > 0 && (
                       <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
                         <div className="flex items-center justify-between">
-                          <span className="text-[12px] font-semibold uppercase tracking-wider text-[#B0B0B0]">
-                            Full Nutrition Facts
+                          <span className="text-[12px] font-semibold text-[#B0B0B0]">
+                            Nutrition Facts
                           </span>
                           <span className="text-[12px] tabular-telemetry text-[#B0B0B0]">
-                            {photoItems.reduce((s, it) => s + it.grams, 0)}g total
+                            {scaledPhotoItems.reduce((s, it) => s + it.grams, 0)}g total
                           </span>
                         </div>
 
@@ -1336,7 +1578,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             { l: 'FAT', v: `${livePhotoFacts.fatG}g`, c: '#F8D053' },
                             { l: 'CARB', v: `${livePhotoFacts.carbsG}g`, c: '#50B87F' },
                           ].map((m) => (
-                            <div key={m.l} className="py-2 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A]">
+                            <div key={m.l} className="py-2 rounded-xl bg-[#181818] border border-[#2A2A2A]">
                               <div className="text-[12px] text-[#8E8E8E]">{m.l}</div>
                               <div className="text-[14px] font-bold mt-0.5" style={{ color: m.c }}>
                                 {m.v}
@@ -1373,13 +1615,12 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       </div>
                     )}
 
-                    {/* Manually Editable Scanned Items */}
-                    {photoItems.length > 0 && (
+                    {scaledPhotoItems.length > 0 && (
                       <div className="space-y-2">
-                        <div className="text-[12px] font-semibold uppercase tracking-wider text-[#B0B0B0] px-0.5">
-                          Detected Items (Tap Edit to Adjust Manually)
+                        <div className="text-[12px] font-semibold text-[#B0B0B0] px-0.5">
+                          Detected Items ({scaledPhotoItems.length})
                         </div>
-                        {photoItems.map((it, idx) => {
+                        {scaledPhotoItems.map((it, idx) => {
                           const mult = it.grams / 100;
                           const itemKcal = Math.round(it.food.caloriesPer100g * mult);
                           const itemP = Math.round(it.food.proteinPer100g * mult * 10) / 10;
@@ -1394,7 +1635,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <div className="min-w-0">
-                                  <div className="text-[13.5px] font-semibold text-white truncate">
+                                  <div className="text-[14px] font-semibold text-white truncate">
                                     {it.food.name}
                                   </div>
                                   <div className="text-[12px] tabular-telemetry text-[#B0B0B0]">
@@ -1404,17 +1645,19 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                                 <div className="flex items-center gap-1.5 shrink-0">
                                   <button
                                     type="button"
+                                    disabled={photoLoading}
                                     onClick={() => setEditingPhotoIdx(isEditing ? null : idx)}
-                                    className="px-3.5 py-1.5 min-h-[36px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] text-white inline-flex items-center gap-1 cursor-pointer"
+                                    className="px-3.5 py-1.5 min-h-[36px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
                                   >
-                                    <Pencil className="w-3 h-3" />
+                                    <Pencil className="w-3.5 h-3.5" />
                                     <span>{isEditing ? 'Done' : 'Edit'}</span>
                                   </button>
                                   <button
                                     type="button"
+                                    disabled={photoLoading}
                                     onClick={() => handleRemovePhotoItem(idx)}
                                     aria-label={`Remove ${it.food.name}`}
-                                    className="w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[#B0B0B0] hover:text-white flex items-center justify-center cursor-pointer"
+                                    className="w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[#B0B0B0] hover:text-white flex items-center justify-center cursor-pointer disabled:opacity-45"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -1422,12 +1665,13 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                               </div>
 
                               {isEditing && (
-                                <div className="pt-2 border-t border-[#2A2A2A] space-y-2">
+                                <div className="pt-2 border-t border-[#2A2A2A] space-y-2.5">
                                   <input
                                     type="text"
+                                    aria-label="Detected item name"
                                     value={it.food.name}
                                     onChange={(e) => handleUpdatePhotoItem(idx, { name: e.target.value })}
-                                    className="w-full h-9 px-3 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[12.5px] text-white"
+                                    className="w-full min-h-[36px] h-9 px-3 rounded-xl bg-[#181818] border border-[#343434] text-[13px] text-white"
                                   />
                                   <div className="grid grid-cols-5 gap-1.5 text-[12px]">
                                     {[
@@ -1451,7 +1695,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                                               [field.key]: nextVal,
                                             })
                                           }
-                                          className="w-full h-8 px-2 rounded-lg bg-[#1B1B1B] border border-[#343434] tabular-telemetry text-white text-[12px]"
+                                          className="w-full min-h-[36px] h-9 px-2 rounded-lg bg-[#181818] border border-[#343434] tabular-telemetry text-white text-[12px]"
                                         />
                                       </label>
                                     ))}
@@ -1462,14 +1706,22 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                           );
                         })}
 
+                        {/* 6. Single Primary Commit CTA */}
                         <button
                           type="button"
-                          onClick={() => handleCommitParsedItems(photoItems)}
-                          className="w-full h-11 mf-btn-white text-[14px] cursor-pointer"
+                          disabled={photoLoading}
+                          onClick={handleCommitPhotoItems}
+                          className="w-full h-12 mf-btn-white text-[14px] cursor-pointer disabled:opacity-45"
                         >
-                          Log {photoItems.length} Scanned Item{photoItems.length > 1 ? 's' : ''} ({livePhotoFacts.calories} kcal)
+                          {photoLoading
+                            ? 'Refining...'
+                            : `Log Meal • ${livePhotoFacts.calories} kcal`}
                         </button>
                       </div>
+                    )}
+
+                    {photoSummary && photoItems.length === 0 && !photoLoading && (
+                      <div className="text-[12px] text-[#B0B0B0] px-0.5">{photoSummary}</div>
                     )}
                   </div>
                 )}
@@ -1973,30 +2225,57 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                 className="w-full bg-transparent text-[13.5px] text-white placeholder:text-[#B0B0B0] focus:outline-none focus:shadow-none"
               />
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                if (tab === 'ai_photo' && photoItems.length > 0) {
-                  handleCommitParsedItems(photoItems);
-                  return;
-                }
-                if (tab === 'ai_text' && aiParsed.length > 0) {
-                  handleCommitParsedItems(aiParsed);
-                  return;
-                }
-                onClose();
-              }}
-              className="h-11 px-5 rounded-full bg-white text-[#121212] font-semibold text-[13.5px] shrink-0 cursor-pointer active:scale-95 transition-transform"
-            >
-              {tab === 'ai_photo' && photoItems.length > 0
-                ? `Log ${photoItems.length} Photo`
-                : tab === 'ai_text' && aiParsed.length > 0
+            {!(tab === 'ai_photo' && photoItems.length > 0) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (tab === 'ai_text' && aiParsed.length > 0) {
+                    handleCommitParsedItems(aiParsed);
+                    return;
+                  }
+                  onClose();
+                }}
+                className="h-11 px-5 rounded-full bg-white text-[#121212] font-semibold text-[13.5px] shrink-0 cursor-pointer active:scale-95 transition-transform"
+              >
+                {tab === 'ai_text' && aiParsed.length > 0
                   ? `Log ${aiParsed.length} Items`
                   : 'Log Foods'}
-            </button>
+              </button>
+            )}
           </div>
         </div>
       </div>
+
+      {photoZoomOpen && photoPreview && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/95 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full photo preview"
+          onClick={(e) => {
+            e.stopPropagation();
+            setPhotoZoomOpen(false);
+          }}
+        >
+          <button
+            type="button"
+            aria-label="Close photo preview"
+            onClick={(e) => {
+              e.stopPropagation();
+              setPhotoZoomOpen(false);
+            }}
+            className="absolute top-4 right-4 w-10 h-10 rounded-full bg-[#2B2B2B] text-white flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={photoPreview}
+            alt={photoMealTitle || 'Scanned photo'}
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[85dvh] object-contain rounded-2xl border border-[#2A2A2A]"
+          />
+        </div>
+      )}
     </div>
   );
 };
