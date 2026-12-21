@@ -28,6 +28,15 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
   compact = false,
   decimals = 1,
 }) => {
+  const [isFocused, setIsFocused] = React.useState(false);
+  const [draft, setDraft] = React.useState(Number.isNaN(value) ? '' : String(value));
+
+  React.useEffect(() => {
+    if (!isFocused) {
+      setDraft(Number.isNaN(value) ? '' : String(value));
+    }
+  }, [value, isFocused]);
+
   const clamp = (n: number) => {
     const clamped = Math.min(max, Math.max(min, n));
     const factor = Math.pow(10, decimals);
@@ -60,13 +69,31 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
             step={step}
             min={min}
             max={max}
-            value={Number.isNaN(value) ? '' : value}
+            value={isFocused ? draft : Number.isNaN(value) ? '' : value}
+            onFocus={() => {
+              setIsFocused(true);
+              setDraft(Number.isNaN(value) ? '' : String(value));
+            }}
             onChange={(e) => {
-              const parsed = parseFloat(e.target.value);
-              if (Number.isNaN(parsed)) {
-                onChange(min);
-              } else {
+              const raw = e.target.value;
+              setDraft(raw);
+              if (raw === '' || raw === '-' || raw === '.') return;
+              const parsed = parseFloat(raw);
+              if (!Number.isNaN(parsed)) {
                 onChange(clamp(parsed));
+              }
+            }}
+            onBlur={() => {
+              setIsFocused(false);
+              const parsed = parseFloat(draft);
+              if (Number.isNaN(parsed)) {
+                const fallback = clamp(min);
+                onChange(fallback);
+                setDraft(String(fallback));
+              } else {
+                const next = clamp(parsed);
+                onChange(next);
+                setDraft(String(next));
               }
             }}
             className={`w-full bg-transparent text-center tabular-telemetry font-semibold text-white focus:outline-none focus:shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${

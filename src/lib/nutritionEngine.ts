@@ -99,6 +99,41 @@ export function formatServingLabel(
 }
 
 /**
+ * Infers the most likely serving unit from a logged meal's servingLabel so MealEditModal
+ * reopens on the unit the user originally logged instead of always resetting to 'g'.
+ */
+export function inferServingUnitFromMeal(
+  servingLabel: string | undefined,
+  servingSizeG: number,
+  grams: number
+): ServingUnitId {
+  const raw = (servingLabel || '').toLowerCase().trim();
+  if (!raw) return 'g';
+  if (/^\d+(?:\.\d+)?\s*g\b/.test(raw)) return 'g';
+  if (/\bcups?\b/.test(raw)) return 'cup';
+  if (/\btbsps?\b|\btablespoons?\b/.test(raw)) return 'tbsp';
+  if (/\boz\b|\bounces?\b/.test(raw)) return 'oz';
+  if (/\bservings?\b/.test(raw)) return 'serving';
+  const safeServing = Math.max(1, Math.round(servingSizeG || 0));
+  if (safeServing > 0 && Math.abs(Math.round(grams) - safeServing) <= 1 && !raw.endsWith('g')) {
+    return 'serving';
+  }
+  return 'g';
+}
+
+/**
+ * Keeps inline editing index aligned with the same item (or clears it) when an item is deleted.
+ */
+export function shiftEditingIndexAfterDelete(
+  editingIdx: number | null,
+  deletedIdx: number
+): number | null {
+  if (editingIdx === null) return null;
+  if (editingIdx === deletedIdx) return null;
+  return editingIdx > deletedIdx ? editingIdx - 1 : editingIdx;
+}
+
+/**
  * Rescales a MealEntry for in-place editing (serving size, meal slot, or logged hour).
  * Uses `sourceFood` per-100g nutrition when available to prevent rounding drift; otherwise scales proportionally.
  */

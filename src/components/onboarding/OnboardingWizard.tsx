@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, ChevronLeft, Heart, Info, MoreHorizontal } from 'lucide-react';
+import { Check, ChevronLeft, Heart, Info } from 'lucide-react';
 import {
   buildUserDocumentFromOnboarding,
   getVisibleOnboardingNodes,
@@ -229,14 +229,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               <ChevronLeft className="w-6 h-6" />
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setShowBlueprint(true)}
-            aria-label="Preview Blueprint"
-            className="w-9 h-9 flex items-center justify-end text-white/80 hover:text-white cursor-pointer"
-          >
-            <MoreHorizontal className="w-5 h-5" />
-          </button>
+          <div className="w-9 h-9" />
         </header>
 
         <main className="flex-1 px-6 pt-5">
@@ -574,7 +567,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               const selected = arr.includes(opt.value);
               const toggle = () => {
                 const next = selected ? arr.filter((x) => x !== opt.value) : [...arr, opt.value];
-                setAnswer(currentNode.id, next.length > 0 ? next : [opt.value]);
+                setAnswer(currentNode.id, next);
               };
               return (
                 <button

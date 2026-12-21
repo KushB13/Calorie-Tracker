@@ -150,9 +150,25 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
     setStepGoalDraft(synced.stepGoalDraft);
   }
 
+  const savedTimerRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current);
+      }
+    };
+  }, []);
+
   const flashSaved = (msg: string) => {
     setSavedToast(msg);
-    window.setTimeout(() => setSavedToast(null), 2200);
+    if (savedTimerRef.current !== null) {
+      window.clearTimeout(savedTimerRef.current);
+    }
+    savedTimerRef.current = window.setTimeout(() => {
+      savedTimerRef.current = null;
+      setSavedToast(null);
+    }, 2200);
   };
 
   const patchUserDoc = (updater: (draft: typeof userDoc) => typeof userDoc, toastMsg: string) => {
@@ -920,39 +936,64 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 ({userDoc.profile.weeklyLiftingDays} days/wk)
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleSelectSplit('upper_lower', 4)}
-                  className={`p-2.5 rounded-xl border text-[12px] font-medium cursor-pointer ${
-                    userDoc.activePlan.splitName.toLowerCase().includes('upper')
-                      ? 'bg-white text-[#121212] border-white font-semibold'
-                      : 'bg-[#262626] border-[#343434] text-[#DCDCDC]'
-                  }`}
-                >
-                  Upper / Lower (4d)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSelectSplit('ppl', 5)}
-                  className={`p-2.5 rounded-xl border text-[12px] font-medium cursor-pointer ${
-                    userDoc.activePlan.splitName.toLowerCase().includes('push')
-                      ? 'bg-white text-[#121212] border-white font-semibold'
-                      : 'bg-[#262626] border-[#343434] text-[#DCDCDC]'
-                  }`}
-                >
-                  Push Pull Legs (5d)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSelectSplit('full_body', 3)}
-                  className={`p-2.5 rounded-xl border text-[12px] font-medium cursor-pointer ${
-                    userDoc.activePlan.splitName.toLowerCase().includes('full')
-                      ? 'bg-white text-[#121212] border-white font-semibold'
-                      : 'bg-[#262626] border-[#343434] text-[#DCDCDC]'
-                  }`}
-                >
-                  Full Body (3d)
-                </button>
+                {(() => {
+                  const normSplit = userDoc.activePlan.splitName
+                    .replace(/\s*\(deload week\)\s*/i, '')
+                    .toLowerCase()
+                    .trim();
+                  const isUpperLower =
+                    normSplit === 'upper / lower' ||
+                    normSplit === 'upper/lower' ||
+                    normSplit === 'upper / lower (4d)' ||
+                    normSplit.startsWith('upper/lower 4') ||
+                    normSplit.startsWith('upper / lower 4');
+                  const isPpl =
+                    normSplit === 'push / pull / legs' ||
+                    normSplit === 'push pull legs' ||
+                    normSplit === 'ppl' ||
+                    normSplit.startsWith('push/pull/legs');
+                  const isFullBody =
+                    normSplit === 'full body' ||
+                    normSplit === 'full-body' ||
+                    normSplit.startsWith('full body 3');
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectSplit('upper_lower', 4)}
+                        className={`p-2.5 rounded-xl border text-[12px] font-medium cursor-pointer ${
+                          isUpperLower
+                            ? 'bg-white text-[#121212] border-white font-semibold'
+                            : 'bg-[#262626] border-[#343434] text-[#DCDCDC]'
+                        }`}
+                      >
+                        Upper / Lower (4d)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectSplit('ppl', 5)}
+                        className={`p-2.5 rounded-xl border text-[12px] font-medium cursor-pointer ${
+                          isPpl
+                            ? 'bg-white text-[#121212] border-white font-semibold'
+                            : 'bg-[#262626] border-[#343434] text-[#DCDCDC]'
+                        }`}
+                      >
+                        Push Pull Legs (5d)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectSplit('full_body', 3)}
+                        className={`p-2.5 rounded-xl border text-[12px] font-medium cursor-pointer ${
+                          isFullBody
+                            ? 'bg-white text-[#121212] border-white font-semibold'
+                            : 'bg-[#262626] border-[#343434] text-[#DCDCDC]'
+                        }`}
+                      >
+                        Full Body (3d)
+                      </button>
+                    </>
+                  );
+                })()}
               </div>
 
               <div className="pt-2 border-t border-[#2A2A2A] flex items-end gap-2">

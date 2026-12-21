@@ -39,6 +39,9 @@ export interface CoachUndoSnapshot {
   biometric?: BiometricEntry;
   activeWorkout: WorkoutSession | null;
   workouts: Record<string, WorkoutSession>;
+  customFoods?: Record<string, FoodItem>;
+  customRecipes?: Record<string, import('@/types').CustomRecipe>;
+  customExercises?: Record<string, ExerciseDefinition>;
 }
 
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -1609,6 +1612,9 @@ export function restoreCoachUndoSnapshot(snapshot: CoachUndoSnapshot): void {
       biometrics: nextBiometrics,
       workouts: snapshot.workouts,
       activeWorkout: snapshot.activeWorkout,
+      ...(snapshot.customFoods ? { customFoods: snapshot.customFoods } : {}),
+      ...(snapshot.customRecipes ? { customRecipes: snapshot.customRecipes } : {}),
+      ...(snapshot.customExercises ? { customExercises: snapshot.customExercises } : {}),
     };
   });
 

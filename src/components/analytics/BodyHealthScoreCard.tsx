@@ -6,6 +6,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { computeAdaptiveTDEE } from '@/lib/adaptiveEngine';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
 import { computeWeeklyMuscleVolume } from '@/lib/fitnessEngine';
+import { resolveDailyWaterTargetMl } from '@/lib/hydrationEngine';
 import {
   generateBodyHealthScore,
   type BodyHealthReport,
@@ -90,7 +91,8 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
     const avgWaterMl7d = Math.round(waterSum / 7);
     const stepGoal = userDoc.expenditureModifiers.baselineSteps || 8000;
     const stepScore = Math.min(100, Math.round((avgSteps7d / Math.max(1, stepGoal)) * 100));
-    const waterScore = Math.min(100, Math.round((avgWaterMl7d / 2500) * 100));
+    const waterGoalMl = resolveDailyWaterTargetMl(userDoc);
+    const waterScore = Math.min(100, Math.round((avgWaterMl7d / Math.max(1, waterGoalMl)) * 100));
     const recoveryScore = Math.round(stepScore * 0.55 + waterScore * 0.45);
 
     return {
@@ -116,6 +118,8 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
     strictNoMeatFishEggs: userDoc.profile.strictNoMeatFishEggs,
     metrics,
   };
+
+  const metricsSig = `${userDoc.uid}|${selectedDate}|${userDoc.activePlan.goal}|${metrics.nutritionAdherenceScore}|${metrics.microCoveragePct}|${metrics.metabolicScore}|${metrics.strengthScore}|${metrics.recoveryScore}|${metrics.avgSteps7d}|${metrics.avgWaterMl7d}|${metrics.weeklyHardSets}|${metrics.estimatedTDEE}`;
 
   const loadReport = useCallback(
     async (forceRefresh = false) => {
@@ -155,18 +159,68 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
     return () => {
       active = false;
     };
-  }, [userDoc.uid, selectedDate]);
+  }, [metricsSig, userDoc.uid, selectedDate]);
 
+  const livePillars = useMemo(
+    () => [
+      {
+        key: 'nutrition' as const,
+        label: 'Macro Alignment',
+        score: Math.max(0, Math.min(100, Math.round(metrics.nutritionAdherenceScore))),
+        color: '#5B9DF9',
+        detail: '7-day calorie & protein consistency',
+      },
+      {
+        key: 'micronutrients' as const,
+        label: '84-Micro Density',
+        score: Math.max(0, Math.min(100, Math.round(metrics.microCoveragePct))),
+        color: '#50B87F',
+        detail: `${Math.round(metrics.microCoveragePct)}% overall DRI coverage`,
+      },
+      {
+        key: 'metabolic' as const,
+        label: 'Metabolic Trend',
+        score: Math.max(0, Math.min(100, Math.round(metrics.metabolicScore))),
+        color: '#A882F6',
+        detail: `TDEE ${metrics.estimatedTDEE} kcal`,
+      },
+      {
+        key: 'strength' as const,
+        label: 'Strength & Volume',
+        score: Math.max(0, Math.min(100, Math.round(metrics.strengthScore))),
+        color: '#F5805B',
+        detail: `${metrics.weeklyHardSets} hard sets/wk`,
+      },
+      {
+        key: 'recovery' as const,
+        label: 'Steps & Hydration',
+        score: Math.max(0, Math.min(100, Math.round(metrics.recoveryScore))),
+        color: '#F8D053',
+        detail: `${metrics.avgSteps7d.toLocaleString()} steps • ${(metrics.avgWaterMl7d / 1000).toFixed(1)}L/d`,
+      },
+    ],
+    [metrics]
+  );
+
+  const liveOverallScore = Math.round(
+    livePillars[0].score * 0.25 +
+      livePillars[1].score * 0.2 +
+      livePillars[2].score * 0.2 +
+      livePillars[3].score * 0.2 +
+      livePillars[4].score * 0.15
+  );
+
+  const displayScore = report ? liveOverallScore : 70;
   const scoreColor =
-    (report?.overallScore ?? 70) >= 82
+    displayScore >= 82
       ? '#50B87F'
-      : (report?.overallScore ?? 70) >= 66
+      : displayScore >= 66
         ? '#5B9DF9'
-        : (report?.overallScore ?? 70) >= 48
+        : displayScore >= 48
           ? '#F8D053'
           : '#A882F6';
 
-  const scoreVal = Math.max(0, Math.min(100, report?.overallScore ?? 0));
+  const scoreVal = Math.max(0, Math.min(100, report ? liveOverallScore : 0));
   const ringRadius = 18;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference * (1 - scoreVal / 100);
@@ -245,7 +299,7 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
 
           {/* 5 Visual Pillar Bars */}
           <div className="space-y-2.5 pt-0.5">
-            {report.pillars.map((p) => (
+            {livePillars.map((p) => (
               <div key={p.key} className="space-y-1.5">
                 <div className="flex items-baseline gap-2 text-[14px]">
                   <span className="text-[#F5F5F5] font-medium shrink-0">{p.label}</span>

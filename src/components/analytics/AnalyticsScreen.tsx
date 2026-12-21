@@ -28,6 +28,8 @@ import {
 import {
   aggregateTelemetrySeries,
   buildNutritionStackedBars,
+  getAnalyticsWindowDays,
+  type AnalyticsRangeKey,
   type AnalyticsSubScreen,
   type ChartAveraging,
 } from '@/lib/analyticsEngine';
@@ -42,7 +44,7 @@ export interface AnalyticsScreenProps {
   onQuickLogFood?: () => void;
 }
 
-type RangeKey = '1w' | '1m' | '3m' | '6m' | '1y' | 'all';
+type RangeKey = AnalyticsRangeKey;
 
 const SUB_SCREEN_TITLE: Record<AnalyticsSubScreen, string> = {
   weight_trend: 'WEIGHT TREND',
@@ -91,7 +93,12 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
   const biometrics = useAppStore((s) => s.biometrics);
   const workouts = useAppStore((s) => s.workouts);
 
+  const [prevInitialView, setPrevInitialView] = useState<AnalyticsSubScreen>(initialView);
   const [subScreen, setSubScreen] = useState<AnalyticsSubScreen>(initialView);
+  if (initialView !== prevInitialView) {
+    setPrevInitialView(initialView);
+    setSubScreen(initialView);
+  }
   const [range, setRange] = useState<RangeKey>('1m');
   const [averaging, setAveraging] = useState<ChartAveraging>('daily');
   const [averagingSheetOpen, setAveragingSheetOpen] = useState(false);
@@ -101,17 +108,9 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
   const unitSystem = userDoc.profile.unitSystem;
   const unitLbl = weightUnitLabel(unitSystem);
 
-  const daysCount: Record<RangeKey, number> = {
-    '1w': 7,
-    '1m': 30,
-    '3m': 90,
-    '6m': 180,
-    '1y': 365,
-    all: 365,
-  };
-  const winDays = daysCount[range];
+  const winDays = getAnalyticsWindowDays(range);
   const dateKeys = useMemo(
-    () => getLocalDateWindow(selectedDate, Math.min(winDays, 120)),
+    () => getLocalDateWindow(selectedDate, winDays),
     [selectedDate, winDays]
   );
 
@@ -161,7 +160,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
         dailyLogs,
         biometrics,
         endDateKey: selectedDate,
-        windowDays: Math.min(winDays, 120),
+        windowDays: winDays,
       }),
     [biometrics, dailyLogs, selectedDate, userDoc, winDays]
   );
@@ -174,6 +173,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
         primary: pt.estimatedTDEE,
         bandLow: pt.fluxLow,
         bandHigh: pt.fluxHigh,
+        isHolding: pt.status === 'holding',
       })),
     [historicalTdee]
   );

@@ -72,6 +72,26 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
   const [customIsCompound, setCustomIsCompound] = useState(false);
   const [customCues, setCustomCues] = useState('');
 
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setQuery('');
+      setMuscle('all');
+      setShowCustomForm(false);
+      setEditingExerciseId(null);
+      setCustomName('');
+      setCustomMuscle('chest');
+      setCustomPattern('push');
+      setCustomEquipment(['bodyweight']);
+      setCustomMinReps(8);
+      setCustomMaxReps(12);
+      setCustomRestSec(90);
+      setCustomIsCompound(false);
+      setCustomCues('');
+    }
+  }
+
   const allExercises = useMemo(
     () => [...Object.values(customExercises), ...EXERCISE_LIBRARY],
     [customExercises]

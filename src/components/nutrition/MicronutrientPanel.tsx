@@ -4,6 +4,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { TelemetryCard } from '@/components/ui/TelemetryCard';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
+import { formatShortDate, toLocalDateKey } from '@/utils/date';
 import type { NutrientCategory } from '@/types';
 
 export const MicronutrientPanel: React.FC = () => {
@@ -239,7 +240,13 @@ export const MicronutrientPanel: React.FC = () => {
                               : ''}
                           </p>
                           <div className="type-micro-label text-[#5B9DF9]">
-                            TOP FOOD CONTRIBUTORS ({mode === '7day_avg' ? '7-DAY AVG' : 'TODAY'})
+                            TOP FOOD CONTRIBUTORS (
+                            {mode === '7day_avg'
+                              ? '7-DAY AVG'
+                              : selectedDate === toLocalDateKey()
+                                ? 'TODAY'
+                                : formatShortDate(selectedDate).toUpperCase()}
+                            )
                           </div>
                           {row.topContributors.length === 0 ? (
                             <div className="text-[12px] text-[#B0B0B0] flex items-center gap-1.5">

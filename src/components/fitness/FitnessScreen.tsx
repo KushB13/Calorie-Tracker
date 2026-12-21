@@ -75,7 +75,13 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
   );
 
   const recentWorkouts = useMemo(
-    () => Object.values(workouts).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8),
+    () =>
+      Object.values(workouts)
+        .sort(
+          (a, b) =>
+            b.date.localeCompare(a.date) || (b.startedAt || 0) - (a.startedAt || 0)
+        )
+        .slice(0, 8),
     [workouts]
   );
 

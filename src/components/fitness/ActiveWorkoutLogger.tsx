@@ -14,9 +14,9 @@ import {
   X,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import { ClearableNumberInput } from '@/components/ui/ClearableNumberInput';
 import { TelemetryCard } from '@/components/ui/TelemetryCard';
 import { PlateCalculatorModal } from '@/components/fitness/PlateCalculatorModal';
-import { EXERCISE_BY_ID } from '@/data/exercises';
 import {
   computeProgressiveOverload,
   computeWorkoutMetrics,
@@ -24,9 +24,10 @@ import {
   detectSessionPRs,
   formatElapsedSessionTime,
   formatPreviousSetLabel,
-  generateSmartWarmupSets,
   getPreviousExerciseSets,
   getTechniqueMeta,
+  mergeSmartWarmupSets,
+  resolveExerciseById,
   rirBadgeColors,
 } from '@/lib/fitnessEngine';
 import {
@@ -86,6 +87,8 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
   const [openInfoId, setOpenInfoId] = useState<string | null>(null);
   const [openTargetsId, setOpenTargetsId] = useState<string | null>(null);
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmRemoveExId, setConfirmRemoveExId] = useState<string | null>(null);
 
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -147,16 +150,22 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
     patch: Partial<WorkoutSet>,
     triggerRestSec?: number
   ) => {
+    let completedSuperset = false;
     commitExerciseMutation((exs) =>
       exs.map((ex) => {
         if (ex.id !== exId) return ex;
         return {
           ...ex,
-          sets: ex.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)),
+          sets: ex.sets.map((s) => {
+            if (s.id !== setId) return s;
+            const next = { ...s, ...patch };
+            if (next.setType === 'superset') completedSuperset = true;
+            return next;
+          }),
         };
       })
     );
-    if (triggerRestSec && triggerRestSec > 0) {
+    if (triggerRestSec && triggerRestSec > 0 && !completedSuperset) {
       startRestTimer(triggerRestSec);
     }
   };
@@ -223,15 +232,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
 
   const addSmartWarmups = (exId: string) => {
     commitExerciseMutation((exs) =>
-      exs.map((ex) => {
-        if (ex.id !== exId) return ex;
-        const firstWorking = ex.sets.find((s) => s.setType === 'working') || ex.sets[0];
-        const warmups = generateSmartWarmupSets(firstWorking?.weightKg || 60);
-        const merged = [...warmups, ...ex.sets.filter((s) => s.setType !== 'warmup')].map(
-          (s, idx) => ({ ...s, setNumber: idx + 1 })
-        );
-        return { ...ex, sets: merged };
-      })
+      exs.map((ex) => (ex.id === exId ? { ...ex, sets: mergeSmartWarmupSets(ex.sets) } : ex))
     );
   };
 
@@ -243,6 +244,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
   const removeExercise = (exId: string) => {
     commitExerciseMutation((exs) => exs.filter((e) => e.id !== exId));
     if (focusedExerciseId === exId) setFocusedExerciseId(null);
+    setConfirmRemoveExId(null);
   };
 
   const handleSelectThumbnail = (exId: string) => {
@@ -260,21 +262,42 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         title={session.splitDayName}
         rightSlot={
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => finishActiveWorkout()}
-              className="h-9 px-3.5 mf-btn-white text-[13px] cursor-pointer"
-            >
-              Finish
-            </button>
-            <button
-              type="button"
-              onClick={discardActiveWorkout}
-              aria-label="Discard session"
-              className="h-9 w-9 rounded-full bg-[#262626] hover:bg-[#2B2B2B] flex items-center justify-center text-[#B0B0B0] hover:text-white cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            {confirmDiscard ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDiscard(false)}
+                  className="h-9 px-3 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[12.5px] font-semibold text-white cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={discardActiveWorkout}
+                  className="h-9 px-3 rounded-full bg-[#EF4444] text-white text-[12.5px] font-semibold cursor-pointer"
+                >
+                  Discard
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => finishActiveWorkout()}
+                  className="h-9 px-3.5 mf-btn-white text-[13px] cursor-pointer"
+                >
+                  Finish
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDiscard(true)}
+                  aria-label="Discard session"
+                  className="h-9 w-9 rounded-full bg-[#262626] hover:bg-[#2B2B2B] flex items-center justify-center text-[#B0B0B0] hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </>
+            )}
           </div>
         }
       >
@@ -352,7 +375,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
 
       {/* Exercise Cards */}
       {session.exercises.map((ex) => {
-        const exDef = customExercises[ex.exerciseId] || EXERCISE_BY_ID[ex.exerciseId];
+        const exDef = resolveExerciseById(ex.exerciseId, customExercises);
         const prevBest = getPreviousBest(ex.exerciseId);
         const prevSets = getPreviousExerciseSets(ex.exerciseId, historicalWorkouts, session.id);
         const exPr = livePrs.find((p) => p.exerciseId === ex.exerciseId);
@@ -367,6 +390,10 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         const isTargetsOpen = openTargetsId === ex.id;
         const isGroupOpen = openGroupId === ex.id;
         const isFocused = focusedExerciseId === ex.id;
+        const plateTargetSet =
+          ex.sets.find((s) => !s.completed && s.setType !== 'warmup') ||
+          ex.sets.find((s) => s.setType !== 'warmup') ||
+          ex.sets[ex.sets.length - 1];
 
         return (
           <div
@@ -453,7 +480,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                     type="button"
                     onClick={() =>
                       setPlateCalcWeight(
-                        displayWeightValue(ex.sets[ex.sets.length - 1]?.weightKg || 60, unitSystem, 1)
+                        displayWeightValue(plateTargetSet?.weightKg || 60, unitSystem, 1)
                       )
                     }
                     title="Barbell plate calculator"
@@ -471,14 +498,33 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                     <ArrowRightLeft className="w-3.5 h-3.5" />
                     <span>Swap</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => removeExercise(ex.id)}
-                    aria-label="Remove exercise"
-                    className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[#8E8E8E] hover:text-white cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {confirmRemoveExId === ex.id ? (
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRemoveExId(null)}
+                        className="min-h-[36px] px-2.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[12px] font-semibold text-white cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeExercise(ex.id)}
+                        className="min-h-[36px] px-2.5 rounded-full bg-[#EF4444] text-[12px] font-semibold text-white cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRemoveExId(ex.id)}
+                      aria-label="Remove exercise"
+                      className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[#8E8E8E] hover:text-white cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -622,30 +668,29 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                         {prevLabel}
                       </button>
 
-                      <input
-                        type="number"
+                      <ClearableNumberInput
                         inputMode="decimal"
+                        min={0}
+                        emptyFallback={0}
                         step={unitSystem === 'imperial' ? 2.5 : 1.25}
                         value={dispWeight}
-                        onChange={(e) => {
-                          const v = parseFloat(e.target.value);
-                          if (!Number.isNaN(v)) {
-                            updateSet(ex.id, s.id, {
-                              weightKg: Math.round(parseWeightInputToKg(v, unitSystem) * 100) / 100,
-                            });
-                          }
+                        onValueChange={(v) => {
+                          updateSet(ex.id, s.id, {
+                            weightKg: Math.round(parseWeightInputToKg(v, unitSystem) * 100) / 100,
+                          });
                         }}
                         className="h-[42px] w-full min-w-0 px-1.5 rounded-[10px] bg-[#2B2B2B] border border-transparent focus:border-[#444444] tabular-telemetry text-[15px] font-bold text-center text-white"
                       />
 
                       <div className="relative">
-                        <input
-                          type="number"
+                        <ClearableNumberInput
                           inputMode="numeric"
+                          integer
+                          min={0}
+                          emptyFallback={0}
                           value={s.reps}
-                          onChange={(e) => {
-                            const v = parseInt(e.target.value, 10);
-                            updateSet(ex.id, s.id, { reps: Number.isNaN(v) ? 0 : Math.max(0, v) });
+                          onValueChange={(v) => {
+                            updateSet(ex.id, s.id, { reps: Math.max(0, v) });
                           }}
                           className="h-[42px] w-full min-w-0 pl-1.5 pr-7 rounded-[10px] bg-[#2B2B2B] border border-transparent focus:border-[#444444] tabular-telemetry text-[15px] font-bold text-center text-white"
                         />

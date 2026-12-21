@@ -5,6 +5,24 @@ import { formatShortDate, getMondayWeekKeys, parseLocalDateKey } from '@/utils/d
 export type ChartAveraging = 'daily' | 'weekly' | 'monthly';
 export type AnalyticsSubScreen = 'weight_trend' | 'expenditure' | 'nutrition';
 
+export type AnalyticsRangeKey = '1w' | '1m' | '3m' | '6m' | '1y' | 'all';
+
+export function getAnalyticsWindowDays(range: AnalyticsRangeKey): number {
+  switch (range) {
+    case '1w':
+      return 7;
+    case '1m':
+      return 30;
+    case '3m':
+      return 90;
+    case '6m':
+      return 180;
+    case '1y':
+    case 'all':
+      return 365;
+  }
+}
+
 export interface NutritionStackedPoint {
   date: string;
   label: string;
@@ -58,6 +76,7 @@ export function aggregateTelemetrySeries(
       bandLow: averageOptional(items.map((i) => i.bandLow)),
       bandHigh: averageOptional(items.map((i) => i.bandHigh)),
       barValue: averageOptional(items.map((i) => i.barValue)),
+      isHolding: items.every((i) => i.isHolding === true) ? true : undefined,
     }));
 }
 
@@ -96,7 +115,7 @@ export function buildNutritionStackedBars(
     const quickAddsKcal = log.quickAdds.reduce((sum, q) => sum + Math.max(0, q.calories), 0);
     const estimateExtra =
       typeof log.dayQuickEstimateKcal === 'number' && log.dayQuickEstimateKcal > 0
-        ? Math.max(0, log.dayQuickEstimateKcal - (carbsKcal + fatKcal + proteinKcal))
+        ? Math.max(0, log.dayQuickEstimateKcal - (carbsKcal + fatKcal + proteinKcal + quickAddsKcal))
         : 0;
     const quickAddKcal = Math.round(quickAddsKcal + estimateExtra);
 

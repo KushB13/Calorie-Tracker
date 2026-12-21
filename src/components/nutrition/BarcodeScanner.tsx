@@ -29,6 +29,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
   const [notFoundBarcode, setNotFoundBarcode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const scannerRef = useRef<{ stop: () => Promise<void> } | null>(null);
+  const mountedRef = useRef(true);
   const regionId = 'obsidian-barcode-reader';
 
   const handleLookup = async (code: string) => {
@@ -37,6 +38,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
     setStatusMsg(null);
     setNotFoundBarcode(null);
     const { food, notice } = await lookupBarcode(clean, customFoods, strictNoMeatFishEggs);
+    if (!mountedRef.current) return;
     setLoading(false);
     if (food) {
       stopCamera();
@@ -49,22 +51,29 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
   };
 
   const stopCamera = () => {
-    if (scannerRef.current) {
-      scannerRef.current.stop().catch(() => {});
-      scannerRef.current = null;
+    const active = scannerRef.current;
+    scannerRef.current = null;
+    if (active) {
+      active.stop().catch(() => {});
     }
-    setCameraActive(false);
+    if (mountedRef.current) {
+      setCameraActive(false);
+    }
   };
 
   const startCamera = async () => {
     setStatusMsg(null);
+    let startedInstance: { stop: () => Promise<void> } | null = null;
     try {
       const { Html5Qrcode } = await import('html5-qrcode');
+      if (!mountedRef.current) return;
       setCameraActive(true);
       await new Promise((r) => setTimeout(r, 80));
-      const qr = new Html5Qrcode(regionId);
-      scannerRef.current = qr;
-      await qr.start(
+      if (!mountedRef.current) return;
+      const instance = new Html5Qrcode(regionId);
+      startedInstance = instance;
+      scannerRef.current = instance;
+      await instance.start(
         { facingMode: 'environment' },
         { fps: 10, qrbox: { width: 240, height: 120 } },
         (decodedText) => {
@@ -72,16 +81,29 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
         },
         () => {}
       );
+      if (!mountedRef.current) {
+        scannerRef.current = null;
+        await instance.stop().catch(() => {});
+      }
     } catch {
-      setCameraActive(false);
-      setStatusMsg(
-        'Camera unavailable in this browser context — enter a UPC manually or pick a pantry staple below.'
-      );
+      const toStop = startedInstance ?? scannerRef.current;
+      scannerRef.current = null;
+      if (toStop) {
+        await toStop.stop().catch(() => {});
+      }
+      if (mountedRef.current) {
+        setCameraActive(false);
+        setStatusMsg(
+          'Camera unavailable in this browser context — enter a UPC manually or pick a pantry staple below.'
+        );
+      }
     }
   };
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       stopCamera();
     };
   }, []);

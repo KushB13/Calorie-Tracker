@@ -6,6 +6,7 @@ import {
   formatServingLabel,
   getServingUnitsForFood,
   gramsToServingQuantity,
+  inferServingUnitFromMeal,
   rescaleMealEntry,
   servingQuantityToGrams,
   type ServingUnitId,
@@ -36,17 +37,25 @@ const MealEditForm: React.FC<{
   onDelete: (mealId: string) => void;
   onClose: () => void;
 }> = ({ meal, sourceFood, onSave, onDelete, onClose }) => {
+  const baseServingG = sourceFood?.servingSizeG || meal.grams || 100;
   const unitOptions = useMemo(
     () =>
       getServingUnitsForFood({
-        servingSizeG: sourceFood?.servingSizeG || meal.grams || 100,
+        servingSizeG: baseServingG,
         servingLabel: sourceFood?.servingLabel || meal.servingLabel,
       }),
-    [meal.grams, meal.servingLabel, sourceFood?.servingLabel, sourceFood?.servingSizeG]
+    [baseServingG, meal.servingLabel, sourceFood?.servingLabel]
   );
 
-  const [unit, setUnit] = useState<ServingUnitId>('g');
-  const [qty, setQty] = useState<number>(Math.max(1, meal.grams));
+  const initialUnit = useMemo(
+    () => inferServingUnitFromMeal(meal.servingLabel, baseServingG, meal.grams),
+    [baseServingG, meal.grams, meal.servingLabel]
+  );
+
+  const [unit, setUnit] = useState<ServingUnitId>(initialUnit);
+  const [qty, setQty] = useState<number>(() =>
+    gramsToServingQuantity(Math.max(1, meal.grams), initialUnit, baseServingG)
+  );
   const [mealSlot, setMealSlot] = useState<MealEntry['mealSlot']>(meal.mealSlot);
   const [loggedHour, setLoggedHour] = useState<number>(meal.loggedHour);
 

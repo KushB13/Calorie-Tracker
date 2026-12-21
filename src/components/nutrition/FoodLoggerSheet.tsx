@@ -18,6 +18,7 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
+import { ClearableNumberInput } from '@/components/ui/ClearableNumberInput';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { BarcodeScanner } from '@/components/nutrition/BarcodeScanner';
@@ -46,6 +47,7 @@ import {
   getServingUnitsForFood,
   gramsToServingQuantity,
   servingQuantityToGrams,
+  shiftEditingIndexAfterDelete,
   type ServingUnitId,
 } from '@/lib/nutritionEngine';
 import { formatHourLabel, getDayOfWeekIndex } from '@/utils/date';
@@ -108,12 +110,15 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [servingQty, setServingQty] = useState(100);
   const [sessionLoggedCount, setSessionLoggedCount] = useState(0);
 
-  // AI Text & Photo
+  // AI Text & Photo (isolated per tab so notices/spinners never leak)
   const [aiText, setAiText] = useState('');
   const [aiParsed, setAiParsed] = useState<ParsedMealItem[]>([]);
   const [editingAiTextIdx, setEditingAiTextIdx] = useState<number | null>(null);
-  const [aiNotice, setAiNotice] = useState<string | null>(null);
-  const [aiLoading, setAiLoading] = useState(false);
+  const [aiTextNotice, setAiTextNotice] = useState<string | null>(null);
+  const [aiTextLoading, setAiTextLoading] = useState(false);
+  const [photoLoading, setPhotoLoading] = useState(false);
+  const [recipeNotice, setRecipeNotice] = useState<string | null>(null);
+  const [recipeLoading, setRecipeLoading] = useState(false);
   const [photoMode, setPhotoMode] = useState<'meal_photo' | 'nutrition_label'>('meal_photo');
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoCompressed, setPhotoCompressed] = useState<CompressedPhotoPayload | null>(null);
@@ -139,6 +144,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [customBarcode, setCustomBarcode] = useState('');
   const [customServingG, setCustomServingG] = useState(100);
   const [customServingLabel, setCustomServingLabel] = useState('1 serving (100g)');
+  const [customServingLabelDirty, setCustomServingLabelDirty] = useState(false);
   const [customKcal, setCustomKcal] = useState(180);
   const [customP, setCustomP] = useState(14);
   const [customC, setCustomC] = useState(18);
@@ -152,11 +158,8 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [qaP, setQaP] = useState(28);
   const [qaC, setQaC] = useState(35);
   const [qaF, setQaF] = useState(10);
-  const [dayEstKcal, setDayEstKcal] = useState<string>(
-    dailyLogs[selectedDate]?.dayQuickEstimateKcal
-      ? String(dailyLogs[selectedDate].dayQuickEstimateKcal)
-      : ''
-  );
+  const storedDayEst = dailyLogs[selectedDate]?.dayQuickEstimateKcal;
+  const [dayEstKcal, setDayEstKcal] = useState<string>(storedDayEst ? String(storedDayEst) : '');
 
   const strictLactoVeg = userDoc?.profile?.strictNoMeatFishEggs ?? true;
   const favoriteFoodIds = userDoc?.favoriteFoodIds || [];
@@ -175,8 +178,10 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       setSelectedFood(null);
       setSessionLoggedCount(0);
       setEditingAiTextIdx(null);
+      setLoggedHour(new Date().getHours());
+      setDayEstKcal(storedDayEst ? String(storedDayEst) : '');
     }
-  }, [open, initialTab]);
+  }, [open, initialTab, selectedDate, storedDayEst]);
 
   useEffect(() => {
     if (!open || tab !== 'search') return;
@@ -302,14 +307,14 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
 
   const handleParseAiText = async () => {
     if (!aiText.trim()) return;
-    setAiLoading(true);
-    setAiNotice(null);
+    setAiTextLoading(true);
+    setAiTextNotice(null);
     setAiTextError(null);
     try {
       const res = await parseNaturalLanguageMeal(aiText, strictLactoVeg);
       setAiParsed(res.items);
       setAiTextError(res.apiError || null);
-      setAiNotice(
+      setAiTextNotice(
         res.guardrailNotice ||
           (res.usedGemini
             ? 'Parsed with Gemini Nutrition AI.'
@@ -318,7 +323,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     } catch {
       setAiTextError('Nutrition & Photo AI key failed unexpectedly. Tap Retry.');
     } finally {
-      setAiLoading(false);
+      setAiTextLoading(false);
     }
   };
 
@@ -335,6 +340,9 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
         );
     }
     setAiParsed([]);
+    setAiTextNotice(null);
+    setAiTextError(null);
+    setEditingAiTextIdx(null);
     setPhotoItems([]);
     setPhotoScore(null);
     setPhotoPreview(null);
@@ -351,7 +359,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     const inputEl = e.currentTarget;
     const file = inputEl.files?.[0];
     if (!file) return;
-    setAiLoading(true);
+    setPhotoLoading(true);
     setEditingPhotoIdx(null);
     setPhotoError(null);
     try {
@@ -376,14 +384,14 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       } catch {
         // ignore reset errors on unmounted input
       }
-      setAiLoading(false);
+      setPhotoLoading(false);
     }
   };
 
   const handleRefinePhotoWithPrompt = async (customContext?: string) => {
-    if (!photoCompressed || aiLoading) return;
+    if (!photoCompressed || photoLoading) return;
     const contextToUse = customContext !== undefined ? customContext : photoContextPrompt;
-    setAiLoading(true);
+    setPhotoLoading(true);
     setEditingPhotoIdx(null);
     setPhotoError(null);
     try {
@@ -400,7 +408,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     } catch {
       setPhotoError('Nutrition & Photo AI key failed while refining this photo. Tap Retry.');
     } finally {
-      setAiLoading(false);
+      setPhotoLoading(false);
     }
   };
 
@@ -421,7 +429,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       setPhotoScore(next.length > 0 ? computeFoodPlanScore(computeFoodNutritionFacts(next), photoPlanContext) : null);
       return next;
     });
-    if (editingPhotoIdx === idx) setEditingPhotoIdx(null);
+    setEditingPhotoIdx((prev) => shiftEditingIndexAfterDelete(prev, idx));
   };
 
   const handleUpdateAiTextItem = (
@@ -435,7 +443,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
 
   const handleRemoveAiTextItem = (idx: number) => {
     setAiParsed((prev) => prev.filter((_, i) => i !== idx));
-    if (editingAiTextIdx === idx) setEditingAiTextIdx(null);
+    setEditingAiTextIdx((prev) => shiftEditingIndexAfterDelete(prev, idx));
   };
 
   const handleUpdateRecipeIngredientGrams = (idx: number, nextGramsRaw: number) => {
@@ -463,12 +471,15 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
 
   const handleParseRecipe = async () => {
     if (!recipeText.trim()) return;
-    setAiLoading(true);
-    setAiNotice(null);
-    const res = await parseRecipeIngredients(recipeText, strictLactoVeg);
-    setRecipeIngredients(res.ingredients);
-    setAiNotice(res.guardrailNotice || null);
-    setAiLoading(false);
+    setRecipeLoading(true);
+    setRecipeNotice(null);
+    try {
+      const res = await parseRecipeIngredients(recipeText, strictLactoVeg);
+      setRecipeIngredients(res.ingredients);
+      setRecipeNotice(res.guardrailNotice || null);
+    } finally {
+      setRecipeLoading(false);
+    }
   };
 
   const resetRecipeForm = () => {
@@ -478,6 +489,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     setRecipeServings(2);
     setRecipeText('');
     setRecipeIngredients([]);
+    setRecipeNotice(null);
   };
 
   const handleEditRecipe = (rec: CustomRecipe) => {
@@ -486,7 +498,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     setRecipeName(rec.name);
     setRecipeServings(rec.servings);
     setRecipeIngredients(rec.ingredients);
-    setAiNotice(null);
+    setRecipeNotice(null);
   };
 
   const handleSaveRecipe = (explodeImmediately: boolean) => {
@@ -534,6 +546,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     setCustomBarcode('');
     setCustomServingG(100);
     setCustomServingLabel('1 serving (100g)');
+    setCustomServingLabelDirty(false);
     setCustomKcal(180);
     setCustomP(14);
     setCustomC(18);
@@ -544,12 +557,15 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
 
   const handleEditCustomFood = (food: FoodItem) => {
     const mult = Math.max(1, food.servingSizeG || 100) / 100;
+    const g = food.servingSizeG || 100;
+    const label = food.servingLabel || `${g}g`;
     setEditingCustomFoodId(food.id);
     setCustomFoodName(food.name);
     setCustomBrand(food.brand || '');
     setCustomBarcode(food.barcode || '');
-    setCustomServingG(food.servingSizeG || 100);
-    setCustomServingLabel(food.servingLabel || `${food.servingSizeG || 100}g`);
+    setCustomServingG(g);
+    setCustomServingLabel(label);
+    setCustomServingLabelDirty(label !== `1 serving (${g}g)`);
     setCustomKcal(Math.round(food.caloriesPer100g * mult));
     setCustomP(Math.round(food.proteinPer100g * mult * 10) / 10);
     setCustomC(Math.round(food.carbsPer100g * mult * 10) / 10);
@@ -993,23 +1009,23 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                     />
                     <button
                       type="button"
-                      disabled={aiLoading}
+                      disabled={aiTextLoading}
                       onClick={() => void handleParseAiText()}
                       className="w-full h-11 mf-btn-white text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Sparkles className="w-4 h-4" />
-                      <span>{aiLoading ? 'Parsing...' : 'Parse Meal with AI'}</span>
+                      <span>{aiTextLoading ? 'Parsing...' : 'Parse Meal with AI'}</span>
                     </button>
                     {aiTextError && (
                       <AiErrorBanner
                         message={aiTextError}
                         onRetry={() => void handleParseAiText()}
-                        retrying={aiLoading}
+                        retrying={aiTextLoading}
                       />
                     )}
-                    {aiNotice && (
+                    {aiTextNotice && (
                       <div className="p-3 rounded-xl bg-[#163360] text-[12px] text-white">
-                        {aiNotice}
+                        {aiTextNotice}
                       </div>
                     )}
                     {aiParsed.length > 0 && (
@@ -1076,14 +1092,14 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                                         <span className="text-[12px] text-[#8E8E8E] block mb-0.5">
                                           {field.label}
                                         </span>
-                                        <input
-                                          type="number"
-                                          min={0}
+                                        <ClearableNumberInput
+                                          min={field.key === 'grams' ? 1 : 0}
+                                          emptyFallback={field.key === 'grams' ? 1 : 0}
                                           step={field.key === 'grams' || field.key === 'kcal' ? 1 : 0.5}
                                           value={field.val}
-                                          onChange={(e) =>
+                                          onValueChange={(nextVal) =>
                                             handleUpdateAiTextItem(i, {
-                                              [field.key]: Math.max(0, Number(e.target.value) || 0),
+                                              [field.key]: nextVal,
                                             })
                                           }
                                           className="w-full h-8 px-2 rounded-lg bg-[#1B1B1B] border border-[#343434] tabular-telemetry text-white text-[12px]"
@@ -1146,7 +1162,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         />
                         <Camera className="w-5 h-5 text-white mx-auto mb-1.5" />
                         <div className="text-[13px] font-semibold text-white">
-                          {aiLoading ? 'Analyzing...' : 'Take Photo'}
+                          {photoLoading ? 'Analyzing...' : 'Take Photo'}
                         </div>
                         <div className="text-[12px] text-[#B0B0B0] mt-0.5">Use camera</div>
                       </label>
@@ -1159,13 +1175,13 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         />
                         <FileText className="w-5 h-5 text-[#5B9DF9] mx-auto mb-1.5" />
                         <div className="text-[13px] font-semibold text-white">
-                          {aiLoading ? 'Analyzing...' : 'Upload Image'}
+                          {photoLoading ? 'Analyzing...' : 'Upload Image'}
                         </div>
                         <div className="text-[12px] text-[#B0B0B0] mt-0.5">From library</div>
                       </label>
                     </div>
 
-                    {aiLoading && (
+                    {photoLoading && (
                       <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2A2A2A] flex items-center gap-3 animate-pulse">
                         <div className="w-8 h-8 rounded-xl bg-[#2B2B2B] border border-[#343434] flex items-center justify-center shrink-0">
                           <Sparkles className="w-4 h-4 text-[#5B9DF9]" />
@@ -1189,7 +1205,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             ? () => void handleRefinePhotoWithPrompt(photoContextPrompt)
                             : undefined
                         }
-                        retrying={aiLoading}
+                        retrying={photoLoading}
                       />
                     )}
 
@@ -1223,7 +1239,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                           />
                           <button
                             type="submit"
-                            disabled={aiLoading || !photoContextPrompt.trim()}
+                            disabled={photoLoading || !photoContextPrompt.trim()}
                             className="h-10 px-3.5 rounded-full mf-btn-white text-[12px] inline-flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-45"
                           >
                             <Send className="w-3.5 h-3.5" />
@@ -1425,14 +1441,14 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                                         <span className="text-[12px] text-[#8E8E8E] block mb-0.5">
                                           {field.label}
                                         </span>
-                                        <input
-                                          type="number"
-                                          min={0}
+                                        <ClearableNumberInput
+                                          min={field.key === 'grams' ? 1 : 0}
+                                          emptyFallback={field.key === 'grams' ? 1 : 0}
                                           step={field.key === 'grams' || field.key === 'kcal' ? 1 : 0.5}
                                           value={field.val}
-                                          onChange={(e) =>
+                                          onValueChange={(nextVal) =>
                                             handleUpdatePhotoItem(idx, {
-                                              [field.key]: Math.max(0, Number(e.target.value) || 0),
+                                              [field.key]: nextVal,
                                             })
                                           }
                                           className="w-full h-8 px-2 rounded-lg bg-[#1B1B1B] border border-[#343434] tabular-telemetry text-white text-[12px]"
@@ -1557,16 +1573,16 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       />
                       <button
                         type="button"
-                        disabled={aiLoading}
+                        disabled={recipeLoading}
                         onClick={() => void handleParseRecipe()}
                         className="min-h-[36px] px-4 rounded-full bg-[#343434] text-white text-[13px] font-medium cursor-pointer disabled:opacity-50"
                       >
-                        {aiLoading ? 'Parsing...' : 'Parse Ingredients'}
+                        {recipeLoading ? 'Parsing...' : 'Parse Ingredients'}
                       </button>
 
-                      {aiNotice && (
+                      {recipeNotice && (
                         <div className="p-2.5 rounded-xl bg-[#163360] text-[12px] text-white">
-                          {aiNotice}
+                          {recipeNotice}
                         </div>
                       )}
 
@@ -1590,13 +1606,14 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                                     {Math.round(ing.fatG)}F {Math.round(ing.carbsG)}C
                                   </div>
                                 </div>
-                                <input
-                                  type="number"
+                                <ClearableNumberInput
                                   min={1}
+                                  integer
+                                  emptyFallback={1}
                                   aria-label={`${ing.name} grams`}
                                   value={ing.grams}
-                                  onChange={(e) =>
-                                    handleUpdateRecipeIngredientGrams(idx, Number(e.target.value))
+                                  onValueChange={(nextVal) =>
+                                    handleUpdateRecipeIngredientGrams(idx, nextVal)
                                   }
                                   className="w-16 h-9 px-2 rounded-lg bg-[#262626] border border-[#343434] tabular-telemetry text-[12.5px] text-white text-center"
                                 />
@@ -1702,15 +1719,17 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                           <label className="text-[12px] font-semibold uppercase tracking-wider text-[#B0B0B0]">
                             Serving Size (g)
                           </label>
-                          <input
-                            type="number"
+                          <ClearableNumberInput
                             min={1}
                             max={2000}
+                            emptyFallback={100}
+                            integer
                             value={customServingG}
-                            onChange={(e) => {
-                              const nextG = Math.max(1, Number(e.target.value) || 1);
+                            onValueChange={(nextG) => {
                               setCustomServingG(nextG);
-                              setCustomServingLabel(`1 serving (${nextG}g)`);
+                              if (!customServingLabelDirty) {
+                                setCustomServingLabel(`1 serving (${nextG}g)`);
+                              }
                             }}
                             className="w-full h-9 px-3 rounded-xl bg-[#181818] border border-[#343434] tabular-telemetry text-[13px] text-white"
                           />
@@ -1723,7 +1742,10 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             type="text"
                             placeholder="e.g. 1 bowl (150g)"
                             value={customServingLabel}
-                            onChange={(e) => setCustomServingLabel(e.target.value)}
+                            onChange={(e) => {
+                              setCustomServingLabel(e.target.value);
+                              setCustomServingLabelDirty(e.target.value.trim().length > 0);
+                            }}
                             className="w-full h-9 px-3 rounded-xl bg-[#181818] border border-[#343434] text-[12.5px] text-white"
                           />
                         </div>
@@ -1744,13 +1766,13 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             >
                               {f.l}
                             </label>
-                            <input
-                              type="number"
+                            <ClearableNumberInput
                               min={0}
+                              emptyFallback={0}
                               step="any"
                               aria-label={f.l}
                               value={f.v}
-                              onChange={(e) => f.s(Math.max(0, Number(e.target.value) || 0))}
+                              onValueChange={(nextVal) => f.s(nextVal)}
                               className="w-full h-9 px-1 rounded-lg bg-[#181818] border border-[#343434] tabular-telemetry text-[12px] text-white text-center"
                             />
                           </div>

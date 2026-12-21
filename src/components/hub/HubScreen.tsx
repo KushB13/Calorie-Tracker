@@ -64,7 +64,9 @@ const MiniInsightSparkline: React.FC<{
   values: number[];
   color: string;
   showBand?: boolean;
-}> = ({ values, color, showBand = false }) => {
+  bandLow?: number[];
+  bandHigh?: number[];
+}> = ({ values, color, showBand = false, bandLow, bandHigh }) => {
   if (values.length === 0) {
     return <div className="h-11 flex items-center text-[12px] text-[#B0B0B0]">No data yet</div>;
   }
@@ -72,28 +74,35 @@ const MiniInsightSparkline: React.FC<{
   const h = 44;
   const padX = 6;
   const padY = 8;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  const hasRealBand =
+    showBand &&
+    Array.isArray(bandLow) &&
+    Array.isArray(bandHigh) &&
+    bandLow.length === values.length &&
+    bandHigh.length === values.length &&
+    values.length >= 2;
+  const scaleValues = hasRealBand ? [...values, ...bandLow, ...bandHigh] : values;
+  const min = Math.min(...scaleValues);
+  const max = Math.max(...scaleValues);
   const span = max - min || 1;
-  const pts = values.map((v, i) => ({
-    x: values.length === 1 ? w / 2 : padX + (i / (values.length - 1)) * (w - padX * 2),
-    y: padY + (h - padY * 2) - ((v - min) / span) * (h - padY * 2),
-  }));
+  const xAt = (i: number) =>
+    values.length === 1 ? w / 2 : padX + (i / (values.length - 1)) * (w - padX * 2);
+  const yAt = (v: number) => padY + (h - padY * 2) - ((v - min) / span) * (h - padY * 2);
+  const pts = values.map((v, i) => ({ x: xAt(i), y: yAt(v) }));
   const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+  const bandPath = hasRealBand
+    ? (() => {
+        const upper = bandHigh.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`);
+        const lower = bandLow
+          .map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`)
+          .reverse();
+        return `M ${upper.join(' L ')} L ${lower.join(' L ')} Z`;
+      })()
+    : '';
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-11 overflow-visible" aria-hidden="true">
-      {showBand && pts.length >= 2 && (
-        <rect
-          x={padX}
-          y={padY + 2}
-          width={w - padX * 2}
-          height={h - padY * 2 - 4}
-          rx={2}
-          fill={color}
-          fillOpacity="0.22"
-        />
-      )}
+      {bandPath && <path d={bandPath} fill={color} fillOpacity="0.22" stroke="none" />}
       <path d={path} fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
       {pts.map((p, i) => (
         <circle
@@ -216,9 +225,18 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   );
   const latestEma = emaSeries[emaSeries.length - 1];
   const weightSparkValues = emaSeries.map((p) => displayWeightValue(p.emaTrendWeightKg, unitSystem, 1));
+  const expenditureSparkSlice = useMemo(() => historicalTdee.slice(-7), [historicalTdee]);
   const expenditureSparkValues = useMemo(
-    () => historicalTdee.slice(-7).map((p) => p.estimatedTDEE),
-    [historicalTdee]
+    () => expenditureSparkSlice.map((p) => p.estimatedTDEE),
+    [expenditureSparkSlice]
+  );
+  const expenditureSparkLow = useMemo(
+    () => expenditureSparkSlice.map((p) => p.fluxLow),
+    [expenditureSparkSlice]
+  );
+  const expenditureSparkHigh = useMemo(
+    () => expenditureSparkSlice.map((p) => p.fluxHigh),
+    [expenditureSparkSlice]
   );
 
   const stepsSummary = useMemo(
@@ -408,10 +426,14 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       });
     }
     for (const w of todayWorkouts) {
+      const ts = w.completedAt || w.startedAt || 0;
+      const d = ts > 0 ? new Date(ts) : null;
+      const hour = d ? d.getHours() : 17;
+      const minute = d ? d.getMinutes() : 30;
       list.push({
         id: w.id,
-        time: 'Lift',
-        sort: 17.5,
+        time: d ? formatHourLabel(hour) : 'Lift',
+        sort: hour + minute / 60,
         title: w.splitDayName,
         sub: `${w.hardSetsCount} hard sets • ${w.durationMinutes} min`,
         metric: formatVolume(w.totalVolumeKg, unitSystem),
@@ -796,7 +818,13 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                       <div className="text-[15.5px] font-medium text-white">Expenditure</div>
                       <div className="text-[12px] text-[#B0B0B0]">Last 7 Days</div>
                     </div>
-                    <MiniInsightSparkline values={expenditureSparkValues} color="#E87E5D" showBand />
+                    <MiniInsightSparkline
+                      values={expenditureSparkValues}
+                      bandLow={expenditureSparkLow}
+                      bandHigh={expenditureSparkHigh}
+                      color="#E87E5D"
+                      showBand
+                    />
                     <div className="flex items-center justify-between pt-1">
                       <span className="text-[16px] font-bold tabular-telemetry text-white">
                         {adaptive.estimatedTDEE}{' '}

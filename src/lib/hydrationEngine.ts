@@ -82,3 +82,22 @@ export function parseCustomWaterAmountToMl(value: number, unitSystem: UnitSystem
   }
   return Math.round(value);
 }
+
+/**
+ * Prevents Imperial round-trip drift (e.g. 2500ml displayed as 85 fl oz re-saving as 2514ml)
+ * when the user saves without changing the displayed integer goal.
+ */
+export function resolveSavedWaterGoalMl(
+  draftValue: number,
+  currentTargetMl: number,
+  currentDisplayValue: number,
+  unitSystem: UnitSystem
+): number {
+  if (!Number.isFinite(draftValue) || draftValue <= 0) return 0;
+  if (Math.abs(draftValue - currentDisplayValue) < 1e-6) {
+    return Math.max(MIN_WATER_TARGET_ML, Math.min(MAX_WATER_TARGET_ML, Math.round(currentTargetMl)));
+  }
+  const ml = parseCustomWaterAmountToMl(draftValue, unitSystem);
+  if (ml <= 0) return 0;
+  return Math.max(MIN_WATER_TARGET_ML, Math.min(MAX_WATER_TARGET_ML, ml));
+}

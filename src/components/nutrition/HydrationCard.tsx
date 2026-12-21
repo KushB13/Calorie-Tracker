@@ -2,13 +2,12 @@ import React, { useState } from 'react';
 import { Droplets, Minus, Plus } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import {
-  MAX_WATER_TARGET_ML,
-  MIN_WATER_TARGET_ML,
   computeHydrationProgress,
   getHydrationPresets,
   getHydrationStepMl,
   parseCustomWaterAmountToMl,
   resolveDailyWaterTargetMl,
+  resolveSavedWaterGoalMl,
 } from '@/lib/hydrationEngine';
 import { formatWater, mlToFlOz, waterUnitLabel } from '@/utils/units';
 
@@ -51,9 +50,13 @@ export const HydrationCard: React.FC = () => {
 
   const handleSaveGoal = (e: React.FormEvent) => {
     e.preventDefault();
-    const ml = parseCustomWaterAmountToMl(parseFloat(goalDraft), unitSystem);
-    if (ml <= 0) return;
-    const clamped = Math.max(MIN_WATER_TARGET_ML, Math.min(MAX_WATER_TARGET_ML, ml));
+    const clamped = resolveSavedWaterGoalMl(
+      parseFloat(goalDraft),
+      progress.targetMl,
+      targetDisplay,
+      unitSystem
+    );
+    if (clamped <= 0) return;
     saveUserDocument({
       ...userDoc,
       profile: {

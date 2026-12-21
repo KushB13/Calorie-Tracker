@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Footprints, HeartPulse, Trash2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Footprints, HeartPulse, Trash2 } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import { useAppStore } from '@/store/useAppStore';
@@ -8,6 +8,7 @@ import {
   estimateCardioCalories,
   syncModalStepsState,
 } from '@/lib/fitnessEngine';
+import { formatShortDate } from '@/utils/date';
 import type { CardioEntry } from '@/types';
 
 export interface CardioLoggerModalProps {
@@ -31,14 +32,26 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
   const [durationMinutes, setDurationMinutes] = useState(30);
   const [prevSyncKey, setPrevSyncKey] = useState(syncKey);
   const [steps, setSteps] = useState(storedSteps);
+  const [stepsSaved, setStepsSaved] = useState(false);
+  const savedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current);
+      }
+    };
+  }, []);
 
   const synced = syncModalStepsState(prevSyncKey, syncKey, steps, storedSteps);
   if (synced.key !== prevSyncKey) {
     setPrevSyncKey(synced.key);
     setSteps(synced.steps);
+    setStepsSaved(false);
   }
 
   const loggedSessions = dailyLogs[selectedDate]?.cardioSessions || [];
+  const dateLabel = formatShortDate(selectedDate);
 
   const preview = estimateCardioCalories({
     modality,
@@ -46,6 +59,18 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
     durationMinutes,
     weightKg: userDoc.profile.currentWeightKg,
   });
+
+  const handleSaveSteps = () => {
+    updateSteps(selectedDate, steps);
+    setStepsSaved(true);
+    if (savedTimerRef.current !== null) {
+      window.clearTimeout(savedTimerRef.current);
+    }
+    savedTimerRef.current = window.setTimeout(() => {
+      savedTimerRef.current = null;
+      setStepsSaved(false);
+    }, 1800);
+  };
 
   const handleLogCardio = () => {
     addCardioSession(selectedDate, {
@@ -66,7 +91,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
       open={open}
       onClose={onClose}
       title="Cardio & Daily Steps (NEAT)"
-      subtitle={`MET-based expenditure for ${selectedDate}`}
+      subtitle={`MET-based expenditure for ${dateLabel}`}
     >
       <div className="space-y-4">
         {/* Daily Steps Updater */}
@@ -78,7 +103,10 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
           <div className="flex items-center justify-between gap-2.5">
             <NumericKeypadStepper
               value={steps}
-              onChange={setSteps}
+              onChange={(n) => {
+                setSteps(n);
+                if (stepsSaved) setStepsSaved(false);
+              }}
               step={500}
               min={0}
               max={60000}
@@ -87,13 +115,13 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
             />
             <button
               type="button"
-              onClick={() => {
-                updateSteps(selectedDate, steps);
-                onClose();
-              }}
-              className="h-11 px-4 mf-btn-white text-[13px] cursor-pointer shrink-0"
+              onClick={handleSaveSteps}
+              className={`h-11 px-4 text-[13px] rounded-full font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors ${
+                stepsSaved ? 'bg-[#50B87F] text-[#121212]' : 'mf-btn-white'
+              }`}
             >
-              Save
+              {stepsSaved && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+              <span>{stepsSaved ? 'Saved' : 'Save'}</span>
             </button>
           </div>
         </div>
@@ -179,7 +207,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
           </div>
           {loggedSessions.length === 0 ? (
             <div className="text-[12.5px] text-[#B0B0B0]">
-              No cardio sessions logged for {selectedDate} yet.
+              No cardio sessions logged for {dateLabel} yet.
             </div>
           ) : (
             <div className="space-y-2">
