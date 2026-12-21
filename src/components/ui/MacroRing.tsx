@@ -55,8 +55,14 @@ export const MacroRing: React.FC<MacroRingProps> = ({
         ? 'text-[12px] tracking-[0.04em]'
         : '';
 
+  const ariaSummary = `${label}: ${Math.round(value)} of ${Math.round(target)} ${unit}${
+    isOver ? ` (+${Math.abs(delta)} above ${unit})` : showRemaining ? ` (${Math.max(0, delta)} remaining)` : ''
+  }`;
+
   return (
     <div
+      role="img"
+      aria-label={ariaSummary}
       className={`relative inline-flex shrink-0 items-center justify-center select-none ${className}`}
       style={{ width: size, height: size }}
     >

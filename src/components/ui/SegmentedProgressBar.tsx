@@ -63,6 +63,12 @@ export const SegmentedProgressBar: React.FC<SegmentedProgressBarProps> = ({
 
       {/* Segmented Track */}
       <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={Math.round(safeTarget)}
+        aria-valuenow={Math.round(Math.max(0, value))}
+        aria-valuetext={`${Math.round(value)} of ${Math.round(target)} ${unit}`}
         className={`relative w-full ${compact ? 'h-1.5' : 'h-2'} rounded-full bg-[#2B2B2B] overflow-hidden`}
       >
         {/* Base Fill */}

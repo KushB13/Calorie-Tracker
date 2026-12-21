@@ -275,6 +275,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                 <div className="flex items-center gap-1.5">
                   <input
                     type="date"
+                    aria-label="Target date for copy or move"
                     value={targetTransferDate}
                     onChange={(e) => setTargetTransferDate(e.target.value)}
                     className="h-9 px-2.5 rounded-xl bg-[#2B2B2B] text-[13px] tabular-telemetry text-white"

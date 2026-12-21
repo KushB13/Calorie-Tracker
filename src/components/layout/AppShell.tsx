@@ -185,6 +185,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={() => navClick('hub')}
+              aria-current={activeTab === 'hub' ? 'page' : undefined}
               className="mf-press flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
             >
               <LayoutGrid
@@ -205,6 +206,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={() => navClick('nutrition')}
+              aria-current={activeTab === 'nutrition' ? 'page' : undefined}
               className="mf-press flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
             >
               <Apple
@@ -244,6 +246,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={() => navClick('fitness')}
+              aria-current={activeTab === 'fitness' ? 'page' : undefined}
               className="mf-press flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
             >
               <Dumbbell
@@ -264,6 +267,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={() => navClick('analytics')}
+              aria-current={isStrategyTab ? 'page' : undefined}
               className="mf-press relative flex flex-col items-center justify-center gap-1 min-h-[46px] cursor-pointer"
             >
               <div
@@ -274,6 +278,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <StrategyNodesIcon active={isStrategyTab} />
                 {showStrategyBadge && (
                   <span
+                    role="img"
                     aria-label="Check-in ready"
                     className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-[#5B9DF9] ring-2 ring-[#121212]"
                   />

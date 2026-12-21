@@ -52,7 +52,7 @@ Backed by open GitHub Issues from the full application & competitor audit:
 - [ ] **Deep Analytics Sub-Screens (`Nutrition` 30d Stacked Bars, `Expenditure` Flux Range & Historical TDEE, `D/W/M` Chart Averaging):** ([Issue #23](https://github.com/KushB13/Calorie-Tracker/issues/23))
 - [ ] **Active Workout Logger Parity (Live Elapsed Timer, `Previous` Column, Exercise Notes, Workout History Detail Modal):** ([Issue #24](https://github.com/KushB13/Calorie-Tracker/issues/24))
 - [ ] **Customize Dashboard Screen & Real Historical Expenditure Sparkline:** ([Issue #25](https://github.com/KushB13/Calorie-Tracker/issues/25))
-- [ ] **Accessibility, Reduced-Motion Audit & Expanded E2E Smoke Coverage:** Verify `prefers-reduced-motion: reduce`, keyboard navigation on dials/wheels, and add Playwright assertions for Weekly Check-In, Workout Coach, and Profile JSON export (open an issue before starting).
+- [x] **Accessibility, Reduced-Motion Audit & Expanded E2E Smoke Coverage:** ([Issue #39](https://github.com/KushB13/Calorie-Tracker/issues/39) · [PR #PENDING](https://github.com/KushB13/Calorie-Tracker/pull/PENDING))
 
 ---
 

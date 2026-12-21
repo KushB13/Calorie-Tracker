@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-028](#ll-028-unpaused-tailwind-animations-missing-focus-trapsaria-and-cardio-saved-flash-reset) | Unpaused Tailwind animations, missing focus traps/ARIA & cardio `Saved` reset | Accessibility / UI |
 | [LL-027](#ll-027-design-system-drift-sub-36px-tap-targets-contrast-and-overflow) | Design-system token drift, sub-36px tap targets, contrast & overflow | UI / Design |
 | [LL-026](#ll-026-ai-meal-photo-state-leaks-label-scan-mode-and-dropped-metadata) | AI Meal Photo stale state, `Label Scan` mode bug & dropped meal metadata | Food Log / AI |
 | [LL-025](#ll-025-destructive-deload-and-unconfirmed-workout-actions) | Destructive deload & unconfirmed workout discard/remove actions | Fitness |
@@ -70,6 +71,16 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-028: Unpaused Tailwind animations, missing focus traps/ARIA, and cardio `Saved` reset
+
+- **Seen:** 2026-12-21 · Issue [#39](https://github.com/KushB13/Calorie-Tracker/issues/39) · Fixed in PR [#PENDING](https://github.com/KushB13/Calorie-Tracker/pull/PENDING)
+- **Area:** Accessibility / UI (`src/index.css`, `src/utils/a11y.ts`, `src/components/ui/useModalFocusTrap.ts`, `BottomSheetModal.tsx`, `FoodLoggerSheet.tsx`, `HorizontalRulerDial.tsx`, `CardioLoggerModal.tsx`, and form/chart/nav components)
+- **Symptoms:** Under `prefers-reduced-motion: reduce`, Tailwind `.animate-pulse` / `.animate-spin` animations kept running and `HorizontalRulerDial` still ran momentum rAF inertia. `BottomSheetModal` lacked focus trapping, focus restoration, and 1:1 drag-to-dismiss; `FoodLoggerSheet` lacked `Escape`, body scroll lock, focus trapping, and `tablist`/`tab` roles. Multiple forms, charts, accordions, progress bars, and nav indicators lacked `htmlFor`/`id`, `aria-label`, `aria-current`, `aria-expanded`, `aria-pressed`, `role="radiogroup"`, or keyboard scrubbing. Separately, Playwright revealed that clicking `Save` on daily steps in `CardioLoggerModal` never visibly showed the `Saved` confirmation button.
+- **Root cause:** `src/index.css` only disabled custom `.mf-*` keyframes inside `@media (prefers-reduced-motion: reduce)`, omitting Tailwind utility classes, and `HorizontalRulerDial` didn't check `window.matchMedia`. Modal focus management wasn't shared across `BottomSheetModal` and `FoodLoggerSheet`. In `CardioLoggerModal`, `handleSaveSteps()` called `updateSteps()` and `setStepsSaved(true)`, which immediately changed `syncKey` (`open:selectedDate:storedSteps`) on the next render and triggered `setStepsSaved(false)`.
+- **Fix:** Added Tailwind animation utilities to `@media (prefers-reduced-motion: reduce)` in `src/index.css`; added shared `src/utils/a11y.ts` and `useModalFocusTrap.ts` (with nested-modal guard, scroll lock, `Escape`, initial focus, focus wrap, and restoration); wired `useModalFocusTrap` into `BottomSheetModal` (with 1:1 pointer drag-to-dismiss) and `FoodLoggerSheet` (strictly above the early return per `LL-027`); gated `HorizontalRulerDial` momentum on `prefersReducedMotion()`; added ARIA roles/labels/keyboard navigation across `AppShell`, `AuthGate`, `SegmentedControl`, `SegmentedProgressBar`, `MacroRing`, `NumericKeypadStepper`, `InteractiveTelemetryChart`, `NutritionStackedChart`, `HubScreen`, `OnboardingWizard`, `MicronutrientPanel`, `ProfileLabScreen` (`sr-only` file input), `WeighInModal`, `SplitArchitectModal`, `BarcodeScanner`, `NutritionScreen`, `ActiveWorkoutLogger`, and `BuddyChatScreen` (`visualViewport`); and updated `CardioLoggerModal` to clear `stepsSaved` only on `open`/`selectedDate` transitions or external step changes that differ from the draft.
+- **How to spot it:** Run Chromium with `reducedMotion: 'reduce'` and check `getComputedStyle(el).animationName`; test `Tab`/`Escape` inside bottom sheets and Arrow keys on tabs/charts/dials/wheels; inspect `CardioLoggerModal` after clicking `Save` on daily steps.
+- **Prevention:** Added `src/__tests__/issue39Accessibility.test.ts` (verifying pure a11y helpers, reduced-motion CSS, SSR ARIA semantics, and component contracts) and expanded `e2e/smoke.spec.ts` with 8 flows including reduced motion, keyboard navigation, and `CardioLoggerModal` step save confirmation (note: Food Logger tab selectors tightened from `role="button"` to `role="tab"`).
 
 ## LL-027: Design-system drift, sub-36px tap targets, contrast, and overflow
 

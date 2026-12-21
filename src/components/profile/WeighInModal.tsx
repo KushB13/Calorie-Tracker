@@ -161,8 +161,11 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
 
         <div className="grid grid-cols-3 gap-2.5">
           <div>
-            <label className="type-micro-label block mb-1">BODY FAT %</label>
+            <label htmlFor="weighin-bodyfat" className="type-micro-label block mb-1">
+              BODY FAT %
+            </label>
             <input
+              id="weighin-bodyfat"
               type="number"
               step="0.1"
               min={3}
@@ -174,10 +177,11 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
             />
           </div>
           <div>
-            <label className="type-micro-label block mb-1">
+            <label htmlFor="weighin-waist" className="type-micro-label block mb-1">
               WAIST ({unitSystem === 'imperial' ? 'IN' : 'CM'})
             </label>
             <input
+              id="weighin-waist"
               type="number"
               step="0.1"
               min={unitSystem === 'imperial' ? 4 : 10}
@@ -189,10 +193,11 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
             />
           </div>
           <div>
-            <label className="type-micro-label block mb-1">
+            <label htmlFor="weighin-arm" className="type-micro-label block mb-1">
               ARM ({unitSystem === 'imperial' ? 'IN' : 'CM'})
             </label>
             <input
+              id="weighin-arm"
               type="number"
               step="0.1"
               min={unitSystem === 'imperial' ? 2 : 5}
@@ -206,8 +211,11 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
         </div>
 
         <div>
-          <label className="type-micro-label block mb-1">NOTES</label>
+          <label htmlFor="weighin-notes" className="type-micro-label block mb-1">
+            NOTES
+          </label>
           <input
+            id="weighin-notes"
             type="text"
             placeholder="Morning fasted, post-training day, etc."
             value={notes}

@@ -688,6 +688,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                         min={0}
                         emptyFallback={0}
                         step={unitSystem === 'imperial' ? 2.5 : 1.25}
+                        aria-label={`${ex.name} set ${s.setNumber} weight (${unitLbl})`}
                         value={dispWeight}
                         onValueChange={(v) => {
                           updateSet(ex.id, s.id, {
@@ -703,6 +704,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                           integer
                           min={0}
                           emptyFallback={0}
+                          aria-label={`${ex.name} set ${s.setNumber} reps`}
                           value={s.reps}
                           onValueChange={(v) => {
                             updateSet(ex.id, s.id, { reps: Math.max(0, v) });

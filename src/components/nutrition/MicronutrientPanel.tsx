@@ -69,9 +69,10 @@ export const MicronutrientPanel: React.FC = () => {
             </span>
           </div>
           <div className="relative w-full">
-            <Search className="w-4 h-4 text-[#B0B0B0] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#B0B0B0] absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
               type="text"
+              aria-label="Filter 84 nutrients"
               placeholder="Filter 84 nutrients..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -86,6 +87,7 @@ export const MicronutrientPanel: React.FC = () => {
             <button
               key={cat.category}
               type="button"
+              aria-expanded={openCategories[cat.category]}
               onClick={() => toggleCategory(cat.category)}
               className="p-2.5 rounded-xl bg-[#262626] hover:bg-[#2B2B2B] border border-[#2A2A2A] text-left cursor-pointer transition-colors"
             >
@@ -123,6 +125,7 @@ export const MicronutrientPanel: React.FC = () => {
           <div key={cat.category} className="obsidian-card overflow-hidden">
             <button
               type="button"
+              aria-expanded={isOpen}
               onClick={() => toggleCategory(cat.category)}
               className="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#262626] transition-colors cursor-pointer"
             >
@@ -167,6 +170,7 @@ export const MicronutrientPanel: React.FC = () => {
                     <div key={row.definition.key} className="px-4 py-2.5">
                       <button
                         type="button"
+                        aria-expanded={isExpanded}
                         onClick={() =>
                           setExpandedNutrient(isExpanded ? null : row.definition.key)
                         }

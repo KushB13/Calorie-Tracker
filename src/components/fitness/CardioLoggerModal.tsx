@@ -30,7 +30,9 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
   const [modality, setModality] = useState<CardioEntry['modality']>('incline_walk');
   const [intensity, setIntensity] = useState<CardioEntry['intensity']>('moderate');
   const [durationMinutes, setDurationMinutes] = useState(30);
+  const openDateKey = `${open}:${selectedDate}`;
   const [prevSyncKey, setPrevSyncKey] = useState(syncKey);
+  const [prevOpenDateKey, setPrevOpenDateKey] = useState(openDateKey);
   const [steps, setSteps] = useState(storedSteps);
   const [stepsSaved, setStepsSaved] = useState(false);
   const savedTimerRef = useRef<number | null>(null);
@@ -47,6 +49,14 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
   if (synced.key !== prevSyncKey) {
     setPrevSyncKey(synced.key);
     setSteps(synced.steps);
+    if (openDateKey !== prevOpenDateKey) {
+      setPrevOpenDateKey(openDateKey);
+      setStepsSaved(false);
+    } else if (synced.steps !== steps) {
+      setStepsSaved(false);
+    }
+  } else if (openDateKey !== prevOpenDateKey) {
+    setPrevOpenDateKey(openDateKey);
     setStepsSaved(false);
   }
 

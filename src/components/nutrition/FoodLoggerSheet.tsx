@@ -24,7 +24,9 @@ import { ClearableNumberInput } from '@/components/ui/ClearableNumberInput';
 import { InvertedToggleSwitch } from '@/components/ui/InvertedToggleSwitch';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
+import { useModalFocusTrap } from '@/components/ui/useModalFocusTrap';
 import { BarcodeScanner } from '@/components/nutrition/BarcodeScanner';
+import { computeNextTabIndex } from '@/utils/a11y';
 import { useAppStore } from '@/store/useAppStore';
 import { useBuddyStore } from '@/store/useBuddyStore';
 import {
@@ -132,6 +134,8 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [recipeLoading, setRecipeLoading] = useState(false);
   const [quickLogToast, setQuickLogToast] = useState<string | null>(null);
   const quickLogTimerRef = useRef<number | null>(null);
+  const sheetDialogRef = useRef<HTMLDivElement | null>(null);
+  const tabBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [photoMode, setPhotoMode] = useState<'meal_photo' | 'nutrition_label'>(initialPhotoMode);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoCompressed, setPhotoCompressed] = useState<CompressedPhotoPayload | null>(null);
@@ -193,6 +197,19 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       useAppStore.getState().unregisterOpenModal();
     };
   }, [open]);
+
+  useModalFocusTrap({
+    open,
+    containerRef: sheetDialogRef,
+    onEscape: () => {
+      if (photoZoomOpen) {
+        setPhotoZoomOpen(false);
+      } else {
+        onClose();
+      }
+    },
+    lockScroll: true,
+  });
 
   const resetPhotoState = () => {
     photoRequestIdRef.current += 1;
@@ -797,8 +814,10 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
       aria-label="Food Logger"
     >
       <div
+        ref={sheetDialogRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[430px] h-[94dvh] flex flex-col animate-sheet-up"
+        className="w-full max-w-[430px] h-[94dvh] flex flex-col animate-sheet-up focus:outline-none"
       >
         {/* MacroFactor Floating Top Pill Bar (Screenshot 27) */}
         <div className="px-3.5 pb-3 flex items-center justify-between gap-2 shrink-0">
@@ -844,14 +863,35 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
           </div>
 
           {/* MacroFactor Underlined Horizontal Tab Strip (Screenshot 27) */}
-          <div className="flex items-center overflow-x-auto no-scrollbar border-b border-[var(--border-hairline)] px-2 shrink-0">
-            {tabs.map((t) => {
+          <div
+            role="tablist"
+            aria-label="Food logging modes"
+            className="flex items-center overflow-x-auto no-scrollbar border-b border-[var(--border-hairline)] px-2 shrink-0"
+          >
+            {tabs.map((t, idx) => {
               const active = tab === t.id;
               const Icon = t.icon;
               return (
                 <button
                   key={t.id}
+                  ref={(el) => {
+                    tabBtnRefs.current[idx] = el;
+                  }}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
+                  tabIndex={active ? 0 : -1}
+                  onKeyDown={(e) => {
+                    const nextIdx = computeNextTabIndex(idx, tabs.length, e.key);
+                    if (nextIdx === null) return;
+                    e.preventDefault();
+                    const nextTab = tabs[nextIdx];
+                    if (nextTab) {
+                      setTab(nextTab.id);
+                      setSelectedFood(null);
+                      tabBtnRefs.current[nextIdx]?.focus();
+                    }
+                  }}
                   onClick={() => {
                     setTab(t.id);
                     setSelectedFood(null);
@@ -862,7 +902,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       : 'border-transparent text-[#B0B0B0] hover:text-white'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4" aria-hidden="true" />
                   <span>{t.label}</span>
                 </button>
               );
@@ -872,11 +912,12 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
           {/* Scrollable Body */}
           <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
             {/* Meal Slot Chips */}
-            <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Meal slot">
               {(['breakfast', 'lunch', 'dinner', 'peri_workout', 'snack'] as const).map((slot) => (
                 <button
                   key={slot}
                   type="button"
+                  aria-pressed={mealSlot === slot}
                   onClick={() => setMealSlot(slot)}
                   className={`shrink-0 px-3 py-1.5 min-h-[36px] rounded-full text-[13px] capitalize cursor-pointer ${
                     mealSlot === slot
@@ -1187,6 +1228,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                   <div className="space-y-3">
                     <textarea
                       rows={3}
+                      aria-label="Describe your meal"
                       placeholder='Describe your meal, e.g. "200g Greek yogurt, 80g rolled oats, 1 banana, 150g low-fat paneer"'
                       value={aiText}
                       onChange={(e) => setAiText(e.target.value)}
@@ -1871,6 +1913,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       </div>
                       <textarea
                         rows={2}
+                        aria-label="Recipe ingredients"
                         placeholder="200g paneer, 150g spinach, 200g basmati rice"
                         value={recipeText}
                         onChange={(e) => setRecipeText(e.target.value)}
@@ -2003,6 +2046,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         <input
                           type="text"
                           required
+                          aria-label="Custom food name"
                           placeholder="Food Name (e.g., Homemade Paneer Bhurji)"
                           value={customFoodName}
                           onChange={(e) => setCustomFoodName(e.target.value)}
@@ -2011,6 +2055,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         <div className="grid grid-cols-2 gap-2">
                           <input
                             type="text"
+                            aria-label="Brand or source"
                             placeholder="Brand / Source (optional)"
                             value={customBrand}
                             onChange={(e) => setCustomBrand(e.target.value)}
@@ -2030,10 +2075,14 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
 
                       <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                          <label className="text-[12px] font-semibold uppercase tracking-wider text-[#B0B0B0]">
+                          <label
+                            htmlFor="custom-food-serving-g"
+                            className="text-[12px] font-semibold uppercase tracking-wider text-[#B0B0B0]"
+                          >
                             Serving Size (g)
                           </label>
                           <ClearableNumberInput
+                            id="custom-food-serving-g"
                             min={1}
                             max={2000}
                             emptyFallback={100}
@@ -2049,10 +2098,14 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[12px] font-semibold uppercase tracking-wider text-[#B0B0B0]">
+                          <label
+                            htmlFor="custom-food-serving-label"
+                            className="text-[12px] font-semibold uppercase tracking-wider text-[#B0B0B0]"
+                          >
                             Serving Label
                           </label>
                           <input
+                            id="custom-food-serving-label"
                             type="text"
                             placeholder="e.g. 1 bowl (150g)"
                             value={customServingLabel}
@@ -2208,6 +2261,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       <div className="text-[14px] font-semibold text-white">Quick Add Macros</div>
                       <input
                         type="text"
+                        aria-label="Quick add label"
                         value={qaLabel}
                         onChange={(e) => setQaLabel(e.target.value)}
                         className="w-full h-10 px-3 rounded-xl bg-[#181818] border border-[#343434] text-[13px] text-white"
@@ -2246,6 +2300,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       <div className="flex gap-2">
                         <input
                           type="number"
+                          aria-label="Day quick estimate calories"
                           placeholder="e.g. 2400 kcal"
                           value={dayEstKcal}
                           onChange={(e) => setDayEstKcal(e.target.value)}
@@ -2290,6 +2345,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                   <Search className="w-4 h-4 text-[#B0B0B0] shrink-0" />
                   <input
                     type="text"
+                    aria-label="Search for a food"
                     placeholder="Search for a food"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}

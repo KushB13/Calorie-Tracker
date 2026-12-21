@@ -381,10 +381,13 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
             <form onSubmit={(e) => void handleEmailAuth(e)} className="space-y-3">
               {emailMode === 'signup' && (
                 <div className="space-y-1">
-                  <label className="type-micro-label block">DISPLAY NAME</label>
+                  <label htmlFor="auth-display-name" className="type-micro-label block">
+                    DISPLAY NAME
+                  </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-[#8E8E8E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <User className="w-4 h-4 text-[#8E8E8E] absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                     <input
+                      id="auth-display-name"
                       type="text"
                       autoComplete="name"
                       placeholder="Your name"
@@ -397,10 +400,13 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
               )}
 
               <div className="space-y-1">
-                <label className="type-micro-label block">EMAIL</label>
+                <label htmlFor="auth-email" className="type-micro-label block">
+                  EMAIL
+                </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-[#8E8E8E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-[#8E8E8E] absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
+                    id="auth-email"
                     type="email"
                     required
                     autoComplete="email"
@@ -414,7 +420,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="type-micro-label block">PASSWORD</label>
+                  <label htmlFor="auth-password" className="type-micro-label block">
+                    PASSWORD
+                  </label>
                   {emailMode === 'signin' && (
                     <button
                       type="button"
@@ -427,8 +435,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
                   )}
                 </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[#8E8E8E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#8E8E8E] absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
+                    id="auth-password"
                     type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
@@ -465,13 +474,21 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
             </form>
 
             {feedback && (
-              <div className="p-3 rounded-xl bg-[#163360] text-[13px] text-white leading-relaxed">
+              <div
+                role="alert"
+                aria-live="assertive"
+                className="p-3 rounded-xl bg-[#163360] text-[13px] text-white leading-relaxed"
+              >
                 {feedback}
               </div>
             )}
 
             {!isFirebaseConfigured && (
-              <div className="p-3 rounded-xl bg-[#163360] text-[13px] text-white leading-relaxed">
+              <div
+                role="alert"
+                aria-live="polite"
+                className="p-3 rounded-xl bg-[#163360] text-[13px] text-white leading-relaxed"
+              >
                 Firebase environment variables are not configured. Add your `VITE_FIREBASE_*` keys
                 to `.env.local` and restart the server.
               </div>

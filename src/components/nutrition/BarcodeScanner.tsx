@@ -145,6 +145,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
           <input
             type="text"
             inputMode="numeric"
+            aria-label="UPC or EAN barcode"
             placeholder="Enter UPC / EAN (e.g. 0894700010045)"
             value={manualCode}
             onChange={(e) => {
