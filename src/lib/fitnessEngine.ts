@@ -187,6 +187,57 @@ export function generateSmartWarmupSets(workingWeightKg: number): WorkoutSet[] {
 }
 
 /**
+ * Merges newly generated warm-up ramp sets while preserving any already-completed warm-up sets.
+ */
+export function mergeSmartWarmupSets(existingSets: WorkoutSet[]): WorkoutSet[] {
+  const workingSet =
+    existingSets.find((s) => s.setType === 'working' && s.weightKg > 0) ||
+    existingSets.find((s) => s.setType !== 'warmup' && s.weightKg > 0);
+  if (!workingSet || workingSet.weightKg <= 0) {
+    return existingSets;
+  }
+  const completedWarmups = existingSets.filter((s) => s.setType === 'warmup' && s.completed);
+  const nonWarmups = existingSets.filter((s) => s.setType !== 'warmup');
+  const generated = generateSmartWarmupSets(workingSet.weightKg);
+  const nextWarmups = completedWarmups.length > 0 ? completedWarmups : generated;
+  return [...nextWarmups, ...nonWarmups].map((s, idx) => ({ ...s, setNumber: idx + 1 }));
+}
+
+export interface DeloadPlanState {
+  splitName: string;
+  splitDays: {
+    id: string;
+    dayOfWeek?: number;
+    name: string;
+    focus: string;
+    targetExerciseIds: string[];
+    estimatedMinutes: number;
+  }[];
+}
+
+export function isPlanInDeload(plan: Pick<DeloadPlanState, 'splitName'>): boolean {
+  return /\bdeload\b/i.test(plan.splitName);
+}
+
+/**
+ * Applies an idempotent 1-week deload transformation to a split plan without repeatedly
+ * stripping exercises if already in deload mode.
+ */
+export function applyDeloadToPlan<T extends DeloadPlanState>(plan: T): T {
+  if (isPlanInDeload(plan)) return plan;
+  return {
+    ...plan,
+    splitName: `${plan.splitName} (Deload Week)`,
+    splitDays: plan.splitDays.map((day) => ({
+      ...day,
+      focus: day.focus.includes('Deload') ? day.focus : `${day.focus} • Deload (3–4 RIR)`,
+      targetExerciseIds: day.targetExerciseIds.slice(0, Math.max(3, day.targetExerciseIds.length - 1)),
+      estimatedMinutes: Math.max(30, Math.round(day.estimatedMinutes * 0.75)),
+    })),
+  };
+}
+
+/**
  * Barbell Plate Calculator (returns plates per side for Imperial 45 lb bar or Metric 20 kg bar).
  */
 export interface PlateBreakdown {

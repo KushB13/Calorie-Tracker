@@ -55,25 +55,37 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
     return { avgSteps, weeklyHardSets };
   }, [selectedDate, dailyLogs, workouts]);
 
+  const wasOpenRef = React.useRef(false);
+  const lastRetryTickRef = React.useRef(briefRetryTick);
+  const briefArgsRef = React.useRef({ proposal, userDoc, weeklyContext });
+  briefArgsRef.current = { proposal, userDoc, weeklyContext };
+
   useEffect(() => {
-    if (!open || !proposal || !userDoc) return;
+    const openedNow = open && !wasOpenRef.current;
+    const retriedNow = open && briefRetryTick !== lastRetryTickRef.current;
+    wasOpenRef.current = open;
+    lastRetryTickRef.current = briefRetryTick;
+    if (!openedNow && !retriedNow) return;
+
+    const { proposal: p, userDoc: u, weeklyContext: ctx } = briefArgsRef.current;
+    if (!p || !u) return;
     let active = true;
     setBriefLoading(true);
     void generateCheckInBrief({
-      previousTDEE: proposal.previousTDEE,
-      newTDEE: proposal.newTDEE,
-      deltaCalories: proposal.deltaCalories,
-      newCalories: proposal.newMacroTargets.calories,
-      proteinG: proposal.newMacroTargets.proteinG,
-      carbsG: proposal.newMacroTargets.carbsG,
-      fatG: proposal.newMacroTargets.fatG,
-      confidenceScore: proposal.confidenceScore,
-      loggedDaysCount: proposal.loggedDaysCount,
-      weighInDaysCount: proposal.weighInDaysCount,
-      goal: userDoc.activePlan.goal,
-      avgSteps: weeklyContext.avgSteps,
-      weeklyHardSets: weeklyContext.weeklyHardSets,
-      strictNoMeatFishEggs: userDoc.profile.strictNoMeatFishEggs,
+      previousTDEE: p.previousTDEE,
+      newTDEE: p.newTDEE,
+      deltaCalories: p.deltaCalories,
+      newCalories: p.newMacroTargets.calories,
+      proteinG: p.newMacroTargets.proteinG,
+      carbsG: p.newMacroTargets.carbsG,
+      fatG: p.newMacroTargets.fatG,
+      confidenceScore: p.confidenceScore,
+      loggedDaysCount: p.loggedDaysCount,
+      weighInDaysCount: p.weighInDaysCount,
+      goal: u.activePlan.goal,
+      avgSteps: ctx.avgSteps,
+      weeklyHardSets: ctx.weeklyHardSets,
+      strictNoMeatFishEggs: u.profile.strictNoMeatFishEggs,
     }).then((res) => {
       if (active) {
         setBrief(res);
@@ -83,7 +95,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
     return () => {
       active = false;
     };
-  }, [open, proposal, userDoc, weeklyContext.avgSteps, weeklyContext.weeklyHardSets, briefRetryTick]);
+  }, [open, briefRetryTick]);
 
   if (!proposal || !userDoc) return null;
 
@@ -99,7 +111,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
           <MacroRing
             value={proposal.confidenceScore}
             target={100}
-            size={92}
+            size={96}
             strokeWidth={7}
             color="#A882F6"
             label="confidence"
@@ -117,10 +129,10 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
         <div className="grid grid-cols-2 gap-2.5">
           <div className="p-3 rounded-xl bg-[#222222] border border-[#2A2A2A]">
             <div className="text-[12px] uppercase text-[#B0B0B0] mb-1">Expenditure</div>
-            <div className="flex items-center gap-1.5 tabular-telemetry">
+            <div className="flex items-center gap-1.5 tabular-telemetry flex-wrap">
               <span className="text-[13px] text-[#B0B0B0]">{proposal.previousTDEE}</span>
               <ArrowRight className="w-3 h-3 text-[#7A7A7A]" />
-              <span className="text-[16px] font-bold text-[#E87E5D]">{proposal.newTDEE}</span>
+              <span className="text-[16px] font-bold text-[#E87E5D]">{proposal.newTDEE} kcal</span>
             </div>
           </div>
           <div className="p-3 rounded-xl bg-[#222222] border border-[#2A2A2A]">

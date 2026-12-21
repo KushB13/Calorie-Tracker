@@ -8,6 +8,7 @@ export interface TelemetryDataPoint {
   bandLow?: number | null;
   bandHigh?: number | null;
   barValue?: number | null;
+  isHolding?: boolean;
 }
 
 export interface InteractiveTelemetryChartProps {
@@ -126,10 +127,13 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
     const primaryPts = data
       .map((d, idx) =>
         typeof d.primary === 'number' && Number.isFinite(d.primary)
-          ? { idx, x: xAt(idx), y: yAt(d.primary), val: d.primary }
+          ? { idx, x: xAt(idx), y: yAt(d.primary), val: d.primary, isHolding: d.isHolding === true }
           : null
       )
-      .filter((p): p is { idx: number; x: number; y: number; val: number } => p !== null);
+      .filter(
+        (p): p is { idx: number; x: number; y: number; val: number; isHolding: boolean } =>
+          p !== null
+      );
 
     const secondaryPts = data
       .map((d, idx) =>
@@ -361,11 +365,27 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
           />
         )}
 
-        {/* MacroFactor Hollow Dark-Centered Circle Nodes */}
+        {/* MacroFactor Hollow Dark-Centered Circle / Square Nodes */}
         {mode !== 'bar' &&
           hollowNodes &&
-          computed.primaryPts.map((pt, idx) =>
-            idx % nodeStep === 0 || idx === computed.primaryPts.length - 1 ? (
+          computed.primaryPts.map((pt, idx) => {
+            if (idx % nodeStep !== 0 && idx !== computed.primaryPts.length - 1) return null;
+            if (pt.isHolding) {
+              const s = activeIndex === pt.idx ? 8 : 6;
+              return (
+                <rect
+                  key={`node-${pt.idx}`}
+                  x={pt.x - s / 2}
+                  y={pt.y - s / 2}
+                  width={s}
+                  height={s}
+                  fill="#1B1B1B"
+                  stroke={primaryColor}
+                  strokeWidth="1.8"
+                />
+              );
+            }
+            return (
               <circle
                 key={`node-${pt.idx}`}
                 cx={pt.x}
@@ -375,8 +395,8 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
                 stroke={primaryColor}
                 strokeWidth="2"
               />
-            ) : null
-          )}
+            );
+          })}
 
         {/* Optional Secondary Scatter Dots */}
         {mode !== 'bar' &&

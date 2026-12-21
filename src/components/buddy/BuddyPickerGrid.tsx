@@ -38,7 +38,7 @@ export const BuddyPickerGrid: React.FC<BuddyPickerGridProps> = ({
                   : 'bg-[#1B1B1B] border-[1.5px] border-[#444444] hover:border-[#666666]'
               }`}
             >
-              <PixelBuddy species={id} scale={2} walking={isSelected} mood={isSelected ? 'idle' : 'idle'} />
+              <PixelBuddy species={id} scale={2} walking={isSelected} mood="idle" />
               <span className="text-[12px] font-semibold text-white truncate max-w-full">
                 {def.name}
               </span>

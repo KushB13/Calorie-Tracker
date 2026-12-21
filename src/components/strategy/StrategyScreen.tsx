@@ -87,6 +87,13 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 4);
 
+  const allDates = [
+    ...Object.keys(checkIns),
+    ...Object.keys(dailyLogs),
+    ...Object.keys(biometrics),
+  ].sort();
+  const programStartDate = allDates[0] || selectedDate;
+
   const tuneMeta: Record<
     TuneChannel,
     { label: string; unit: string; min: number; max: number; step: number; color: string; val: number }
@@ -212,7 +219,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
             <div>
               <div className="text-[18px] font-semibold text-white">{modeTitle}</div>
               <div className="text-[12.5px] text-[#B0B0B0] mt-0.5">
-                {formatShortDate(selectedDate)} – Active • TDEE{' '}
+                {formatShortDate(programStartDate)} – Active • TDEE{' '}
                 <span className="tabular-telemetry text-[#DCDCDC]">
                   {adaptive.estimatedTDEE.toLocaleString()} kcal
                 </span>

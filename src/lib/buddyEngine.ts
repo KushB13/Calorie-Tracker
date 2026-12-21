@@ -155,6 +155,9 @@ export interface BuddyLiveSnapshot {
   microCoveragePct: number;
   lowestMicros: string[];
   waterMl: number;
+  waterTargetMl?: number;
+  targetWeeklySets?: number;
+  unitSystem?: 'metric' | 'imperial';
   steps: number;
   trendLabel: string;
   estimatedTDEE?: number;

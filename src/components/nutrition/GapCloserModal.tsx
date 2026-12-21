@@ -76,6 +76,10 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
       }));
   }, [dailyLogs, selectedDate, userDoc.profile]);
 
+  const wasOpenRef = React.useRef(false);
+  const closeTimerRef = React.useRef<number | null>(null);
+  const loadSuggestionsRef = React.useRef<() => Promise<void>>(async () => {});
+
   const loadSuggestions = useCallback(async () => {
     setLoading(true);
     setLoggedId(null);
@@ -102,10 +106,27 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
     userDoc.profile.allergies,
   ]);
 
+  loadSuggestionsRef.current = loadSuggestions;
+
   useEffect(() => {
-    if (!open) return;
-    void loadSuggestions();
-  }, [open, loadSuggestions]);
+    if (open && !wasOpenRef.current) {
+      void loadSuggestionsRef.current();
+    }
+    wasOpenRef.current = open;
+    if (!open && closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, [open]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const handleLogCombo = (combo: GapCloserSuggestion) => {
     const hour = new Date().getHours();
@@ -122,7 +143,11 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
       );
     });
     setLoggedId(combo.id);
-    window.setTimeout(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+    }
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
       onClose();
     }, 550);
   };
@@ -245,9 +270,9 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
 
                   {/* Ingredients + Boosted Micros */}
                   <div className="space-y-1">
-                    {combo.items.map((it) => (
+                    {combo.items.map((it, idx) => (
                       <div
-                        key={it.food.id}
+                        key={`${it.food.id}_${idx}`}
                         className="flex items-center justify-between text-[12px] text-[#DCDCDC]"
                       >
                         <span className="truncate">{it.food.name}</span>

@@ -67,6 +67,8 @@ export const TrendForecastCard: React.FC = () => {
     [selectedDate]
   );
 
+  const forecastSig = `${userDoc.uid}|${selectedDate}|${userDoc.activePlan.goal}|${trendStats.currentTrendKg.toFixed(2)}|${userDoc.profile.goalWeightKg ?? ''}|${trendStats.trendDelta30dKg.toFixed(2)}|${trendStats.estimatedTDEE}|${userDoc.macroTargets.calories}|${trendStats.confidenceScore}|${userDoc.profile.unitSystem}`;
+
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -92,7 +94,7 @@ export const TrendForecastCard: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [userDoc.uid, selectedDate]);
+  }, [forecastSig, selectedDate]);
 
   const riskColor =
     forecast?.plateauRisk === 'Elevated'

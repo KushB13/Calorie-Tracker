@@ -39,6 +39,8 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
   const customExercises = useAppStore((s) => s.customExercises);
   const saveUserDocument = useAppStore((s) => s.saveUserDocument);
 
+  const undoKey = `obsidian_split_undo_${userDoc.uid}`;
+
   const [daysPerWeek, setDaysPerWeek] = useState<number>(
     Math.max(2, Math.min(6, userDoc.profile.weeklyLiftingDays || 4))
   );
@@ -53,8 +55,44 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
     splitName: string;
     splitDays: SplitDayPlan[];
     weeklyLiftingDays: number;
-  } | null>(null);
+  } | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = window.sessionStorage.getItem(undoKey);
+      return raw ? (JSON.parse(raw) as { splitName: string; splitDays: SplitDayPlan[]; weeklyLiftingDays: number }) : null;
+    } catch {
+      return null;
+    }
+  });
   const [applied, setApplied] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
+
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setDaysPerWeek(Math.max(2, Math.min(6, userDoc.profile.weeklyLiftingDays || 4)));
+      setSessionMinutes(
+        Math.max(30, Math.min(90, userDoc.activePlan.splitDays[0]?.estimatedMinutes || 60))
+      );
+      setApplied(false);
+      if (typeof window !== 'undefined') {
+        try {
+          const raw = window.sessionStorage.getItem(undoKey);
+          setPreviousPlan(
+            raw
+              ? (JSON.parse(raw) as {
+                  splitName: string;
+                  splitDays: SplitDayPlan[];
+                  weeklyLiftingDays: number;
+                })
+              : null
+          );
+        } catch {
+          // ignore storage errors
+        }
+      }
+    }
+  }
 
   const activeGym = useMemo(
     () =>
@@ -101,11 +139,19 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
 
   const handleApply = () => {
     if (!proposal) return;
-    setPreviousPlan({
+    const backup = {
       splitName: userDoc.activePlan.splitName,
       splitDays: userDoc.activePlan.splitDays,
       weeklyLiftingDays: userDoc.profile.weeklyLiftingDays,
-    });
+    };
+    setPreviousPlan(backup);
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.setItem(undoKey, JSON.stringify(backup));
+      } catch {
+        // ignore storage errors
+      }
+    }
     saveUserDocument({
       ...userDoc,
       profile: {
@@ -137,6 +183,13 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
     });
     setApplied(false);
     setPreviousPlan(null);
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.removeItem(undoKey);
+      } catch {
+        // ignore storage errors
+      }
+    }
   };
 
   return (

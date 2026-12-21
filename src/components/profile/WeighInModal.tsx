@@ -11,6 +11,7 @@ import {
   roundCanonicalKg,
   weightUnitLabel,
 } from '@/utils/units';
+import { formatShortDate } from '@/utils/date';
 
 export interface WeighInModalProps {
   open: boolean;
@@ -82,23 +83,38 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
     e.preventDefault();
     const scaleWeightKg = roundCanonicalKg(weightKg);
     const measurements: Record<string, number> = { ...(existing?.measurements || {}) };
-    if (waistDisp && !Number.isNaN(parseFloat(waistDisp))) {
-      measurements.waistCm =
-        Math.round(
-          (unitSystem === 'imperial' ? parseFloat(waistDisp) * IN_TO_CM : parseFloat(waistDisp)) * 10
-        ) / 10;
+
+    const waistTrim = waistDisp.trim();
+    const waistNum = parseFloat(waistTrim);
+    if (waistTrim === '') {
+      delete measurements.waistCm;
+    } else if (Number.isFinite(waistNum) && waistNum > 0) {
+      const waistCm = unitSystem === 'imperial' ? waistNum * IN_TO_CM : waistNum;
+      measurements.waistCm = Math.round(Math.max(10, Math.min(250, waistCm)) * 10) / 10;
     }
-    if (armDisp && !Number.isNaN(parseFloat(armDisp))) {
-      measurements.armCm =
-        Math.round(
-          (unitSystem === 'imperial' ? parseFloat(armDisp) * IN_TO_CM : parseFloat(armDisp)) * 10
-        ) / 10;
+
+    const armTrim = armDisp.trim();
+    const armNum = parseFloat(armTrim);
+    if (armTrim === '') {
+      delete measurements.armCm;
+    } else if (Number.isFinite(armNum) && armNum > 0) {
+      const armCm = unitSystem === 'imperial' ? armNum * IN_TO_CM : armNum;
+      measurements.armCm = Math.round(Math.max(5, Math.min(100, armCm)) * 10) / 10;
     }
+
+    const bfTrim = bodyFatPct.trim();
+    const bfNum = parseFloat(bfTrim);
+    const nextBodyFatPct =
+      bfTrim === ''
+        ? undefined
+        : Number.isFinite(bfNum)
+          ? Math.round(Math.max(3, Math.min(70, bfNum)) * 10) / 10
+          : existing?.bodyFatPct;
 
     const draft = {
       date: selectedDate,
       scaleWeightKg,
-      bodyFatPct: bodyFatPct ? parseFloat(bodyFatPct) : existing?.bodyFatPct,
+      bodyFatPct: nextBodyFatPct,
       measurements,
       progressPhotoRef: existing?.progressPhotoRef,
       notes: notes.trim() || undefined,
@@ -120,13 +136,14 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
   };
 
   const wtDisp = displayWeightValue(weightKg, unitSystem, 1);
+  const dateLabel = formatShortDate(selectedDate);
 
   return (
     <BottomSheetModal
       open={open}
       onClose={onClose}
       title="Log Weigh-In"
-      subtitle={`${selectedDate} • Updates EMA Trend Weight (α = 0.13)`}
+      subtitle={`${dateLabel} • Updates EMA Trend Weight (α = 0.13)`}
     >
       <form onSubmit={handleSave} className="space-y-4">
         <div className="p-3 rounded-2xl bg-[#222222] border border-[#2A2A2A]">
@@ -148,6 +165,8 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
             <input
               type="number"
               step="0.1"
+              min={3}
+              max={70}
               placeholder="Optional"
               value={bodyFatPct}
               onChange={(e) => setBodyFatPct(e.target.value)}
@@ -161,6 +180,8 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
             <input
               type="number"
               step="0.1"
+              min={unitSystem === 'imperial' ? 4 : 10}
+              max={unitSystem === 'imperial' ? 100 : 250}
               placeholder="Optional"
               value={waistDisp}
               onChange={(e) => setWaistDisp(e.target.value)}
@@ -174,6 +195,8 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
             <input
               type="number"
               step="0.1"
+              min={unitSystem === 'imperial' ? 2 : 5}
+              max={unitSystem === 'imperial' ? 40 : 100}
               placeholder="Optional"
               value={armDisp}
               onChange={(e) => setArmDisp(e.target.value)}

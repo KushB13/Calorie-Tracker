@@ -41,36 +41,27 @@ import {
   type CoachHistoryTurn,
 } from '@/services/aiService';
 import { useAppStore } from '@/store/useAppStore';
-import { useBuddyStore } from '@/store/useBuddyStore';
-import { formatWeight } from '@/utils/units';
+import { useBuddyStore, type BuddyChatMessage } from '@/store/useBuddyStore';
+import { resolveDailyWaterTargetMl } from '@/lib/hydrationEngine';
+import { formatWater, formatWeight } from '@/utils/units';
 
 export interface BuddyChatScreenProps {
   onBack: () => void;
   onNavigateDestination: (dest: BuddyDestination) => void;
 }
 
-interface BuddyMessage {
-  id: string;
-  role: 'user' | 'buddy';
-  text: string;
-  destination?: BuddyDestination;
-  visualCard?: BuddyVisualCardKind;
-  changes?: OmniChangeDiff[];
-  undoSnapshot?: CoachUndoSnapshot;
-  undone?: boolean;
-  apiError?: string;
-  retryPrompt?: string;
-  timestamp: number;
-}
+type BuddyMessage = BuddyChatMessage;
 
-const BUDDY_QUICK_PROMPTS = [
-  "How's my day looking?",
-  'What should I eat next?',
-  'Set protein to 170g',
-  'Switch split to Upper/Lower 4 days',
-  'Log 500ml water',
-  'How are my 84 micros?',
-];
+function getBuddyQuickPrompts(unitSystem: 'metric' | 'imperial'): string[] {
+  return [
+    "How's my day looking?",
+    'What should I eat next?',
+    'Set protein to 170g',
+    'Switch split to Upper/Lower 4 days',
+    unitSystem === 'imperial' ? 'Log 16 oz water' : 'Log 500ml water',
+    'How are my 84 micros?',
+  ];
+}
 
 /** Compact visual telemetry block embedded directly inside buddy chat bubbles (docs/design.md §10). */
 const BuddyInlineVisualCard: React.FC<{
@@ -171,14 +162,14 @@ const BuddyInlineVisualCard: React.FC<{
   }
 
   if (kind === 'fitness') {
-    const targetSets = 40;
+    const targetSets = Math.max(12, snapshot.targetWeeklySets ?? 40);
     const pct = Math.min(100, Math.round((snapshot.weeklyHardSets / targetSets) * 100));
     return (
       <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2">
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[13px] font-medium text-[#B0B0B0]">Weekly Hard Sets</span>
           <span className="text-[15px] tabular-telemetry font-bold text-[#A882F6]">
-            {snapshot.weeklyHardSets} sets
+            {snapshot.weeklyHardSets} / {targetSets} sets
           </span>
         </div>
         <div className="h-2 rounded-full bg-[#262626] overflow-hidden">
@@ -195,7 +186,9 @@ const BuddyInlineVisualCard: React.FC<{
   }
 
   // 'trend'
-  const waterPct = Math.min(100, Math.round((snapshot.waterMl / 2500) * 100));
+  const waterGoal = Math.max(1, snapshot.waterTargetMl ?? 2500);
+  const waterPct = Math.min(100, Math.round((snapshot.waterMl / waterGoal) * 100));
+  const unitSystem = snapshot.unitSystem ?? 'metric';
   return (
     <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2.5">
       <div className="grid grid-cols-2 gap-2.5">
@@ -216,7 +209,7 @@ const BuddyInlineVisualCard: React.FC<{
         <div className="flex items-baseline justify-between text-[12px] text-[#B0B0B0]">
           <span>Hydration</span>
           <span className="tabular-telemetry text-white font-semibold">
-            {snapshot.waterMl} ml
+            {formatWater(snapshot.waterMl, unitSystem)} / {formatWater(waterGoal, unitSystem)}
           </span>
         </div>
         <div className="h-1.5 rounded-full bg-[#262626] overflow-hidden">
@@ -260,8 +253,10 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
   const species = useBuddyStore((s) => s.species);
   const roamEnabled = useBuddyStore((s) => s.roamEnabled);
+  const messages = useBuddyStore((s) => s.messages);
   const setSpecies = useBuddyStore((s) => s.setSpecies);
   const setRoamEnabled = useBuddyStore((s) => s.setRoamEnabled);
+  const setMessages = useBuddyStore((s) => s.setMessages);
   const announce = useBuddyStore((s) => s.announce);
 
   const def = BUDDY_SPRITES[species];
@@ -292,6 +287,11 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
   );
 
   const live = useMemo(() => buildLiveAppTelemetry(userDoc, appContext), [userDoc, appContext]);
+  const waterTargetMl = useMemo(() => resolveDailyWaterTargetMl(userDoc), [userDoc]);
+  const targetWeeklySets = useMemo(
+    () => Math.max(20, (userDoc.activePlan.splitDays?.length || 3) * 12),
+    [userDoc.activePlan.splitDays]
+  );
 
   const liveSnapshot: BuddyLiveSnapshot = useMemo(
     () => ({
@@ -310,28 +310,37 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
       microCoveragePct: live.microReport.overallCoveragePct,
       lowestMicros: live.lowestMicroRows.slice(0, 3).map((r) => r.definition.shortName || r.definition.name),
       waterMl: live.todayWaterMl,
+      waterTargetMl,
+      targetWeeklySets,
+      unitSystem: live.unitSystem,
       steps: live.todaySteps,
       trendLabel: formatWeight(live.latestTrendKg, live.unitSystem),
       estimatedTDEE: Math.round(live.adaptive.estimatedTDEE),
     }),
-    [userDoc.profile.displayName, live]
+    [userDoc.profile.displayName, live, waterTargetMl, targetWeeklySets]
   );
 
   const firstName = (userDoc.profile.displayName || 'Athlete').split(' ')[0];
+  const quickPrompts = useMemo(() => getBuddyQuickPrompts(live.unitSystem), [live.unitSystem]);
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
   const [stageMood, setStageMood] = useState<BuddyMood>('happy');
   const [stageFacing, setStageFacing] = useState<'left' | 'right'>('right');
-  const [messages, setMessages] = useState<BuddyMessage[]>(() => [
-    {
-      id: 'buddy-welcome',
-      role: 'buddy',
-      text: `Hey ${firstName}! I'm ${def.name}. Talk to me about your nutrition or training anytime, or tell me what to change in your plan — calories, macros, workout split, meals, or weigh-ins — and I'll update it live.`,
-      timestamp: Date.now(),
-    },
-  ]);
+
+  useEffect(() => {
+    if (messages.length === 0) {
+      setMessages([
+        {
+          id: 'buddy-welcome',
+          role: 'buddy',
+          text: `Hey ${firstName}! I'm ${def.name}. Talk to me about your nutrition or training anytime, or tell me what to change in your plan — calories, macros, workout split, meals, or weigh-ins — and I'll update it live.`,
+          timestamp: Date.now(),
+        },
+      ]);
+    }
+  }, [messages.length, setMessages, firstName, def.name]);
 
   const bottomAnchorRef = useRef<HTMLDivElement>(null);
 
@@ -460,6 +469,9 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
             ? JSON.parse(JSON.stringify(curState.activeWorkout))
             : null,
           workouts: JSON.parse(JSON.stringify(curState.workouts)),
+          customFoods: JSON.parse(JSON.stringify(curState.customFoods)),
+          customRecipes: JSON.parse(JSON.stringify(curState.customRecipes)),
+          customExercises: JSON.parse(JSON.stringify(curState.customExercises)),
         };
 
         const result = executeOmniCoachCommand(trimmed, userDoc, appContext);
@@ -885,7 +897,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
       {/* Pinned MacroFactor-Style Bottom Prompt & Chat Pill Bar */}
       <div className="fixed bottom-[66px] left-1/2 -translate-x-1/2 w-full max-w-[430px] z-25 bg-gradient-to-t from-[#121212] via-[#121212]/95 to-transparent px-3.5 pt-3 pb-2.5 space-y-2">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          {BUDDY_QUICK_PROMPTS.map((p) => (
+          {quickPrompts.map((p) => (
             <button
               key={p}
               type="button"

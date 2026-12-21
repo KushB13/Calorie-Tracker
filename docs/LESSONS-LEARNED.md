@@ -40,6 +40,11 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-025](#ll-025-destructive-deload-and-unconfirmed-workout-actions) | Destructive deload & unconfirmed workout discard/remove actions | Fitness |
+| [LL-024](#ll-024-buddy-chat-history-lost-on-unmount-and-metric-hardcoding) | Buddy chat history lost on unmount, incomplete undo & hardcoded metric copy | Pixel Buddy |
+| [LL-023](#ll-023-numeric-inputs-cannot-be-cleared-on-mobile) | Numeric inputs cannot be cleared on mobile & Imperial goal round-trip drift | Food Log / UI |
+| [LL-022](#ll-022-stale-modal-state-shared-ai-state-and-unmount-races) | Stale modal state, shared AI tab state & camera/timer unmount races | Modals / Sync |
+| [LL-021](#ll-021-stacked-bar-quick-add-double-counting-and-window-mismatch) | Stacked bar quick-add double-counting, 120d window mismatch & holding legend | Analytics |
 | [LL-020](#ll-020-progress-photos-stored-as-unbounded-base64-in-document-storage) | Progress photos stored as unbounded base64 in document storage | Profile |
 | [LL-019](#ll-019-split-architect-validator-strips-custom-exercises) | Split Architect validator strips custom exercises | Fitness / AI |
 | [LL-018](#ll-018-omega-3-key-mismatch-omega_3_ala-vs-ala_omega3-zeroes-out-omega-3) | Omega-3 key mismatch (`omega_3_ala` vs `ala_omega3`) zeroes out Omega-3 | Nutrition / AI |
@@ -63,6 +68,56 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-025: Destructive deload and unconfirmed workout actions
+
+- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37) · Fixed in PR [#48](https://github.com/KushB13/Calorie-Tracker/pull/48)
+- **Area:** Fitness (`src/lib/fitnessEngine.ts`, `src/components/fitness/ReadinessCoachCard.tsx`, `src/components/fitness/ActiveWorkoutLogger.tsx`)
+- **Symptoms:** Switching tabs reset `deloadApplied` in `ReadinessCoachCard`, allowing repeated exercise stripping with no Undo. Discarding a live workout session or removing an exercise executed immediately with no confirmation. Adding smart warmups wiped completed warmup sets and defaulted working weight to `60` kg; rest timers fired after superset sets; Plate Calculator grabbed the last set instead of the active working set; and direct `EXERCISE_BY_ID` lookup missed custom exercises (`LL-010`).
+- **Root cause:** Transient local React state tracked destructive mutations instead of deriving state from `activePlan`, and inline confirmation / set-selection helpers were absent.
+- **Fix:** Added idempotent `isPlanInDeload` / `applyDeloadToPlan` and `mergeSmartWarmupSets` in `src/lib/fitnessEngine.ts`; backed deload Undo with `sessionStorage`; added inline `Cancel`/`Discard` and `Cancel`/`Remove` confirmations; skipped auto rest timer when `setType === 'superset'`; targeted the active incomplete working set for Plate Calculator; and replaced `EXERCISE_BY_ID` with `resolveExerciseById`.
+- **How to spot it:** Tap `Apply Deload Week`, switch tabs, and return to see if it re-enables; inspect workout buttons that mutate or delete session data without confirmation.
+- **Prevention:** `src/__tests__/issue37EdgeCaseFixes.test.ts` verifies idempotent deloading and warmup preservation.
+
+## LL-024: Buddy chat history lost on unmount and metric hardcoding
+
+- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37) · Fixed in PR [#48](https://github.com/KushB13/Calorie-Tracker/pull/48)
+- **Area:** Pixel Buddy (`src/store/useBuddyStore.ts`, `src/components/buddy/BuddyChatScreen.tsx`, `src/lib/coachActionExecutor.ts`)
+- **Symptoms:** Navigating away from Pixel Buddy wiped all chat messages and undo snapshots. Inline cards hardcoded `2500 ml`, `targetSets = 40`, and `ml` labels regardless of user profile/unit system. Offline `beforeSnapshot` omitted `customFoods`, `customRecipes`, and `customExercises`.
+- **Root cause:** Messages lived in component-local `useState`, snapshot fields didn't carry hydration/set targets or `unitSystem`, and `CoachUndoSnapshot` omitted custom library maps.
+- **Fix:** Moved session `messages` into `useBuddyStore` (in-memory only so undo snapshots stay valid without bloating `localStorage`); passed `waterTargetMl`, `targetWeeklySets`, and `unitSystem` into `BuddyLiveSnapshot`; rendered unit-aware quick prompts and `formatWater`; and added custom libraries to `CoachUndoSnapshot` / `restoreCoachUndoSnapshot`.
+- **How to spot it:** Send a Buddy message, switch tabs, and reopen Buddy; check Imperial users for `ml` strings inside Buddy cards.
+- **Prevention:** `src/__tests__/issue37EdgeCaseFixes.test.ts` verifies `useBuddyStore` message persistence and `restoreCoachUndoSnapshot` restoring `customFoods`.
+
+## LL-023: Numeric inputs cannot be cleared on mobile
+
+- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37) · Fixed in PR [#48](https://github.com/KushB13/Calorie-Tracker/pull/48)
+- **Area:** Food Log / UI (`src/components/ui/ClearableNumberInput.tsx`, `src/components/ui/NumericKeypadStepper.tsx`, `src/components/nutrition/FoodLoggerSheet.tsx`, `src/components/nutrition/HydrationCard.tsx`, `src/components/profile/WeighInModal.tsx`)
+- **Symptoms:** Backspacing numeric inputs in `NumericKeypadStepper`, `FoodLoggerSheet`, or `ActiveWorkoutLogger` snapped immediately back to `0`/`1`. Saving an unchanged Imperial water goal (`85 fl oz`) drifted `2500 ml` to `2514 ml`. `WeighInModal` could not clear previously saved `bodyFatPct`, `waistCm`, or `armCm`. Changing `customServingG` overwrote customized `customServingLabel`.
+- **Root cause:** Controlled `<input type="number">` handlers clamped `NaN`/empty values on every `onChange` keystroke, and form handlers round-tripped unmodified display integers back to metric.
+- **Fix:** Created `ClearableNumberInput` and updated `NumericKeypadStepper` to keep a local text draft while focused and clamp on blur; added `resolveSavedWaterGoalMl` to preserve exact `ml` when display values are unchanged; tracked `customServingLabelDirty`; and explicitly cleared optional biometric fields when saved blank (with `min`/`max` validation).
+- **How to spot it:** Focus a number input on mobile/desktop, press Backspace until empty, and verify it stays empty until blur.
+- **Prevention:** `src/__tests__/issue37EdgeCaseFixes.test.ts` tests `parseClearableNumberDraft` and `resolveSavedWaterGoalMl`.
+
+## LL-022: Stale modal state, shared AI state and unmount races
+
+- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37) · Fixed in PR [#48](https://github.com/KushB13/Calorie-Tracker/pull/48)
+- **Area:** Modals / Sync (`src/components/nutrition/FoodLoggerSheet.tsx`, `src/components/nutrition/MealEditModal.tsx`, `src/components/nutrition/BarcodeScanner.tsx`, `src/components/nutrition/GapCloserModal.tsx`, `src/components/nutrition/WeeklyCheckInModal.tsx`, `src/components/fitness/SplitArchitectModal.tsx`, `src/components/fitness/ExerciseLibraryModal.tsx`, `src/components/profile/ProfileLabScreen.tsx`)
+- **Symptoms:** Shared `aiNotice`/`aiLoading` leaked across Food Logger tabs; deleting an AI item shifted `editingPhotoIdx`/`editingAiTextIdx` onto the wrong row; `MealEditModal` always reset to `'g'`; `BarcodeScanner` could leave the camera running on fast close; `GapCloserModal`/`WeeklyCheckInModal` could re-fire AI calls while open; `SplitArchitectModal` lost its Undo backup on close; `ExerciseLibraryModal` kept stale search/form state; and `ProfileLabScreen` didn't clear its toast timeout.
+- **Root cause:** Persistent modals reused component-local state without open-transition syncing, async handlers lacked `mountedRef` / timer cleanup, and multiple tabs shared one loading/notice pair.
+- **Fix:** Split AI loading/notice states per tab; added `inferServingUnitFromMeal` and `shiftEditingIndexAfterDelete`; guarded `BarcodeScanner` with `mountedRef` and cleared `scannerRef` in `catch`; triggered `GapCloserModal`/`WeeklyCheckInModal` auto-loads on `false -> true` open transitions only; persisted `SplitArchitectModal` undo in `sessionStorage`; reset `ExerciseLibraryModal` on reopen; and cleared all `setTimeout` refs on unmount.
+- **How to spot it:** Switch tabs mid-request, close a modal while async work is running, or reopen a modal after changing store state.
+- **Prevention:** `src/__tests__/issue37EdgeCaseFixes.test.ts` tests `inferServingUnitFromMeal` and `shiftEditingIndexAfterDelete`.
+
+## LL-021: Stacked bar quick-add double-counting and window mismatch
+
+- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37) · Fixed in PR [#48](https://github.com/KushB13/Calorie-Tracker/pull/48)
+- **Area:** Analytics (`src/lib/analyticsEngine.ts`, `src/components/analytics/AnalyticsScreen.tsx`, `src/components/ui/InteractiveTelemetryChart.tsx`, `src/components/analytics/BodyHealthScoreCard.tsx`, `src/components/analytics/TrendForecastCard.tsx`, `src/components/hub/HubScreen.tsx`)
+- **Symptoms:** When `dayQuickEstimateKcal` and `quickAdds` both existed, stacked Nutrition bars double-counted `quickAdds`. On `6M`/`1Y`/`All`, `dateKeys` and `historicalTdee` clamped at `120` days while `emaSeries` used `180`/`365`. The Expenditure legend showed square `Holding` nodes that were never drawn. `BodyHealthScoreCard` hardcoded `2500 ml` and both intelligence cards ignored same-day edits. `MiniInsightSparkline` drew a constant `<rect>` instead of a real flux band.
+- **Root cause:** `estimateExtra` omitted `quickAddsKcal`; `AnalyticsScreen` clamped only two of three series; `InteractiveTelemetryChart` lacked square `isHolding` nodes; intelligence cards depended only on `[uid, selectedDate]`; and `MiniInsightSparkline` wasn't passed `fluxLow`/`fluxHigh`.
+- **Fix:** Subtracted `quickAddsKcal` in `estimateExtra`; added shared `getAnalyticsWindowDays(range)` across all three series; added `isHolding` hollow `<rect>` nodes; wired `resolveDailyWaterTargetMl(userDoc)` and live pillar scores/signatures into `BodyHealthScoreCard` and `TrendForecastCard`; and drew a real flux polygon band in `MiniInsightSparkline`.
+- **How to spot it:** Log both meals, quick-adds, and a day quick estimate and compare stacked bar height to `totalKcal`; toggle `6M`/`1Y` in Analytics and compare date ranges across tabs.
+- **Prevention:** `src/__tests__/issue37EdgeCaseFixes.test.ts` verifies quick-add math, `getAnalyticsWindowDays`, and `isHolding` aggregation.
 
 ## LL-020: Progress photos stored as unbounded base64 in document storage
 

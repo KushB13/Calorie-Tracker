@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 export interface ObsidianLogoProps {
   size?: number;
@@ -12,6 +12,10 @@ export interface ObsidianLogoProps {
  * inlaid as a crisp precision inner arc.
  */
 export const ObsidianLogo: React.FC<ObsidianLogoProps> = ({ size = 56, className = '' }) => {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const bezelId = `obs-bezel-${uid}`;
+  const coreId = `obs-core-${uid}`;
+
   return (
     <svg
       width={size}
@@ -24,12 +28,12 @@ export const ObsidianLogo: React.FC<ObsidianLogoProps> = ({ size = 56, className
       aria-label="Obsidian Macro OS emblem"
     >
       <defs>
-        <linearGradient id="obs-bezel" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+        <linearGradient id={bezelId} x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#343434" />
           <stop offset="50%" stopColor="#1E1E1E" />
           <stop offset="100%" stopColor="#121212" />
         </linearGradient>
-        <linearGradient id="obs-core" x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+        <linearGradient id={coreId} x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#262626" />
           <stop offset="100%" stopColor="#141414" />
         </linearGradient>
@@ -42,13 +46,13 @@ export const ObsidianLogo: React.FC<ObsidianLogoProps> = ({ size = 56, className
         width="60"
         height="60"
         rx="16"
-        fill="url(#obs-bezel)"
+        fill={`url(#${bezelId})`}
         stroke="#3A3A3A"
         strokeWidth="1.5"
       />
 
       {/* Deep Recessed Ring Track */}
-      <circle cx="32" cy="32" r="20.5" fill="url(#obs-core)" stroke="#2A2A2A" strokeWidth="5.5" />
+      <circle cx="32" cy="32" r="20.5" fill={`url(#${coreId})`} stroke="#2A2A2A" strokeWidth="5.5" />
 
       {/* 4-Color Precision Inner Arc (MacroFactor Semantic Data Channels) */}
       {/* Top-Right: Calories (#5B9DF9) */}
