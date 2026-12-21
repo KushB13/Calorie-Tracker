@@ -71,7 +71,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-025: Destructive deload and unconfirmed workout actions
 
-- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37)
+- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37) · Fixed in PR [#48](https://github.com/KushB13/Calorie-Tracker/pull/48)
 - **Area:** Fitness (`src/lib/fitnessEngine.ts`, `src/components/fitness/ReadinessCoachCard.tsx`, `src/components/fitness/ActiveWorkoutLogger.tsx`)
 - **Symptoms:** Switching tabs reset `deloadApplied` in `ReadinessCoachCard`, allowing repeated exercise stripping with no Undo. Discarding a live workout session or removing an exercise executed immediately with no confirmation. Adding smart warmups wiped completed warmup sets and defaulted working weight to `60` kg; rest timers fired after superset sets; Plate Calculator grabbed the last set instead of the active working set; and direct `EXERCISE_BY_ID` lookup missed custom exercises (`LL-010`).
 - **Root cause:** Transient local React state tracked destructive mutations instead of deriving state from `activePlan`, and inline confirmation / set-selection helpers were absent.
@@ -81,7 +81,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-024: Buddy chat history lost on unmount and metric hardcoding
 
-- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37)
+- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37) · Fixed in PR [#48](https://github.com/KushB13/Calorie-Tracker/pull/48)
 - **Area:** Pixel Buddy (`src/store/useBuddyStore.ts`, `src/components/buddy/BuddyChatScreen.tsx`, `src/lib/coachActionExecutor.ts`)
 - **Symptoms:** Navigating away from Pixel Buddy wiped all chat messages and undo snapshots. Inline cards hardcoded `2500 ml`, `targetSets = 40`, and `ml` labels regardless of user profile/unit system. Offline `beforeSnapshot` omitted `customFoods`, `customRecipes`, and `customExercises`.
 - **Root cause:** Messages lived in component-local `useState`, snapshot fields didn't carry hydration/set targets or `unitSystem`, and `CoachUndoSnapshot` omitted custom library maps.
@@ -91,7 +91,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-023: Numeric inputs cannot be cleared on mobile
 
-- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37)
+- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37) · Fixed in PR [#48](https://github.com/KushB13/Calorie-Tracker/pull/48)
 - **Area:** Food Log / UI (`src/components/ui/ClearableNumberInput.tsx`, `src/components/ui/NumericKeypadStepper.tsx`, `src/components/nutrition/FoodLoggerSheet.tsx`, `src/components/nutrition/HydrationCard.tsx`, `src/components/profile/WeighInModal.tsx`)
 - **Symptoms:** Backspacing numeric inputs in `NumericKeypadStepper`, `FoodLoggerSheet`, or `ActiveWorkoutLogger` snapped immediately back to `0`/`1`. Saving an unchanged Imperial water goal (`85 fl oz`) drifted `2500 ml` to `2514 ml`. `WeighInModal` could not clear previously saved `bodyFatPct`, `waistCm`, or `armCm`. Changing `customServingG` overwrote customized `customServingLabel`.
 - **Root cause:** Controlled `<input type="number">` handlers clamped `NaN`/empty values on every `onChange` keystroke, and form handlers round-tripped unmodified display integers back to metric.
@@ -101,7 +101,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-022: Stale modal state, shared AI state and unmount races
 
-- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37)
+- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37) · Fixed in PR [#48](https://github.com/KushB13/Calorie-Tracker/pull/48)
 - **Area:** Modals / Sync (`src/components/nutrition/FoodLoggerSheet.tsx`, `src/components/nutrition/MealEditModal.tsx`, `src/components/nutrition/BarcodeScanner.tsx`, `src/components/nutrition/GapCloserModal.tsx`, `src/components/nutrition/WeeklyCheckInModal.tsx`, `src/components/fitness/SplitArchitectModal.tsx`, `src/components/fitness/ExerciseLibraryModal.tsx`, `src/components/profile/ProfileLabScreen.tsx`)
 - **Symptoms:** Shared `aiNotice`/`aiLoading` leaked across Food Logger tabs; deleting an AI item shifted `editingPhotoIdx`/`editingAiTextIdx` onto the wrong row; `MealEditModal` always reset to `'g'`; `BarcodeScanner` could leave the camera running on fast close; `GapCloserModal`/`WeeklyCheckInModal` could re-fire AI calls while open; `SplitArchitectModal` lost its Undo backup on close; `ExerciseLibraryModal` kept stale search/form state; and `ProfileLabScreen` didn't clear its toast timeout.
 - **Root cause:** Persistent modals reused component-local state without open-transition syncing, async handlers lacked `mountedRef` / timer cleanup, and multiple tabs shared one loading/notice pair.
@@ -111,7 +111,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-021: Stacked bar quick-add double-counting and window mismatch
 
-- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37)
+- **Seen:** 2026-12-21 · Issue [#37](https://github.com/KushB13/Calorie-Tracker/issues/37) · Fixed in PR [#48](https://github.com/KushB13/Calorie-Tracker/pull/48)
 - **Area:** Analytics (`src/lib/analyticsEngine.ts`, `src/components/analytics/AnalyticsScreen.tsx`, `src/components/ui/InteractiveTelemetryChart.tsx`, `src/components/analytics/BodyHealthScoreCard.tsx`, `src/components/analytics/TrendForecastCard.tsx`, `src/components/hub/HubScreen.tsx`)
 - **Symptoms:** When `dayQuickEstimateKcal` and `quickAdds` both existed, stacked Nutrition bars double-counted `quickAdds`. On `6M`/`1Y`/`All`, `dateKeys` and `historicalTdee` clamped at `120` days while `emaSeries` used `180`/`365`. The Expenditure legend showed square `Holding` nodes that were never drawn. `BodyHealthScoreCard` hardcoded `2500 ml` and both intelligence cards ignored same-day edits. `MiniInsightSparkline` drew a constant `<rect>` instead of a real flux band.
 - **Root cause:** `estimateExtra` omitted `quickAddsKcal`; `AnalyticsScreen` clamped only two of three series; `InteractiveTelemetryChart` lacked square `isHolding` nodes; intelligence cards depended only on `[uid, selectedDate]`; and `MiniInsightSparkline` wasn't passed `fluxLow`/`fluxHigh`.
