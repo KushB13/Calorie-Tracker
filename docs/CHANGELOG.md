@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## 2026-12-21
 
-### Fixed ([#PENDING](https://github.com/KushB13/Calorie-Tracker/issues/35))
+### Fixed ([#49](https://github.com/KushB13/Calorie-Tracker/pull/49))
 - Redesigned **AI Meal Photo** results and fixed photo-flow bugs ([#35](https://github.com/KushB13/Calorie-Tracker/issues/35)):
   - **Meal Title & Explanation (`analyzeFoodPhoto`):** AI photo analysis now returns a cohesive `mealTitle`, concise plain-English `explanation`, and optional `aiConfidence` (with deterministic fallbacks derived from detected items when offline or missing).
   - **Redesigned Photo Results Layout (`FoodLoggerSheet`):** Moved the editable Meal Title, Explanation, portion multiplier chips (`0.5× / 1× / 1.5× / 2×`), and adherence-neutral Plan Fit Score card **above** the scooted-down, uncropped `aspect-video object-contain` photo preview with **Retake**, **Zoom**, and **Remove** controls, and replaced dual commit buttons with a single primary **`Log Meal • {kcal} kcal`** CTA.
