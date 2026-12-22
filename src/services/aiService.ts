@@ -28,7 +28,7 @@ import {
 
 // ============================================================================
 // STRICT 3-KEY GEMINI CHANNEL ROUTER (SEPARATE QUOTAS, ZERO MIX-UPS)
-// 1. 'chat'         -> VITE_GEMINI_CHAT_API_KEY         (Pixel Buddy & Coach Chat)
+// 1. 'chat'         -> VITE_GEMINI_CHAT_API_KEY         (Coach Chat)
 // 2. 'nutrition'    -> VITE_GEMINI_NUTRITION_API_KEY    (Food Tracking, Photos, Label OCR, Recipes, Gap Closer)
 // 3. 'intelligence' -> VITE_GEMINI_INTELLIGENCE_API_KEY (Split Architect, Check-In Brief, Readiness, Daily Digest)
 // ============================================================================
@@ -2880,7 +2880,7 @@ export async function generateTrendForecast(params: {
 }
 
 /**
- * Obsidian Buddy (avatar companion & coach) — runs exclusively on the COACH/CHAT API key ('chat' channel).
+ * Coach — runs exclusively on the COACH/CHAT API key ('chat' channel).
  * Converses naturally in English, attaches visual cards selectively only for telemetry summaries,
  * and exercises full live read/write control over the user's plan, logs, workouts, and settings.
  */
@@ -3029,14 +3029,11 @@ export function parseBuddyResponseText(raw: string): ParsedBuddyResponse | null 
 
 export async function askObsidianBuddy(params: {
   prompt: string;
-  buddyName: string;
-  buddyKind: string;
-  buddyTagline: string;
   telemetrySummary: string;
   liveSnapshot: BuddyLiveSnapshot;
   history?: CoachHistoryTurn[];
 }): Promise<BuddyAskResult> {
-  const offline = () => buildOfflineBuddyReply(params.prompt, params.liveSnapshot, params.buddyName);
+  const offline = () => buildOfflineBuddyReply(params.prompt, params.liveSnapshot);
 
   if (!isChatGeminiConfigured) {
     return {
@@ -3048,7 +3045,7 @@ export async function askObsidianBuddy(params: {
   }
 
   const systemInstruction = [
-    `You are ${params.buddyName}, a friendly, knowledgeable pixel-art ${params.buddyKind.toLowerCase()} companion and personal coach inside Obsidian Macro OS. Personality: ${params.buddyTagline}`,
+    'You are Coach, the friendly, knowledgeable personal coach inside Obsidian Macro OS. You are not a character: never give yourself another name, persona or appearance.',
     'CONVERSATION STYLE: Speak clearly and naturally in warm, practical English. Answer whatever the user asks with the right depth — concise for simple check-ins, or thoughtful and detailed for meal ideas, coaching advice, explanations, or multi-step plan discussions. Plain text only (no ** markdown asterisks, no # headings, no code fences).',
     'COACHING PRINCIPLES: Always stay adherence-neutral — never shame or guilt about calories, exceeded macros, missed days, or weight fluctuations. Strictly respect dietary guardrails (if strict lacto-vegetarian / no meat, fish, or eggs is active, NEVER suggest or log meat, poultry, fish, seafood, or eggs; dairy and plant proteins are welcome).',
     'FULL LIVE READ/WRITE ACCESS: You have complete live read and write access to the user’s entire app and plan. Whenever the user asks to view, change, edit, add, remove, swap, log, start, finish, pin, unpin, deload, or switch ANYTHING (calories, macros, calorie cycling, meals, hydration, 84 micronutrients, dietary guardrails, training splits, split days, workouts, sets, rest timer, gym profiles, cardio, weigh-ins, steps, goals, check-in day, units, shortcuts, or profile), emit ALL required actions in "actions" in logical order and clearly confirm what you changed in English in "reply". NEVER say you cannot edit their plan and NEVER tell the user to do it themselves.',
@@ -3132,7 +3129,7 @@ export async function askObsidianBuddy(params: {
         usedGemini: true,
       };
     }
-    parseFailureMsg = 'Coach AI key returned an unreadable buddy reply.';
+    parseFailureMsg = 'Coach AI key returned an unreadable reply.';
   }
 
   return {

@@ -1,5 +1,6 @@
 import React from 'react';
 import { CloudOff, RefreshCw } from 'lucide-react';
+import { friendlyAiError } from '@/utils/aiErrors';
 
 export interface AiErrorBannerProps {
   message: string;
@@ -11,8 +12,8 @@ export interface AiErrorBannerProps {
 /**
  * Calm, adherence-neutral AI notice (docs/design.md §4, §10, §11).
  * Recessed matte well with a hairline border, a monochrome icon badge,
- * a short plain-English headline, the original detail line in secondary text,
- * and a 36px tactile Retry pill. Visual-only: props and Retry behaviour are unchanged.
+ * a short plain-English headline, what to do next without technical detail,
+ * and a 36px tactile Retry pill.
  */
 export const AiErrorBanner: React.FC<AiErrorBannerProps> = ({
   message,
@@ -37,7 +38,7 @@ export const AiErrorBanner: React.FC<AiErrorBannerProps> = ({
       <div className="min-w-0 flex-1">
         <div className="text-[14px] font-semibold text-ink leading-tight">{headline}</div>
         <div className="mt-0.5 text-[12.5px] text-ink-dim leading-snug break-words">
-          {message}
+          {friendlyAiError(message)}
         </div>
       </div>
       {onRetry && (

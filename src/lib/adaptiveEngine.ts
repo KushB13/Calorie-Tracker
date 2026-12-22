@@ -316,14 +316,32 @@ export function getTargetMacrosForDate(
 }
 
 /**
- * Reconciles user-tuned Collaborative or Manual macro targets while strictly enforcing
- * physiological calorie floors (sex, BMR, and youth <18 growth protection) and safe macro bounds.
+ * Training-day and rest-day targets for a base target. Anything that changes `calories` or
+ * `carbsG` must also store these, or the day on screen keeps its old target (LL-032).
  */
-export function reconcileSafeMacroTargets(
-  userDoc: UserDocument,
-  patch: Partial<Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'>>
-): { macroTargets: MacroTargets; floorCapped: boolean; safetyFloorKcal: number } {
-  const safetyFloorKcal = Math.max(
+export function resolveCycledDayTargets(
+  plan: UserDocument['activePlan'],
+  { calories, carbsG }: Pick<MacroTargets, 'calories' | 'carbsG'>,
+  safetyFloorKcal: number
+) {
+  const cycling = plan.calorieCyclingEnabled;
+  const trainingDayCalories = cycling ? calories + plan.trainingDayDeltaKcal : calories;
+  const restDayCalories = cycling
+    ? Math.max(safetyFloorKcal, calories + plan.restDayDeltaKcal)
+    : calories;
+  const carbsFor = (dayKcal: number) =>
+    Math.max(20, carbsG + Math.round((dayKcal - calories) / 4));
+  return {
+    trainingDayCalories,
+    restDayCalories,
+    trainingDayCarbsG: carbsFor(trainingDayCalories),
+    restDayCarbsG: carbsFor(restDayCalories),
+  };
+}
+
+/** The fewest calories a day may have. Older accounts have none saved, so it is always worked out. */
+export function resolveSafetyFloor(userDoc: UserDocument): number {
+  return Math.max(
     userDoc.macroTargets.safetyFloorKcal || 0,
     getCalorieSafetyFloor(
       userDoc.profile.sex,
@@ -331,6 +349,35 @@ export function reconcileSafeMacroTargets(
       userDoc.profile.age
     )
   );
+}
+
+/** Turns training-day calories on, or off with `null`, and moves the day targets with it. */
+export function setCalorieCycling(
+  userDoc: UserDocument,
+  shift: { trainingDeltaKcal: number; restDeltaKcal: number } | null
+): void {
+  userDoc.activePlan.calorieCyclingEnabled = Boolean(shift);
+  userDoc.activePlan.trainingDayDeltaKcal = shift?.trainingDeltaKcal ?? 0;
+  userDoc.activePlan.restDayDeltaKcal = shift?.restDeltaKcal ?? 0;
+  userDoc.macroTargets = {
+    ...userDoc.macroTargets,
+    ...resolveCycledDayTargets(
+      userDoc.activePlan,
+      userDoc.macroTargets,
+      resolveSafetyFloor(userDoc)
+    ),
+  };
+}
+
+/**
+ * Reconciles user-tuned Collaborative or Manual macro targets while strictly enforcing
+ * physiological calorie floors (sex, BMR, and youth <18 growth protection) and safe macro bounds.
+ */
+export function reconcileSafeMacroTargets(
+  userDoc: UserDocument,
+  patch: Partial<Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'>>
+): { macroTargets: MacroTargets; floorCapped: boolean; safetyFloorKcal: number } {
+  const safetyFloorKcal = resolveSafetyFloor(userDoc);
   const maxCalories = 6500;
   const minProtein = Math.max(50, Math.round(userDoc.profile.currentWeightKg * 1.1));
   const minFat = 30;
@@ -372,12 +419,6 @@ export function reconcileSafeMacroTargets(
     }
   }
 
-  const cycling = userDoc.activePlan.calorieCyclingEnabled;
-  const trainDelta = cycling ? userDoc.activePlan.trainingDayDeltaKcal : 0;
-  const restDelta = cycling ? userDoc.activePlan.restDayDeltaKcal : 0;
-  const trainingDayCalories = cycling ? calories + trainDelta : calories;
-  const restDayCalories = cycling ? Math.max(safetyFloorKcal, calories + restDelta) : calories;
-
   return {
     macroTargets: {
       ...userDoc.macroTargets,
@@ -385,10 +426,7 @@ export function reconcileSafeMacroTargets(
       proteinG,
       carbsG,
       fatG,
-      trainingDayCalories,
-      restDayCalories,
-      trainingDayCarbsG: Math.max(minCarbs, carbsG + Math.round((trainingDayCalories - calories) / 4)),
-      restDayCarbsG: Math.max(minCarbs, carbsG + Math.round((restDayCalories - calories) / 4)),
+      ...resolveCycledDayTargets(userDoc.activePlan, { calories, carbsG }, safetyFloorKcal),
       safetyFloorKcal,
       safetyFloorApplied: floorCapped || userDoc.macroTargets.safetyFloorApplied,
     },

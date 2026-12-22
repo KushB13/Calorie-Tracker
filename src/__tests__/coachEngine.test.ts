@@ -29,7 +29,7 @@ const live: BuddyLiveSnapshot = {
   estimatedTDEE: 2650,
 };
 
-describe('buddyEngine routing', () => {
+describe('Coach routing', () => {
   it('routes find/where requests to the right destination', () => {
     expect(routeBuddyIntent('where is my weight trend?')).toBe('weight_trend');
     expect(routeBuddyIntent('take me to the check in')).toBe('strategy');
@@ -66,27 +66,28 @@ describe('buddyEngine routing', () => {
   });
 });
 
-describe('buddyEngine offline replies', () => {
+describe('Coach offline replies', () => {
   it('answers protein questions from live telemetry with macro visual card', () => {
-    const r = buildOfflineBuddyReply('how is my protein?', live, 'Byte');
+    const r = buildOfflineBuddyReply('how is my protein?', live);
     expect(r.reply).toContain('90g of 160g');
     expect(r.visualCard).toBe('macros');
   });
 
-  it('greets naturally in English without forcing a visual card', () => {
-    const r = buildOfflineBuddyReply('hey!', live, 'Byte');
-    expect(r.reply).toContain('Byte');
+  it('greets by first name, without a persona or a visual card', () => {
+    const r = buildOfflineBuddyReply('hey!', live);
+    expect(r.reply).toMatch(/^Hi Kush\./);
+    expect(r.reply).not.toMatch(/I'm |my name/i);
     expect(r.visualCard).toBeUndefined();
   });
 
   it('never uses shame language when over target', () => {
-    const r = buildOfflineBuddyReply('what should I eat', { ...live, remainingKcal: -300 }, 'Byte');
+    const r = buildOfflineBuddyReply('what should I eat', { ...live, remainingKcal: -300 });
     expect(r.reply.toLowerCase()).not.toMatch(/over|bad|fail|exceed/);
     expect(r.visualCard).toBeUndefined();
   });
 
   it('offers to navigate when it finds something', () => {
-    const r = buildOfflineBuddyReply('where can I log a meal', live, 'Mochi');
+    const r = buildOfflineBuddyReply('where can I log a meal', live);
     expect(r.destination).toBe('search_food');
   });
 });

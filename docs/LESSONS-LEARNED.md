@@ -40,6 +40,9 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-032](#ll-032-coach-says-done-but-todays-calories-dont-change) | Coach says done but today's calories don't change | AI |
+| [LL-031](#ll-031-coach-shows-different-calories-left-from-dashboard) | Coach shows different calories left from Dashboard | AI |
+| [LL-030](#ll-030-coach-chat-survives-signing-out) | Coach chat survives signing out | AI / Privacy |
 | [LL-029](#ll-029-bottom-sheet-does-not-follow-the-finger-while-dragging) | Bottom sheet does not follow the finger while dragging | UI |
 | [LL-028](#ll-028-unpaused-tailwind-animations-missing-focus-trapsaria-and-cardio-saved-flash-reset) | Unpaused Tailwind animations, missing focus traps/ARIA & cardio `Saved` reset | Accessibility / UI |
 | [LL-027](#ll-027-design-system-drift-sub-36px-tap-targets-contrast-and-overflow) | Design-system token drift, sub-36px tap targets, contrast & overflow | UI / Design |
@@ -72,6 +75,52 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-032: Coach says done but today's calories don't change
+
+- **Seen:** 2026-12-22 · Issue [#56](https://github.com/KushB13/Calorie-Tracker/issues/56) · Fixed in PR [#62](https://github.com/KushB13/Calorie-Tracker/pull/62)
+- **Area:** AI (`src/lib/omniCoachEngine.ts`, `src/lib/coachActionExecutor.ts`, `src/lib/adaptiveEngine.ts`)
+- **Symptoms:** with calorie cycling on, "Set calories to 3100" without AI replied that it was done,
+  but Dashboard and Food Log kept the old target for the day. Turning cycling on or off had the same
+  problem, with or without AI and in Profile.
+- **Root cause:** training and rest days have their own stored targets, and that code only updated
+  the base target.
+- **Fix:** the day targets are worked out in one function, `resolveCycledDayTargets`, which all of
+  these paths now use.
+- **How to spot it:** compare `macroTargets.calories` with `trainingDayCalories` and
+  `restDayCalories` after a change. They should differ by exactly the plan's shift.
+- **Prevention:** `coach.test.ts` checks each path, and the browser test "Coach opens from every tab"
+  watches the number on screen change and come back after Undo.
+- **Follow-up (same PR, found in review):** accounts with no saved safe minimum could get a rest day
+  below it when cycling was turned on in Profile or by Coach's AI, because a missing value counted as
+  0. Both now use `setCalorieCycling`, which always works the minimum out (`resolveSafetyFloor`).
+
+## LL-031: Coach shows different calories left from Dashboard
+
+- **Seen:** 2026-12-22 · Issue [#56](https://github.com/KushB13/Calorie-Tracker/issues/56) · Fixed in PR [#62](https://github.com/KushB13/Calorie-Tracker/pull/62)
+- **Area:** AI (`src/lib/omniCoachEngine.ts`)
+- **Symptoms:** with calorie cycling on, Dashboard showed a 2,942 kcal target while the coach used
+  2,542 for the same day, so its calories left and food advice were 400 kcal too low.
+- **Root cause:** `buildLiveAppTelemetry` counted a day as a training day only once a workout was
+  logged. Dashboard and Food Log also count days scheduled in the split.
+- **Fix:** it now checks the split's scheduled days too.
+- **How to spot it:** turn on calorie cycling, open Coach on a scheduled training day before
+  training, and compare calories left with Dashboard.
+- **Prevention:** `coach.test.ts` checks the target on a scheduled and an unscheduled day. Any new
+  caller of `getTargetMacrosForDate` must treat scheduled days as training days.
+
+## LL-030: Coach chat survives signing out
+
+- **Seen:** 2026-12-22 · Issue [#56](https://github.com/KushB13/Calorie-Tracker/issues/56) · Fixed in PR [#62](https://github.com/KushB13/Calorie-Tracker/pull/62)
+- **Area:** AI / Privacy (`src/store/useCoachStore.ts`)
+- **Symptoms:** found in review: signing out and into another account without reloading kept the
+  previous person's chat, and its Undo could restore their plan into the new account.
+- **Root cause:** the chat lives in its own store (LL-024), which `resetWorkspaceOnSignOut` didn't
+  clear.
+- **Fix:** the coach store clears itself whenever the signed-in user changes.
+- **How to spot it:** send a message, sign out, sign in as someone else, open Coach.
+- **Prevention:** `coach.test.ts` signs out and expects an empty chat. Any new store holding user
+  data needs the same.
 
 ## LL-029: Bottom sheet does not follow the finger while dragging
 

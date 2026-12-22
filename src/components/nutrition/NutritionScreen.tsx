@@ -9,6 +9,7 @@ import {
   Square,
   Trash2,
 } from 'lucide-react';
+import { CoachButton } from '@/components/coach/CoachButton';
 import { useAppStore } from '@/store/useAppStore';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SegmentedProgressBar } from '@/components/ui/SegmentedProgressBar';
@@ -183,7 +184,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
     <div className="min-h-dvh flex flex-col">
       {/* Upper Matte Charcoal Food Log Header */}
       <div className="bg-canvas px-4 pt-5 pb-4 space-y-4">
-        <header className="flex items-center justify-between gap-2">
+        <header className="flex items-center justify-between min-h-[54px] gap-2">
           <h1 className="mf-display-title text-[27px] max-[359px]:text-[22px] leading-tight whitespace-nowrap">Food Log</h1>
           <div className="flex items-center gap-1.5">
             <button
@@ -200,11 +201,12 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                 setLoggerTab('search');
                 setLoggerOpen(true);
               }}
-              className="h-9 px-3.5 rounded-full bg-ink text-on-ink font-semibold text-[13px] inline-flex items-center gap-1 cursor-pointer"
+              aria-label="Log Food"
+              className="mf-press w-9 h-9 rounded-full bg-ink text-on-ink inline-flex items-center justify-center shrink-0 cursor-pointer"
             >
-              <Plus className="w-4 h-4 stroke-[2.5] max-[359px]:hidden" />
-              <span className="whitespace-nowrap">Log Food</span>
+              <Plus className="w-5 h-5 stroke-[2.5]" />
             </button>
+            <CoachButton />
           </div>
         </header>
 

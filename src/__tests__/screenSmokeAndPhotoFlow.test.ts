@@ -28,7 +28,7 @@ vi.mock('zustand', async (importOriginal) => {
 
 import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
 import { useAppStore } from '@/store/useAppStore';
-import { useBuddyStore } from '@/store/useBuddyStore';
+import { useCoachStore } from '@/store/useCoachStore';
 import { analyzeFoodPhoto } from '@/services/aiService';
 import { createMealEntryFromFood } from '@/services/foodService';
 import { HubScreen } from '@/components/hub/HubScreen';
@@ -38,16 +38,13 @@ import { FitnessScreen } from '@/components/fitness/FitnessScreen';
 import { StrategyScreen } from '@/components/strategy/StrategyScreen';
 import { AnalyticsScreen } from '@/components/analytics/AnalyticsScreen';
 import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
-import { BuddyRoamer } from '@/components/buddy/BuddyRoamer';
-import { BuddyChatScreen } from '@/components/buddy/BuddyChatScreen';
-import { BuddyPickerGrid } from '@/components/buddy/BuddyPickerGrid';
-import { BUDDY_ORDER } from '@/components/buddy/buddySprites';
+import { CoachPanel } from '@/components/coach/CoachSheet';
 
 describe('Full App Screen Smoke & AI Photo Meal Logging Verification', () => {
   beforeEach(() => {
     const snap = build14DayDemoSnapshot();
     useAppStore.getState().hydrateFullDemoWorkspace(snap);
-    useBuddyStore.setState({ species: 'byte', roamEnabled: true, announcement: null });
+    useCoachStore.setState({ open: false, messages: [] });
   });
 
   it('renders every primary screen cleanly without throwing', () => {
@@ -62,8 +59,7 @@ describe('Full App Screen Smoke & AI Photo Meal Logging Verification', () => {
       ['StrategyScreen', React.createElement(StrategyScreen, { onOpenProfile: noop, onOpenAnalytics: noop })],
       ['AnalyticsScreen', React.createElement(AnalyticsScreen, { onBack: noop })],
       ['ProfileLabScreen', React.createElement(ProfileLabScreen, { onBack: noop, onRerunOnboarding: noop, onOpenWeighIn: noop })],
-      ['BuddyRoamer', React.createElement(BuddyRoamer, { aboveSearchBar: true, onOpenBuddyChat: noop })],
-      ['BuddyChatScreen', React.createElement(BuddyChatScreen, { onBack: noop, onNavigateDestination: noop })],
+      ['Coach', React.createElement(CoachPanel, { open: true, onNavigate: noop })],
     ] as const;
 
     for (const [name, element] of screens) {
@@ -77,29 +73,53 @@ describe('Full App Screen Smoke & AI Photo Meal Logging Verification', () => {
       } else {
         expect(html).toBe('');
       }
-      if (name === 'BuddyChatScreen') {
-        expect(html).toContain('Calories');
-        expect(html).toContain('Protein');
-        expect(html).toContain('Carbs');
+      expect(html, `${name} should not contain the removed pet`).not.toMatch(
+        /buddy|roam|\b(Byte|Mochi|Sprout|Nova|Pip)\b/i
+      );
+      if (['HubScreen', 'NutritionScreen', 'FitnessScreen', 'StrategyScreen'].includes(name)) {
+        expect(html.match(/aria-label="Coach"/g), `${name} needs one Coach button`).toHaveLength(1);
+      }
+      if (name === 'Coach') {
+        expect(html).toContain('role="dialog"');
+        expect(html).toMatch(/calories (left|above target)/);
+        expect(html).toContain('What should I eat next?');
       }
     }
   });
 
-  it('renders all 5 pixel buddy avatars in both full and compact picker modes', () => {
-    for (const species of BUDDY_ORDER) {
-      const fullHtml = renderToStaticMarkup(
-        React.createElement(BuddyPickerGrid, { selected: species, onSelect: () => {} })
-      );
-      const compactHtml = renderToStaticMarkup(
-        React.createElement(BuddyPickerGrid, { selected: species, onSelect: () => {}, compact: true })
-      );
-      expect(fullHtml).toContain('Byte');
-      expect(fullHtml).toContain('Mochi');
-      expect(fullHtml).toContain('Sprout');
-      expect(fullHtml).toContain('Nova');
-      expect(fullHtml).toContain('Pip');
-      expect(compactHtml).toContain('viewBox="0 0 16 16"');
-    }
+  it('shows Coach messages, changes and undone changes without any technical detail', () => {
+    const change = { label: 'Protein', before: '150g', after: '165g' };
+    const undoSnapshot = { dateKey: '2026-12-22', userDoc: useAppStore.getState().userDoc! } as never;
+    useCoachStore.setState({
+      messages: [
+        { id: 'u', role: 'user', text: 'Set protein to 165g', timestamp: 1 },
+        {
+          id: 'c',
+          role: 'coach',
+          text: 'Done.',
+          changes: [change],
+          undoSnapshot,
+          apiError: 'Coach AI key is not configured (missing VITE_GEMINI_CHAT_API_KEY).',
+          retryPrompt: 'Set protein to 165g',
+          timestamp: 2,
+        },
+      ],
+    });
+    const render = () =>
+      renderToStaticMarkup(React.createElement(CoachPanel, { open: true, onNavigate: () => {} }));
+
+    const applied = render();
+    expect(applied).toContain('Set protein to 165g');
+    expect(applied).toContain('was 150g');
+    expect(applied).toContain('>Undo</button>');
+    expect(applied).not.toMatch(/VITE_|GEMINI|API key|AI key|HTTP \d|not configured/i);
+
+    useCoachStore.setState((s) => ({
+      messages: s.messages.map((m) => (m.id === 'c' ? { ...m, undone: true } : m)),
+    }));
+    const undone = render();
+    expect(undone).toContain('Change undone');
+    expect(undone).not.toContain('>Undo</button>');
   });
 
   it('analyzes a meal photo payload and commits scanned items cleanly into dailyLogs with zero NaN', async () => {

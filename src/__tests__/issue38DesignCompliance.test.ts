@@ -187,10 +187,6 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
     const bodyHealth = readRel('components/analytics/BodyHealthScoreCard.tsx');
     expect(bodyHealth).not.toContain('Math.abs(log.dailyTotals.calories');
 
-    const buddyRoamer = readRel('components/buddy/BuddyRoamer.tsx');
-    expect(buddyRoamer).toContain("posPct < 28");
-    expect(buddyRoamer).toContain("posPct > 72");
-
     const strategy = readRel('components/strategy/StrategyScreen.tsx');
     expect(strategy).toContain("ci.status === 'accepted'");
     expect(strategy).not.toContain('h-8 inline-flex items-center px-3');

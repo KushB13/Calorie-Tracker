@@ -201,7 +201,8 @@ describe('Issue #39 — Accessibility, reduced motion & keyboard navigation', ()
     expect(onboarding).toContain('role="radio"');
     expect(onboarding).toContain('aria-checked={selected}');
 
-    const buddy = readRel('components/buddy/BuddyChatScreen.tsx');
-    expect(buddy).toContain('visualViewport');
+    const coach = readRel('components/coach/CoachSheet.tsx');
+    expect(coach).toContain('visualViewport');
+    expect(coach).toContain('useModalFocusTrap');
   });
 });

@@ -19,7 +19,7 @@
 | **Build & Bundler** | Vite 6 (`@vitejs/plugin-react`) | Fast dev server, TypeScript bundling, build-time `VITE_*` env injection |
 | **UI Runtime** | React 19 + TypeScript 5.7 | Strict type-checked component tree (`tsc -b`) |
 | **Styling** | Tailwind CSS v4 (`@tailwindcss/vite`) + CSS custom properties (`src/styles/tokens.css`) | Design-token styling following `docs/design.md` |
-| **Client State** | Zustand 5 (`useAppStore`, `useBuddyStore`) | Reactive in-memory workspace state + optimistic persistence |
+| **Client State** | Zustand 5 (`useAppStore`, `useCoachStore`, `useToastStore`) | Reactive in-memory workspace state + optimistic persistence |
 | **Backend / Auth / DB** | Firebase 11 (Auth + Cloud Firestore) | Google & Email/Password auth; offline-first Firestore with `persistentLocalCache` + `persistentMultipleTabManager` |
 | **Barcode Scanning** | `html5-qrcode` + native `BarcodeDetector` | Live camera barcode scanning |
 | **Icons** | Custom SVG (`ObsidianIcons`, `ObsidianLogo`) + `lucide-react` | Monochrome chrome and semantic duotone badges |
@@ -54,10 +54,10 @@ Calorie-Tracker/
 │   ├── components/
 │   │   ├── AuthGate.tsx          # Google/Email Auth + Demo Sandbox entry + onboarding gate
 │   │   ├── analytics/            # AnalyticsScreen, BodyHealthScoreCard, TrendForecastCard
-│   │   ├── buddy/                # BuddyRoamer, BuddyChatScreen, BuddyPickerGrid, PixelBuddy, sprites
+│   │   ├── coach/                # CoachButton, CoachSheet, useCoachConversation, DayStrata, CoachTelemetryCard
 │   │   ├── fitness/              # FitnessScreen, ActiveWorkoutLogger, SplitArchitectModal, Readiness, etc.
 │   │   ├── hub/                  # HubScreen (Dashboard), DailyBriefingCard
-│   │   ├── layout/               # AppShell (bottom nav, Pixel Buddy ledge, Food Log search bar), QuickActionDock
+│   │   ├── layout/               # AppShell (bottom nav, toast, Food Log search bar), QuickActionDock
 │   │   ├── nutrition/            # NutritionScreen (Food Log), FoodLoggerSheet, BarcodeScanner, MicronutrientPanel, WeeklyCheckInModal, GapCloserModal
 │   │   ├── onboarding/           # OnboardingWizard, BlueprintSummary
 │   │   ├── profile/              # ProfileLabScreen (More/Profile), WeighInModal
@@ -66,7 +66,8 @@ Calorie-Tracker/
 │   ├── data/                     # Static datasets: exercises.ts (120+), micronutrients.ts (84 DRI), starterFoods.ts (60+ whole foods)
 │   ├── lib/                      # Pure domain engines & Firebase init (no UI)
 │   │   ├── adaptiveEngine.ts     # EMA trend weight (alpha=0.13) & rolling TDEE
-│   │   ├── buddyEngine.ts        # Pixel Buddy state, offline replies, app map
+│   │   ├── buddyEngine.ts        # Coach offline replies and app map (name predates Coach)
+│   │   ├── strataEngine.ts       # Turns a day's food into the layers drawn on screen
 │   │   ├── coachActionExecutor.ts# Live plan read/write mutations + Undo snapshots
 │   │   ├── demoSeeder.ts         # 14-day realistic Demo Sandbox dataset generator
 │   │   ├── firebase.ts           # Firebase initialization + persistentLocalCache
@@ -80,7 +81,8 @@ Calorie-Tracker/
 │   │   └── foodService.ts        # USDA FoodData Central, Open Food Facts, starter DB search
 │   ├── store/                    # Zustand stores
 │   │   ├── useAppStore.ts        # Central workspace state (userDoc, dailyLogs, biometrics, workouts, checkIns, custom items, UI route)
-│   │   └── useBuddyStore.ts      # Pixel Buddy avatar, roaming state, chat history, undo stack
+│   │   ├── useCoachStore.ts      # Coach open state and this session's chat (in memory only)
+│   │   └── useToastStore.ts      # One short confirmation at a time
 │   ├── styles/
 │   │   └── tokens.css            # Canonical CSS variables for surfaces, channels, motion
 │   ├── types/
@@ -99,7 +101,7 @@ Calorie-Tracker/
 
 ## 3. State Management & Data Flow
 
-1. **Unidirectional Store Pattern:** React components read from and dispatch actions to `useAppStore` (`src/store/useAppStore.ts`) and `useBuddyStore` (`src/store/useBuddyStore.ts`).
+1. **Unidirectional Store Pattern:** React components read from and dispatch actions to `useAppStore` (`src/store/useAppStore.ts`) and `useCoachStore` (`src/store/useCoachStore.ts`).
 2. **Optimistic Local Writes:** Every mutation updates Zustand state immediately, then persists asynchronously:
    - **Authenticated Mode:** Writes to Cloud Firestore via `src/services/firestoreSync.ts`, which relies on Firebase's IndexedDB `persistentLocalCache` for instant offline reads/writes and automatic background sync.
    - **Demo Sandbox Mode:** Writes the entire `PersistedWorkspaceSnapshot` to `localStorage` under `obsidian_demo_v1` with zero network calls.
@@ -133,7 +135,7 @@ All external APIs are called directly from the browser client with graceful dete
 
 1. **Google Gemini REST API (`https://generativelanguage.googleapis.com/v1beta`):**
    - **Strict 3-Channel Quota Isolation (`src/services/aiService.ts`):**
-     - `chat` (`VITE_GEMINI_CHAT_API_KEY`): Pixel Buddy & Workout Coach chat + `coachActionExecutor.ts` live plan edits.
+     - `chat` (`VITE_GEMINI_CHAT_API_KEY`): Coach chat + `coachActionExecutor.ts` live plan edits.
      - `nutrition` (`VITE_GEMINI_NUTRITION_API_KEY`): Natural-language meal parsing, compressed 1024px JPEG meal photo & nutrition label OCR, recipe parsing, and `GapCloserModal`.
      - `intelligence` (`VITE_GEMINI_INTELLIGENCE_API_KEY`): `DailyBriefingCard`, `WeeklyCheckInModal` executive brief, `SplitArchitectModal`, `ReadinessCoachCard`, `BodyHealthScoreCard`, `MicronutrientCoachCard`, `TrendForecastCard`.
      - Optional shared fallback: `VITE_GEMINI_API_KEY`; default model `gemini-3.5-flash-lite` (`VITE_GEMINI_MODEL`), skipping retired models in `DEPRECATED_MODELS`.

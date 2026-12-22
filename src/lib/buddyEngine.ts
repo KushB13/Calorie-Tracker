@@ -1,11 +1,12 @@
 /**
- * Obsidian Buddy Engine — pure, deterministic helpers for the pixel companion.
+ * Coach chat engine — pure, deterministic helpers for Coach's conversation. (The names below date
+ * from the removed Pixel Buddy; `aiService.ts` imports them.)
  *
- * - `BUDDY_DESTINATIONS` is the buddy's map of the app (used both for Gemini grounding
+ * - `BUDDY_DESTINATIONS` is Coach's map of the app (used both for Gemini grounding
  *   on the Coach/Chat channel and for offline keyword routing).
  * - `routeBuddyIntent` finds "where is X?" style requests without any network.
- * - `buildOfflineBuddyReply` answers common questions from live telemetry so the buddy
- *   still feels helpful when VITE_GEMINI_CHAT_API_KEY is unset or rate-limited.
+ * - `buildOfflineBuddyReply` answers common questions from live telemetry so Coach
+ *   still helps when VITE_GEMINI_CHAT_API_KEY is unset or rate-limited.
  *
  * Adherence-neutral: never shames exceeded targets or missed days (docs/design.md §1).
  */
@@ -223,8 +224,7 @@ export interface BuddyOfflineReply {
 
 export function buildOfflineBuddyReply(
   text: string,
-  live: BuddyLiveSnapshot,
-  buddyName: string
+  live: BuddyLiveSnapshot
 ): BuddyOfflineReply {
   const q = text.toLowerCase().trim();
   const destination = routeBuddyIntent(q);
@@ -242,7 +242,7 @@ export function buildOfflineBuddyReply(
 
   if (/\b(hi|hey|hello|yo|sup)\b/.test(q) || q.length < 3) {
     return {
-      reply: `Hey ${first}! I'm ${buddyName}. Talk to me anytime about your nutrition or training, or ask me to update your calories, macros, split, meals, or goals directly.`,
+      reply: `Hi ${first}. Ask me about your food or training, or tell me what to change in your plan.`,
     };
   }
 

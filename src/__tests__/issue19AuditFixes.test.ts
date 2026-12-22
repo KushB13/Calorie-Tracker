@@ -39,7 +39,7 @@ import {
   resolveOnboardingBackTransition,
 } from '@/lib/onboardingEngine';
 import { useAppStore } from '@/store/useAppStore';
-import { useBuddyStore } from '@/store/useBuddyStore';
+import { useCoachStore } from '@/store/useCoachStore';
 import type { ExerciseDefinition, SplitDayPlan } from '@/types';
 
 const CUSTOM_EXERCISE: ExerciseDefinition = {
@@ -60,7 +60,7 @@ describe('Issue #19 audit bug fixes', () => {
     const snap = build14DayDemoSnapshot();
     useAppStore.getState().hydrateFullDemoWorkspace(snap);
     useAppStore.setState({ openModalCount: 0, activeTab: 'hub' });
-    useBuddyStore.setState({ species: 'byte', roamEnabled: true, announcement: null });
+    useCoachStore.setState({ open: false, messages: [] });
   });
 
   it('syncPlateTargetWeight updates on open and when initialWeightDisplay changes across exercises', () => {
@@ -243,7 +243,7 @@ describe('Issue #19 audit bug fixes', () => {
     });
   });
 
-  it('tracks nested modal counts and hides BuddyRoamer when openModalCount > 0', () => {
+  it('tracks nested modal counts, and the shell floats no assistant over content (LL-012)', () => {
     const store = useAppStore.getState();
     expect(store.openModalCount).toBe(0);
 
@@ -254,27 +254,18 @@ describe('Issue #19 audit bug fixes', () => {
     store.unregisterOpenModal();
     expect(useAppStore.getState().openModalCount).toBe(1);
 
-    const hiddenHtml = renderToStaticMarkup(
-      React.createElement(AppShell, {
-        onQuickAction: () => {},
-        onOpenBuddyChat: () => {},
-        children: React.createElement('div', null, 'content'),
-      })
-    );
-    expect(hiddenHtml).not.toContain('your pixel buddy');
-
     store.unregisterOpenModal();
     store.unregisterOpenModal(); // clamped at 0
     expect(useAppStore.getState().openModalCount).toBe(0);
 
-    const visibleHtml = renderToStaticMarkup(
+    // Coach opens from each tab's header, so the frame itself never draws it over a modal.
+    const shellHtml = renderToStaticMarkup(
       React.createElement(AppShell, {
         onQuickAction: () => {},
-        onOpenBuddyChat: () => {},
         children: React.createElement('div', null, 'content'),
       })
     );
-    expect(visibleHtml).toContain('your pixel buddy');
+    expect(shellHtml).not.toMatch(/coach|buddy/i);
 
     // Resetting workspace clears any leaked modal count
     useAppStore.getState().registerOpenModal();

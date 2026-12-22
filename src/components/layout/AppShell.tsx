@@ -10,16 +10,14 @@ import {
   Timer,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
-import { BuddyRoamer } from '@/components/buddy/BuddyRoamer';
+import { Toast } from '@/components/ui/Toast';
 import type { NavTab } from '@/types';
 import type { QuickActionType } from '@/components/layout/QuickActionDock';
 
 export interface AppShellProps {
   children: React.ReactNode;
   onQuickAction: (action: QuickActionType) => void;
-  onOpenBuddyChat?: () => void;
   hideSearchPillBar?: boolean;
-  hideBuddyRoamer?: boolean;
   showStrategyBadge?: boolean;
 }
 
@@ -50,21 +48,18 @@ const NavButton: React.FC<{
 
 /**
  * App frame, the same on phones and in the centred 430px web frame: rest timer pill, the food
- * search bar on Food Log only, Pixel Buddy, and the 5-slot bottom bar (docs/design.md §7).
+ * search bar on Food Log only, confirmations, and the 5-slot bottom bar (docs/design.md §7).
  */
 export const AppShell: React.FC<AppShellProps> = ({
   children,
   onQuickAction,
-  onOpenBuddyChat,
   hideSearchPillBar = false,
-  hideBuddyRoamer = false,
   showStrategyBadge = true,
 }) => {
   const activeTab = useAppStore((s) => s.activeTab);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const openQuickDock = useAppStore((s) => s.openQuickDock);
   const quickDockOpen = useAppStore((s) => s.quickDockOpen);
-  const openModalCount = useAppStore((s) => s.openModalCount);
   const restTimerRunning = useAppStore((s) => s.restTimerRunning);
   const restTimerSeconds = useAppStore((s) => s.restTimerSeconds);
   const tickRestTimer = useAppStore((s) => s.tickRestTimer);
@@ -85,9 +80,6 @@ export const AppShell: React.FC<AppShellProps> = ({
   // docs/design.md: the floating food search bar is pinned above the nav on FOOD LOG only,
   // never duplicated onto screens where food search isn't the primary action.
   const showSearchPillBar = !hideSearchPillBar && activeTab === 'nutrition';
-
-  const effectiveHideBuddyRoamer = hideBuddyRoamer || openModalCount > 0;
-  const buddyLaneVisible = Boolean(onOpenBuddyChat) && !effectiveHideBuddyRoamer;
 
   const navClick = (tab: NavTab) => setActiveTab(tab);
 
@@ -114,38 +106,19 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Main Scrollable Screen Content */}
       <main
-        className={`flex-1 w-full ${
-          showSearchPillBar
-            ? buddyLaneVisible
-              ? 'pb-[200px]'
-              : 'pb-[144px]'
-            : buddyLaneVisible
-              ? 'pb-[140px]'
-              : 'pb-[88px]'
-        }`}
+        className={`flex-1 w-full ${showSearchPillBar ? 'pb-[144px]' : 'pb-[88px]'}`}
       >
         {children}
       </main>
 
-      {/* Subtle Roaming 2D Pixel Buddy perched cleanly above the bottom dock */}
-      {onOpenBuddyChat && (
-        <BuddyRoamer
-          aboveSearchBar={showSearchPillBar}
-          hidden={effectiveHideBuddyRoamer}
-          onOpenBuddyChat={onOpenBuddyChat}
-        />
-      )}
+      <Toast aboveSearchBar={showSearchPillBar} />
 
       {/* Fixed Bottom Dock (Anchored cleanly to the 430px mobile shell on both Mobile & Web) */}
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30">
         {/* Food search and barcode */}
         {showSearchPillBar && (
           <div
-            className={`px-3.5 pb-2.5 pt-2 flex items-center ${
-              buddyLaneVisible
-                ? 'bg-deep'
-                : 'bg-gradient-to-t from-deep via-deep/90 to-transparent'
-            }`}
+            className="px-3.5 pb-2.5 pt-2 flex items-center bg-gradient-to-t from-deep via-deep/90 to-transparent"
           >
             <div className="flex-1 h-[46px] rounded-full bg-surface-inset border border-edge pl-4 pr-1 flex items-center justify-between gap-2 transition-colors hover:border-edge-strong">
               <button

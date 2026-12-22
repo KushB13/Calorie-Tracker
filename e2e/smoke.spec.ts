@@ -525,56 +525,103 @@ test('AI meal photo tab initializes Label Scan mode, resets on mode switch, and 
   await check();
 });
 
-test('pixel buddy chat supports 5-avatar switcher, roam toggle, offline live edit with undo, navigation, and hides inside child modals', async ({
+test('Coach opens from every tab, edits the plan with undo, navigates, and never covers other sheets', async ({
   page,
 }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
+  const coachBtn = page.getByRole('button', { name: 'Coach', exact: true });
+  const coach = page.getByRole('dialog', { name: 'Coach' });
 
-  // LL-012: Buddy hides whenever a child modal (e.g. Weigh-In) is open
-  const buddyBtn = page.getByRole('button', { name: /your pixel buddy$/ });
-  await expect(buddyBtn).toBeVisible();
+  // Same button in the same place on every tab, at least 36px, never overlapping its neighbours
+  const nav = page.getByRole('navigation');
+  const places: string[] = [];
+  for (const tab of ['Food Log', 'Fitness', 'Strategy', 'Dashboard']) {
+    await nav.getByRole('button', { name: new RegExp(`${tab}$`) }).click();
+    await expect(coachBtn).toHaveCount(1);
+    // Let the tab finish sliding in before measuring
+    await page.evaluate(() => Promise.all(document.getAnimations()
+      .filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)));
+    const box = (await coachBtn.boundingBox())!;
+    expect(Math.round(Math.min(box.width, box.height))).toBeGreaterThanOrEqual(36);
+    places.push(`${Math.round(box.x + box.width)},${Math.round(box.y)}`);
+  }
+  expect(new Set(places).size, places.join(' ')).toBe(1);
+
+  // LL-012: another sheet covers Coach's button instead of the assistant sitting on top of it
   await page.getByRole('button', { name: '+ Weigh-In' }).click();
   await expect(page.getByRole('dialog', { name: 'Log Weigh-In' })).toBeVisible();
-  await expect(buddyBtn).toHaveCount(0);
+  const covered = await coachBtn.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return !el.contains(top);
+  });
+  expect(covered).toBe(true);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Log Weigh-In' })).toHaveCount(0);
-  await expect(buddyBtn).toBeVisible();
 
-  // Open Buddy Chat
-  await buddyBtn.click();
-  await expect(page.getByRole('button', { name: 'Close Buddy Chat' })).toBeVisible();
+  // Opens as a dialog that takes focus; Escape closes it and gives focus back
+  await coachBtn.click();
+  await expect(coach).toBeVisible();
+  await expect.poll(() => coach.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(coach).toHaveCount(0);
+  await expect(coachBtn).toBeFocused();
+  await coachBtn.click();
 
-  // Roam / Docked toggle
-  const roamToggle = page.getByRole('button', { name: /^(Roam|Docked)$/ });
-  const initialPressed = await roamToggle.getAttribute('aria-pressed');
-  await roamToggle.click();
-  await expect(roamToggle).toHaveAttribute(
-    'aria-pressed',
-    initialPressed === 'true' ? 'false' : 'true'
-  );
+  // Calories left stays on screen and follows a change Coach makes, then Undo puts it back
+  const message = coach.getByLabel('Message Coach');
+  const send = coach.getByRole('button', { name: 'Send to Coach' });
+  const remaining = coach.getByTestId('coach-remaining');
+  const before = await remaining.innerText();
+  await expect(send).toBeDisabled();
+  await message.fill('Set calories to 3100');
+  await send.click();
+  await expect(coach.getByText(/^was /).first()).toBeVisible();
+  await expect(remaining).not.toHaveText(before);
+  await coach.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(coach.getByText('Change undone').first()).toBeVisible();
+  await expect(coach.getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0);
+  await expect(remaining).toHaveText(before);
 
-  // 5-avatar switcher
-  await page.getByRole('button', { name: '5 Avatars' }).click();
-  await page.getByRole('button', { name: /^Mochi\b/ }).first().click();
-  await expect(page.getByRole('heading', { name: 'Mochi', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  // Without AI it still answers, and never shows keys, models or status codes
+  await coach.getByRole('button', { name: "How's my day looking?" }).click();
+  await expect(coach.getByText('Protein', { exact: true }).last()).toBeVisible();
+  expect(await coach.innerText()).not.toMatch(/VITE_|gemini|\bkey\b|HTTP|not configured/i);
 
-  // Send offline live edit command and undo it
-  const promptInput = page.getByLabel(/^Message /);
-  await promptInput.fill('Set protein to 165g');
-  await page.getByRole('button', { name: 'Send message to buddy' }).click();
-  await expect(page.getByText('Applied Live')).toBeVisible();
-  await page.getByRole('button', { name: 'Undo', exact: true }).click();
-  await expect(page.getByText('Reverted')).toBeVisible();
-
-  // 1-tap navigation action ("Go to ...")
-  await promptInput.fill('Open food log');
-  await page.getByRole('button', { name: 'Send message to buddy' }).click();
-  const goToBtn = page.getByRole('button', { name: /^Go to / }).last();
-  await expect(goToBtn).toBeVisible();
-  await goToBtn.click();
+  // The chat survives closing, and one tap goes to the screen that was asked for
+  await coach.getByRole('button', { name: 'Close Coach' }).click();
+  await expect(coach).toHaveCount(0);
+  await coachBtn.click();
+  await expect(coach.getByText('Set calories to 3100')).toBeVisible();
+  await message.fill('Open food log');
+  await send.click();
+  await coach.getByRole('button', { name: /^Open / }).last().click();
+  await expect(coach).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Food Log', exact: true })).toBeVisible();
+  await check();
+});
+
+test('Coach fits a 320px phone and stays clear of the message box', async ({ page }) => {
+  const check = guardErrors(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const tab of ['hub', 'nutrition', 'fitness', 'analytics'] as const) {
+    await boot(page, tab);
+    const coachBtn = page.getByRole('button', { name: 'Coach', exact: true });
+    await expect(coachBtn).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    // Header text and buttons do not run into each other
+    const overlaps = await page.locator('header').first().evaluate((header) => {
+      const boxes = [...header.querySelectorAll('h1, button')].map((el) => el.getBoundingClientRect());
+      return boxes.some((a, i) => boxes.slice(i + 1).some((b) =>
+        a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
+    });
+    expect(overlaps, tab).toBe(false);
+  }
+  await page.getByRole('button', { name: 'Coach', exact: true }).click();
+  const coach = page.getByRole('dialog', { name: 'Coach' });
+  await expect(coach.getByLabel('Message Coach')).toBeInViewport({ ratio: 1 });
+  await expect(coach.getByText(/still read your log|Ask about your food/)).toBeVisible();
   await check();
 });
 

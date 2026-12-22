@@ -28,7 +28,7 @@ import { useModalFocusTrap } from '@/components/ui/useModalFocusTrap';
 import { BarcodeScanner } from '@/components/nutrition/BarcodeScanner';
 import { computeNextTabIndex } from '@/utils/a11y';
 import { useAppStore } from '@/store/useAppStore';
-import { useBuddyStore } from '@/store/useBuddyStore';
+import { useToastStore } from '@/store/useToastStore';
 import {
   createMealEntryFromFood,
   explodeRecipeToMealEntries,
@@ -422,12 +422,10 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     const valid = items.filter((it) => it && it.food && Number.isFinite(it.grams) && it.grams > 0);
     valid.forEach((it) => quickLogFood(it.food, it.grams));
     if (valid.length > 0) {
-      useBuddyStore
-        .getState()
-        .announce(
+      useToastStore.getState().showToast(
           valid.length === 1
-            ? `Logged ${valid[0].food.name}!`
-            : `Logged ${valid.length} items!`
+            ? `${valid[0].food.name} logged`
+            : `${valid.length} items logged`
         );
     }
     setAiParsed([]);
@@ -456,9 +454,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     entries.forEach((entry) => addMealEntry(selectedDate, entry));
     setSessionLoggedCount((c) => c + entries.length);
     const label = photoMealTitle.trim() || entries[0].name;
-    useBuddyStore
-      .getState()
-      .announce(entries.length === 1 ? `Logged ${label}!` : `Logged ${label} (${entries.length} items)!`);
+    useToastStore.getState().showToast(entries.length === 1 ? `${label} logged` : `${label} logged (${entries.length} items)`);
     resetPhotoState();
     onClose();
   };
