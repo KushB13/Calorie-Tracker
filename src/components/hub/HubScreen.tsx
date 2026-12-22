@@ -8,6 +8,7 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
+import { CoachButton } from '@/components/coach/CoachButton';
 import { useAppStore } from '@/store/useAppStore';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import {
@@ -447,7 +448,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
     <div className="min-h-dvh flex flex-col">
       {/* UPPER MATTE CHARCOAL DASHBOARD HERO */}
       <div className="bg-canvas px-4 pt-5 pb-5">
-        <header className="flex items-center justify-between mb-5 px-0.5 gap-2">
+        <header className="flex items-center justify-between min-h-[54px] gap-2 mb-4">
           <div>
             <div className="text-[12px] font-semibold text-ink-dim nums">
               {todayEyebrow}
@@ -473,6 +474,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             >
               {(userDoc.profile.displayName || 'A').charAt(0).toUpperCase()}
             </button>
+            <CoachButton />
           </div>
         </header>
 

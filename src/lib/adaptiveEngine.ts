@@ -316,6 +316,30 @@ export function getTargetMacrosForDate(
 }
 
 /**
+ * Training-day and rest-day targets for a base target. Anything that changes `calories` or
+ * `carbsG` must also store these, or the day on screen keeps its old target (LL-032).
+ */
+export function resolveCycledDayTargets(
+  plan: UserDocument['activePlan'],
+  { calories, carbsG }: Pick<MacroTargets, 'calories' | 'carbsG'>,
+  safetyFloorKcal: number
+) {
+  const cycling = plan.calorieCyclingEnabled;
+  const trainingDayCalories = cycling ? calories + plan.trainingDayDeltaKcal : calories;
+  const restDayCalories = cycling
+    ? Math.max(safetyFloorKcal, calories + plan.restDayDeltaKcal)
+    : calories;
+  const carbsFor = (dayKcal: number) =>
+    Math.max(20, carbsG + Math.round((dayKcal - calories) / 4));
+  return {
+    trainingDayCalories,
+    restDayCalories,
+    trainingDayCarbsG: carbsFor(trainingDayCalories),
+    restDayCarbsG: carbsFor(restDayCalories),
+  };
+}
+
+/**
  * Reconciles user-tuned Collaborative or Manual macro targets while strictly enforcing
  * physiological calorie floors (sex, BMR, and youth <18 growth protection) and safe macro bounds.
  */
@@ -372,12 +396,6 @@ export function reconcileSafeMacroTargets(
     }
   }
 
-  const cycling = userDoc.activePlan.calorieCyclingEnabled;
-  const trainDelta = cycling ? userDoc.activePlan.trainingDayDeltaKcal : 0;
-  const restDelta = cycling ? userDoc.activePlan.restDayDeltaKcal : 0;
-  const trainingDayCalories = cycling ? calories + trainDelta : calories;
-  const restDayCalories = cycling ? Math.max(safetyFloorKcal, calories + restDelta) : calories;
-
   return {
     macroTargets: {
       ...userDoc.macroTargets,
@@ -385,10 +403,7 @@ export function reconcileSafeMacroTargets(
       proteinG,
       carbsG,
       fatG,
-      trainingDayCalories,
-      restDayCalories,
-      trainingDayCarbsG: Math.max(minCarbs, carbsG + Math.round((trainingDayCalories - calories) / 4)),
-      restDayCarbsG: Math.max(minCarbs, carbsG + Math.round((restDayCalories - calories) / 4)),
+      ...resolveCycledDayTargets(userDoc.activePlan, { calories, carbsG }, safetyFloorKcal),
       safetyFloorKcal,
       safetyFloorApplied: floorCapped || userDoc.macroTargets.safetyFloorApplied,
     },

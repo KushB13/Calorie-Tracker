@@ -268,66 +268,26 @@
   }
 }
 
-/* Pixel Buddy stepped animations (integer-pixel feel) */
-@keyframes buddyBreathe {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(calc(var(--px, 3px) * -0.5));
-  }
-}
-
-@keyframes buddyFloat {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(calc(var(--px, 3px) * -1.4));
-  }
-}
-
-@keyframes buddyHop {
-  0% {
-    transform: translateY(0) scale(1, 1);
-  }
-  20% {
-    transform: translateY(2px) scale(1.08, 0.92);
-  }
-  50% {
-    transform: translateY(-10px) scale(0.96, 1.06);
-  }
-  80% {
-    transform: translateY(1px) scale(1.04, 0.96);
-  }
-  100% {
-    transform: translateY(0) scale(1, 1);
-  }
-}
-
-@keyframes buddyLookAround {
-  0%,
-  100% {
-    transform: rotate(0deg) translateY(0);
-  }
-  30% {
-    transform: rotate(-5deg) translateY(-1px);
-  }
-  70% {
-    transform: rotate(5deg) translateY(-1px);
-  }
-}
-
-@keyframes buddySpeechIn {
+/* The day's layers rising into place */
+@keyframes strataRise {
   from {
-    opacity: 0;
-    transform: translate(-50%, 6px) scale(0.92);
+    transform: translateY(100%);
   }
-  to {
+}
+
+/* Coach thinking: layers stack up, then clear */
+@keyframes layerStack {
+  0% {
+    opacity: 0;
+    transform: translateY(-9px);
+  }
+  25%,
+  80% {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1);
+    transform: none;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
@@ -390,25 +350,12 @@
   filter: brightness(1.12);
 }
 
-
-.mf-buddy-breathe {
-  animation: buddyBreathe 1.8s steps(2, end) infinite;
+.mf-strata-rise {
+  animation: strataRise var(--dur-data) var(--ease-data-flow) backwards;
 }
 
-.mf-buddy-float {
-  animation: buddyFloat 2.2s ease-in-out infinite;
-}
-
-.mf-buddy-hop {
-  animation: buddyHop 0.42s var(--ease-out-snappy) 1;
-}
-
-.mf-buddy-curious {
-  animation: buddyLookAround 1.1s ease-in-out 1;
-}
-
-.mf-buddy-speech {
-  animation: buddySpeechIn 0.22s var(--ease-out-snappy) both;
+.mf-layer-stack {
+  animation: layerStack 1.1s var(--ease-sheet) var(--stagger, 0ms) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -428,11 +375,8 @@
   .mf-bubble-in,
   .mf-bar-grow,
   .mf-checkin-pulse,
-  .mf-buddy-breathe,
-  .mf-buddy-float,
-  .mf-buddy-hop,
-  .mf-buddy-curious,
-  .mf-buddy-speech {
+  .mf-strata-rise,
+  .mf-layer-stack {
     animation: none !important;
   }
   .mf-press:active,

@@ -191,6 +191,7 @@ describe('Pixel Buddy Coach AI routing, parsing, dedupe, and 400 fallback', () =
   it('routes askObsidianBuddy exclusively to VITE_GEMINI_CHAT_API_KEY and never VITE_GEMINI_INTELLIGENCE_API_KEY', async () => {
     const origFetch = globalThis.fetch;
     const seenUrls: string[] = [];
+    const seenBodies: string[] = [];
 
     try {
       vi.stubEnv('VITE_GEMINI_CHAT_API_KEY', 'TEST_COACH_CHAT_KEY_12345');
@@ -198,8 +199,9 @@ describe('Pixel Buddy Coach AI routing, parsing, dedupe, and 400 fallback', () =
       vi.stubEnv('VITE_GEMINI_API_KEY', '');
       vi.resetModules();
 
-      globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         seenUrls.push(String(input));
+        seenBodies.push(String(init?.body));
         return new Response(
           JSON.stringify({
             candidates: [
@@ -226,9 +228,6 @@ describe('Pixel Buddy Coach AI routing, parsing, dedupe, and 400 fallback', () =
       const freshAi = await import('@/services/aiService');
       const res = await freshAi.askObsidianBuddy({
         prompt: 'Set my calories to 2250',
-        buddyName: 'Byte',
-        buddyKind: 'Robot',
-        buddyTagline: 'Precise, calm, loves clean telemetry.',
         telemetrySummary: 'Goal: fat_loss',
         liveSnapshot: sampleSnapshot,
       });
@@ -240,13 +239,15 @@ describe('Pixel Buddy Coach AI routing, parsing, dedupe, and 400 fallback', () =
       expect(seenUrls.length).toBe(1);
       expect(seenUrls[0]).toContain('TEST_COACH_CHAT_KEY_12345');
       expect(seenUrls[0]).not.toContain('TEST_INTELLIGENCE_KEY_99999');
+      expect(seenBodies[0]).toContain('You are Coach');
+      expect(seenBodies[0]).not.toMatch(/pixel|companion|Byte|avatar/i);
     } finally {
       globalThis.fetch = origFetch;
       vi.unstubAllEnvs();
     }
   });
 
-  it('handles concurrent distinct buddy prompts without dedupe collisions and folds systemInstruction on HTTP 400', async () => {
+  it('handles concurrent distinct Coach prompts without dedupe collisions and folds systemInstruction on HTTP 400', async () => {
     const origFetch = globalThis.fetch;
     const bodies: Record<string, unknown>[] = [];
     let callCount = 0;
@@ -303,17 +304,11 @@ describe('Pixel Buddy Coach AI routing, parsing, dedupe, and 400 fallback', () =
       const [r1, r2] = await Promise.all([
         freshAi.askObsidianBuddy({
           prompt: 'First prompt: explain progressive overload',
-          buddyName: 'Byte',
-          buddyKind: 'Robot',
-          buddyTagline: 'Calm',
           telemetrySummary: 'Goal: maintain',
           liveSnapshot: sampleSnapshot,
         }),
         freshAi.askObsidianBuddy({
           prompt: 'Second prompt: high protein snack ideas',
-          buddyName: 'Byte',
-          buddyKind: 'Robot',
-          buddyTagline: 'Calm',
           telemetrySummary: 'Goal: maintain',
           liveSnapshot: sampleSnapshot,
         }),

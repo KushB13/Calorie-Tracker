@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import { useExitPresence } from '@/components/ui/useExitPresence';
 import { useModalFocusTrap } from '@/components/ui/useModalFocusTrap';
 import { prefersReducedMotion } from '@/utils/a11y';
 
@@ -16,8 +17,6 @@ export interface BottomSheetModalProps {
 
 const DISMISS_DISTANCE_PX = 110;
 const DISMISS_VELOCITY_PX_PER_MS = 0.55;
-/** Matches --dur-sheet-exit in tokens.css */
-const EXIT_MS = 200;
 
 /**
  * Mobile-first slide-up bottom sheet anchored cleanly inside the 430px mobile app shell
@@ -39,22 +38,13 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   const velocityRef = useRef(0);
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const [present, setPresent] = useState(open);
+  const present = useExitPresence(open);
 
   // While the sheet slides away its parent may already have cleared the data behind it, so the
   // exit renders what was last on screen instead of the current props.
   const lastOpenRef = useRef({ title, subtitle, children, headerRight });
   if (open) lastOpenRef.current = { title, subtitle, children, headerRight };
   const shown = lastOpenRef.current;
-
-  useEffect(() => {
-    if (open) {
-      setPresent(true);
-      return;
-    }
-    const id = window.setTimeout(() => setPresent(false), prefersReducedMotion() ? 0 : EXIT_MS);
-    return () => window.clearTimeout(id);
-  }, [open]);
 
   useEffect(() => {
     if (!open) {
@@ -76,7 +66,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     lockScroll: true,
   });
 
-  if (!open && !present) return null;
+  if (!present) return null;
   const closing = !open;
 
   const handleDragPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {

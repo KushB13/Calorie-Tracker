@@ -15,7 +15,7 @@ import {
   shiftEditingIndexAfterDelete,
 } from '@/lib/nutritionEngine';
 import { parseClearableNumberDraft } from '@/components/ui/ClearableNumberInput';
-import { useBuddyStore } from '@/store/useBuddyStore';
+import { useCoachStore } from '@/store/useCoachStore';
 import { useAppStore } from '@/store/useAppStore';
 import { restoreCoachUndoSnapshot } from '@/lib/coachActionExecutor';
 import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
@@ -23,7 +23,7 @@ import type { DailyLog, WorkoutSet } from '@/types';
 
 describe('Issue #37 edge-case bug fixes', () => {
   beforeEach(() => {
-    useBuddyStore.getState().clearMessages();
+    useCoachStore.getState().clearMessages();
   });
 
   it('does not double-count quickAdds when dayQuickEstimateKcal is set', () => {
@@ -161,12 +161,12 @@ describe('Issue #37 edge-case bug fixes', () => {
     expect(resolveSavedWaterGoalMl(3000, 2500, 2500, 'metric')).toBe(3000);
   });
 
-  it('persists Buddy chat messages across store reads and restores custom libraries on undo', () => {
-    useBuddyStore.getState().setMessages([
+  it('persists Coach chat messages across store reads and restores custom libraries on undo', () => {
+    useCoachStore.getState().setMessages([
       { id: 'm1', role: 'user', text: 'Hi', timestamp: 1 },
-      { id: 'm2', role: 'buddy', text: 'Hey!', timestamp: 2 },
+      { id: 'm2', role: 'coach', text: 'Hey!', timestamp: 2 },
     ]);
-    expect(useBuddyStore.getState().messages).toHaveLength(2);
+    expect(useCoachStore.getState().messages).toHaveLength(2);
 
     const demo = build14DayDemoSnapshot();
     useAppStore.setState({

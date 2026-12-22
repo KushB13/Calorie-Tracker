@@ -1,10 +1,10 @@
 import { buildSplitDays } from '@/lib/onboardingEngine';
-import { computeAdaptiveTDEE, computeEmaWeightSeries, getTargetMacrosForDate } from '@/lib/adaptiveEngine';
+import { computeAdaptiveTDEE, computeEmaWeightSeries, getTargetMacrosForDate, resolveCycledDayTargets } from '@/lib/adaptiveEngine';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
 import { computeWeeklyMuscleVolume } from '@/lib/fitnessEngine';
 import { MICRONUTRIENTS } from '@/data/micronutrients';
 import { KG_TO_LBS, LBS_TO_KG, formatHeight, formatVolume, formatWeight } from '@/utils/units';
-import { formatShortDate, toLocalDateKey } from '@/utils/date';
+import { getDayOfWeekIndex, formatShortDate, toLocalDateKey } from '@/utils/date';
 import type {
   BiometricEntry,
   CardioEntry,
@@ -100,7 +100,11 @@ export function buildLiveAppTelemetry(userDoc: UserDocument, ctx?: OmniAppContex
   const todayLog = dailyLogs[dateKey];
   const totals = todayLog?.dailyTotals || { calories: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 };
   const todayWorkouts = Object.values(workouts).filter((w) => w.date === dateKey);
-  const targetMacros = getTargetMacrosForDate(userDoc, todayWorkouts.length > 0);
+  // A scheduled training day counts before it is trained, as on Dashboard and Food Log (LL-031).
+  const isTrainingDay =
+    todayWorkouts.length > 0 ||
+    userDoc.activePlan.splitDays.some((d) => d.dayOfWeek === getDayOfWeekIndex(dateKey));
+  const targetMacros = getTargetMacrosForDate(userDoc, isTrainingDay);
 
   const remCal = targetMacros.calories - totals.calories;
   const remP = Math.round(targetMacros.proteinG - totals.proteinG);
@@ -783,9 +787,23 @@ export function executeOmniCoachCommand(
   // -------------------------------------------------------------------------
   const hasLogActions = Object.keys(logActions).length > 0;
   if (mutatedDoc || hasLogActions) {
+    const [was, now] = [userDoc, next].map(({ macroTargets: m, activePlan: p }) =>
+      [m.calories, m.carbsG, p.calorieCyclingEnabled, p.trainingDayDeltaKcal, p.restDayDeltaKcal].join()
+    );
+    if (was !== now) {
+      // Training and rest days have their own targets, which must move with the base (LL-032).
+      Object.assign(
+        next.macroTargets,
+        resolveCycledDayTargets(
+          next.activePlan,
+          next.macroTargets,
+          Math.max(floorKcal, next.macroTargets.safetyFloorKcal || 0)
+        )
+      );
+    }
     next.updatedAt = Date.now();
     return {
-      reply: `Done! I updated ${changes.length} item${changes.length > 1 ? 's' : ''} live across your app. Tap Undo anytime or ask me about any of your stats.`,
+      reply: `Done. ${changes.length > 1 ? `I made ${changes.length} changes` : 'I made that change'}, and you can undo ${changes.length > 1 ? 'them' : 'it'} any time.`,
       changes,
       nextUserDoc: mutatedDoc ? next : undefined,
       logActions: hasLogActions ? logActions : undefined,

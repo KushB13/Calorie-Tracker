@@ -61,8 +61,8 @@ describe('Strata design tokens', () => {
   });
 
   it('allows no hard-coded colours outside tokens.css', () => {
-    // Google's logo must keep its brand colours; the pixel sprites are artwork.
-    const exempt = ['components/AuthGate.tsx', 'components/buddy/buddySprites.ts'];
+    // Google's logo must keep its brand colours.
+    const exempt = ['components/AuthGate.tsx'];
     const violations: string[] = [];
     for (const file of [...listFiles(path.join(SRC, 'components')), path.join(SRC, 'App.tsx')]) {
       const rel = path.relative(SRC, file);

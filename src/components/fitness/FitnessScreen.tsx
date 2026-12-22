@@ -9,6 +9,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
+import { CoachButton } from '@/components/coach/CoachButton';
 import { useAppStore } from '@/store/useAppStore';
 import { TelemetryCard } from '@/components/ui/TelemetryCard';
 import { ActiveWorkoutLogger } from '@/components/fitness/ActiveWorkoutLogger';
@@ -171,19 +172,22 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
     <div className="flex flex-col min-h-full">
       {/* Upper Matte Charcoal Header Stage */}
       <div className="px-4 pt-5 pb-4 space-y-3.5">
-        <header className="flex items-center justify-between gap-2">
+        <header className="flex items-center justify-between min-h-[54px] gap-2">
           <div>
             <h1 className="mf-display-title text-[27px] leading-tight">Fitness</h1>
             <p className="text-[12px] text-ink-dim mt-0.5">{userDoc.activePlan.splitName}</p>
           </div>
-          <button
-            type="button"
-            onClick={() => setCardioOpen(true)}
-            className="mf-press h-9 px-3.5 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-ink text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Footprints className="w-3.5 h-3.5 text-carbs" />
-            <span>Cardio</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCardioOpen(true)}
+              className="mf-press h-9 px-3 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-ink text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Footprints className="w-3.5 h-3.5 text-carbs" />
+              <span>Cardio</span>
+            </button>
+            <CoachButton />
+          </div>
         </header>
 
         {/* Gym Profile Pill Strip & Today's Activity Summary */}

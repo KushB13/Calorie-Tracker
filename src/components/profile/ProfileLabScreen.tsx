@@ -11,19 +11,15 @@ import {
   Scale,
   ShieldCheck,
   Sliders,
-  Sparkles,
   Target,
   User,
   X,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
-import { useBuddyStore } from '@/store/useBuddyStore';
-import { BuddyPickerGrid } from '@/components/buddy/BuddyPickerGrid';
-import { BUDDY_SPRITES } from '@/components/buddy/buddySprites';
 import { InvertedToggleSwitch } from '@/components/ui/InvertedToggleSwitch';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { performSignOut } from '@/components/AuthGate';
-import { reconcileSafeMacroTargets } from '@/lib/adaptiveEngine';
+import { reconcileSafeMacroTargets, resolveCycledDayTargets } from '@/lib/adaptiveEngine';
 import { buildSplitDays } from '@/lib/onboardingEngine';
 import { MICRONUTRIENTS } from '@/data/micronutrients';
 import { compressImageToJpeg1024 } from '@/services/aiService';
@@ -109,10 +105,6 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
   const updateProgramMode = useAppStore((s) => s.updateProgramMode);
   const updateUnitSystem = useAppStore((s) => s.updateUnitSystem);
   const updateShortcutsConfig = useAppStore((s) => s.updateShortcutsConfig);
-  const buddySpecies = useBuddyStore((s) => s.species);
-  const buddyRoamEnabled = useBuddyStore((s) => s.roamEnabled);
-  const setBuddySpecies = useBuddyStore((s) => s.setSpecies);
-  const setBuddyRoamEnabled = useBuddyStore((s) => s.setRoamEnabled);
   const toggleCycleTracking = useAppStore((s) => s.toggleCycleTracking);
   const setActiveGymProfile = useAppStore((s) => s.setActiveGymProfile);
   const saveBiometricEntry = useAppStore((s) => s.saveBiometricEntry);
@@ -564,6 +556,14 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                           d.activePlan.calorieCyclingEnabled = nextVal;
                           d.activePlan.trainingDayDeltaKcal = nextVal ? 150 : 0;
                           d.activePlan.restDayDeltaKcal = nextVal ? -150 : 0;
+                          Object.assign(
+                            d.macroTargets,
+                            resolveCycledDayTargets(
+                              d.activePlan,
+                              d.macroTargets,
+                              d.macroTargets.safetyFloorKcal || 0
+                            )
+                          );
                           return d;
                         },
                         'Calorie cycling updated'
@@ -762,29 +762,6 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                   })}
                 </div>
               </div>
-            </div>
-
-            {/* Pixel Buddy Companion (5 Avatars + Roaming Toggle) */}
-            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-                  <Sparkles
-                    className="w-4 h-4"
-                    style={{ color: BUDDY_SPRITES[buddySpecies].accent }}
-                  />
-                  <span>Pixel Buddy Partner</span>
-                </div>
-                <InvertedToggleSwitch
-                  checked={buddyRoamEnabled}
-                  label="Pixel Buddy Roaming"
-                  onChange={() => setBuddyRoamEnabled(!buddyRoamEnabled)}
-                />
-              </div>
-              <p className="text-[12px] text-ink-dim">
-                Choose your 2D pixel companion. Tap your buddy on any screen to chat, ask coaching
-                questions, or update your plan directly.
-              </p>
-              <BuddyPickerGrid selected={buddySpecies} onSelect={setBuddySpecies} />
             </div>
 
             {/* Dietary Guardrails & Allergies */}

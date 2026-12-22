@@ -65,11 +65,11 @@
 - **US-E2 (Active Workout Logger & History):** As a user, I can log sets (`Warmup`, `Working`, `Drop Set`, `Superset`, `Myoreps`, `Partial`), weight, reps, and RIR/RPE alongside previous-session values, exercise notes, an auto rest timer, a live elapsed timer, a plate calculator, and live Epley e1RM / Volume / Rep PR detection, and inspect past workout details in history.
   - *Done when:* Completed sets persist to `users/{uid}/workouts/{workoutId}`, PR badges render in gold (`--color-pr`), elapsed/rest timers use fixed-width numerals (`.nums-fixed`), and past workouts can be inspected in detail.
 
-### F. Deep Analytics, Profile Lab & Pixel Buddy AI
+### F. Deep Analytics, Profile Lab & Coach
 - **US-F1 (Deep Analytics Drill-Downs):** As a user, I can drill into `Nutrition`, `Expenditure`, and `Weight Trend` charts across `1W / 1M / 3M / 6M / 1Y / All` ranges with Daily/Weekly/Monthly averaging and pointer scrubbing.
   - *Done when:* Charts scrub smoothly on touch/pointer and display `12px+` axis labels.
-- **US-F2 (Pixel Buddy Coach):** As a user, I can tap my roaming Pixel Buddy (`Byte`, `Mochi`, `Sprout`, `Nova`, `Pip`) to chat in plain English, ask for telemetry summaries, and apply live plan edits with 1-tap `Undo`.
-  - *Done when:* Buddy replies use the Chat AI key (`VITE_GEMINI_CHAT_API_KEY`) with offline fallback, and `Applied Live` diffs can be undone cleanly.
+- **US-F2 (Coach):** As a user, I can open Coach from the top right of any tab to chat in plain English, ask about my day, and change my plan with 1-tap `Undo`. Coach has no name, face or character.
+  - *Done when:* Coach replies use the Chat AI key (`VITE_GEMINI_CHAT_API_KEY`) with an offline fallback, every change shows its new and old value and can be undone cleanly, and no key, model or status code is ever shown.
 - **US-F3 (Profile & Lab):** As a user, I can switch units (`lbs`/`kg`, `ft/in`/`cm`), edit goals/check-in day/shortcuts/dietary rules, and export JSON data.
   - *Done when:* Unit toggles never cause rounding drift and JSON export downloads a valid workspace snapshot.
 

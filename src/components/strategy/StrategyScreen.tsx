@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Clock, MoreVertical, Pencil, Plus, ShieldCheck } from 'lucide-react';
+import { CoachButton } from '@/components/coach/CoachButton';
 import { useAppStore } from '@/store/useAppStore';
 import { MacroColumnsGrid } from '@/components/ui/MacroColumnsGrid';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -141,17 +142,20 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
   return (
     <div className="min-h-dvh flex flex-col">
       {/* Upper Matte Charcoal Stage with Goal Action Bar & Dual-Ring Check-In Hero */}
-      <div className="bg-canvas px-5 pt-5 pb-7">
-        <header className="flex items-center justify-between mb-4">
+      <div className="bg-canvas px-4 pt-5 pb-7">
+        <header className="flex items-center justify-between min-h-[54px] gap-2 mb-4">
           <h1 className="mf-display-title text-[27px] leading-tight">Strategy</h1>
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            aria-label="Program & Profile Settings"
-            className="w-10 h-10 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink cursor-pointer"
-          >
-            <MoreVertical className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              aria-label="Program & Profile Settings"
+              className="mf-press w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge flex items-center justify-center text-ink cursor-pointer"
+            >
+              <MoreVertical className="w-5 h-5" />
+            </button>
+            <CoachButton />
+          </div>
         </header>
 
         {/* Horizontal Scrollable Goal Action Bar (docs/design.md §8) */}

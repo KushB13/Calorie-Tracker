@@ -21,6 +21,25 @@ _Nothing yet._
 
 ## 2026-12-22
 
+### Changed (Coach, [#56](https://github.com/KushB13/Calorie-Tracker/issues/56))
+- **New look, step 2 of 8: Coach replaces Pixel Buddy.** The AI helper is now simply Coach, with no name, face or character:
+  - **One place to find it:** a Coach button at the top right of every tab. It never floats over content.
+  - **Your day stays in view:** Coach slides up under calories left and a band of layers showing what you've eaten. Both change live when Coach changes something.
+  - **Clearer changes:** each one shows the new value, the old value and an Undo button.
+  - **Calmer when AI is unavailable:** Coach says what it can still do. AI errors across the app no longer show key names, model names or status codes.
+- The AI's instructions describe a plain coach instead of a pixel character. Keys, models and requests are unchanged.
+- Logging a meal by text or photo is confirmed by a short message above the bottom bar, instead of by the pet.
+- **Log Food** at the top of Food Log is now a plus button, to make room for Coach.
+
+### Removed (Coach, [#56](https://github.com/KushB13/Calorie-Tracker/issues/56))
+- Pixel Buddy: the roaming robot, all five characters, the character picker and its settings. Food, workout and plan data are not affected.
+- Tests for the removed sprites, picker and roaming. New tests check the Coach button on every tab, focus, undo, 320px phones, that technical details never show, and that nothing of the pet is left.
+
+### Fixed (Coach, [#56](https://github.com/KushB13/Calorie-Tracker/issues/56))
+- Coach now uses the training-day target on scheduled training days, so its calories left match Dashboard ([`LL-031`](LESSONS-LEARNED.md)).
+- Asking Coach to change calories now changes training-day and rest-day targets too, so today's number moves. Turning calorie cycling on or off in Profile does the same ([`LL-032`](LESSONS-LEARNED.md)).
+- Coach chat is cleared when a different account signs in ([`LL-030`](LESSONS-LEARNED.md)).
+
 ### Changed ([#61](https://github.com/KushB13/Calorie-Tracker/pull/61))
 - **New look, step 1 of 8: Strata foundation** ([#53](https://github.com/KushB13/Calorie-Tracker/issues/53)). The app has its own visual identity instead of one modelled on another product:
   - **Colours:** dark aubergine surfaces, with one colour each for protein, fat and carbs. About 1,700 colours that were written into individual components now come from one file, `src/styles/tokens.css`.

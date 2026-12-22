@@ -12,7 +12,7 @@ import { StrategyScreen } from '@/components/strategy/StrategyScreen';
 import { AnalyticsScreen } from '@/components/analytics/AnalyticsScreen';
 import type { AnalyticsSubScreen } from '@/lib/analyticsEngine';
 import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
-import { BuddyChatScreen } from '@/components/buddy/BuddyChatScreen';
+import { CoachSheet } from '@/components/coach/CoachSheet';
 import type { BuddyDestination } from '@/lib/buddyEngine';
 import { WeighInModal } from '@/components/profile/WeighInModal';
 import { AppErrorBoundary } from '@/components/ui/AppErrorBoundary';
@@ -43,9 +43,9 @@ export const App: React.FC = () => {
   const [rerunningOnboarding, setRerunningOnboarding] = useState(false);
   const [analyticsInitialView, setAnalyticsInitialView] =
     useState<AnalyticsSubScreen>('weight_trend');
-  // Dedicated drill-in sub-views ("< Weight Trend", "< Profile", "< Pixel Buddy", "< Customize Dashboard")
+  // Dedicated drill-in sub-views ("< Weight Trend", "< Profile", "< Customize Dashboard")
   const [drillInView, setDrillInView] = useState<
-    'none' | 'weight_trend' | 'profile' | 'buddy' | 'customize_dashboard'
+    'none' | 'weight_trend' | 'profile' | 'customize_dashboard'
   >('none');
 
   const openAnalytics = (view: AnalyticsSubScreen = 'weight_trend') => {
@@ -98,7 +98,7 @@ export const App: React.FC = () => {
     setActiveTab('nutrition');
   };
 
-  const handleBuddyNavigate = (dest: BuddyDestination) => {
+  const handleCoachNavigate = (dest: BuddyDestination) => {
     switch (dest) {
       case 'dashboard':
         setDrillInView('none');
@@ -181,13 +181,7 @@ export const App: React.FC = () => {
         ) : (
           <AppShell
             onQuickAction={handleQuickAction}
-            onOpenBuddyChat={() => setDrillInView('buddy')}
             hideSearchPillBar={drillInView !== 'none'}
-            hideBuddyRoamer={
-              drillInView === 'buddy' ||
-              quickDockOpen ||
-              weighInOpen
-            }
             showStrategyBadge={checkInDue}
           >
             <div key={screenKey} className="mf-screen-enter">
@@ -196,11 +190,6 @@ export const App: React.FC = () => {
                   initialView={analyticsInitialView}
                   onBack={() => setDrillInView('none')}
                   onQuickLogFood={() => handleQuickAction('search_usda')}
-                />
-              ) : drillInView === 'buddy' ? (
-                <BuddyChatScreen
-                  onBack={() => setDrillInView('none')}
-                  onNavigateDestination={handleBuddyNavigate}
                 />
               ) : drillInView === 'customize_dashboard' ? (
                 <CustomizeDashboardScreen onBack={() => setDrillInView('none')} />
@@ -258,6 +247,7 @@ export const App: React.FC = () => {
               onClose={closeQuickDock}
               onSelectAction={handleQuickAction}
             />
+            <CoachSheet onNavigate={handleCoachNavigate} />
             <WeighInModal open={weighInOpen} onClose={() => setWeighInOpen(false)} />
           </AppShell>
         )

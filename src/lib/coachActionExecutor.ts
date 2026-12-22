@@ -1,5 +1,5 @@
 import { useAppStore } from '@/store/useAppStore';
-import { computeEmaWeightSeries, reconcileSafeMacroTargets } from '@/lib/adaptiveEngine';
+import { computeEmaWeightSeries, reconcileSafeMacroTargets, resolveCycledDayTargets } from '@/lib/adaptiveEngine';
 import {
   CARDIO_MODALITIES,
   computeWorkoutMetrics,
@@ -350,6 +350,14 @@ export function executeCoachActions(
         workingDoc.activePlan.restDayDeltaKcal = act.enabled
           ? -Math.abs(Math.max(50, Math.min(500, Math.round(act.restDeltaKcal ?? 150))))
           : 0;
+        workingDoc.macroTargets = {
+          ...workingDoc.macroTargets,
+          ...resolveCycledDayTargets(
+            workingDoc.activePlan,
+            workingDoc.macroTargets,
+            workingDoc.macroTargets.safetyFloorKcal || 0
+          ),
+        };
         diffs.push({
           label: 'Calorie Cycling',
           before: prev,
