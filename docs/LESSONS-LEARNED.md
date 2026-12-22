@@ -92,7 +92,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-046: Google sign-in silently loops back to the sign-in screen
 
-- **Seen:** 2026-12-22 · Issue [#70](https://github.com/KushB13/Calorie-Tracker/issues/70)
+- **Seen:** 2026-12-22 · Issue [#70](https://github.com/KushB13/Calorie-Tracker/issues/70) · Fixed in PR [#71](https://github.com/KushB13/Calorie-Tracker/pull/71)
 - **Area:** Auth / Deploy (`src/components/AuthGate.tsx`, `src/lib/firebase.ts`, `vercel.json`)
 - **Symptoms:** On desktop browsers, clicking **Continue with Google**, choosing an account, and finishing returns straight back to the sign-in screen with no error message.
 - **Root cause:** The production site runs on `calorie-tracker-murex-seven.vercel.app`, while Firebase Auth uses cross-origin `obsidian-e69d8.firebaseapp.com` as `authDomain`. When `signInWithPopup` falls back to `signInWithRedirect` (or third-party storage is partitioned between `vercel.app` and `firebaseapp.com`), `getRedirectResult(auth)` returns `null` and `onAuthStateChanged` emits `null` without surfacing an error. `https://calorie-tracker-murex-seven.vercel.app/__/auth/handler` also returns `redirect_uri_mismatch` until registered in Google Cloud Console.

@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## 2026-12-22
 
-### Fixed ([#70](https://github.com/KushB13/Calorie-Tracker/issues/70))
+### Fixed ([#71](https://github.com/KushB13/Calorie-Tracker/pull/71))
 - **Google sign-in returning silently to the sign-in screen** ([#70](https://github.com/KushB13/Calorie-Tracker/issues/70)):
   - Added `/__/auth/*` and `/__/firebase/*` proxy rewrites in `vercel.json` so same-origin Google sign-in can work on Vercel once the redirect URI is registered in Google Cloud Console (gated by `VITE_FIREBASE_SAME_ORIGIN_AUTH=true` so production does not break before registration).
   - Tracked redirect sign-in attempts in `AuthGate` so if a browser drops the cross-origin session on return, users see a clear message instead of silently looping back to sign-in.
