@@ -13,6 +13,7 @@ import {
   generateReadinessAssessment,
   type ReadinessAssessment,
 } from '@/services/aiService';
+import { describePersonForAi } from '@/lib/personForAi';
 import { getLocalDateWindow } from '@/utils/date';
 import type { UserDocument } from '@/types';
 
@@ -77,12 +78,14 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
     estimatedTDEE: adaptive.estimatedTDEE,
     targetCalories: userDoc.macroTargets.calories,
     goal: userDoc.activePlan.goal,
+    person: describePersonForAi(userDoc),
     metrics,
   });
   latestRef.current = {
     estimatedTDEE: adaptive.estimatedTDEE,
     targetCalories: userDoc.macroTargets.calories,
     goal: userDoc.activePlan.goal,
+    person: describePersonForAi(userDoc),
     metrics,
   };
 
@@ -111,6 +114,7 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
       overMavMuscles: cur.metrics.overMavMuscles,
       underMevMuscles: cur.metrics.underMevMuscles,
       goal: cur.goal,
+      person: cur.person,
     });
     setAssessment(res);
     if (res.usedGemini && typeof window !== 'undefined') {
@@ -149,6 +153,7 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
       overMavMuscles: cur.metrics.overMavMuscles,
       underMevMuscles: cur.metrics.underMevMuscles,
       goal: cur.goal,
+      person: cur.person,
     }).then((res) => {
       if (active) {
         setAssessment(res);

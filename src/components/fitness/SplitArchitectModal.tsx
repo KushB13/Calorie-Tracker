@@ -127,6 +127,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
       injuryNotes,
       gymEquipment: activeGym?.equipment || ['bodyweight', 'dumbbells', 'barbell_rack'],
       availableExercises: allExercises,
+      userDoc,
     });
     setProposal(res);
     setGenerating(false);

@@ -518,20 +518,6 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     getDefault: () => 0.25,
   },
   {
-    id: 'maintenanceStyle',
-    stage: 'goal',
-    domain: 'goal_pacing',
-    inputType: 'single_select',
-    visibleIf: (s) => s.primaryGoal === 'maintenance',
-    title: () => 'How do you want to get there?',
-    subtitle: () => 'Either is fine. Pick the second if you have just been dieting.',
-    getOptions: () => [
-      { value: 'steady', label: 'Hold steady', description: 'Stay close to your target from the start' },
-      { value: 'reverse_ramp', label: 'Build up slowly', description: '75 more calories each week' },
-    ],
-    getDefault: () => 'steady',
-  },
-  {
     id: 'athleticSport',
     stage: 'goal',
     domain: 'fitness_split',
@@ -633,11 +619,10 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     title: () => 'Have you tracked food before?',
     subtitle: () => '',
     getOptions: () => [
-      { value: 'new', label: 'Never', description: 'Photos and plain sentences work well to start' },
-      { value: 'some', label: 'Now and then', description: 'I can search foods and scan barcodes' },
-      { value: 'experienced', label: 'A lot', description: 'I like exact grams and every nutrient' },
+      { value: 'new', label: 'This is new to me', description: 'You add food by photo, barcode or a plain sentence' },
+      { value: 'experienced', label: 'Yes', description: 'You also get a shortcut for typing in calories' },
     ],
-    getDefault: () => 'some',
+    getDefault: () => 'experienced',
   },
   {
     id: 'primaryChallenge',
@@ -646,7 +631,7 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     inputType: 'single_select',
     visibleIf: () => true,
     title: () => 'What is hardest about eating well?',
-    subtitle: () => 'Coach keeps this in mind for meal ideas.',
+    subtitle: () => 'It changes the meals Coach suggests.',
     getOptions: () => [
       { value: 'protein', label: 'Getting enough protein', description: 'Even harder without meat' },
       { value: 'weekends', label: 'Weekends and eating out', description: 'I want room for social days' },
@@ -861,22 +846,6 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
       { value: 'elbows_wrists', label: 'Elbows or wrists' },
     ],
     getDefault: () => ['none'],
-  },
-  {
-    id: 'trainingTimeOfDay',
-    stage: 'program',
-    domain: 'fitness_split',
-    inputType: 'single_select',
-    visibleIf: (s) => s.trainingMode !== 'none',
-    title: () => 'When do you train?',
-    subtitle: () => '',
-    getOptions: () => [
-      { value: 'morning', label: 'Early morning' },
-      { value: 'midday', label: 'Around lunch' },
-      { value: 'evening', label: 'Afternoon or evening' },
-      { value: 'varies', label: 'It changes' },
-    ],
-    getDefault: () => 'evening',
   },
   {
     id: 'neatGranularFocus',
@@ -1104,25 +1073,6 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     getDefault: () => 'standard',
   },
   {
-    id: 'supplementStack',
-    stage: 'program',
-    domain: 'nutrition_rules',
-    inputType: 'multi_select',
-    visibleIf: () => true,
-    title: () => 'Do you take any of these?',
-    subtitle: () => '',
-    getOptions: () => [
-      { value: 'whey_plant', label: 'Protein powder' },
-      { value: 'creatine', label: 'Creatine' },
-      { value: 'vitamin_d3', label: 'Vitamin D3' },
-      { value: 'vitamin_b12', label: 'Vitamin B12' },
-      { value: 'algae_omega3', label: 'Omega-3' },
-      { value: 'electrolytes', label: 'Electrolytes' },
-      { value: 'none', label: 'None' },
-    ],
-    getDefault: () => ['whey_plant', 'creatine', 'vitamin_b12'],
-  },
-  {
     id: 'weighInFrequency',
     stage: 'program',
     domain: 'nutrition_rules',
@@ -1221,6 +1171,7 @@ function updateOldAnswers(state: OnboardingAnswers): OnboardingAnswers {
     next.athleticSport = 'other';
     next.sportDemand = demand;
   }
+  if (state.trackingExperience === 'some') next.trackingExperience = 'experienced';
   if (state.preferredSplit === 'custom') next.preferredSplit = 'auto';
   return next;
 }
@@ -1383,8 +1334,17 @@ export function rebuildTrainingWeek(doc: UserDocument, rawAnswers: OnboardingAns
       splitName: plan.splitName,
       splitDays: plan.splitDays,
       trainingReasons: plan.reasons,
+      // They were written for the answers this replaces
+      coachTips: undefined,
     },
   };
+}
+
+/** Steps to aim for. It is kept apart from the steps the calorie estimate counts as normal. */
+function stepGoalFor(focus: unknown, normal: number): number {
+  if (focus === 'add_1500') return normal + 1500;
+  if (focus === 'add_3000') return Math.max(10000, normal);
+  return normal;
 }
 
 export function buildUserDocumentFromOnboarding(
@@ -1704,6 +1664,7 @@ export function buildUserDocumentFromOnboarding(
       stepInformed: Boolean(answers.stepInformedExpenditure ?? true),
       goalBased: true,
       baselineSteps: baselineStepsMap[dailyStepBracket],
+      stepGoal: stepGoalFor(answers.neatGranularFocus, baselineStepsMap[dailyStepBracket]),
     },
     macroTargets,
     priorityMicronutrients,
@@ -1714,7 +1675,7 @@ export function buildUserDocumentFromOnboarding(
       showBarcode: true,
       showAiPhoto: true,
       showAiText: true,
-      showQuickAdd: true,
+      showQuickAdd: answers.trackingExperience !== 'new',
       showWorkout: trainingMode !== 'none',
       showCardio: true,
       showWeight: true,

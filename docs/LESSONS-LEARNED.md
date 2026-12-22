@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-042](#ll-042-ai-planner-offers-exercises-you-have-no-gear-for) | AI planner offers exercises you have no gear for | Fitness / AI |
 | [LL-041](#ll-041-removed-profile-details-come-back-after-a-reload) | Removed profile details come back after a reload | Sync |
 | [LL-040](#ll-040-suggested-answers-in-setup-never-update) | Suggested answers in setup never update | Onboarding |
 | [LL-039](#ll-039-training-plan-ignores-the-gear-you-have) | Training plan ignores the gear you have | Fitness |
@@ -84,6 +85,20 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-042: AI planner offers exercises you have no gear for
+
+- **Seen:** 2026-12-22 · Issue [#65](https://github.com/KushB13/Calorie-Tracker/issues/65) · Fixed in PR [#68](https://github.com/KushB13/Calorie-Tracker/pull/68) (found by reading the code)
+- **Area:** Fitness / AI (`generateDynamicSplitPlan` in `src/services/aiService.ts`)
+- **Symptoms:** with little gear, the AI planner could build a week from machines. In a full gym, it never
+  saw exercises late in the library.
+- **Root cause:** when fewer than 12 exercises fit the gym, the code fell back to the whole library. The
+  list sent to the AI was also cut at 75.
+- **Fix:** only exercises that fit are ever offered, and all of them are. Days the AI gets wrong use the
+  app's own session for that day.
+- **How to spot it:** compare an AI plan with the gear of the active gym.
+- **Prevention:** `planRefinement.test.ts` has the AI ask for a leg press at home and checks it is left out.
+  Setup questions that change nothing are caught by `setupAnswersCount.test.ts`.
 
 ## LL-041: Removed profile details come back after a reload
 

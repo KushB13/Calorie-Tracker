@@ -79,6 +79,8 @@ Calorie-Tracker/
 │   │   ├── micronutrientEngine.ts# 84-micronutrient DRI/UL aggregation & top contributors
 │   │   ├── omniCoachEngine.ts    # Deterministic coaching insights & readiness scoring
 │   │   ├── onboardingEngine.ts   # 30+ question conditional DAG, pruneHiddenAnswers & rebuildTrainingWeek
+│   │   ├── personForAi.ts        # Setup answers in words, for every AI prompt (no name, email or birth date)
+│   │   ├── planRefinement.ts     # Swaps the AI may pick from, and the check of its answer
 │   │   ├── plannedWorkout.ts     # Planned exercise → sets ready to log (last weight or a careful guess)
 │   │   └── trainingPlan.ts       # Answers → split, exercises, sets, reps, weekdays & the reasons shown
 │   ├── services/                 # Side-effectful I/O & external APIs
@@ -143,7 +145,7 @@ All external APIs are called directly from the browser client with graceful dete
    - **Strict 3-Channel Quota Isolation (`src/services/aiService.ts`):**
      - `chat` (`VITE_GEMINI_CHAT_API_KEY`): Coach chat + `coachActionExecutor.ts` live plan edits.
      - `nutrition` (`VITE_GEMINI_NUTRITION_API_KEY`): Natural-language meal parsing, compressed 1024px JPEG meal photo & nutrition label OCR, recipe parsing, and `GapCloserModal`.
-     - `intelligence` (`VITE_GEMINI_INTELLIGENCE_API_KEY`): `DailyBriefingCard`, `WeeklyCheckInModal` executive brief, `SplitArchitectModal`, `ReadinessCoachCard`, `BodyHealthScoreCard`, `MicronutrientCoachCard`, `TrendForecastCard`.
+     - `intelligence` (`VITE_GEMINI_INTELLIGENCE_API_KEY`): `CoachFineTune` (setup and Your training), `DailyBriefingCard`, `WeeklyCheckInModal` executive brief, `SplitArchitectModal`, `ReadinessCoachCard`, `BodyHealthScoreCard`, `MicronutrientCoachCard`, `TrendForecastCard`.
      - Optional shared fallback: `VITE_GEMINI_API_KEY`; default model `gemini-3.5-flash-lite` (`VITE_GEMINI_MODEL`), skipping retired models in `DEPRECATED_MODELS`.
    - **Error Handling Invariants (see `LL-000`, `LL-006`, `LL-007`):** `normalizeApiKey` strips accidental surrounding quotes/whitespace; invalid keys (HTTP 400) fail fast without retrying every fallback model; primary endpoint errors are preserved rather than masked by backup endpoints.
    - **Protected Boundary:** Never modify `src/services/aiService.ts`, `src/lib/firebase.ts`, `firestore.rules`, or API-key handling as a side effect of another change.

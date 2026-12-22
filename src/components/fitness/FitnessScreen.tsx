@@ -41,6 +41,13 @@ function sessionDayLabel(dayOfWeek: number | undefined, weekday: number): string
   return wait === 0 ? 'Today' : wait === 1 ? 'Tomorrow' : WEEKDAYS_LONG[dayOfWeek];
 }
 
+/** The setup answer about carbs, in words */
+const CARBS_AROUND_TRAINING: Record<string, string> = {
+  standard: 'About 30g before and 45g after. They count toward your day.',
+  high_output: 'About 50g before and 70g after. They count toward your day.',
+  fasted_morning: 'Nothing before, then a bigger meal after. It counts toward your day.',
+};
+
 export const FitnessScreen: React.FC<FitnessScreenProps> = ({
   externalTrigger,
   onClearExternalTrigger,
@@ -170,6 +177,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
     resolveSplitExercises(planned?.targetExerciseIds, customExercises),
     gear
   );
+  const fuel = planned ? CARBS_AROUND_TRAINING[String(userDoc.onboardingAnswers?.periWorkoutFueling)] : undefined;
   const askAboutTraining = needsTrainingAnswers(userDoc);
   const doneToday = Object.values(workouts).some(
     (w) => w.date === selectedDate && w.splitDayName === planned?.name
@@ -262,6 +270,12 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                 Change plan
               </button>
             </div>
+            {fuel && (
+              <p className="mt-6 text-[15px] text-ink-soft leading-[1.45]">
+                <span className="font-bold text-ink">Carbs around training. </span>
+                {fuel}
+              </p>
+            )}
             {askAboutTraining && (
               <div className="mt-6">
                 <p className="text-[17px] font-bold leading-snug">Make this plan fit you</p>

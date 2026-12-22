@@ -53,7 +53,10 @@ export interface MacroTargets {
 export interface ExpenditureModifiers {
   stepInformed: boolean;
   goalBased: boolean;
+  /** Steps the calorie estimate counts as normal */
   baselineSteps: number;
+  /** Steps to aim for, when that is more than normal */
+  stepGoal?: number;
 }
 
 export interface GymProfile {
@@ -114,6 +117,8 @@ export interface ActivePlan {
   splitName: string;
   splitDays: SplitDayPlan[];
   trainingReasons?: PlanReason[];
+  /** Short advice the AI wrote from the setup answers, already checked by the app */
+  coachTips?: PlanReason[];
   checkInDay: string;
   dietBreakCadenceWeeks?: number;
   safetyNote?: string;

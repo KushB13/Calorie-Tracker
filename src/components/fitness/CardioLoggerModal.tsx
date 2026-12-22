@@ -13,6 +13,11 @@ import {
 import { formatShortDate } from '@/utils/date';
 import type { CardioEntry } from '@/types';
 
+const orderCardio = <T extends string>(all: T[], liked: unknown): T[] => {
+  const first = Array.isArray(liked) ? all.filter((m) => liked.includes(m)) : [];
+  return [...first, ...all.filter((m) => !first.includes(m))];
+};
+
 const CARDIO_NAME: Record<CardioEntry['modality'], string> = {
   incline_walk: 'Incline walk',
   indoor_cycling: 'Cycling',
@@ -40,7 +45,11 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
   const storedSteps = dailyLogs[selectedDate]?.steps ?? 0;
   const syncKey = `${open}:${selectedDate}:${storedSteps}`;
 
-  const [modality, setModality] = useState<CardioEntry['modality']>('incline_walk');
+  // The kinds they said they like come first
+  const liked = userDoc.onboardingAnswers?.cardioModalities;
+  const modalities = orderCardio(Object.keys(CARDIO_MODALITIES) as CardioEntry['modality'][], liked);
+
+  const [modality, setModality] = useState<CardioEntry['modality']>(modalities[0]);
   const [intensity, setIntensity] = useState<CardioEntry['intensity']>('moderate');
   const [durationMinutes, setDurationMinutes] = useState(30);
   const openDateKey = `${open}:${selectedDate}`;
@@ -139,7 +148,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
         <section aria-label="Add cardio">
           <h3 className="text-[16px] font-semibold text-ink mb-2.5">What did you do?</h3>
           <div className="flex flex-wrap gap-2">
-            {(Object.keys(CARDIO_MODALITIES) as CardioEntry['modality'][]).map((key) => (
+            {modalities.map((key) => (
               <button
                 key={key}
                 type="button"

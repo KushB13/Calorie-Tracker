@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { UserDocument } from '@/types';
 import { Ground } from '@/components/strata/Ground';
 import { Row, Rows } from '@/components/strata/Rows';
+import { CoachFineTune, usePlanFineTune } from '@/components/fitness/CoachFineTune';
 import { PlanReasons } from '@/components/fitness/PlanReasons';
 import { WeekPlan } from '@/components/strata/WeekPlan';
 import { kgToLbs } from '@/utils/units';
@@ -10,7 +11,8 @@ import { kgToLbs } from '@/utils/units';
 export interface BlueprintSummaryProps {
   blueprint: UserDocument;
   onBack: () => void;
-  onConfirm: () => void;
+  /** Gets the plan as shown, with Coach's changes when they are switched on */
+  onConfirm: (plan: UserDocument) => void;
 }
 
 const DIET_NAME: Record<string, string> = {
@@ -26,7 +28,12 @@ const kcal = (n: number) => n.toLocaleString('en-US');
 
 /** End of setup: the plan drawn as the week it will become, then where each number comes from. */
 export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({ blueprint, onBack, onConfirm }) => {
-  const { profile, activePlan, macroTargets } = blueprint;
+  const fineTune = usePlanFineTune(blueprint);
+  const { start } = fineTune;
+  useEffect(() => {
+    void start();
+  }, [start]);
+  const { profile, activePlan, macroTargets } = fineTune.plan;
   const metric = profile.unitSystem === 'metric';
   const perUnit =
     macroTargets.proteinG / Math.max(1, metric ? profile.currentWeightKg : kgToLbs(profile.currentWeightKg));
@@ -100,9 +107,15 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({ blueprint, o
           )}
         </Ground>
 
-        {(activePlan.trainingReasons?.length ?? 0) > 0 && (
+        {fineTune.state !== 'off' && (
+          <Ground tone="surface-2" seed={3.7} title="Fine-tuned by Coach" subtitle="AI read your answers and looked over the plan">
+            <CoachFineTune fineTune={fineTune} />
+          </Ground>
+        )}
+
+        {(blueprint.activePlan.trainingReasons?.length ?? 0) > 0 && (
           <Ground tone="canvas-alt" seed={5.3} title="Why this training" subtitle="Each part comes from an answer you gave">
-            <PlanReasons reasons={activePlan.trainingReasons!} />
+            <PlanReasons reasons={blueprint.activePlan.trainingReasons!} />
           </Ground>
         )}
 
@@ -121,7 +134,7 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({ blueprint, o
       </main>
 
       <div className="sticky bottom-0 z-20 bg-deep px-5 pt-3 pb-8">
-        <button type="button" onClick={onConfirm} className="mf-press mf-btn-white w-full h-[54px]">
+        <button type="button" onClick={() => onConfirm(fineTune.plan)} className="mf-press mf-btn-white w-full h-[54px]">
           Start
         </button>
       </div>

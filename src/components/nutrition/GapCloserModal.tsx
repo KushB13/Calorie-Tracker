@@ -13,6 +13,7 @@ import {
   suggestGapCloserMeals,
   type GapCloserSuggestion,
 } from '@/services/aiService';
+import { describePersonForAi } from '@/lib/personForAi';
 import { getDayOfWeekIndex } from '@/utils/date';
 
 export interface GapCloserModalProps {
@@ -90,6 +91,7 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
       lowestMicros,
       strictNoMeatFishEggs: userDoc.profile.strictNoMeatFishEggs,
       allergies: userDoc.profile.allergies,
+      person: describePersonForAi(userDoc),
     });
     setSuggestions(res.suggestions);
     setApiError(res.apiError || null);
@@ -100,8 +102,7 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
     remC,
     remF,
     lowestMicros,
-    userDoc.profile.strictNoMeatFishEggs,
-    userDoc.profile.allergies,
+    userDoc,
   ]);
 
   loadSuggestionsRef.current = loadSuggestions;

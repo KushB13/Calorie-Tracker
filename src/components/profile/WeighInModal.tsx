@@ -26,6 +26,10 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
 
   const unitSystem = userDoc?.profile.unitSystem || 'imperial';
   const existing = biometrics[selectedDate];
+  // Asked at setup. Whatever was measured that day always shows.
+  const [addTape, setAddTape] = useState(false);
+  const showTape =
+    addTape || userDoc?.onboardingAnswers?.trackMeasurements !== false || Boolean(existing?.measurements);
   const fallbackKg = existing?.scaleWeightKg || userDoc?.profile.currentWeightKg || 78;
 
   // Canonical metric kg state (zero rounding drift on unit toggles)
@@ -172,41 +176,50 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
               className="mf-field w-full nums"
             />
           </div>
-          <div>
-            <label htmlFor="weighin-waist" className="block mb-1.5 text-[14px] text-ink-dim whitespace-nowrap">
-              Waist ({unitSystem === 'imperial' ? 'in' : 'cm'})
-            </label>
-            <input
-              id="weighin-waist"
-              type="number"
-              inputMode="decimal"
-              step="0.1"
-              min={unitSystem === 'imperial' ? 4 : 10}
-              max={unitSystem === 'imperial' ? 100 : 250}
-              placeholder="–"
-              value={waistDisp}
-              onChange={(e) => setWaistDisp(e.target.value)}
-              className="mf-field w-full nums"
-            />
-          </div>
-          <div>
-            <label htmlFor="weighin-arm" className="block mb-1.5 text-[14px] text-ink-dim whitespace-nowrap">
-              Arm ({unitSystem === 'imperial' ? 'in' : 'cm'})
-            </label>
-            <input
-              id="weighin-arm"
-              type="number"
-              inputMode="decimal"
-              step="0.1"
-              min={unitSystem === 'imperial' ? 2 : 5}
-              max={unitSystem === 'imperial' ? 40 : 100}
-              placeholder="–"
-              value={armDisp}
-              onChange={(e) => setArmDisp(e.target.value)}
-              className="mf-field w-full nums"
-            />
-          </div>
+          {showTape && (
+            <div>
+              <label htmlFor="weighin-waist" className="block mb-1.5 text-[14px] text-ink-dim whitespace-nowrap">
+                Waist ({unitSystem === 'imperial' ? 'in' : 'cm'})
+              </label>
+              <input
+                id="weighin-waist"
+                type="number"
+                inputMode="decimal"
+                step="0.1"
+                min={unitSystem === 'imperial' ? 4 : 10}
+                max={unitSystem === 'imperial' ? 100 : 250}
+                placeholder="–"
+                value={waistDisp}
+                onChange={(e) => setWaistDisp(e.target.value)}
+                className="mf-field w-full nums"
+              />
+            </div>
+          )}
+          {showTape && (
+            <div>
+              <label htmlFor="weighin-arm" className="block mb-1.5 text-[14px] text-ink-dim whitespace-nowrap">
+                Arm ({unitSystem === 'imperial' ? 'in' : 'cm'})
+              </label>
+              <input
+                id="weighin-arm"
+                type="number"
+                inputMode="decimal"
+                step="0.1"
+                min={unitSystem === 'imperial' ? 2 : 5}
+                max={unitSystem === 'imperial' ? 40 : 100}
+                placeholder="–"
+                value={armDisp}
+                onChange={(e) => setArmDisp(e.target.value)}
+                className="mf-field w-full nums"
+              />
+            </div>
+          )}
         </div>
+        {!showTape && (
+          <button type="button" onClick={() => setAddTape(true)} className="mf-press mf-chip">
+            Add waist and arm
+          </button>
+        )}
         <div>
           <label htmlFor="weighin-notes" className="block mb-1.5 text-[14px] text-ink-dim">
             Notes

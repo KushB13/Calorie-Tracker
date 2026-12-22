@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { CoachFineTune, usePlanFineTune } from '@/components/fitness/CoachFineTune';
 import { PlanReasons } from '@/components/fitness/PlanReasons';
 import { MultiChips, SingleChips } from '@/components/onboarding/AnswerChips';
 import { Crest } from '@/components/strata/Ground';
@@ -102,6 +103,26 @@ const Question: React.FC<{
   );
 };
 
+/** Takes over the training parts only, so food or weight logged in between stays. */
+const withTrainingFrom = (doc: UserDocument, source: UserDocument): UserDocument => ({
+  ...doc,
+  profile: {
+    ...doc.profile,
+    weeklyLiftingDays: source.profile.weeklyLiftingDays,
+    trainingMode: source.profile.trainingMode,
+  },
+  onboardingAnswers: source.onboardingAnswers,
+  gymProfiles: source.gymProfiles,
+  activeGymProfileId: source.activeGymProfileId,
+  activePlan: {
+    ...doc.activePlan,
+    splitName: source.activePlan.splitName,
+    splitDays: source.activePlan.splitDays,
+    trainingReasons: source.activePlan.trainingReasons,
+    coachTips: source.activePlan.coachTips,
+  },
+});
+
 /** The answers behind the training week. Changing one redraws the week below, and nothing is saved until asked. */
 const TrainingSetup: React.FC<{ onClose: () => void; onAskAi: () => void }> = ({ onClose, onAskAi }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
@@ -117,7 +138,11 @@ const TrainingSetup: React.FC<{ onClose: () => void; onAskAi: () => void }> = ({
     const visible = getVisibleOnboardingNodes(answers);
     return TRAINING_QUESTION_IDS.flatMap((id) => visible.find((n) => n.id === id) ?? []);
   }, [answers]);
-  const next = useMemo(() => rebuildTrainingWeek(userDoc, answers), [userDoc, answers]);
+  // Built from the plan as it was on opening, so saving it doesn't redraw the week underneath
+  const [opened] = useState(userDoc);
+  const rebuilt = useMemo(() => rebuildTrainingWeek(opened, answers), [opened, answers]);
+  const fineTune = usePlanFineTune(rebuilt);
+  const next = fineTune.plan;
 
   const answer = (id: string, value: unknown) => {
     const nowSeen = new Set([...seen, id]);
@@ -128,29 +153,12 @@ const TrainingSetup: React.FC<{ onClose: () => void; onAskAi: () => void }> = ({
 
   const apply = () => {
     setBefore(userDoc);
-    saveUserDocument(next);
+    saveUserDocument(withTrainingFrom(userDoc, next));
   };
 
   const undo = () => {
     if (!before) return;
-    // Only the training parts go back, so food or weight logged in between stays
-    saveUserDocument({
-      ...userDoc,
-      profile: {
-        ...userDoc.profile,
-        weeklyLiftingDays: before.profile.weeklyLiftingDays,
-        trainingMode: before.profile.trainingMode,
-      },
-      onboardingAnswers: before.onboardingAnswers,
-      gymProfiles: before.gymProfiles,
-      activeGymProfileId: before.activeGymProfileId,
-      activePlan: {
-        ...userDoc.activePlan,
-        splitName: before.activePlan.splitName,
-        splitDays: before.activePlan.splitDays,
-        trainingReasons: before.activePlan.trainingReasons,
-      },
-    });
+    saveUserDocument(withTrainingFrom(userDoc, before));
     setBefore(null);
   };
 
@@ -195,8 +203,14 @@ const TrainingSetup: React.FC<{ onClose: () => void; onAskAi: () => void }> = ({
         </div>
         <h3 className="mf-bed-title mt-6">Why this plan</h3>
         <div className="mt-2">
-          <PlanReasons reasons={next.activePlan.trainingReasons ?? []} />
+          <PlanReasons reasons={rebuilt.activePlan.trainingReasons ?? []} />
         </div>
+        {fineTune.state !== 'off' && (
+          <>
+            <h3 className="mf-bed-title mt-10 mb-3">Fine-tuned by Coach</h3>
+            <CoachFineTune fineTune={fineTune} />
+          </>
+        )}
       </section>
 
       <button type="button" onClick={onAskAi} className="mf-press mf-chip mt-6 w-full h-12">

@@ -44,17 +44,17 @@ describe('onboardingEngine — question branching & Guardrails', () => {
         'trainingMode',
         'trainingEmphasis',
         'jointConsiderations',
-        'trainingTimeOfDay',
         'cardioModalities',
         'carbFatRatio',
         'proteinPreference',
         'calorieFloorPreference',
         'calorieCycling',
         'mealsPerDay',
-        'supplementStack',
         'weighInFrequency',
       ])
     );
+    // Taken out because nothing in the app used the answer
+    for (const id of ['trainingTimeOfDay', 'supplementStack', 'maintenanceStyle']) expect(ids).not.toContain(id);
     // Setup must not offer a health app sync, because there is none (PRD, out of scope)
     expect(ids).not.toContain('healthSyncEnabled');
     expect(ageFromBirthDate('1996-06-15')).toBeGreaterThanOrEqual(28);
@@ -88,7 +88,6 @@ describe('onboardingEngine — question branching & Guardrails', () => {
     expect(fatLossIds).toContain('fatLossRatePct');
     expect(fatLossIds).toContain('dietBreakCadenceWeeks');
     expect(fatLossIds).not.toContain('leanGainRatePct');
-    expect(fatLossIds).not.toContain('maintenanceStyle');
 
     const gainIds = getVisibleOnboardingNodes({ primaryGoal: 'muscle_gain' }).map((n) => n.id);
     expect(gainIds).toContain('goalWeightKg');
@@ -96,7 +95,6 @@ describe('onboardingEngine — question branching & Guardrails', () => {
     expect(gainIds).not.toContain('fatLossRatePct');
 
     const maintIds = getVisibleOnboardingNodes({ primaryGoal: 'maintenance' }).map((n) => n.id);
-    expect(maintIds).toContain('maintenanceStyle');
     expect(maintIds).toContain('targetTrendWeightKg');
     expect(maintIds).not.toContain('goalWeightKg');
     expect(maintIds).not.toContain('fatLossRatePct');

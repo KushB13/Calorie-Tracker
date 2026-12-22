@@ -21,6 +21,24 @@ _Nothing yet._
 
 ## 2026-12-22
 
+### Added ([#68](https://github.com/KushB13/Calorie-Tracker/pull/68))
+- **Coach fine-tunes your plan with AI** ([#65](https://github.com/KushB13/Calorie-Tracker/issues/65)). At the end of setup, and under Change plan on Train, AI reads your answers and suggests up to four exercise swaps, with reasons, and three tips. It can only pick swaps the app already checked for your gear and sore joints, and never changes your calories. You can turn its changes off. If it's slow or fails, the app's own plan stands.
+- Coach's chat, the day summary, recovery notes, weekly check-in, meal ideas and the AI planner now know your setup answers. Your name, email and date of birth are left out of that list.
+- Setup answers that did nothing before now count:
+  - **How many meals you eat** and **what is hardest about eating well** change the meal Coach suggests on Today.
+  - **Walking more** sets your step goal. **How often you weigh in** sets the weigh-in habit's target.
+  - **Cardio you like** comes first when you add cardio. **Carbs around training** shows on Train.
+  - **Measuring waist and arms** decides if weigh-in asks for them. **New to tracking** hides the calories-only shortcut.
+
+### Changed ([#68](https://github.com/KushB13/Calorie-Tracker/pull/68))
+- The AI planner keeps game days free, leaves out exercises that bother your sore joints, and sets sets and reps for each exercise.
+
+### Removed ([#68](https://github.com/KushB13/Calorie-Tracker/pull/68))
+- Three setup questions nothing could use: when you train, supplements, and building calories up slowly.
+
+### Fixed ([#68](https://github.com/KushB13/Calorie-Tracker/pull/68))
+- The AI planner no longer offers exercises you have no gear for when only a few fit ([`LL-042`](LESSONS-LEARNED.md)).
+
 ### Added ([#67](https://github.com/KushB13/Calorie-Tracker/pull/67))
 - **Training built from your answers** ([#64](https://github.com/KushB13/Calorie-Tracker/issues/64)). Your gear, sport, position, season, practice and game days, time, experience, sore joints and effort now decide your split, exercises, sets, reps and training days.
 - Setup asks where you train, what you have there, your sport (15 to pick from, or type your own), your position, and your practice and game days.

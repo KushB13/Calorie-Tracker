@@ -8,7 +8,9 @@ export const HabitGrains: React.FC<{
   /** Token name, such as `habit-weigh` */
   color: string;
   summary: HabitSummary;
-}> = ({ title, color, summary }) => {
+  /** Days to aim for in a week */
+  goal?: number;
+}> = ({ title, color, summary, goal = HABIT_WEEK_DAYS }) => {
   const doneCount = summary.days.filter((d) => d.done).length;
   return (
     <section aria-label={`${title} habit`} className="min-w-0">
@@ -29,7 +31,7 @@ export const HabitGrains: React.FC<{
       </div>
       <div className="mt-3 text-[14px] text-ink-dim nums whitespace-nowrap">
         <span className="font-bold text-ink">
-          {summary.weekCount}/{HABIT_WEEK_DAYS}
+          {summary.weekCount}/{goal}
         </span>{' '}
         this week
       </div>

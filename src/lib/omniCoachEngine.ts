@@ -1,3 +1,5 @@
+import { describePersonForAi } from '@/lib/personForAi';
+import { getStepGoal, setStepGoal } from '@/lib/stepGoal';
 import { buildSplitDays } from '@/lib/onboardingEngine';
 import { computeAdaptiveTDEE, computeEmaWeightSeries, getTargetMacrosForDate, resolveCycledDayTargets } from '@/lib/adaptiveEngine';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
@@ -214,7 +216,8 @@ export function buildLiveAppTelemetry(userDoc: UserDocument, ctx?: OmniAppContex
     `Training Split (${userDoc.activePlan.splitName}): ${splitDayLines}`,
     `Active Workout: ${activeWorkoutSummary}`,
     `Gyms: active="${activeGym?.name || 'Default'}" | available: ${userDoc.gymProfiles.map((g) => g.name).join(', ')}`,
-    `Activity: Weekly Hard Sets ${weeklyHardSets}, Steps ${todaySteps}/${userDoc.expenditureModifiers.baselineSteps || 8000}, Water ${todayWaterMl}ml, Cardio ${todayCardioMins}m | Below-MEV Muscles: ${belowMevMuscles.slice(0, 6).map((m) => `${m.label}(${m.completedSets}/${m.mev})`).join(', ') || 'None'} | Recent Workouts: ${recentWorkoutLines || 'None'} | PRs: ${allPrs.slice(0, 3).join('; ') || 'None'}`,
+    `Activity: Weekly Hard Sets ${weeklyHardSets}, Steps ${todaySteps}/${getStepGoal(userDoc.expenditureModifiers)}, Water ${todayWaterMl}ml, Cardio ${todayCardioMins}m | Below-MEV Muscles: ${belowMevMuscles.slice(0, 6).map((m) => `${m.label}(${m.completedSets}/${m.mev})`).join(', ') || 'None'} | Recent Workouts: ${recentWorkoutLines || 'None'} | PRs: ${allPrs.slice(0, 3).join('; ') || 'None'}`,
+    `What they told us at setup:\n${describePersonForAi(userDoc)}`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -688,10 +691,10 @@ export function executeOmniCoachCommand(
       const stepsTarget = parseInt(stepGoalMatch[1], 10);
       changes.push({
         label: 'Step Target',
-        before: `${next.expenditureModifiers.baselineSteps.toLocaleString()} steps`,
+        before: `${getStepGoal(next.expenditureModifiers).toLocaleString()} steps`,
         after: `${stepsTarget.toLocaleString()} steps`,
       });
-      next.expenditureModifiers.baselineSteps = stepsTarget;
+      setStepGoal(next.expenditureModifiers, stepsTarget);
       next.profile.dailyStepBracket =
         stepsTarget >= 10000
           ? '10k+'
@@ -947,7 +950,7 @@ export function executeOmniCoachCommand(
       live.allPrs.length > 0 ? `Recent PRs: ${live.allPrs.slice(0, 3).join(', ')}.` : 'No PRs logged yet.';
 
     return {
-      reply: `Fitness & Movement Telemetry:\n• Active Split: ${userDoc.activePlan.splitName} (${userDoc.profile.weeklyLiftingDays} days/wk) • Gym: ${live.activeGym?.name || 'Default'} (${live.activeGym?.equipment.length || 0} gear items)\n• Weekly Volume: ${live.weeklyHardSets} hard sets (${live.optimalMuscles.length} muscle groups in optimal MEV–MRV)\n• Today Activity: ${live.todaySteps.toLocaleString()} / ${userDoc.expenditureModifiers.baselineSteps.toLocaleString()} steps • ${live.todayCardioMins}m cardio • ${live.todayWaterMl} ml water\n\nRecent Sessions:\n${recentStr}\n\n${needSets}\n${prText}`,
+      reply: `Fitness & Movement Telemetry:\n• Active Split: ${userDoc.activePlan.splitName} (${userDoc.profile.weeklyLiftingDays} days/wk) • Gym: ${live.activeGym?.name || 'Default'} (${live.activeGym?.equipment.length || 0} gear items)\n• Weekly Volume: ${live.weeklyHardSets} hard sets (${live.optimalMuscles.length} muscle groups in optimal MEV–MRV)\n• Today Activity: ${live.todaySteps.toLocaleString()} / ${getStepGoal(userDoc.expenditureModifiers).toLocaleString()} steps • ${live.todayCardioMins}m cardio • ${live.todayWaterMl} ml water\n\nRecent Sessions:\n${recentStr}\n\n${needSets}\n${prText}`,
       changes: [],
       references: [
         { label: 'Hard Sets', value: `${live.weeklyHardSets}/wk`, accent: 'var(--color-trend)' },
