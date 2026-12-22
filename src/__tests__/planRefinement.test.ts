@@ -99,6 +99,21 @@ describe('asking the AI', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('writes a new day summary when the setup answers change, and only then', async () => {
+    const { ai, fetchMock } = await load(answer({ headline: 'Good start', insight: 'You ate well.', focusAction: 'Drink water.' }));
+    const saved = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => saved.get(k) ?? null,
+      setItem: (k: string, v: string) => void saved.set(k, v),
+    });
+    const ask = (person: string) => ai.generateDailyBriefing({ uid: 'u', dateKey: '2026-12-22', telemetrySummary: 'x', person });
+    await ask('Sport: Soccer');
+    await ask('Sport: Soccer');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await ask('Sport: Tennis');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('leaves the plan alone when the answer is unusable', async () => {
     const { ai } = await load(answer('nothing useful'));
     expect((await ai.refinePlanWithAi(doc)).refinement).toBeNull();

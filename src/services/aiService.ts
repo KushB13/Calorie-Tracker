@@ -520,7 +520,7 @@ async function executeGeminiGenerateContent(
   return null;
 }
 
-function hashString(str: string): string {
+export function hashString(str: string): string {
   let h1 = 0x811c9dc5;
   let h2 = 0x9e3779b9;
   for (let i = 0; i < str.length; i++) {
@@ -1988,9 +1988,11 @@ export async function generateDailyBriefing(params: {
   uid: string;
   dateKey: string;
   telemetrySummary: string;
+  /** From `describePersonForAi`. Other setup answers get a new summary the same day. */
+  person?: string;
   forceRefresh?: boolean;
 }): Promise<DailyBriefingData> {
-  const cacheKey = `obsidian_daily_brief_v1_${params.uid}_${params.dateKey}`;
+  const cacheKey = `obsidian_daily_brief_v1_${params.uid}_${params.dateKey}${params.person ? `_${hashString(params.person)}` : ''}`;
   if (!params.forceRefresh) {
     try {
       const cached = localStorage.getItem(cacheKey);

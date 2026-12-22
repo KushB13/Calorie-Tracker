@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-043](#ll-043-saved-ai-notes-ignore-changed-setup-answers) | Saved AI notes ignore changed setup answers | AI |
 | [LL-042](#ll-042-ai-planner-offers-exercises-you-have-no-gear-for) | AI planner offers exercises you have no gear for | Fitness / AI |
 | [LL-041](#ll-041-removed-profile-details-come-back-after-a-reload) | Removed profile details come back after a reload | Sync |
 | [LL-040](#ll-040-suggested-answers-in-setup-never-update) | Suggested answers in setup never update | Onboarding |
@@ -85,6 +86,18 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-043: Saved AI notes ignore changed setup answers
+
+- **Seen:** 2026-12-22 · Found in review of PR [#68](https://github.com/KushB13/Calorie-Tracker/pull/68), fixed there before release
+- **Area:** AI (`ReadinessCoachCard`, `generateDailyBriefing`)
+- **Symptoms:** after changing setup answers, the recovery note and day summary could keep advice for the
+  old answers until the next day.
+- **Root cause:** the answers were added to the prompt but not to the key the saved note is stored under.
+- **Fix:** both keys now include a short code made from the answers.
+- **How to spot it:** change your sport under Change plan and see if the notes are written again.
+- **Prevention:** anything added to a prompt must also be in its cache key. `planRefinement.test.ts` checks
+  the day summary.
 
 ## LL-042: AI planner offers exercises you have no gear for
 

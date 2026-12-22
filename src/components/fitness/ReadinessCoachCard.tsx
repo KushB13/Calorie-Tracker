@@ -11,6 +11,7 @@ import {
 } from '@/lib/fitnessEngine';
 import {
   generateReadinessAssessment,
+  hashString,
   type ReadinessAssessment,
 } from '@/services/aiService';
 import { describePersonForAi } from '@/lib/personForAi';
@@ -72,20 +73,21 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
     return { recentWorkoutCount7d, weeklyHardSets, overMavMuscles, underMevMuscles };
   }, [selectedDate, workouts, weeklyVolume]);
 
-  const readinessCacheKey = `obsidian_readiness_${userDoc.uid}_${selectedDate}_${metrics.weeklyHardSets}_${metrics.recentWorkoutCount7d}_${userDoc.macroTargets.calories}_${userDoc.activePlan.goal}`;
+  const person = useMemo(() => describePersonForAi(userDoc), [userDoc]);
+  const readinessCacheKey = `obsidian_readiness_${userDoc.uid}_${selectedDate}_${metrics.weeklyHardSets}_${metrics.recentWorkoutCount7d}_${userDoc.macroTargets.calories}_${userDoc.activePlan.goal}_${hashString(person)}`;
 
   const latestRef = React.useRef({
     estimatedTDEE: adaptive.estimatedTDEE,
     targetCalories: userDoc.macroTargets.calories,
     goal: userDoc.activePlan.goal,
-    person: describePersonForAi(userDoc),
+    person,
     metrics,
   });
   latestRef.current = {
     estimatedTDEE: adaptive.estimatedTDEE,
     targetCalories: userDoc.macroTargets.calories,
     goal: userDoc.activePlan.goal,
-    person: describePersonForAi(userDoc),
+    person,
     metrics,
   };
 
