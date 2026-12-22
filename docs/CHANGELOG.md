@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## 2026-12-22
 
-### Changed ([#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM))
+### Changed ([#63](https://github.com/KushB13/Calorie-Tracker/pull/63))
 - **Every screen redesigned around layers of rock** ([#54](https://github.com/KushB13/Calorie-Tracker/issues/54), [#55](https://github.com/KushB13/Calorie-Tracker/issues/55), [#57](https://github.com/KushB13/Calorie-Tracker/issues/57), [#58](https://github.com/KushB13/Calorie-Tracker/issues/58), [#59](https://github.com/KushB13/Calorie-Tracker/issues/59)). Cards are gone. A screen opens with one big number or name, then full-width layers of data, then ground that gets darker as you scroll:
   - **Today:** meals stack up toward the target. Coach's idea for the next meal rests on top as a dotted layer.
   - **Food:** the week is one stream you tap to change day. Each meal is a band of its own protein, fat and carbs. Water is a level that rises.
@@ -33,14 +33,14 @@ _Nothing yet._
 - Setup shows a strip of layers that thickens as you answer, instead of a question count.
 - `docs/design.md` is rewritten from scratch for this design only.
 
-### Fixed ([#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM))
+### Fixed ([#63](https://github.com/KushB13/Calorie-Tracker/pull/63))
 - Starting a workout from Today opens the session planned for that day, not always the first in the plan ([`LL-033`](LESSONS-LEARNED.md)).
 - The rest timer no longer covers the top of the workout screen ([`LL-034`](LESSONS-LEARNED.md)).
 - New screens open at their top, going back returns to where you were, and tapping the current tab leaves a deeper screen ([`LL-037`](LESSONS-LEARNED.md)).
 - Daily burn is the same number on Today, Plan and Trends ([`LL-035`](LESSONS-LEARNED.md)).
 - Sleeping under 6 hours now slows the pace of weight loss, as setup always said it would ([`LL-036`](LESSONS-LEARNED.md)).
 
-### Removed ([#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM))
+### Removed ([#63](https://github.com/KushB13/Calorie-Tracker/pull/63))
 - The setup question about syncing a health app, because there is no such feature.
 - Cards, rings and icon sets of the old look, and their styles. Tests of the old look were replaced by tests of the new one that check at least as much.
 

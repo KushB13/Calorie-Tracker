@@ -60,7 +60,7 @@ Owner-approved visual overhaul. The owner asked for every screen to be redesigne
 
 - [x] **Foundation: tokens, typeface, motion, shared components:** ([Issue #53](https://github.com/KushB13/Calorie-Tracker/issues/53) · [PR #61](https://github.com/KushB13/Calorie-Tracker/pull/61))
 - [x] **Coach (replaces Pixel Buddy):** ([Issue #56](https://github.com/KushB13/Calorie-Tracker/issues/56) · [PR #62](https://github.com/KushB13/Calorie-Tracker/pull/62))
-- [x] **Every screen redrawn as layers, and `docs/design.md` rewritten:** ([Issue #55](https://github.com/KushB13/Calorie-Tracker/issues/55), [Issue #57](https://github.com/KushB13/Calorie-Tracker/issues/57) · [PR #PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM))
+- [x] **Every screen redrawn as layers, and `docs/design.md` rewritten:** ([Issue #55](https://github.com/KushB13/Calorie-Tracker/issues/55), [Issue #57](https://github.com/KushB13/Calorie-Tracker/issues/57) · [PR #63](https://github.com/KushB13/Calorie-Tracker/pull/63))
 
 Left to do from the original steps:
 

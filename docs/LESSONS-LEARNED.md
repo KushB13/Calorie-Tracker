@@ -83,7 +83,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-037: A new screen opens halfway down
 
-- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM)
+- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#63](https://github.com/KushB13/Calorie-Tracker/pull/63)
 - **Area:** UI (`src/App.tsx`, `src/components/layout/useScreenScroll.ts`)
 - **Symptoms:** opening Trends from low down on Plan, or changing tab after scrolling, showed the
   middle of the next screen. Tapping the current tab inside a deeper screen did nothing.
@@ -96,7 +96,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-036: Short sleep does not slow the plan
 
-- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM)
+- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#63](https://github.com/KushB13/Calorie-Tracker/pull/63)
 - **Area:** Setup (`src/lib/onboardingEngine.ts`)
 - **Symptoms:** someone who answered that they sleep under 6 hours got the same pace of weight loss as everyone else, with no note about recovery.
 - **Root cause:** the question saves `<6`, but the plan compared it with `<6h`. The existing test used `<6h` too, so it passed.
@@ -106,7 +106,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-035: Daily burn differs between screens
 
-- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM)
+- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#63](https://github.com/KushB13/Calorie-Tracker/pull/63)
 - **Area:** Analytics (`src/components/analytics/AnalyticsScreen.tsx`)
 - **Symptoms:** Trends showed a slightly different daily burn from Today and Plan on the same day.
 - **Root cause:** Trends took the last point of the smoothed history, while the other screens called `computeAdaptiveTDEE` directly.
@@ -116,7 +116,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-034: Rest timer covers the workout header
 
-- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM)
+- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#63](https://github.com/KushB13/Calorie-Tracker/pull/63)
 - **Area:** Fitness (`src/components/layout/AppShell.tsx`)
 - **Symptoms:** while resting between sets, a floating timer sat on top of the elapsed time and the Finish button.
 - **Root cause:** the timer was pinned to the top of the screen, which the workout header also uses.
@@ -126,7 +126,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-033: Start workout opens the wrong session
 
-- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM)
+- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#63](https://github.com/KushB13/Calorie-Tracker/pull/63)
 - **Area:** Fitness (`src/components/fitness/FitnessScreen.tsx`, `src/lib/fitnessEngine.ts`)
 - **Symptoms:** **Start workout** in the `+` menu always opened the first session of the plan, whatever day it was.
 - **Root cause:** it used `splitDays[0]`.
