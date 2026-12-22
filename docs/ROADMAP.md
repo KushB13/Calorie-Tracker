@@ -58,7 +58,7 @@ Completed and merged on `main`:
 
 Owner-approved visual overhaul. Build in this order, one issue and PR each. Rules are in [`docs/design.md`](design.md).
 
-- [x] **Foundation: tokens, typeface, motion, shared components:** ([Issue #53](https://github.com/KushB13/Calorie-Tracker/issues/53) · [PR #PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM))
+- [x] **Foundation: tokens, typeface, motion, shared components:** ([Issue #53](https://github.com/KushB13/Calorie-Tracker/issues/53) · [PR #61](https://github.com/KushB13/Calorie-Tracker/pull/61))
 - [ ] **Dashboard and navigation:** ([Issue #54](https://github.com/KushB13/Calorie-Tracker/issues/54))
 - [ ] **Food Log and logging:** ([Issue #55](https://github.com/KushB13/Calorie-Tracker/issues/55))
 - [ ] **AI coach:** ([Issue #56](https://github.com/KushB13/Calorie-Tracker/issues/56))

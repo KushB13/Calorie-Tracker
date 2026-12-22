@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## 2026-12-22
 
-### Changed ([#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM))
+### Changed ([#61](https://github.com/KushB13/Calorie-Tracker/pull/61))
 - **New look, step 1 of 8: Strata foundation** ([#53](https://github.com/KushB13/Calorie-Tracker/issues/53)). The app has its own visual identity instead of one modelled on another product:
   - **Colours:** dark aubergine surfaces, with one colour each for protein, fat and carbs. About 1,700 colours that were written into individual components now come from one file, `src/styles/tokens.css`.
   - **Typeface:** one font, Mona Sans, replaces three. It ships with the app, so nothing is requested from Google Fonts.
@@ -30,10 +30,10 @@ _Nothing yet._
   - **Bottom bar, logo and favicon** redrawn. The logo is a stone with three macro layers.
 - Rewrote [`docs/design.md`](design.md) and added the redesign steps to [`docs/ROADMAP.md`](ROADMAP.md).
 
-### Fixed ([#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM))
+### Fixed ([#61](https://github.com/KushB13/Calorie-Tracker/pull/61))
 - Bottom sheets now follow your finger when you drag them down to close ([`LL-029`](LESSONS-LEARNED.md)). Before, the sheet stayed still until you let go.
 
-### Infrastructure ([#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM))
+### Infrastructure ([#61](https://github.com/KushB13/Calorie-Tracker/pull/61))
 - Added `@fontsource-variable/mona-sans` (the font files, SIL Open Font License).
 - Added tests for text contrast on every surface, hard-coded colours, missing colour tokens, third-party fonts and reduced motion, plus a browser test for dragging sheets. Tests that pinned the old colours and capital-letter titles now check the new design, and title checks look for the actual heading.
 

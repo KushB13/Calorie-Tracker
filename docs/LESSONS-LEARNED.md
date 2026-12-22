@@ -75,7 +75,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-029: Bottom sheet does not follow the finger while dragging
 
-- **Seen:** 2026-12-22 · Issue [#53](https://github.com/KushB13/Calorie-Tracker/issues/53) · Fixed in PR [#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM)
+- **Seen:** 2026-12-22 · Issue [#53](https://github.com/KushB13/Calorie-Tracker/issues/53) · Fixed in PR [#61](https://github.com/KushB13/Calorie-Tracker/pull/61)
 - **Area:** UI (`src/index.css`, `src/components/ui/BottomSheetModal.tsx`)
 - **Symptoms:** dragging a sheet's handle did nothing visible. The sheet stayed put, then closed if
   the drag was long enough. The code set the right `transform`, so it looked correct in review.
