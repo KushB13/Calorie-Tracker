@@ -169,31 +169,31 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
 
   return (
     <div className="flex flex-col min-h-full">
-      {/* Upper MacroFactor Matte Charcoal Header Stage (#1B1B1B) */}
+      {/* Upper Matte Charcoal Header Stage */}
       <div className="px-4 pt-5 pb-4 space-y-3.5">
         <header className="flex items-center justify-between gap-2">
           <div>
-            <h1 className="mf-display-title text-[21px]">FITNESS</h1>
-            <p className="text-[12px] text-[#B0B0B0] mt-0.5">{userDoc.activePlan.splitName}</p>
+            <h1 className="mf-display-title text-[27px] leading-tight">Fitness</h1>
+            <p className="text-[12px] text-ink-dim mt-0.5">{userDoc.activePlan.splitName}</p>
           </div>
           <button
             type="button"
             onClick={() => setCardioOpen(true)}
-            className="mf-press h-9 px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="mf-press h-9 px-3.5 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-ink text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Footprints className="w-3.5 h-3.5 text-[#50B87F]" />
+            <Footprints className="w-3.5 h-3.5 text-carbs" />
             <span>Cardio</span>
           </button>
         </header>
 
         {/* Gym Profile Pill Strip & Today's Activity Summary */}
-        <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5">
+        <div className="p-3.5 rounded-2xl bg-surface-1 border border-hairline space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#B0B0B0]">
-              <Building2 className="w-3.5 h-3.5 text-[#7A7A7A]" />
+            <div className="flex items-center gap-1.5 text-[12px] font-medium text-ink-dim">
+              <Building2 className="w-3.5 h-3.5 text-ink-faint" />
               <span>Active Gym Profile</span>
             </div>
-            <span className="text-[12px] tabular-telemetry text-[#50B87F]">
+            <span className="text-[12px] nums text-carbs">
               {(todayLog?.steps || 0).toLocaleString()} steps •{' '}
               {(todayLog?.cardioSessions || []).reduce((s, c) => s + c.durationMinutes, 0)}m
             </span>
@@ -206,8 +206,8 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                 onClick={() => setActiveGymProfile(gym.id)}
                 className={`px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium border cursor-pointer transition-colors ${
                   gym.id === activeGym?.id
-                    ? 'bg-white text-[#121212] border-white font-semibold'
-                    : 'bg-[#2B2B2B] border-[#343434] text-[#DCDCDC] hover:text-white'
+                    ? 'bg-ink text-on-ink border-ink font-semibold'
+                    : 'bg-surface-2 border-edge text-ink-soft hover:text-ink'
                 }`}
               >
                 {gym.name}
@@ -217,8 +217,8 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
         </div>
       </div>
 
-      {/* Lower Deep Matte Stage (#121212) — flat two-tone split matching Dashboard & Strategy */}
-      <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-5 pb-6 space-y-4">
+      {/* Lower Deep Matte Stage — flat two-tone split matching Dashboard & Strategy */}
+      <div className="flex-1 bg-deep border-t border-hairline px-4 pt-5 pb-6 space-y-4">
         {!activeWorkout && <TargetMusclesStrip muscles={targetMuscles} />}
 
         {/* Active Workout Logger OR Split Launcher */}
@@ -238,17 +238,17 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => setSplitArchitectOpen(true)}
-                  className="mf-press inline-flex items-center gap-1 px-3.5 py-1.5 min-h-[36px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-medium text-white cursor-pointer"
+                  className="mf-press inline-flex items-center gap-1 px-3.5 py-1.5 min-h-[36px] rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-medium text-ink cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-white" />
+                  <Sparkles className="w-3.5 h-3.5 text-ink" />
                   AI Split
                 </button>
                 <button
                   type="button"
                   onClick={() => launchSplitWorkout(undefined)}
-                  className="mf-press inline-flex items-center gap-1 px-3.5 py-1.5 min-h-[36px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-medium text-white cursor-pointer"
+                  className="mf-press inline-flex items-center gap-1 px-3.5 py-1.5 min-h-[36px] rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-medium text-ink cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5 text-white" />
+                  <Plus className="w-3.5 h-3.5 text-ink" />
                   Freeform
                 </button>
               </div>
@@ -258,16 +258,16 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
               {userDoc.activePlan.splitDays.map((day) => (
                 <div
                   key={day.id}
-                  className="p-3.5 rounded-2xl bg-[#1B1B1B] border border-[#2A2A2A] flex flex-col justify-between gap-3"
+                  className="p-3.5 rounded-2xl bg-canvas-alt border border-hairline flex flex-col justify-between gap-3"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[14px] font-semibold text-white">{day.name}</span>
-                      <span className="text-[12px] tabular-telemetry text-[#A882F6]">
+                      <span className="text-[14px] font-semibold text-ink">{day.name}</span>
+                      <span className="text-[12px] nums text-trend">
                         ~{day.estimatedMinutes}m
                       </span>
                     </div>
-                    <p className="text-[12px] text-[#B0B0B0] mt-0.5">{day.focus}</p>
+                    <p className="text-[12px] text-ink-dim mt-0.5">{day.focus}</p>
                   </div>
                   <button
                     type="button"
@@ -304,7 +304,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
               No completed workouts yet—start a session above to track e1RM &amp; PRs.
             </div>
           ) : (
-            <div className="divide-y divide-[#2A2A2A]">
+            <div className="divide-y divide-hairline">
               {recentWorkouts.map((w) => {
                 const confirming = confirmDeleteId === w.id;
                 return (
@@ -313,9 +313,9 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                       type="button"
                       onClick={() => setInspectingWorkout(w)}
                       aria-label={`Inspect ${w.splitDayName}`}
-                      className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-xl hover:bg-[#222222] -mx-1 px-1 py-1 transition-colors cursor-pointer"
+                      className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-xl hover:bg-surface-1 -mx-1 px-1 py-1 transition-colors cursor-pointer"
                     >
-                      <div className="w-9 h-9 rounded-xl bg-[#A882F6]/15 flex items-center justify-center text-[#A882F6] shrink-0">
+                      <div className="w-9 h-9 rounded-xl bg-trend/15 flex items-center justify-center text-trend shrink-0">
                         <Dumbbell className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
@@ -325,14 +325,14 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                             <span
                               title={w.prsHit.map((pr) => pr.label).join('\n')}
                               aria-label={w.prsHit.map((pr) => pr.label).join(', ')}
-                              className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/35 text-[#F8D053] text-[12px] font-semibold tabular-telemetry shrink-0"
+                              className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-full bg-fat/15 border border-fat/35 text-fat text-[12px] font-semibold nums shrink-0"
                             >
                               <Award className="w-3.5 h-3.5" aria-hidden="true" />
                               {w.prsHit.length} {w.prsHit.length === 1 ? 'PR' : 'PRs'}
                             </span>
                           )}
                         </div>
-                        <div className="text-[12.5px] tabular-telemetry text-[#B0B0B0] mt-0.5">
+                        <div className="text-[12.5px] nums text-ink-dim mt-0.5">
                           {formatShortDate(w.date)} • {w.exercises.length} ex • {w.hardSetsCount}{' '}
                           sets • {w.durationMinutes}m
                         </div>
@@ -345,7 +345,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="min-h-[36px] px-2.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[12.5px] font-semibold text-white cursor-pointer"
+                            className="min-h-[36px] px-2.5 rounded-full bg-surface-2 hover:bg-surface-3 text-[12.5px] font-semibold text-ink cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -356,21 +356,21 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                               setConfirmDeleteId(null);
                             }}
                             aria-label={`Confirm delete ${w.splitDayName}`}
-                            className="min-h-[36px] px-3 rounded-full bg-white hover:opacity-90 text-[12.5px] font-semibold text-[#121212] cursor-pointer"
+                            className="min-h-[36px] px-3 rounded-full bg-ink hover:opacity-90 text-[12.5px] font-semibold text-on-ink cursor-pointer"
                           >
                             Confirm
                           </button>
                         </>
                       ) : (
                         <>
-                          <span className="text-[13px] tabular-telemetry font-semibold text-white">
+                          <span className="text-[13px] nums font-semibold text-ink">
                             {formatVolume(w.totalVolumeKg, userDoc.profile.unitSystem)}
                           </span>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(w.id)}
                             aria-label="Delete workout"
-                            className="w-9 h-9 rounded-full flex items-center justify-center text-[#8E8E8E] hover:text-white hover:bg-[#2B2B2B] cursor-pointer"
+                            className="w-9 h-9 rounded-full flex items-center justify-center text-ink-faint hover:text-ink hover:bg-surface-2 cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

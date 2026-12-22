@@ -46,7 +46,7 @@ export const FoodLogDateNav: React.FC = () => {
   }, [weekKeys, userDoc, workouts, dailyLogs]);
 
   const stepButton =
-    'mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-white cursor-pointer disabled:opacity-35 disabled:cursor-default';
+    'mf-press w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink cursor-pointer disabled:opacity-35 disabled:cursor-default';
 
   return (
     <div className="space-y-3">
@@ -62,7 +62,7 @@ export const FoodLogDateNav: React.FC = () => {
         <span
           aria-live="polite"
           data-testid="food-log-date"
-          className="min-w-[120px] text-center text-[15px] font-semibold text-white tabular-telemetry"
+          className="min-w-[120px] text-center text-[15px] font-semibold text-ink nums"
         >
           {formatRelativeDayLabel(selectedDate, todayKey)}
         </span>
@@ -113,8 +113,8 @@ export const FoodLogDateNav: React.FC = () => {
                     width={PILL_W - RING}
                     height={PILL_H - RING}
                     rx={(PILL_W - RING) / 2}
-                    fill={active ? '#2B2B2B' : 'transparent'}
-                    stroke="#2B2B2B"
+                    fill={active ? 'var(--color-surface-2)' : 'transparent'}
+                    stroke="var(--color-surface-2)"
                     strokeWidth={RING}
                   />
                   {pct > 0 && (
@@ -134,14 +134,14 @@ export const FoodLogDateNav: React.FC = () => {
                     />
                   )}
                 </svg>
-                <span className="relative text-[12px] font-bold text-[#B0B0B0]">{dayLetter}</span>
-                <span className="relative text-[12px] font-bold text-white tabular-telemetry">
+                <span className="relative text-[12px] font-bold text-ink-dim">{dayLetter}</span>
+                <span className="relative text-[12px] font-bold text-ink nums">
                   {formatDayNumber(dateKey)}
                 </span>
               </button>
               <span
                 aria-hidden="true"
-                className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : 'bg-transparent'}`}
+                className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-ink' : 'bg-transparent'}`}
               />
             </div>
           );

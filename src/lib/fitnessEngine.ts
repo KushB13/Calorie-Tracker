@@ -448,9 +448,9 @@ export function buildRirBlock(
 
 /** Badge colours from `src/styles/tokens.css`: 0–1 RIR red, 2 amber, 3+ yellow with dark ink. */
 export function rirBadgeColors(rir: number): { background: string; ink: string } {
-  if (rir <= 1) return { background: 'var(--color-rir-1)', ink: '#FFFFFF' };
-  if (rir === 2) return { background: 'var(--color-rir-2)', ink: '#121212' };
-  return { background: 'var(--color-rir-3)', ink: '#121212' };
+  if (rir <= 1) return { background: 'var(--color-rir-1)', ink: 'var(--color-on-ink)' };
+  if (rir === 2) return { background: 'var(--color-rir-2)', ink: 'var(--color-on-ink)' };
+  return { background: 'var(--color-rir-3)', ink: 'var(--color-on-ink)' };
 }
 
 /**

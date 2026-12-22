@@ -327,7 +327,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
           reject(new Error('Canvas context unavailable.'));
           return;
         }
-        ctx.fillStyle = '#1B1B1B';
+        ctx.fillStyle = 'var(--color-canvas-alt)';
         ctx.fillRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
         resolve(canvas.toDataURL('image/jpeg', quality));
@@ -402,23 +402,23 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
   ];
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#121212]">
-      {/* Sticky Top Header (#181818 — matches DASHBOARD, STRATEGY) */}
-      <header className="sticky top-0 z-20 bg-[var(--bg-canvas)]/95 backdrop-blur-md border-b border-[#262626] px-4 h-16 flex items-center justify-between gap-2">
+    <div className="min-h-dvh flex flex-col bg-deep">
+      {/* Sticky Top Header */}
+      <header className="sticky top-0 z-20 bg-canvas/95 backdrop-blur-md border-b border-hairline px-4 h-16 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-white cursor-pointer transition-colors"
+          className="w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink cursor-pointer transition-colors"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
-        <h1 className="mf-display-title text-[17px]">PROFILE</h1>
+        <h1 className="mf-display-title text-[20px]">Profile</h1>
         <button
           type="button"
           onClick={() => void performSignOut()}
           aria-label="Sign Out"
-          className="w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-[#DCDCDC] hover:text-white cursor-pointer transition-colors"
+          className="w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink-soft hover:text-ink cursor-pointer transition-colors"
         >
           <LogOut className="w-4 h-4" />
         </button>
@@ -426,24 +426,24 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
 
       {/* Saved Confirmation Toast */}
       {savedToast && (
-        <div className="fixed top-18 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-full bg-[#50B87F] text-[#121212] text-[12.5px] font-semibold shadow-xl inline-flex items-center gap-1.5">
+        <div className="fixed top-18 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-full bg-carbs text-on-ink text-[12.5px] font-semibold shadow-xl inline-flex items-center gap-1.5">
           <Check className="w-3.5 h-3.5 stroke-[2.5]" />
           <span>{savedToast}</span>
         </div>
       )}
 
-      {/* Upper Identity Banner (#181818) */}
-      <div className="bg-[var(--bg-canvas)] px-4 pt-4 pb-4 space-y-3 border-b border-[#262626]">
+      {/* Upper Identity Banner */}
+      <div className="bg-canvas px-4 pt-4 pb-4 space-y-3 border-b border-hairline">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-12 h-12 rounded-full bg-[#2B2B2B] border border-[#444444] flex items-center justify-center text-white font-bold text-[18px] shrink-0">
+          <div className="w-12 h-12 rounded-full bg-surface-2 border border-edge-strong flex items-center justify-center text-ink font-bold text-[18px] shrink-0">
             {(userDoc.profile.displayName || 'A').charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <div className="text-[18px] font-bold text-white truncate">
+            <div className="text-[18px] font-bold text-ink truncate">
               {userDoc.profile.displayName}
             </div>
-            <div className="text-[13px] text-[#B0B0B0] truncate">{userDoc.profile.email}</div>
-            <div className="text-[12.5px] tabular-telemetry text-[#B0B0B0] mt-0.5">
+            <div className="text-[13px] text-ink-dim truncate">{userDoc.profile.email}</div>
+            <div className="text-[12.5px] nums text-ink-dim mt-0.5">
               {formatWeight(userDoc.profile.currentWeightKg, unitSystem)} •{' '}
               {formatHeight(userDoc.profile.heightCm, unitSystem)} • {userDoc.profile.age}y
             </div>
@@ -473,9 +473,9 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         {section === 'goals' && (
           <>
             {/* Primary Goal Selector */}
-            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
-              <div className="flex items-center gap-2 text-[14px] font-semibold text-white">
-                <Target className="w-4 h-4 text-[#5B9DF9]" />
+            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
+              <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+                <Target className="w-4 h-4 text-calories" />
                 <span>Primary Goal</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -488,8 +488,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                       onClick={() => handleSelectGoal(g.id)}
                       className={`h-10 px-3 rounded-xl text-[12.5px] font-medium border text-left cursor-pointer transition-colors ${
                         active
-                          ? 'bg-white text-[#121212] border-white font-semibold'
-                          : 'bg-[#262626] border-[#343434] text-[#DCDCDC] hover:text-white'
+                          ? 'bg-ink text-on-ink border-ink font-semibold'
+                          : 'bg-surface-inset border-edge text-ink-soft hover:text-ink'
                       }`}
                     >
                       {g.label}
@@ -498,9 +498,9 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 })}
               </div>
 
-              <div className="pt-2 border-t border-[#2A2A2A] space-y-3">
+              <div className="pt-2 border-t border-hairline space-y-3">
                 <div>
-                  <div className="text-[12px] text-[#B0B0B0] mb-1.5">Coaching Mode</div>
+                  <div className="text-[12px] text-ink-dim mb-1.5">Coaching Mode</div>
                   <SegmentedControl<ProgramMode>
                     fullWidth
                     size="sm"
@@ -515,7 +515,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 </div>
 
                 <div>
-                  <div className="text-[12px] text-[#B0B0B0] mb-1.5">Weekly Check-In Day</div>
+                  <div className="text-[12px] text-ink-dim mb-1.5">Weekly Check-In Day</div>
                   <div className="grid grid-cols-7 gap-1">
                     {CHECKIN_DAYS.map((day) => {
                       const active =
@@ -535,8 +535,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                           }
                           className={`py-1.5 min-h-[36px] rounded-full text-[13px] font-medium text-center cursor-pointer ${
                             active
-                              ? 'bg-white text-[#121212] font-semibold'
-                              : 'bg-[#262626] text-[#B0B0B0] hover:text-white'
+                              ? 'bg-ink text-on-ink font-semibold'
+                              : 'bg-surface-inset text-ink-dim hover:text-ink'
                           }`}
                         >
                           {day.slice(0, 3)}
@@ -548,8 +548,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
 
                 <div className="flex items-center justify-between pt-1">
                   <div>
-                    <div className="text-[13px] font-medium text-white">Calorie Cycling</div>
-                    <div className="text-[12px] text-[#B0B0B0]">
+                    <div className="text-[13px] font-medium text-ink">Calorie Cycling</div>
+                    <div className="text-[12px] text-ink-dim">
                       {userDoc.activePlan.calorieCyclingEnabled
                         ? '+150 kcal training / -150 kcal rest'
                         : 'Even daily calorie distribution'}
@@ -571,8 +571,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                     }
                     className={`px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-semibold cursor-pointer ${
                       userDoc.activePlan.calorieCyclingEnabled
-                        ? 'bg-white text-[#121212]'
-                        : 'bg-[#2B2B2B] text-[#B0B0B0]'
+                        ? 'bg-ink text-on-ink'
+                        : 'bg-surface-2 text-ink-dim'
                     }`}
                   >
                     {userDoc.activePlan.calorieCyclingEnabled ? 'Shifted' : 'Even'}
@@ -584,24 +584,24 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
             {/* Direct Identity, Goal Weight & Macro Editor */}
             <form
               onSubmit={handleSaveIdentityAndMacros}
-              className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3.5"
+              className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3.5"
             >
-              <div className="flex items-center gap-2 text-[14px] font-semibold text-white">
-                <User className="w-4 h-4 text-[#A882F6]" />
+              <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+                <User className="w-4 h-4 text-trend" />
                 <span>Profile &amp; Daily Macro Targets</span>
               </div>
 
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-2">
                   <label htmlFor="profile-display-name" className="type-micro-label block mb-1">
-                    DISPLAY NAME
+                    Display name
                   </label>
                   <input
                     id="profile-display-name"
                     type="text"
                     value={nameDraft}
                     onChange={(e) => setNameDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-[#262626] border border-[#343434] text-[13px] text-white"
+                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge text-[13px] text-ink"
                   />
                 </div>
                 <div>
@@ -613,7 +613,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                     type="number"
                     value={ageDraft}
                     onChange={(e) => setAgeDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-[#262626] border border-[#343434] tabular-telemetry text-[13px] text-white"
+                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge nums text-[13px] text-ink"
                   />
                 </div>
               </div>
@@ -621,7 +621,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label htmlFor="profile-goal-weight" className="type-micro-label block mb-1">
-                    GOAL WEIGHT ({wtUnit.toUpperCase()})
+                    Goal weight ({wtUnit})
                   </label>
                   <input
                     id="profile-goal-weight"
@@ -630,58 +630,58 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                     placeholder="Optional"
                     value={goalWeightDraft}
                     onChange={(e) => setGoalWeightDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-[#262626] border border-[#343434] tabular-telemetry text-[13px] text-white"
+                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge nums text-[13px] text-ink"
                   />
                 </div>
                 <div>
                   <label htmlFor="profile-calories" className="type-micro-label block mb-1">
-                    CALORIES (KCAL)
+                    Calories (kcal)
                   </label>
                   <input
                     id="profile-calories"
                     type="number"
                     value={calDraft}
                     onChange={(e) => setCalDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-[#262626] border border-[#343434] tabular-telemetry text-[13px] text-[#5B9DF9] font-semibold"
+                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge nums text-[13px] text-calories font-semibold"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label htmlFor="profile-protein" className="type-micro-label block mb-1 text-[#F5805B]">
-                    PROTEIN (G)
+                  <label htmlFor="profile-protein" className="type-micro-label block mb-1 text-protein">
+                    Protein (g)
                   </label>
                   <input
                     id="profile-protein"
                     type="number"
                     value={protDraft}
                     onChange={(e) => setProtDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-[#262626] border border-[#343434] tabular-telemetry text-[13px] text-white"
+                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge nums text-[13px] text-ink"
                   />
                 </div>
                 <div>
-                  <label htmlFor="profile-carbs" className="type-micro-label block mb-1 text-[#50B87F]">
-                    CARBS (G)
+                  <label htmlFor="profile-carbs" className="type-micro-label block mb-1 text-carbs">
+                    Carbs (g)
                   </label>
                   <input
                     id="profile-carbs"
                     type="number"
                     value={carbDraft}
                     onChange={(e) => setCarbDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-[#262626] border border-[#343434] tabular-telemetry text-[13px] text-white"
+                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge nums text-[13px] text-ink"
                   />
                 </div>
                 <div>
-                  <label htmlFor="profile-fat" className="type-micro-label block mb-1 text-[#F8D053]">
-                    FAT (G)
+                  <label htmlFor="profile-fat" className="type-micro-label block mb-1 text-fat">
+                    Fat (g)
                   </label>
                   <input
                     id="profile-fat"
                     type="number"
                     value={fatDraft}
                     onChange={(e) => setFatDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-[#262626] border border-[#343434] tabular-telemetry text-[13px] text-white"
+                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge nums text-[13px] text-ink"
                   />
                 </div>
               </div>
@@ -702,14 +702,14 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         {section === 'preferences' && (
           <>
             {/* Units & Cycle Tracking */}
-            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-4">
-              <div className="flex items-center gap-2 text-[14px] font-semibold text-white">
-                <Sliders className="w-4 h-4 text-[#5B9DF9]" />
+            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-4">
+              <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+                <Sliders className="w-4 h-4 text-calories" />
                 <span>Units &amp; App Preferences</span>
               </div>
 
               <div>
-                <div className="text-[12px] text-[#B0B0B0] mb-1.5">Measurement Units</div>
+                <div className="text-[12px] text-ink-dim mb-1.5">Measurement Units</div>
                 <SegmentedControl<UnitSystem>
                   fullWidth
                   size="sm"
@@ -722,10 +722,10 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-[#2A2A2A]">
+              <div className="flex items-center justify-between pt-2 border-t border-hairline">
                 <div>
-                  <div className="text-[13px] font-medium text-white">Cycle Phase Tagging</div>
-                  <div className="text-[12px] text-[#B0B0B0]">Optional neutral daily tags</div>
+                  <div className="text-[13px] font-medium text-ink">Cycle Phase Tagging</div>
+                  <div className="text-[12px] text-ink-dim">Optional neutral daily tags</div>
                 </div>
                 <InvertedToggleSwitch
                   checked={userDoc.cycleTrackingEnabled}
@@ -735,8 +735,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
               </div>
 
               {/* Quick-Action Dock Shortcuts */}
-              <div className="pt-2 border-t border-[#2A2A2A] space-y-2">
-                <div className="text-[12px] text-[#B0B0B0]">Quick-Capture Dock Shortcuts</div>
+              <div className="pt-2 border-t border-hairline space-y-2">
+                <div className="text-[12px] text-ink-dim">Quick-Capture Dock Shortcuts</div>
                 <div className="flex flex-wrap gap-1.5">
                   {shortcutMeta.map((item) => {
                     const enabled = userDoc.shortcutsConfig[item.key];
@@ -752,8 +752,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                         }
                         className={`px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium border cursor-pointer ${
                           enabled
-                            ? 'bg-white text-[#121212] border-white font-semibold'
-                            : 'bg-[#262626] border-[#343434] text-[#B0B0B0]'
+                            ? 'bg-ink text-on-ink border-ink font-semibold'
+                            : 'bg-surface-inset border-edge text-ink-dim'
                         }`}
                       >
                         {item.label}
@@ -765,9 +765,9 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
             </div>
 
             {/* Pixel Buddy Companion (5 Avatars + Roaming Toggle) */}
-            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3.5">
+            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3.5">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-[14px] font-semibold text-white">
+                <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
                   <Sparkles
                     className="w-4 h-4"
                     style={{ color: BUDDY_SPRITES[buddySpecies].accent }}
@@ -780,7 +780,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                   onChange={() => setBuddyRoamEnabled(!buddyRoamEnabled)}
                 />
               </div>
-              <p className="text-[12px] text-[#B0B0B0]">
+              <p className="text-[12px] text-ink-dim">
                 Choose your 2D pixel companion. Tap your buddy on any screen to chat, ask coaching
                 questions, or update your plan directly.
               </p>
@@ -788,18 +788,18 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
             </div>
 
             {/* Dietary Guardrails & Allergies */}
-            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3.5">
-              <div className="flex items-center gap-2 text-[14px] font-semibold text-white">
-                <ShieldCheck className="w-4 h-4 text-[#50B87F]" />
+            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3.5">
+              <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+                <ShieldCheck className="w-4 h-4 text-carbs" />
                 <span>Dietary Guardrails &amp; Exclusions</span>
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-xl bg-[#262626] border border-[#343434]">
+              <div className="flex items-center justify-between p-3 rounded-xl bg-surface-inset border border-edge">
                 <div className="pr-2">
-                  <div className="text-[13px] font-medium text-white">
+                  <div className="text-[13px] font-medium text-ink">
                     Strict No Meat, Fish, or Eggs
                   </div>
-                  <div className="text-[12px] text-[#B0B0B0]">
+                  <div className="text-[12px] text-ink-dim">
                     Dairy allowed • filters food search &amp; AI logs
                   </div>
                 </div>
@@ -836,8 +836,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                       }
                       className={`px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium border cursor-pointer ${
                         active
-                          ? 'bg-white text-[#121212] border-white font-semibold'
-                          : 'bg-[#262626] border-[#343434] text-[#B0B0B0]'
+                          ? 'bg-ink text-on-ink border-ink font-semibold'
+                          : 'bg-surface-inset border-edge text-ink-dim'
                       }`}
                     >
                       {opt.label}
@@ -848,7 +848,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
 
               {/* Allergies */}
               <div className="space-y-2 pt-1">
-                <div className="text-[12px] text-[#B0B0B0]">Allergies &amp; Excluded Foods</div>
+                <div className="text-[12px] text-ink-dim">Allergies &amp; Excluded Foods</div>
                 <form onSubmit={handleAddAllergy} className="flex gap-2">
                   <input
                     type="text"
@@ -856,11 +856,11 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                     placeholder="Add allergy (e.g. Peanuts, Soy)..."
                     value={allergyDraft}
                     onChange={(e) => setAllergyDraft(e.target.value)}
-                    className="flex-1 h-9 px-3 rounded-xl bg-[#262626] border border-[#343434] text-[12.5px] text-white placeholder:text-[#9E9E9E]"
+                    className="flex-1 h-9 px-3 rounded-xl bg-surface-inset border border-edge text-[12.5px] text-ink placeholder:text-ink-faint"
                   />
                   <button
                     type="submit"
-                    className="h-9 px-3 rounded-xl bg-[#2B2B2B] hover:bg-[#353535] text-white text-[13px] inline-flex items-center gap-1 cursor-pointer"
+                    className="h-9 px-3 rounded-xl bg-surface-2 hover:bg-surface-3 text-ink text-[13px] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add
                   </button>
@@ -870,14 +870,14 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                     {userDoc.profile.allergies.map((a) => (
                       <span
                         key={a}
-                        className="inline-flex items-center min-h-[36px] pl-3.5 pr-1 rounded-full bg-[#262626] border border-[#343434] text-[13px] font-medium text-white"
+                        className="inline-flex items-center min-h-[36px] pl-3.5 pr-1 rounded-full bg-surface-inset border border-edge text-[13px] font-medium text-ink"
                       >
                         {a}
                         <button
                           type="button"
                           onClick={() => handleRemoveAllergy(a)}
                           aria-label={`Remove ${a}`}
-                          className="w-9 h-9 rounded-full inline-flex items-center justify-center text-[#B0B0B0] hover:text-white hover:bg-[#343434] cursor-pointer"
+                          className="w-9 h-9 rounded-full inline-flex items-center justify-center text-ink-dim hover:text-ink hover:bg-surface-3 cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -889,14 +889,14 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
             </div>
 
             {/* Pinned Priority Micronutrients */}
-            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5">
+            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-2.5">
               <div className="flex items-center justify-between">
-                <div className="text-[14px] font-semibold text-white">Pinned Micronutrients</div>
-                <span className="text-[12px] tabular-telemetry text-[#5B9DF9]">
+                <div className="text-[14px] font-semibold text-ink">Pinned Micronutrients</div>
+                <span className="text-[12px] nums text-calories">
                   {userDoc.priorityMicronutrients.length} pinned
                 </span>
               </div>
-              <p className="text-[12px] text-[#B0B0B0]">
+              <p className="text-[12px] text-ink-dim">
                 Highlight key nutrients at the top of your 84-micronutrient lab view.
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -911,8 +911,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                       onClick={() => handleTogglePriorityMicro(key)}
                       className={`px-3.5 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium border cursor-pointer transition-colors ${
                         pinned
-                          ? 'bg-white text-[#121212] border-white font-semibold'
-                          : 'bg-[#262626] border-[#343434] text-[#B0B0B0] hover:text-white'
+                          ? 'bg-ink text-on-ink border-ink font-semibold'
+                          : 'bg-surface-inset border-edge text-ink-dim hover:text-ink'
                       }`}
                     >
                       {def.shortName}
@@ -929,13 +929,13 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         {/* ================================================================= */}
         {section === 'training' && (
           <>
-            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
-              <div className="flex items-center gap-2 text-[14px] font-semibold text-white">
-                <Dumbbell className="w-4 h-4 text-[#A882F6]" />
+            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
+              <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+                <Dumbbell className="w-4 h-4 text-trend" />
                 <span>Training Split &amp; Step Target</span>
               </div>
-              <div className="text-[12px] text-[#B0B0B0]">
-                Active: <span className="text-white font-medium">{userDoc.activePlan.splitName}</span>{' '}
+              <div className="text-[12px] text-ink-dim">
+                Active: <span className="text-ink font-medium">{userDoc.activePlan.splitName}</span>{' '}
                 ({userDoc.profile.weeklyLiftingDays} days/wk)
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -966,8 +966,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                         onClick={() => handleSelectSplit('upper_lower', 4)}
                         className={`p-2.5 rounded-xl border text-[12px] font-medium cursor-pointer ${
                           isUpperLower
-                            ? 'bg-white text-[#121212] border-white font-semibold'
-                            : 'bg-[#262626] border-[#343434] text-[#DCDCDC]'
+                            ? 'bg-ink text-on-ink border-ink font-semibold'
+                            : 'bg-surface-inset border-edge text-ink-soft'
                         }`}
                       >
                         Upper / Lower (4d)
@@ -977,8 +977,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                         onClick={() => handleSelectSplit('ppl', 5)}
                         className={`p-2.5 rounded-xl border text-[12px] font-medium cursor-pointer ${
                           isPpl
-                            ? 'bg-white text-[#121212] border-white font-semibold'
-                            : 'bg-[#262626] border-[#343434] text-[#DCDCDC]'
+                            ? 'bg-ink text-on-ink border-ink font-semibold'
+                            : 'bg-surface-inset border-edge text-ink-soft'
                         }`}
                       >
                         Push Pull Legs (5d)
@@ -988,8 +988,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                         onClick={() => handleSelectSplit('full_body', 3)}
                         className={`p-2.5 rounded-xl border text-[12px] font-medium cursor-pointer ${
                           isFullBody
-                            ? 'bg-white text-[#121212] border-white font-semibold'
-                            : 'bg-[#262626] border-[#343434] text-[#DCDCDC]'
+                            ? 'bg-ink text-on-ink border-ink font-semibold'
+                            : 'bg-surface-inset border-edge text-ink-soft'
                         }`}
                       >
                         Full Body (3d)
@@ -999,10 +999,10 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 })()}
               </div>
 
-              <div className="pt-2 border-t border-[#2A2A2A] flex items-end gap-2">
+              <div className="pt-2 border-t border-hairline flex items-end gap-2">
                 <div className="flex-1">
                   <label htmlFor="profile-step-goal" className="type-micro-label block mb-1">
-                    DAILY STEP GOAL
+                    Daily step goal
                   </label>
                   <input
                     id="profile-step-goal"
@@ -1010,7 +1010,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                     step={500}
                     value={stepGoalDraft}
                     onChange={(e) => setStepGoalDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-[#262626] border border-[#343434] tabular-telemetry text-[13px] text-white"
+                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge nums text-[13px] text-ink"
                   />
                 </div>
                 <button
@@ -1033,8 +1033,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
             </div>
 
             {/* Gym Profiles */}
-            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5">
-              <div className="text-[14px] font-semibold text-white">Gym Profiles</div>
+            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-2.5">
+              <div className="text-[14px] font-semibold text-ink">Gym Profiles</div>
               {userDoc.gymProfiles.map((g) => (
                 <button
                   key={g.id}
@@ -1042,17 +1042,17 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                   onClick={() => setActiveGymProfile(g.id)}
                   className={`w-full p-3 rounded-xl border text-left flex items-center justify-between cursor-pointer ${
                     g.id === userDoc.activeGymProfileId
-                      ? 'border-2 border-white bg-[#262626]'
-                      : 'border-[#343434] bg-[#181818]'
+                      ? 'border-2 border-ink bg-surface-inset'
+                      : 'border-edge bg-canvas'
                   }`}
                 >
                   <div>
-                    <div className="text-[13.5px] font-medium text-white">{g.name}</div>
-                    <div className="text-[12px] text-[#B0B0B0]">{g.equipment.length} gear items</div>
+                    <div className="text-[13.5px] font-medium text-ink">{g.name}</div>
+                    <div className="text-[12px] text-ink-dim">{g.equipment.length} gear items</div>
                   </div>
                   {g.id === userDoc.activeGymProfileId && (
-                    <span className="text-[12px] tabular-telemetry text-white bg-[#343434] px-2 py-0.5 rounded-full">
-                      ACTIVE
+                    <span className="text-[12px] nums text-ink bg-surface-3 px-2 py-0.5 rounded-full">
+                      Active
                     </span>
                   )}
                 </button>
@@ -1066,18 +1066,18 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         {/* ================================================================= */}
         {section === 'data' && (
           <>
-            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
+            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
               <div className="flex items-center justify-between">
-                <div className="text-[14px] font-semibold text-white">Measurements &amp; Photos</div>
+                <div className="text-[14px] font-semibold text-ink">Measurements &amp; Photos</div>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={onOpenWeighIn}
-                    className="min-h-[36px] h-9 px-3.5 rounded-full bg-[#2B2B2B] text-[13px] text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[36px] h-9 px-3.5 rounded-full bg-surface-2 text-[13px] text-ink inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Scale className="w-3.5 h-3.5" /> Log
                   </button>
-                  <label className="min-h-[36px] h-9 px-3.5 rounded-full bg-white text-[#121212] text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                  <label className="min-h-[36px] h-9 px-3.5 rounded-full bg-ink text-on-ink text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                     <Camera className="w-3.5 h-3.5" /> Photo
                     <input
                       type="file"
@@ -1093,24 +1093,24 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
               {photoError && (
                 <div
                   role="alert"
-                  className="p-3 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[12.5px] text-[#DCDCDC]"
+                  className="p-3 rounded-xl bg-canvas-alt border border-edge text-[12.5px] text-ink-soft"
                 >
                   {photoError}
                 </div>
               )}
 
               <div className="grid grid-cols-2 gap-2 text-[12px]">
-                <div className="p-2.5 rounded-xl bg-[#262626]">
-                  <div className="text-[#B0B0B0]">Waist</div>
-                  <div className="text-[15px] font-bold tabular-telemetry text-white mt-0.5">
+                <div className="p-2.5 rounded-xl bg-surface-inset">
+                  <div className="text-ink-dim">Waist</div>
+                  <div className="text-[15px] font-bold nums text-ink mt-0.5">
                     {latestMeas?.measurements?.waistCm
                       ? formatMeasurement(latestMeas.measurements.waistCm, unitSystem)
                       : '—'}
                   </div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#262626]">
-                  <div className="text-[#B0B0B0]">Custom Foods / Ex</div>
-                  <div className="text-[15px] font-bold tabular-telemetry text-white mt-0.5">
+                <div className="p-2.5 rounded-xl bg-surface-inset">
+                  <div className="text-ink-dim">Custom Foods / Ex</div>
+                  <div className="text-[15px] font-bold nums text-ink mt-0.5">
                     {Object.keys(customFoods).length} / {Object.keys(customExercises).length}
                   </div>
                 </div>
@@ -1123,20 +1123,20 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                       key={b.date}
                       src={b.progressPhotoRef}
                       alt={`Progress ${b.date}`}
-                      className="w-full h-24 object-cover rounded-xl border border-[#343434]"
+                      className="w-full h-24 object-cover rounded-xl border border-edge"
                     />
                   ))}
                 </div>
               )}
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
-              <div className="text-[15px] font-semibold text-white">Account &amp; Setup</div>
+            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
+              <div className="text-[15px] font-semibold text-ink">Account &amp; Setup</div>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={onRerunOnboarding}
-                  className="h-10 rounded-xl bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className="h-10 rounded-xl bg-surface-2 hover:bg-surface-3 border border-edge text-ink text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Re-Run Setup</span>
@@ -1144,7 +1144,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 <button
                   type="button"
                   onClick={handleExportJson}
-                  className="h-10 rounded-xl bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className="h-10 rounded-xl bg-surface-2 hover:bg-surface-3 border border-edge text-ink text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Export JSON</span>
@@ -1153,7 +1153,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
               <button
                 type="button"
                 onClick={() => void performSignOut()}
-                className="w-full h-10 rounded-xl bg-[#1B1B1B] hover:bg-[#2B2B2B] border border-[#343434] text-[#DCDCDC] hover:text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                className="w-full h-10 rounded-xl bg-canvas-alt hover:bg-surface-2 border border-edge text-ink-soft hover:text-ink text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Sign Out of Account</span>

@@ -75,47 +75,47 @@ const BuddyInlineVisualCard: React.FC<{
         val: snapshot.calories,
         target: Math.max(1, snapshot.calorieTarget),
         unit: ' kcal',
-        color: '#5B9DF9',
+        color: 'var(--color-calories)',
       },
       {
         label: 'Protein',
         val: snapshot.proteinG,
         target: Math.max(1, snapshot.proteinTarget),
         unit: 'g',
-        color: '#F5805B',
+        color: 'var(--color-protein)',
       },
       {
         label: 'Fat',
         val: snapshot.fatG,
         target: Math.max(1, snapshot.fatTarget || 70),
         unit: 'g',
-        color: '#F8D053',
+        color: 'var(--color-fat)',
       },
       {
         label: 'Carbs',
         val: snapshot.carbsG,
         target: Math.max(1, snapshot.carbsTarget || 220),
         unit: 'g',
-        color: '#50B87F',
+        color: 'var(--color-carbs)',
       },
     ];
     return (
-      <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2">
+      <div className="mt-3 p-3 rounded-xl bg-canvas-alt border border-hairline space-y-2">
         {channels.map((c) => {
           const pct = Math.min(100, Math.round((c.val / c.target) * 100));
           return (
             <div key={c.label} className="space-y-1">
               <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
-                <span className="text-[#B0B0B0] font-medium">{c.label}</span>
-                <span className="tabular-telemetry text-white font-semibold">
+                <span className="text-ink-dim font-medium">{c.label}</span>
+                <span className="nums text-ink font-semibold">
                   {c.val}
-                  <span className="text-[#8E8E8E] font-normal">
+                  <span className="text-ink-faint font-normal">
                     /{c.target}
                     {c.unit}
                   </span>
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-[#262626] overflow-hidden">
+              <div className="h-2 rounded-full bg-surface-inset overflow-hidden">
                 <div
                   className="h-full rounded-full mf-bar-grow transition-all duration-300"
                   style={{ width: `${Math.max(pct > 0 ? 5 : 0, pct)}%`, backgroundColor: c.color }}
@@ -130,16 +130,16 @@ const BuddyInlineVisualCard: React.FC<{
 
   if (kind === 'micros') {
     const pct = Math.max(0, Math.min(100, Math.round(snapshot.microCoveragePct)));
-    const barColor = pct >= 75 ? '#50B87F' : pct >= 45 ? '#F8D053' : '#A882F6';
+    const barColor = pct >= 75 ? 'var(--color-carbs)' : pct >= 45 ? 'var(--color-fat)' : 'var(--color-trend)';
     return (
-      <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2.5">
+      <div className="mt-3 p-3 rounded-xl bg-canvas-alt border border-hairline space-y-2.5">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[13px] font-medium text-[#B0B0B0]">84-Micro DRI Coverage</span>
-          <span className="text-[15px] tabular-telemetry font-bold" style={{ color: barColor }}>
+          <span className="text-[13px] font-medium text-ink-dim">84-Micro DRI Coverage</span>
+          <span className="text-[15px] nums font-bold" style={{ color: barColor }}>
             {pct}%
           </span>
         </div>
-        <div className="h-2 rounded-full bg-[#262626] overflow-hidden">
+        <div className="h-2 rounded-full bg-surface-inset overflow-hidden">
           <div
             className="h-full rounded-full mf-bar-grow"
             style={{ width: `${Math.max(5, pct)}%`, backgroundColor: barColor }}
@@ -150,7 +150,7 @@ const BuddyInlineVisualCard: React.FC<{
             {snapshot.lowestMicros.slice(0, 3).map((m) => (
               <span
                 key={m}
-                className="px-2.5 py-1 rounded-lg bg-[#222222] border border-[#343434] text-[12px] font-medium text-[#F8D053]"
+                className="px-2.5 py-1 rounded-lg bg-surface-1 border border-edge text-[12px] font-medium text-fat"
               >
                 {m}
               </span>
@@ -165,20 +165,20 @@ const BuddyInlineVisualCard: React.FC<{
     const targetSets = Math.max(12, snapshot.targetWeeklySets ?? 40);
     const pct = Math.min(100, Math.round((snapshot.weeklyHardSets / targetSets) * 100));
     return (
-      <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2">
+      <div className="mt-3 p-3 rounded-xl bg-canvas-alt border border-hairline space-y-2">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[13px] font-medium text-[#B0B0B0]">Weekly Hard Sets</span>
-          <span className="text-[15px] tabular-telemetry font-bold text-[#A882F6]">
+          <span className="text-[13px] font-medium text-ink-dim">Weekly Hard Sets</span>
+          <span className="text-[15px] nums font-bold text-trend">
             {snapshot.weeklyHardSets} / {targetSets} sets
           </span>
         </div>
-        <div className="h-2 rounded-full bg-[#262626] overflow-hidden">
+        <div className="h-2 rounded-full bg-surface-inset overflow-hidden">
           <div
-            className="h-full rounded-full bg-[#A882F6] mf-bar-grow"
+            className="h-full rounded-full bg-trend mf-bar-grow"
             style={{ width: `${Math.max(snapshot.weeklyHardSets > 0 ? 8 : 0, pct)}%` }}
           />
         </div>
-        <div className="text-[12px] tabular-telemetry text-[#B0B0B0]">
+        <div className="text-[12px] nums text-ink-dim">
           Steps today: {snapshot.steps.toLocaleString()}
         </div>
       </div>
@@ -190,31 +190,31 @@ const BuddyInlineVisualCard: React.FC<{
   const waterPct = Math.min(100, Math.round((snapshot.waterMl / waterGoal) * 100));
   const unitSystem = snapshot.unitSystem ?? 'metric';
   return (
-    <div className="mt-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2.5">
+    <div className="mt-3 p-3 rounded-xl bg-canvas-alt border border-hairline space-y-2.5">
       <div className="grid grid-cols-2 gap-2.5">
         <div className="space-y-0.5">
-          <div className="text-[12px] text-[#B0B0B0]">Trend Weight</div>
-          <div className="text-[16px] tabular-telemetry font-bold text-[#A882F6]">
+          <div className="text-[12px] text-ink-dim">Trend Weight</div>
+          <div className="text-[16px] nums font-bold text-trend">
             {snapshot.trendLabel}
           </div>
         </div>
         <div className="space-y-0.5">
-          <div className="text-[12px] text-[#B0B0B0]">Est. Expenditure</div>
-          <div className="text-[16px] tabular-telemetry font-bold text-[#E87E5D]">
+          <div className="text-[12px] text-ink-dim">Est. Expenditure</div>
+          <div className="text-[16px] nums font-bold text-expenditure">
             {snapshot.estimatedTDEE ? `${snapshot.estimatedTDEE} kcal` : `${snapshot.calorieTarget} kcal`}
           </div>
         </div>
       </div>
       <div className="space-y-1">
-        <div className="flex items-baseline justify-between text-[12px] text-[#B0B0B0]">
+        <div className="flex items-baseline justify-between text-[12px] text-ink-dim">
           <span>Hydration</span>
-          <span className="tabular-telemetry text-white font-semibold">
+          <span className="nums text-ink font-semibold">
             {formatWater(snapshot.waterMl, unitSystem)} / {formatWater(waterGoal, unitSystem)}
           </span>
         </div>
-        <div className="h-1.5 rounded-full bg-[#262626] overflow-hidden">
+        <div className="h-1.5 rounded-full bg-surface-inset overflow-hidden">
           <div
-            className="h-full rounded-full bg-[#5B9DF9] mf-bar-grow"
+            className="h-full rounded-full bg-calories mf-bar-grow"
             style={{ width: `${Math.max(waterPct > 0 ? 6 : 0, waterPct)}%` }}
           />
         </div>
@@ -225,8 +225,8 @@ const BuddyInlineVisualCard: React.FC<{
 
 /**
  * Personalized Pixel Buddy Chat View (strictly docs/design.md):
- * - Upper #1B1B1B hero stage with wide Unbounded header, animated Buddy Showcase, 4-channel macro strip, and 5-avatar switcher
- * - Lower #121212 chat stage powered exclusively by the Coach AI key (VITE_GEMINI_CHAT_API_KEY)
+ * - Upper hero stage with wide Unbounded header, animated Buddy Showcase, 4-channel macro strip, and 5-avatar switcher
+ * - Lower chat stage powered exclusively by the Coach AI key (VITE_GEMINI_CHAT_API_KEY)
  * - Natural English conversation, selective visual telemetry cards, and full live plan control with 1-tap Undo
  */
 export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
@@ -622,38 +622,38 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
       val: liveSnapshot.calories,
       target: Math.max(1, liveSnapshot.calorieTarget),
       unit: '',
-      color: '#5B9DF9',
+      color: 'var(--color-calories)',
     },
     {
       label: 'Protein',
       val: liveSnapshot.proteinG,
       target: Math.max(1, liveSnapshot.proteinTarget),
       unit: 'g',
-      color: '#F5805B',
+      color: 'var(--color-protein)',
     },
     {
       label: 'Fat',
       val: liveSnapshot.fatG,
       target: Math.max(1, liveSnapshot.fatTarget || 70),
       unit: 'g',
-      color: '#F8D053',
+      color: 'var(--color-fat)',
     },
     {
       label: 'Carbs',
       val: liveSnapshot.carbsG,
       target: Math.max(1, liveSnapshot.carbsTarget || 220),
       unit: 'g',
-      color: '#50B87F',
+      color: 'var(--color-carbs)',
     },
   ];
 
   return (
     <div className="min-h-dvh flex flex-col">
-      {/* UPPER MATTE CHARCOAL HERO (#181818 — exact MacroFactor two-tone split) */}
-      <div className="bg-[var(--bg-canvas)] px-4 pt-5 pb-5 space-y-4">
+      {/* UPPER MATTE CHARCOAL HERO */}
+      <div className="bg-canvas px-4 pt-5 pb-5 space-y-4">
         <header className="flex items-center justify-between gap-2 px-0.5">
           <div className="flex items-center gap-2 min-w-0">
-            <h1 className="mf-display-title text-[21px] truncate">{def.name.toUpperCase()}</h1>
+            <h1 className="mf-display-title text-[27px] leading-tight truncate">{def.name}</h1>
             <span
               className="w-2.5 h-2.5 rounded-full shrink-0"
               style={{ backgroundColor: def.accent }}
@@ -669,18 +669,18 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               title={roamEnabled ? 'Pause screen roaming' : 'Enable screen roaming'}
               className={`mf-press h-9 px-3 rounded-full border text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                 roamEnabled
-                  ? 'bg-[#2B2B2B] border-[#444444] text-white'
-                  : 'bg-[var(--bg-canvas-alt)] border-[#343434] text-[#B0B0B0]'
+                  ? 'bg-surface-2 border-edge-strong text-ink'
+                  : 'bg-canvas-alt border-edge text-ink-dim'
               }`}
             >
               {roamEnabled ? (
                 <>
-                  <Footprints className="w-3.5 h-3.5 text-[#50B87F]" />
+                  <Footprints className="w-3.5 h-3.5 text-carbs" />
                   <span>Roam</span>
                 </>
               ) : (
                 <>
-                  <Pause className="w-3.5 h-3.5 text-[#B0B0B0]" />
+                  <Pause className="w-3.5 h-3.5 text-ink-dim" />
                   <span>Docked</span>
                 </>
               )}
@@ -691,8 +691,8 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               onClick={() => setPickerOpen((o) => !o)}
               className={`mf-press h-9 px-3 rounded-full text-[13px] font-semibold cursor-pointer ${
                 pickerOpen
-                  ? 'bg-white text-[#121212]'
-                  : 'bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-white'
+                  ? 'bg-ink text-on-ink'
+                  : 'bg-surface-2 hover:bg-surface-3 border border-edge text-ink'
               }`}
             >
               {pickerOpen ? 'Done' : '5 Avatars'}
@@ -702,7 +702,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               type="button"
               onClick={onBack}
               aria-label="Close Buddy Chat"
-              className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-white cursor-pointer"
+              className="mf-press w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -710,7 +710,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
         </header>
 
         {/* Pixel Buddy Live Showcase Card */}
-        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3.5 mf-card-enter">
+        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3.5 mf-card-enter">
           <div className="flex items-center gap-4">
             {/* Interactive Pixel Stage — tapping the buddy gives a happy hop */}
             <button
@@ -720,7 +720,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
                 window.setTimeout(() => setStageMood('idle'), 500);
               }}
               aria-label={`Pet ${def.name}`}
-              className="relative w-[84px] h-[84px] rounded-2xl bg-[#161616] border border-[#2A2A2A] flex items-center justify-center shrink-0 overflow-hidden cursor-pointer active:scale-95 transition-transform"
+              className="relative w-[84px] h-[84px] rounded-2xl bg-canvas border border-hairline flex items-center justify-center shrink-0 overflow-hidden cursor-pointer active:scale-95 transition-transform"
             >
               {/* Subtle pixel habitat floor line */}
               <div
@@ -742,10 +742,10 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[17px] font-bold text-white">{def.name}</span>
-                <span className="text-[12.5px] font-medium text-[#B0B0B0]">{def.kind}</span>
+                <span className="text-[17px] font-bold text-ink">{def.name}</span>
+                <span className="text-[12.5px] font-medium text-ink-dim">{def.kind}</span>
               </div>
-              <p className="text-[13.5px] text-[#B0B0B0] leading-snug">{def.tagline}</p>
+              <p className="text-[13.5px] text-ink-dim leading-snug">{def.tagline}</p>
             </div>
           </div>
 
@@ -755,12 +755,12 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               const pct = Math.min(100, Math.round((m.val / m.target) * 100));
               return (
                 <div key={m.label} className="space-y-1">
-                  <div className="text-[12px] font-medium text-[#B0B0B0] truncate">{m.label}</div>
-                  <div className="text-[12.5px] tabular-telemetry font-semibold text-white truncate">
+                  <div className="text-[12px] font-medium text-ink-dim truncate">{m.label}</div>
+                  <div className="text-[12.5px] nums font-semibold text-ink truncate">
                     {m.val}
                     {m.unit}
                   </div>
-                  <div className="h-2 rounded-full bg-[#2B2B2B] overflow-hidden">
+                  <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
                     <div
                       className="h-full rounded-full mf-bar-grow transition-all duration-300"
                       style={{ width: `${Math.max(pct > 0 ? 6 : 0, pct)}%`, backgroundColor: m.color }}
@@ -773,27 +773,27 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
           {/* Inline 5-Avatar Strip / Full Selector */}
           {pickerOpen ? (
-            <div className="pt-2.5 border-t border-[#2A2A2A] space-y-2.5 mf-card-enter">
+            <div className="pt-2.5 border-t border-hairline space-y-2.5 mf-card-enter">
               <div className="flex items-center justify-between">
-                <span className="text-[12.5px] font-semibold text-[#DCDCDC]">
+                <span className="text-[12.5px] font-semibold text-ink-soft">
                   Choose Your Partner (5 Avatars)
                 </span>
-                <span className="text-[12px] text-[#8E8E8E]">Saved</span>
+                <span className="text-[12px] text-ink-faint">Saved</span>
               </div>
               <BuddyPickerGrid selected={species} onSelect={handleSelectSpecies} />
             </div>
           ) : (
-            <div className="pt-2.5 border-t border-[#2A2A2A]">
+            <div className="pt-2.5 border-t border-hairline">
               <BuddyPickerGrid selected={species} onSelect={handleSelectSpecies} compact />
             </div>
           )}
         </div>
       </div>
 
-      {/* LOWER DEEP DARK CHAT STAGE (#121212) */}
-      <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-5 pb-52 space-y-4">
+      {/* LOWER DEEP DARK CHAT STAGE */}
+      <div className="flex-1 bg-deep border-t border-hairline px-4 pt-5 pb-52 space-y-4">
         <div className="px-0.5">
-          <h2 className="text-[19px] font-bold text-white">Chat with {def.name}</h2>
+          <h2 className="text-[19px] font-bold text-ink">Chat with {def.name}</h2>
         </div>
 
         <div className="space-y-3">
@@ -807,11 +807,11 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               <div
                 className={`max-w-[92%] rounded-2xl px-4 py-3.5 text-[14px] leading-relaxed whitespace-pre-line ${
                   msg.role === 'user'
-                    ? 'bg-[#2B2B2B] border border-[#444444] text-white rounded-br-md'
-                    : 'bg-[#222222] border border-[#2A2A2A] text-[#F5F5F5] rounded-bl-md'
+                    ? 'bg-surface-2 border border-edge-strong text-ink rounded-br-md'
+                    : 'bg-surface-1 border border-hairline text-ink rounded-bl-md'
                 }`}
               >
-                <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#B0B0B0] mb-1.5">
+                <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-dim mb-1.5">
                   {msg.role === 'buddy' ? (
                     <>
                       <span
@@ -822,7 +822,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
                     </>
                   ) : (
                     <>
-                      <User className="w-3.5 h-3.5 text-[#B0B0B0]" />
+                      <User className="w-3.5 h-3.5 text-ink-dim" />
                       <span>You</span>
                     </>
                   )}
@@ -843,9 +843,9 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
                 {/* Applied Live Plan Diff Card with 1-Tap Undo */}
                 {msg.changes && msg.changes.length > 0 && (
-                  <div className="mt-3 pt-2.5 border-t border-[#2A2A2A] space-y-2">
+                  <div className="mt-3 pt-2.5 border-t border-hairline space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#50B87F]">
+                      <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-carbs">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>{msg.undone ? 'Reverted' : 'Applied Live'}</span>
                       </span>
@@ -853,7 +853,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
                         <button
                           type="button"
                           onClick={() => handleUndo(msg.id, msg.undoSnapshot!)}
-                          className="mf-press inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-full bg-white text-[#121212] text-[13px] font-semibold cursor-pointer"
+                          className="mf-press inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-full bg-ink text-on-ink text-[13px] font-semibold cursor-pointer"
                         >
                           <RotateCcw className="w-3 h-3" />
                           <span>Undo</span>
@@ -863,15 +863,15 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
                     {msg.changes.map((c, idx) => (
                       <div
                         key={idx}
-                        className={`px-3 py-2 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] flex items-center justify-between gap-2 text-[12.5px] ${
+                        className={`px-3 py-2 rounded-xl bg-canvas-alt border border-hairline flex items-center justify-between gap-2 text-[12.5px] ${
                           msg.undone ? 'opacity-50 line-through' : ''
                         }`}
                       >
-                        <span className="text-[#B0B0B0] shrink-0">{c.label}</span>
-                        <span className="tabular-telemetry text-white flex items-center gap-1.5 truncate">
-                          <span className="text-[#8E8E8E] truncate max-w-[90px]">{c.before}</span>
-                          <ArrowRight className="w-3.5 h-3.5 text-[#50B87F] shrink-0" />
-                          <span className="text-[#50B87F] font-semibold truncate">{c.after}</span>
+                        <span className="text-ink-dim shrink-0">{c.label}</span>
+                        <span className="nums text-ink flex items-center gap-1.5 truncate">
+                          <span className="text-ink-faint truncate max-w-[90px]">{c.before}</span>
+                          <ArrowRight className="w-3.5 h-3.5 text-carbs shrink-0" />
+                          <span className="text-carbs font-semibold truncate">{c.after}</span>
                         </span>
                       </div>
                     ))}
@@ -885,7 +885,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
 
                 {/* 1-Tap "Walk me there" navigation pill when buddy locates a screen/tool */}
                 {msg.destination && BUDDY_DESTINATIONS[msg.destination] && (
-                  <div className="mt-3 pt-2.5 border-t border-[#2A2A2A]">
+                  <div className="mt-3 pt-2.5 border-t border-hairline">
                     <button
                       type="button"
                       onClick={() => handleFollowDestination(msg.destination!)}
@@ -902,7 +902,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
           ))}
 
           {thinking && (
-            <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-[#222222] border border-[#2A2A2A] text-[13px] tabular-telemetry text-[#B0B0B0] mf-bubble-in">
+            <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-surface-1 border border-hairline text-[13px] nums text-ink-dim mf-bubble-in">
               <Sparkles className="w-4 h-4" style={{ color: def.accent }} />
               <span>{def.name} is thinking...</span>
             </div>
@@ -911,9 +911,9 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
         </div>
       </div>
 
-      {/* Pinned MacroFactor-Style Bottom Prompt & Chat Pill Bar */}
+      {/* Pinned Bottom Prompt & Chat Pill Bar */}
       <div
-        className="fixed left-1/2 -translate-x-1/2 w-full max-w-[430px] z-25 bg-gradient-to-t from-[#121212] via-[#121212]/95 to-transparent px-3.5 pt-3 pb-2.5 space-y-2"
+        className="fixed left-1/2 -translate-x-1/2 w-full max-w-[430px] z-25 bg-gradient-to-t from-deep via-deep/95 to-transparent px-3.5 pt-3 pb-2.5 space-y-2"
         style={{ bottom: keyboardOffsetPx > 0 ? `${keyboardOffsetPx}px` : '66px' }}
       >
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -922,7 +922,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
               key={p}
               type="button"
               onClick={() => void handleSend(p)}
-              className="mf-press shrink-0 min-h-[36px] px-3.5 py-1.5 inline-flex items-center rounded-full bg-[#222222] hover:bg-[#2B2B2B] border border-[#343434] text-[12.5px] text-[#F5F5F5] cursor-pointer"
+              className="mf-press shrink-0 min-h-[36px] px-3.5 py-1.5 inline-flex items-center rounded-full bg-surface-1 hover:bg-surface-2 border border-edge text-[12.5px] text-ink cursor-pointer"
             >
               {p}
             </button>
@@ -942,7 +942,7 @@ export const BuddyChatScreen: React.FC<BuddyChatScreenProps> = ({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={`Ask ${def.name} anything or update your plan...`}
-            className="flex-1 h-[46px] px-4 rounded-full bg-[#2A2A2A] border border-[#343434] text-[14px] text-white placeholder:text-[#B0B0B0]"
+            className="flex-1 h-[46px] px-4 rounded-full bg-surface-inset border border-edge text-[14px] text-ink placeholder:text-ink-dim"
           />
           <button
             type="submit"

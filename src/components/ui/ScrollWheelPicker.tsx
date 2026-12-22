@@ -162,15 +162,15 @@ export function ScrollWheelPicker<T extends string | number = string | number>({
       onWheel={handleWheel}
       onKeyDown={handleKeyDown}
       style={{ touchAction: 'none' }}
-      className={`relative rounded-2xl bg-[var(--bg-canvas-alt)] border transition-colors select-none overflow-hidden overscroll-none ${
+      className={`relative rounded-2xl bg-canvas-alt border transition-colors select-none overflow-hidden overscroll-none ${
         dragging
-          ? 'border-white/45 cursor-grabbing'
-          : 'border-[#2A2A2A] hover:border-[#444444] cursor-grab'
+          ? 'border-ink/45 cursor-grabbing'
+          : 'border-hairline hover:border-edge-strong cursor-grab'
       } ${compact ? 'py-1' : 'py-2'}`}
     >
       {/* Center Highlight Band */}
       <div
-        className="pointer-events-none absolute left-1.5 right-1.5 top-1/2 -translate-y-1/2 rounded-xl border-y border-[var(--border-card)] bg-[#2A2A2A]/75"
+        className="pointer-events-none absolute left-1.5 right-1.5 top-1/2 -translate-y-1/2 rounded-xl border-y border-edge-strong bg-surface-inset/75"
         style={{ height: ITEM_HEIGHT_PX }}
       />
 
@@ -194,20 +194,20 @@ export function ScrollWheelPicker<T extends string | number = string | number>({
                 selectIndex(targetIdx);
               }}
               style={{ height: ITEM_HEIGHT_PX }}
-              className={`w-full px-2 flex items-center justify-center tabular-telemetry transition-colors ${
+              className={`w-full px-2 flex items-center justify-center nums transition-colors ${
                 opt ? 'cursor-pointer' : 'pointer-events-none opacity-0'
               } ${
                 isCenter
                   ? compact
-                    ? 'text-[17px] font-semibold text-white'
-                    : 'text-[20px] font-semibold text-white'
+                    ? 'text-[17px] font-semibold text-ink'
+                    : 'text-[20px] font-semibold text-ink'
                   : Math.abs(offset) === 1
                     ? compact
-                      ? 'text-[14px] text-[#8E8E8E]'
-                      : 'text-[16px] text-[#8E8E8E]'
+                      ? 'text-[14px] text-ink-faint'
+                      : 'text-[16px] text-ink-faint'
                     : compact
-                      ? 'text-[12px] text-[#7A7A7A]'
-                      : 'text-[14px] text-[#7A7A7A]'
+                      ? 'text-[12px] text-ink-faint'
+                      : 'text-[14px] text-ink-faint'
               }`}
             >
               <span className="truncate">{opt?.label ?? ''}</span>

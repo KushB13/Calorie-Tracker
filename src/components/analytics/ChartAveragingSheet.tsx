@@ -43,21 +43,21 @@ export const ChartAveragingSheet: React.FC<ChartAveragingSheetProps> = ({
               }}
               className={`w-full min-h-[54px] px-4 py-3 rounded-[14px] flex items-center justify-between gap-3 text-left cursor-pointer transition-colors ${
                 selected
-                  ? 'bg-[#222222] border-2 border-white'
-                  : 'bg-[#1B1B1B] border-[1.5px] border-[#444444] hover:border-[#666666]'
+                  ? 'bg-surface-1 border-2 border-ink'
+                  : 'bg-canvas-alt border-[1.5px] border-edge-strong hover:border-edge-bright'
               }`}
             >
               <div>
-                <div className="text-[15.5px] font-semibold text-white">{opt.title}</div>
-                <div className="text-[12.5px] text-[#B0B0B0] mt-0.5">{opt.desc}</div>
+                <div className="text-[15.5px] font-semibold text-ink">{opt.title}</div>
+                <div className="text-[12.5px] text-ink-dim mt-0.5">{opt.desc}</div>
               </div>
               <span
                 aria-hidden="true"
                 className={`w-[22px] h-[22px] rounded-full shrink-0 flex items-center justify-center ${
-                  selected ? 'bg-white' : 'border-[1.5px] border-[#7A7A7A]'
+                  selected ? 'bg-ink' : 'border-[1.5px] border-edge-bright'
                 }`}
               >
-                {selected && <span className="w-2 h-2 rounded-full bg-[#121212]" />}
+                {selected && <span className="w-2 h-2 rounded-full bg-deep" />}
               </span>
             </button>
           );

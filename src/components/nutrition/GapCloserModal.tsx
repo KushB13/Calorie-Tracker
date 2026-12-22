@@ -164,33 +164,33 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
           onClick={() => void loadSuggestions()}
           disabled={loading}
           aria-label="Regenerate meal suggestions"
-          className="w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-[#DCDCDC] hover:text-white cursor-pointer disabled:opacity-50"
+          className="w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink-soft hover:text-ink cursor-pointer disabled:opacity-50"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#50B87F]' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-carbs' : ''}`} />
         </button>
       }
     >
       <div className="space-y-4">
         {/* Remaining Macro Strip */}
-        <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5">
-          <div className="flex items-center justify-between text-[12px] font-semibold uppercase tracking-wider text-[#B0B0B0]">
+        <div className="p-3.5 rounded-2xl bg-surface-1 border border-hairline space-y-2.5">
+          <div className="flex items-center justify-between text-[12px] font-semibold text-ink-dim">
             <span>Remaining Today</span>
             {userDoc.profile.strictNoMeatFishEggs && (
-              <span className="text-[#50B87F] tabular-telemetry">Lacto-Veg Safe</span>
+              <span className="text-carbs nums">Lacto-Veg Safe</span>
             )}
           </div>
-          <div className="grid grid-cols-4 gap-2 text-center tabular-telemetry">
+          <div className="grid grid-cols-4 gap-2 text-center nums">
             {[
-              { label: 'KCAL', val: `${remKcal}`, color: '#5B9DF9' },
-              { label: 'PRO', val: `${remP}g`, color: '#F5805B' },
-              { label: 'FAT', val: `${remF}g`, color: '#F8D053' },
-              { label: 'CARB', val: `${remC}g`, color: '#50B87F' },
+              { label: 'Calories', val: `${remKcal}`, color: 'var(--color-calories)' },
+              { label: 'Protein', val: `${remP}g`, color: 'var(--color-protein)' },
+              { label: 'Fat', val: `${remF}g`, color: 'var(--color-fat)' },
+              { label: 'Carbs', val: `${remC}g`, color: 'var(--color-carbs)' },
             ].map((m) => (
               <div
                 key={m.label}
-                className="py-2 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A]"
+                className="py-2 rounded-xl bg-canvas-alt border border-hairline"
               >
-                <div className="text-[12px] text-[#8E8E8E]">{m.label}</div>
+                <div className="text-[12px] text-ink-faint">{m.label}</div>
                 <div className="text-[14px] font-bold mt-0.5" style={{ color: m.color }}>
                   {m.val}
                 </div>
@@ -200,11 +200,11 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
 
           {lowestMicros.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              <span className="text-[12px] text-[#8E8E8E]">Low DRI:</span>
+              <span className="text-[12px] text-ink-faint">Low DRI:</span>
               {lowestMicros.slice(0, 4).map((m) => (
                 <span
                   key={m.key}
-                  className="px-2 py-0.5 rounded-full bg-[#1B1B1B] border border-[#2A2A2A] text-[12px] tabular-telemetry text-[#DCDCDC]"
+                  className="px-2 py-0.5 rounded-full bg-canvas-alt border border-hairline text-[12px] nums text-ink-soft"
                 >
                   {m.name} {m.percentOfDri}%
                 </span>
@@ -227,11 +227,11 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5 animate-pulse"
+                className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-2.5 animate-pulse"
               >
-                <div className="h-4 w-2/3 rounded bg-[#2B2B2B]" />
-                <div className="h-3 w-full rounded bg-[#2B2B2B]" />
-                <div className="h-9 w-full rounded-xl bg-[#2B2B2B]" />
+                <div className="h-4 w-2/3 rounded bg-surface-2" />
+                <div className="h-3 w-full rounded bg-surface-2" />
+                <div className="h-9 w-full rounded-xl bg-surface-2" />
               </div>
             ))}
           </div>
@@ -242,29 +242,29 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
               return (
                 <div
                   key={combo.id}
-                  className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3"
+                  className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-[#50B87F] shrink-0" />
-                        <h3 className="text-[14.5px] font-semibold text-white truncate">
+                        <Sparkles className="w-3.5 h-3.5 text-carbs shrink-0" />
+                        <h3 className="text-[14.5px] font-semibold text-ink truncate">
                           {combo.title}
                         </h3>
                       </div>
-                      <p className="text-[12px] text-[#B0B0B0] mt-1 leading-relaxed">
+                      <p className="text-[12px] text-ink-dim mt-1 leading-relaxed">
                         {combo.rationale}
                       </p>
                     </div>
                   </div>
 
                   {/* Exact Macro Summary */}
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] tabular-telemetry text-[12px]">
-                    <span className="font-bold text-[#5B9DF9]">{combo.totalCalories} kcal</span>
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-canvas-alt border border-hairline nums text-[12px]">
+                    <span className="font-bold text-calories">{combo.totalCalories} kcal</span>
                     <div className="flex items-center gap-2.5">
-                      <span className="text-[#F5805B]">{combo.totalProteinG}P</span>
-                      <span className="text-[#F8D053]">{combo.totalFatG}F</span>
-                      <span className="text-[#50B87F]">{combo.totalCarbsG}C</span>
+                      <span className="text-protein">{combo.totalProteinG}P</span>
+                      <span className="text-fat">{combo.totalFatG}F</span>
+                      <span className="text-carbs">{combo.totalCarbsG}C</span>
                     </div>
                   </div>
 
@@ -273,10 +273,10 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
                     {combo.items.map((it, idx) => (
                       <div
                         key={`${it.food.id}_${idx}`}
-                        className="flex items-center justify-between text-[12px] text-[#DCDCDC]"
+                        className="flex items-center justify-between text-[12px] text-ink-soft"
                       >
                         <span className="truncate">{it.food.name}</span>
-                        <span className="tabular-telemetry text-[#8E8E8E] shrink-0 ml-2">
+                        <span className="nums text-ink-faint shrink-0 ml-2">
                           {it.grams}g
                         </span>
                       </div>
@@ -288,7 +288,7 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
                       {combo.microsBoosted.map((m) => (
                         <span
                           key={m}
-                          className="px-2 py-0.5 rounded-full bg-[#2B2B2B] text-[12px] tabular-telemetry text-[#50B87F]"
+                          className="px-2 py-0.5 rounded-full bg-surface-2 text-[12px] nums text-carbs"
                         >
                           + {m}
                         </span>
@@ -302,7 +302,7 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
                     disabled={Boolean(loggedId)}
                     className={`w-full h-10 rounded-xl text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                       isLogged
-                        ? 'bg-[#50B87F] text-[#121212]'
+                        ? 'bg-carbs text-on-ink'
                         : 'mf-btn-white'
                     }`}
                   >
@@ -322,7 +322,7 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
               );
             })}
 
-            <div className="text-center text-[12px] tabular-telemetry text-[#B0B0B0]">
+            <div className="text-center text-[12px] nums text-ink-dim">
               {usedGemini
                 ? 'Tailored to your live macro & micronutrient gaps'
                 : 'Generated from verified 84-micronutrient whole-food library'}

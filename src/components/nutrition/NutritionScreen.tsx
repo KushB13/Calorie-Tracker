@@ -32,10 +32,10 @@ export interface NutritionScreenProps {
 }
 
 function getScoreColor(score: number): string {
-  if (score >= 82) return '#50B87F';
-  if (score >= 66) return '#5B9DF9';
-  if (score >= 48) return '#F8D053';
-  return '#A882F6';
+  if (score >= 82) return 'var(--color-carbs)';
+  if (score >= 66) return 'var(--color-calories)';
+  if (score >= 48) return 'var(--color-fat)';
+  return 'var(--color-trend)';
 }
 
 const FoodCategoryIllustration: React.FC<{ meal: MealEntry }> = ({ meal }) => {
@@ -45,37 +45,37 @@ const FoodCategoryIllustration: React.FC<{ meal: MealEntry }> = ({ meal }) => {
   const cKcal = meal.carbsG * 4;
 
   // Pick a crisp semantic color & mini vector glyph by food category / dominant macro
-  let accent = '#50B87F';
+  let accent = 'var(--color-carbs)';
   let glyph: React.ReactNode = (
     <>
-      <path d="M12 5C8 5 5.5 8 5.5 11.5C5.5 16 9 19 12 19C15 19 18.5 16 18.5 11.5C18.5 8 16 5 12 5Z" fill="#50B87F" fillOpacity="0.22" stroke="#50B87F" strokeWidth="1.8" />
-      <path d="M12 5C12.5 3.2 14 2.5 15.5 3" stroke="#50B87F" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M12 5C8 5 5.5 8 5.5 11.5C5.5 16 9 19 12 19C15 19 18.5 16 18.5 11.5C18.5 8 16 5 12 5Z" fill="var(--color-carbs)" fillOpacity="0.22" stroke="var(--color-carbs)" strokeWidth="1.8" />
+      <path d="M12 5C12.5 3.2 14 2.5 15.5 3" stroke="var(--color-carbs)" strokeWidth="1.8" strokeLinecap="round" />
     </>
   );
 
   if (/(milk|yogurt|paneer|cheese|whey|protein|tofu|dal|lentil|bean|curd|shake)/.test(n) || (pKcal >= fKcal && pKcal >= cKcal && meal.proteinG >= 10)) {
-    accent = '#F5805B';
+    accent = 'var(--color-protein)';
     glyph = (
       <>
-        <rect x="6" y="7" width="12" height="12" rx="3.5" fill="#F5805B" fillOpacity="0.22" stroke="#F5805B" strokeWidth="1.8" />
-        <path d="M9 11.5H15M9 15H13" stroke="#F5805B" strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M9.5 7V5.2C9.5 4.5 10 4 10.7 4H13.3C14 4 14.5 4.5 14.5 5.2V7" stroke="#F5805B" strokeWidth="1.6" />
+        <rect x="6" y="7" width="12" height="12" rx="3.5" fill="var(--color-protein)" fillOpacity="0.22" stroke="var(--color-protein)" strokeWidth="1.8" />
+        <path d="M9 11.5H15M9 15H13" stroke="var(--color-protein)" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M9.5 7V5.2C9.5 4.5 10 4 10.7 4H13.3C14 4 14.5 4.5 14.5 5.2V7" stroke="var(--color-protein)" strokeWidth="1.6" />
       </>
     );
   } else if (/(avocado|almond|walnut|peanut|oil|butter|ghee|nut|seed|olive|coconut|flax|chia)/.test(n) || (fKcal > pKcal && fKcal >= cKcal && meal.fatG >= 8)) {
-    accent = '#F8D053';
+    accent = 'var(--color-fat)';
     glyph = (
       <>
-        <path d="M12 4.5C9 4.5 6.5 8.5 6.5 13C6.5 16.6 9 19.5 12 19.5C15 19.5 17.5 16.6 17.5 13C17.5 8.5 15 4.5 12 4.5Z" fill="#F8D053" fillOpacity="0.22" stroke="#F8D053" strokeWidth="1.8" />
-        <circle cx="12" cy="14" r="2.4" fill="#F8D053" />
+        <path d="M12 4.5C9 4.5 6.5 8.5 6.5 13C6.5 16.6 9 19.5 12 19.5C15 19.5 17.5 16.6 17.5 13C17.5 8.5 15 4.5 12 4.5Z" fill="var(--color-fat)" fillOpacity="0.22" stroke="var(--color-fat)" strokeWidth="1.8" />
+        <circle cx="12" cy="14" r="2.4" fill="var(--color-fat)" />
       </>
     );
   } else if (/(oat|rice|roti|bread|pasta|quinoa|potato|banana|berry|apple|mango|fruit|toast|cereal|granola)/.test(n)) {
-    accent = '#5B9DF9';
+    accent = 'var(--color-calories)';
     glyph = (
       <>
-        <path d="M5 13.5C5.5 17 8.4 19 12 19C15.6 19 18.5 17 19 13.5H5Z" fill="#5B9DF9" fillOpacity="0.22" stroke="#5B9DF9" strokeWidth="1.8" strokeLinejoin="round" />
-        <path d="M8.5 10.5C9 8.5 10.5 7 12 7C13.5 7 15 8.5 15.5 10.5" stroke="#5B9DF9" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M5 13.5C5.5 17 8.4 19 12 19C15.6 19 18.5 17 19 13.5H5Z" fill="var(--color-calories)" fillOpacity="0.22" stroke="var(--color-calories)" strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M8.5 10.5C9 8.5 10.5 7 12 7C13.5 7 15 8.5 15.5 10.5" stroke="var(--color-calories)" strokeWidth="1.8" strokeLinecap="round" />
       </>
     );
   }
@@ -83,7 +83,7 @@ const FoodCategoryIllustration: React.FC<{ meal: MealEntry }> = ({ meal }) => {
   return (
     <div
       aria-hidden="true"
-      className="w-8 h-8 rounded-lg bg-[#262626] border border-[#343434] flex items-center justify-center shrink-0"
+      className="w-8 h-8 rounded-lg bg-surface-inset border border-edge flex items-center justify-center shrink-0"
       style={{ color: accent }}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -181,17 +181,17 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
 
   return (
     <div className="min-h-dvh flex flex-col">
-      {/* Upper Matte Charcoal Food Log Header (#181818) */}
-      <div className="bg-[var(--bg-canvas)] px-4 pt-5 pb-4 space-y-4">
+      {/* Upper Matte Charcoal Food Log Header */}
+      <div className="bg-canvas px-4 pt-5 pb-4 space-y-4">
         <header className="flex items-center justify-between gap-2">
-          <h1 className="mf-display-title text-[21px]">FOOD LOG</h1>
+          <h1 className="mf-display-title text-[27px] max-[359px]:text-[22px] leading-tight whitespace-nowrap">Food Log</h1>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setGapCloserOpen(true)}
-              className="h-9 px-3 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-white font-semibold text-[13px] inline-flex items-center gap-1 cursor-pointer transition-colors"
+              className="h-9 px-3 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-ink font-semibold text-[13px] inline-flex items-center gap-1 cursor-pointer transition-colors"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#50B87F]" />
+              <Sparkles className="w-3.5 h-3.5 text-carbs max-[359px]:hidden" />
               <span>Gaps</span>
             </button>
             <button
@@ -200,24 +200,24 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                 setLoggerTab('search');
                 setLoggerOpen(true);
               }}
-              className="h-9 px-3.5 rounded-full bg-white text-[#121212] font-semibold text-[13px] inline-flex items-center gap-1 cursor-pointer"
+              className="h-9 px-3.5 rounded-full bg-ink text-on-ink font-semibold text-[13px] inline-flex items-center gap-1 cursor-pointer"
             >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Log Food</span>
+              <Plus className="w-4 h-4 stroke-[2.5] max-[359px]:hidden" />
+              <span className="whitespace-nowrap">Log Food</span>
             </button>
           </div>
         </header>
 
         <FoodLogDateNav />
 
-        {/* Exact MacroFactor 4-Color Progress Bars */}
+        {/* 4-Color Progress Bars */}
         <div className="space-y-2.5">
           <SegmentedProgressBar
             label="Calories"
             value={totals.calories}
             target={targets.calories}
             unit=" kcal"
-            color="#5B9DF9"
+            color="var(--color-calories)"
             compact
           />
           <div className="grid grid-cols-3 gap-2.5">
@@ -225,21 +225,21 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
               label="P"
               value={totals.proteinG}
               target={targets.proteinG}
-              color="#F5805B"
+              color="var(--color-protein)"
               compact
             />
             <SegmentedProgressBar
               label="F"
               value={totals.fatG}
               target={targets.fatG}
-              color="#F8D053"
+              color="var(--color-fat)"
               compact
             />
             <SegmentedProgressBar
               label="C"
               value={totals.carbsG}
               target={targets.carbsG}
-              color="#50B87F"
+              color="var(--color-carbs)"
               compact
             />
           </div>
@@ -260,16 +260,16 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
         </div>
       </div>
 
-      {/* Lower Deep Dark Timeline / 84 Micros Body (#121212) */}
-      <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-4 pb-6 space-y-3">
+      {/* Lower Deep Dark Timeline / 84 Micros Body */}
+      <div className="flex-1 bg-deep border-t border-hairline px-4 pt-4 pb-6 space-y-3">
         {subView === 'log' ? (
           <>
             <HydrationCard />
 
             {/* Multi-select Copy/Move Toolbar */}
             {selectedMealIds.length > 0 && (
-              <div className="p-3 rounded-2xl bg-[#222222] border border-white/40 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[13px] font-semibold text-white">
+              <div className="p-3 rounded-2xl bg-surface-1 border border-ink/40 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[13px] font-semibold text-ink">
                   {selectedMealIds.length} selected
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -278,19 +278,19 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                     aria-label="Target date for copy or move"
                     value={targetTransferDate}
                     onChange={(e) => setTargetTransferDate(e.target.value)}
-                    className="h-9 px-2.5 rounded-xl bg-[#2B2B2B] text-[13px] tabular-telemetry text-white"
+                    className="h-9 px-2.5 rounded-xl bg-surface-2 text-[13px] nums text-ink"
                   />
                   <button
                     type="button"
                     onClick={() => handleTransfer('copy')}
-                    className="h-9 px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    className="h-9 px-3.5 rounded-full bg-surface-2 hover:bg-surface-3 text-[13px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Copy className="w-3 h-3" /> Copy
                   </button>
                   <button
                     type="button"
                     onClick={() => handleTransfer('move')}
-                    className="h-9 px-3.5 rounded-full bg-white text-[#121212] text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="h-9 px-3.5 rounded-full bg-ink text-on-ink text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <ArrowRightLeft className="w-3 h-3" /> Move
                   </button>
@@ -299,10 +299,10 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
             )}
 
             {todayLog?.dayQuickEstimateKcal && (
-              <div className="p-3 rounded-xl bg-[#222222] border border-[#2A2A2A] flex items-center justify-between gap-2 text-[12px]">
-                <span className="text-[#B0B0B0] min-w-0">
+              <div className="p-3 rounded-xl bg-surface-1 border border-hairline flex items-center justify-between gap-2 text-[12px]">
+                <span className="text-ink-dim min-w-0">
                   Day Quick Estimate:{' '}
-                  <strong className="tabular-telemetry text-white">
+                  <strong className="nums text-ink">
                     {todayLog.dayQuickEstimateKcal} kcal
                   </strong>
                 </span>
@@ -310,7 +310,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setDayQuickEstimate(selectedDate, undefined)}
-                    className="min-h-[36px] px-3 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] font-semibold text-[#B0B0B0] hover:text-white cursor-pointer"
+                    className="min-h-[36px] px-3 rounded-full bg-surface-2 hover:bg-surface-3 text-[13px] font-semibold text-ink-dim hover:text-ink cursor-pointer"
                   >
                     Clear
                   </button>
@@ -320,7 +320,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                       setLoggerTab('quick_add');
                       setLoggerOpen(true);
                     }}
-                    className="min-h-[36px] px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] font-semibold text-white cursor-pointer"
+                    className="min-h-[36px] px-3.5 rounded-full bg-surface-2 hover:bg-surface-3 text-[13px] font-semibold text-ink cursor-pointer"
                   >
                     Edit
                   </button>
@@ -329,8 +329,8 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
             )}
 
             {groupedMeals.length === 0 && (todayLog?.quickAdds.length || 0) === 0 ? (
-              <div className="p-8 rounded-2xl bg-[#222222] border border-[#2A2A2A] text-center space-y-3">
-                <p className="text-[13px] text-[#B0B0B0]">
+              <div className="p-8 rounded-2xl bg-surface-1 border border-hairline text-center space-y-3">
+                <p className="text-[13px] text-ink-dim">
                   No foods logged for {formatShortDate(selectedDate)} yet.
                 </p>
                 <button
@@ -388,10 +388,10 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                             type="button"
                             onClick={() => toggleSelectMeal(meal.id)}
                             aria-label={`Select ${meal.name}`}
-                            className="w-9 h-9 -ml-2 rounded-full inline-flex items-center justify-center text-[#8E8E8E] hover:text-white cursor-pointer shrink-0"
+                            className="w-9 h-9 -ml-2 rounded-full inline-flex items-center justify-center text-ink-faint hover:text-ink cursor-pointer shrink-0"
                           >
                             {checked ? (
-                              <CheckSquare className="w-5 h-5 text-white" />
+                              <CheckSquare className="w-5 h-5 text-ink" />
                             ) : (
                               <Square className="w-5 h-5" />
                             )}
@@ -400,16 +400,16 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                             type="button"
                             onClick={() => setEditingMeal(meal)}
                             aria-label={`Edit ${meal.name}`}
-                            className="min-w-0 flex-1 flex items-center gap-2.5 text-left py-1 rounded-lg hover:bg-[#2B2B2B]/60 transition-colors cursor-pointer"
+                            className="min-w-0 flex-1 flex items-center gap-2.5 text-left py-1 rounded-lg hover:bg-surface-2/60 transition-colors cursor-pointer"
                           >
                             {!indented && <FoodCategoryIllustration meal={meal} />}
                             <div className="min-w-0 flex-1">
                             <div
-                              className={`${indented ? 'text-[14px]' : 'text-[15.5px]'} font-medium text-[#F5F5F5] truncate`}
+                              className={`${indented ? 'text-[14px]' : 'text-[15.5px]'} font-medium text-ink truncate`}
                             >
                               {meal.name}
                             </div>
-                            <div className="text-[12.5px] tabular-telemetry text-[#B0B0B0] mt-0.5 truncate">
+                            <div className="text-[12.5px] nums text-ink-dim mt-0.5 truncate">
                               {meal.calories} kcal • {Math.round(meal.proteinG)}P{' '}
                               {Math.round(meal.fatG)}F {Math.round(meal.carbsG)}C •{' '}
                               {meal.servingLabel}
@@ -421,7 +421,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                           type="button"
                           onClick={() => removeMealEntry(selectedDate, meal.id)}
                           aria-label={`Delete ${meal.name}`}
-                          className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full text-[#8E8E8E] hover:text-white hover:bg-[#2B2B2B] cursor-pointer"
+                          className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full text-ink-faint hover:text-ink hover:bg-surface-2 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -432,21 +432,21 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                   return (
                     <div
                       key={groupLabel}
-                      className="rounded-[14px] bg-[#222222] border border-[#2A2A2A] overflow-hidden"
+                      className="rounded-[14px] bg-surface-1 border border-hairline overflow-hidden"
                     >
-                      <div className="px-3.5 min-h-[44px] py-2 bg-[#262626] flex items-center justify-between gap-2">
-                        <span className="text-[12.5px] font-bold text-white capitalize shrink-0">
+                      <div className="px-3.5 min-h-[44px] py-2 bg-surface-inset flex items-center justify-between gap-2">
+                        <span className="text-[12.5px] font-bold text-ink capitalize shrink-0">
                           {groupLabel}
                         </span>
-                        <span className="text-[12px] tabular-telemetry font-semibold text-[#B0B0B0] truncate text-right">
-                          <span className="text-[#5B9DF9]">{groupKcal} kcal</span>
-                          <span className="mx-1.5 text-[#525252]">•</span>
-                          <span className="text-[#F5805B]">{groupP}P</span>{' '}
-                          <span className="text-[#F8D053]">{groupF}F</span>{' '}
-                          <span className="text-[#50B87F]">{groupC}C</span>
+                        <span className="text-[12px] nums font-semibold text-ink-dim truncate text-right">
+                          <span className="text-calories">{groupKcal} kcal</span>
+                          <span className="mx-1.5 text-ink-faint">•</span>
+                          <span className="text-protein">{groupP}P</span>{' '}
+                          <span className="text-fat">{groupF}F</span>{' '}
+                          <span className="text-carbs">{groupC}C</span>
                         </span>
                       </div>
-                      <div className="divide-y divide-[#2A2A2A]">
+                      <div className="divide-y divide-hairline">
                         {blocks.map((block) => {
                           if (block.kind === 'single') {
                             return renderMealRow(block.meal, false);
@@ -463,46 +463,46 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                           return (
                             <div
                               key={`ai_group_${block.title}_${gMeals[0].id}`}
-                              className="p-3 bg-[#222222] space-y-2.5"
+                              className="p-3 bg-surface-1 space-y-2.5"
                             >
                               <div className="flex items-start gap-3">
                                 {thumb ? (
                                   <img
                                     src={thumb}
                                     alt={block.title}
-                                    className="w-12 h-12 rounded-xl object-cover border border-[#2A2A2A] bg-[#181818] shrink-0"
+                                    className="w-12 h-12 rounded-xl object-cover border border-hairline bg-canvas shrink-0"
                                   />
                                 ) : (
-                                  <div className="w-12 h-12 rounded-xl bg-[#2B2B2B] border border-[#343434] flex items-center justify-center shrink-0">
-                                    <Camera className="w-5 h-5 text-[#B0B0B0]" aria-hidden="true" />
+                                  <div className="w-12 h-12 rounded-xl bg-surface-2 border border-edge flex items-center justify-center shrink-0">
+                                    <Camera className="w-5 h-5 text-ink-dim" aria-hidden="true" />
                                   </div>
                                 )}
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-start justify-between gap-2">
-                                    <div className="text-[15.5px] font-semibold text-white leading-snug truncate">
+                                    <div className="text-[15.5px] font-semibold text-ink leading-snug truncate">
                                       {block.title}
                                     </div>
                                     {score && (
                                       <span
-                                        className="text-[12px] font-bold tabular-telemetry px-2 py-0.5 rounded-lg bg-[#181818] border border-[#2A2A2A] shrink-0"
+                                        className="text-[12px] font-bold nums px-2 py-0.5 rounded-lg bg-canvas border border-hairline shrink-0"
                                         style={{ color: getScoreColor(score.score) }}
                                       >
                                         {score.score}/100
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-[12.5px] tabular-telemetry text-[#B0B0B0] mt-0.5">
+                                  <div className="text-[12.5px] nums text-ink-dim mt-0.5">
                                     {totalKcal} kcal • {totalP}P {totalF}F {totalC}C •{' '}
                                     {gMeals.length} item{gMeals.length > 1 ? 's' : ''}
                                   </div>
                                   {explanation && (
-                                    <p className="text-[12.5px] text-[#DCDCDC] leading-[1.4] mt-1 line-clamp-2">
+                                    <p className="text-[12.5px] text-ink-soft leading-[1.4] mt-1 line-clamp-2">
                                       {explanation}
                                     </p>
                                   )}
                                 </div>
                               </div>
-                              <div className="rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] divide-y divide-[#2A2A2A]">
+                              <div className="rounded-xl bg-canvas-alt border border-hairline divide-y divide-hairline">
                                 {gMeals.map((m) => renderMealRow(m, true))}
                               </div>
                             </div>
@@ -514,19 +514,19 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                 })}
 
                 {(todayLog?.quickAdds.length || 0) > 0 && (
-                  <div className="rounded-2xl bg-[#222222] border border-[#2A2A2A] overflow-hidden">
-                    <div className="px-3.5 h-11 flex items-center bg-[#262626] text-[12.5px] font-bold text-white">
+                  <div className="rounded-2xl bg-surface-1 border border-hairline overflow-hidden">
+                    <div className="px-3.5 h-11 flex items-center bg-surface-inset text-[12.5px] font-bold text-ink">
                       Quick-Add Entries
                     </div>
-                    <div className="divide-y divide-[#2A2A2A]">
+                    <div className="divide-y divide-hairline">
                       {todayLog!.quickAdds.map((qa) => (
                         <div
                           key={qa.id}
                           className="px-3.5 py-2.5 flex items-center justify-between"
                         >
                           <div>
-                            <div className="text-[15.5px] font-medium text-[#F5F5F5]">{qa.label}</div>
-                            <div className="text-[12.5px] tabular-telemetry text-[#B0B0B0] mt-0.5">
+                            <div className="text-[15.5px] font-medium text-ink">{qa.label}</div>
+                            <div className="text-[12.5px] nums text-ink-dim mt-0.5">
                               {qa.calories} kcal • {qa.proteinG}P {qa.fatG}F {qa.carbsG}C
                             </div>
                           </div>
@@ -534,7 +534,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                             type="button"
                             onClick={() => removeQuickAddEntry(selectedDate, qa.id)}
                             aria-label={`Delete ${qa.label}`}
-                            className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full text-[#8E8E8E] hover:text-white hover:bg-[#2B2B2B] cursor-pointer"
+                            className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full text-ink-faint hover:text-ink hover:bg-surface-2 cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

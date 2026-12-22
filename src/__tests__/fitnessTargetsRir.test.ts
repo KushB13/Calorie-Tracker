@@ -110,7 +110,7 @@ describe('fitnessEngine — multi-week RIR block', () => {
     expect(rirBadgeColors(0).background).toBe('var(--color-rir-1)');
     expect(rirBadgeColors(1).background).toBe('var(--color-rir-1)');
     expect(rirBadgeColors(2).background).toBe('var(--color-rir-2)');
-    expect(rirBadgeColors(3)).toEqual({ background: 'var(--color-rir-3)', ink: '#121212' });
+    expect(rirBadgeColors(3)).toEqual({ background: 'var(--color-rir-3)', ink: 'var(--color-on-ink)' });
     expect(rirBadgeColors(4).background).toBe('var(--color-rir-3)');
   });
 });

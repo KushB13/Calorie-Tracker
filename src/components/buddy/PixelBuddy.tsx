@@ -108,7 +108,7 @@ export const PixelBuddy: React.FC<PixelBuddyProps> = ({
       {shadow && (
         <span
           aria-hidden="true"
-          className="absolute left-1/2 -translate-x-1/2 rounded-[50%] bg-black/50 transition-transform duration-200"
+          className="absolute left-1/2 -translate-x-1/2 rounded-[50%] bg-shade/50 transition-transform duration-200"
           style={{
             bottom: 0,
             width: size * (mood === 'happy' ? 0.5 : 0.62),
@@ -120,7 +120,7 @@ export const PixelBuddy: React.FC<PixelBuddyProps> = ({
       {mood === 'thinking' && (
         <span
           aria-hidden="true"
-          className="absolute -top-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#222222] border border-[#343434]"
+          className="absolute -top-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-surface-1 border border-edge"
         >
           <span
             className="w-1 h-1 rounded-full animate-bounce"

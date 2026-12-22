@@ -47,9 +47,9 @@ export interface AnalyticsScreenProps {
 type RangeKey = AnalyticsRangeKey;
 
 const SUB_SCREEN_TITLE: Record<AnalyticsSubScreen, string> = {
-  weight_trend: 'WEIGHT TREND',
-  expenditure: 'EXPENDITURE',
-  nutrition: 'NUTRITION',
+  weight_trend: 'Weight trend',
+  expenditure: 'Expenditure',
+  nutrition: 'Nutrition',
 };
 
 const AVG_CODE: Record<ChartAveraging, string> = {
@@ -60,7 +60,7 @@ const AVG_CODE: Record<ChartAveraging, string> = {
 
 const MiniExpenditureSparkline: React.FC<{ values: number[] }> = ({ values }) => {
   if (values.length < 2) {
-    return <div className="w-16 h-7 rounded bg-[#1B1B1B]" aria-hidden="true" />;
+    return <div className="w-16 h-7 rounded bg-canvas-alt" aria-hidden="true" />;
   }
   const w = 64;
   const h = 28;
@@ -76,8 +76,8 @@ const MiniExpenditureSparkline: React.FC<{ values: number[] }> = ({ values }) =>
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="w-16 h-7 shrink-0" aria-hidden="true">
-      <path d={area} fill="#E87E5D" fillOpacity="0.22" />
-      <path d={line} fill="none" stroke="#E87E5D" strokeWidth="1.8" strokeLinecap="round" />
+      <path d={area} fill="var(--color-expenditure)" fillOpacity="0.22" />
+      <path d={line} fill="none" stroke="var(--color-expenditure)" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
 };
@@ -314,18 +314,18 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
 
   return (
     <div className="min-h-dvh flex flex-col">
-      {/* Upper Matte Charcoal Hero Stage (#181818) */}
-      <div className="bg-[var(--bg-canvas)] px-4 pt-5 pb-5 space-y-4">
+      {/* Upper Matte Charcoal Hero Stage */}
+      <div className="bg-canvas px-4 pt-5 pb-5 space-y-4">
         <header className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to Dashboard"
-            className="w-10 h-10 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-white cursor-pointer transition-colors shrink-0"
+            className="w-10 h-10 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink cursor-pointer transition-colors shrink-0"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <h1 className="mf-display-title text-[17px]">{SUB_SCREEN_TITLE[subScreen]}</h1>
+          <h1 className="mf-display-title text-[20px]">{SUB_SCREEN_TITLE[subScreen]}</h1>
           {subScreen === 'weight_trend' && (
             <button
               type="button"
@@ -334,8 +334,8 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
               aria-pressed={yAxisMode === 'wide'}
               className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-colors shrink-0 ${
                 yAxisMode === 'wide'
-                  ? 'bg-white text-[#121212]'
-                  : 'bg-[#2B2B2B] hover:bg-[#343434] text-white'
+                  ? 'bg-ink text-on-ink'
+                  : 'bg-surface-2 hover:bg-surface-3 text-ink'
               }`}
             >
               <SlidersHorizontal className="w-4 h-4" />
@@ -346,7 +346,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
               type="button"
               onClick={() => setShowInfoTip((v) => !v)}
               aria-label="About Expenditure"
-              className="w-10 h-10 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-white cursor-pointer transition-colors shrink-0"
+              className="w-10 h-10 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink cursor-pointer transition-colors shrink-0"
             >
               <GraduationCap className="w-4 h-4" />
             </button>
@@ -356,7 +356,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
               type="button"
               onClick={onQuickLogFood}
               aria-label="Log food"
-              className="w-10 h-10 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-white cursor-pointer transition-colors shrink-0"
+              className="w-10 h-10 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink cursor-pointer transition-colors shrink-0"
             >
               <Plus className="w-5 h-5" />
             </button>
@@ -379,7 +379,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
         />
 
         {showInfoTip && subScreen === 'expenditure' && (
-          <div className="p-3.5 rounded-xl bg-[#163360] text-[12.5px] text-white leading-relaxed">
+          <div className="p-3.5 rounded-xl bg-info text-[12.5px] text-ink leading-relaxed">
             Expenditure estimates your true daily burn from logged intake and smoothed EMA weight
             trend. The shaded Flux Range narrows as logging consistency increases.
           </div>
@@ -391,21 +391,21 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
             <div className="px-1">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <div className="text-[13px] text-[#B0B0B0]">Average</div>
-                  <div className="text-[28px] font-bold tabular-telemetry text-white leading-tight mt-0.5">
+                  <div className="text-[13px] text-ink-dim">Average</div>
+                  <div className="text-[28px] font-bold nums text-ink leading-tight mt-0.5">
                     {averageWeightDisp}{' '}
-                    <span className="text-[15px] font-normal text-[#B0B0B0]">{unitLbl}</span>
+                    <span className="text-[15px] font-normal text-ink-dim">{unitLbl}</span>
                   </div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-[#B0B0B0]">Difference</div>
-                  <div className="text-[28px] font-bold tabular-telemetry text-white leading-tight mt-0.5">
+                  <div className="text-[13px] text-ink-dim">Difference</div>
+                  <div className="text-[28px] font-bold nums text-ink leading-tight mt-0.5">
                     {diffWeightDisp > 0 ? `+${diffWeightDisp}` : diffWeightDisp}{' '}
-                    <span className="text-[15px] font-normal text-[#B0B0B0]">{unitLbl}</span>
+                    <span className="text-[15px] font-normal text-ink-dim">{unitLbl}</span>
                   </div>
                 </div>
               </div>
-              <div className="text-[13px] text-[#B0B0B0] mt-1">
+              <div className="text-[13px] text-ink-dim mt-1">
                 {firstLabel} – {lastLabel}
               </div>
             </div>
@@ -414,8 +414,8 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
               data={aggregatedWeightData}
               height={210}
               mode="line"
-              primaryColor="#A882F6"
-              secondaryColor="#5C3F99"
+              primaryColor="var(--color-trend)"
+              secondaryColor="var(--color-scale-raw)"
               primaryLabel="Trend Weight"
               secondaryLabel="Scale Weight"
               unit={` ${unitLbl}`}
@@ -429,17 +429,17 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
 
         {subScreen === 'expenditure' && (
           <>
-            <div className="flex flex-wrap items-center gap-4 px-1 text-[12.5px] text-[#DCDCDC]">
+            <div className="flex flex-wrap items-center gap-4 px-1 text-[12.5px] text-ink-soft">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-3.5 h-2.5 rounded-sm bg-[#E87E5D]/25 border border-[#E87E5D]/50" />
+                <span className="w-3.5 h-2.5 rounded-sm bg-expenditure/25 border border-expenditure/50" />
                 <span>Flux Range</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full border-2 border-[#E87E5D] bg-[#1B1B1B]" />
+                <span className="w-2.5 h-2.5 rounded-full border-2 border-expenditure bg-canvas-alt" />
                 <span>Updating</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 border border-[#E87E5D] bg-[#1B1B1B]" />
+                <span className="w-2.5 h-2.5 border border-expenditure bg-canvas-alt" />
                 <span>Holding</span>
               </span>
             </div>
@@ -447,21 +447,21 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
             <div className="px-1">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <div className="text-[13px] text-[#B0B0B0]">Average</div>
-                  <div className="text-[28px] font-bold tabular-telemetry text-white leading-tight mt-0.5">
+                  <div className="text-[13px] text-ink-dim">Average</div>
+                  <div className="text-[28px] font-bold nums text-ink leading-tight mt-0.5">
                     {avgTdee.toLocaleString()}{' '}
-                    <span className="text-[15px] font-normal text-[#B0B0B0]">kcal</span>
+                    <span className="text-[15px] font-normal text-ink-dim">kcal</span>
                   </div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-[#B0B0B0]">Difference</div>
-                  <div className="text-[28px] font-bold tabular-telemetry text-white leading-tight mt-0.5">
+                  <div className="text-[13px] text-ink-dim">Difference</div>
+                  <div className="text-[28px] font-bold nums text-ink leading-tight mt-0.5">
                     {diffTdee > 0 ? `+${diffTdee}` : diffTdee}{' '}
-                    <span className="text-[15px] font-normal text-[#B0B0B0]">kcal</span>
+                    <span className="text-[15px] font-normal text-ink-dim">kcal</span>
                   </div>
                 </div>
               </div>
-              <div className="text-[13px] text-[#B0B0B0] mt-1">
+              <div className="text-[13px] text-ink-dim mt-1">
                 {firstLabel} – {lastLabel}
               </div>
             </div>
@@ -470,7 +470,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
               data={aggregatedTdeeData}
               height={210}
               mode="line"
-              primaryColor="#E87E5D"
+              primaryColor="var(--color-expenditure)"
               primaryLabel="Expenditure"
               unit=" kcal"
               hollowNodes
@@ -482,21 +482,21 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
 
         {subScreen === 'nutrition' && (
           <>
-            <div className="flex flex-wrap items-center gap-4 px-1 text-[12.5px] text-[#DCDCDC]">
+            <div className="flex flex-wrap items-center gap-4 px-1 text-[12.5px] text-ink-soft">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#5B9DF9]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-calories" />
                 <span>Calories</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#F5805B]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-protein" />
                 <span>Protein</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#F8D053]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-fat" />
                 <span>Fat</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#50B87F]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-carbs" />
                 <span>Carbs</span>
               </span>
             </div>
@@ -504,21 +504,21 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
             <div className="px-1">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <div className="text-[13px] text-[#B0B0B0]">Average Calories</div>
-                  <div className="text-[28px] font-bold tabular-telemetry text-white leading-tight mt-0.5">
+                  <div className="text-[13px] text-ink-dim">Average Calories</div>
+                  <div className="text-[28px] font-bold nums text-ink leading-tight mt-0.5">
                     {summaryStats.avgCalories.toLocaleString()}{' '}
-                    <span className="text-[15px] font-normal text-[#B0B0B0]">kcal</span>
+                    <span className="text-[15px] font-normal text-ink-dim">kcal</span>
                   </div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-[#B0B0B0]">Average Protein</div>
-                  <div className="text-[28px] font-bold tabular-telemetry text-white leading-tight mt-0.5">
+                  <div className="text-[13px] text-ink-dim">Average Protein</div>
+                  <div className="text-[28px] font-bold nums text-ink leading-tight mt-0.5">
                     {summaryStats.avgProtein}{' '}
-                    <span className="text-[15px] font-normal text-[#B0B0B0]">g</span>
+                    <span className="text-[15px] font-normal text-ink-dim">g</span>
                   </div>
                 </div>
               </div>
-              <div className="text-[13px] text-[#B0B0B0] mt-1">
+              <div className="text-[13px] text-ink-dim mt-1">
                 {firstLabel} – {lastLabel}
               </div>
             </div>
@@ -549,55 +549,55 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
             type="button"
             onClick={() => setAveragingSheetOpen(true)}
             aria-label="Chart averaging"
-            className="mf-press h-9 px-3 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-bold text-white inline-flex items-center gap-1 cursor-pointer shrink-0"
+            className="mf-press h-9 px-3 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-bold text-ink inline-flex items-center gap-1 cursor-pointer shrink-0"
           >
             <span>{AVG_CODE[averaging]}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-[#B0B0B0]" aria-hidden="true" />
+            <ChevronDown className="w-3.5 h-3.5 text-ink-dim" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* Lower Deep Dark Section (#121212) */}
-      <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-4 pb-6 space-y-4">
+      {/* Lower Deep Dark Section */}
+      <div className="flex-1 bg-deep border-t border-hairline px-4 pt-4 pb-6 space-y-4">
         {subScreen === 'weight_trend' && (
           <>
-            <div className="py-3 px-4 rounded-xl bg-[#222222] border border-[#2A2A2A] flex items-center justify-center gap-6 text-[13px] text-white">
+            <div className="py-3 px-4 rounded-xl bg-surface-1 border border-hairline flex items-center justify-center gap-6 text-[13px] text-ink">
               <span className="inline-flex items-center gap-2">
-                <span className="w-4 h-[2px] bg-[#5C3F99] rounded-full" />
+                <span className="w-4 h-[2px] bg-scale-raw rounded-full" />
                 <span>Scale Weight</span>
               </span>
               <span className="inline-flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full border-2 border-[#A882F6] bg-[#222222]" />
+                <span className="w-2.5 h-2.5 rounded-full border-2 border-trend bg-surface-1" />
                 <span>Trend Weight</span>
               </span>
             </div>
 
-            <h2 className="text-[19px] font-bold text-white px-0.5 pt-1">Insights &amp; Data</h2>
+            <h2 className="text-[19px] font-bold text-ink px-0.5 pt-1">Insights &amp; Data</h2>
 
             <DailyBriefingCard compact />
             <TrendForecastCard />
             <BodyHealthScoreCard />
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2A2A2A]">
-                <div className="text-[12px] text-[#B0B0B0]">Average Calories</div>
-                <div className="text-[20px] font-bold tabular-telemetry text-[#5B9DF9] mt-1">
+              <div className="p-3.5 rounded-2xl bg-surface-1 border border-hairline">
+                <div className="text-[12px] text-ink-dim">Average Calories</div>
+                <div className="text-[20px] font-bold nums text-calories mt-1">
                   {summaryStats.avgCalories.toLocaleString()} kcal
                 </div>
               </div>
-              <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2A2A2A]">
-                <div className="text-[12px] text-[#B0B0B0]">Average Protein</div>
-                <div className="text-[20px] font-bold tabular-telemetry text-[#F5805B] mt-1">
+              <div className="p-3.5 rounded-2xl bg-surface-1 border border-hairline">
+                <div className="text-[12px] text-ink-dim">Average Protein</div>
+                <div className="text-[20px] font-bold nums text-protein mt-1">
                   {summaryStats.avgProtein} g/day
                 </div>
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
+            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[15px] font-semibold text-white">Expenditure vs. Volume</div>
-                  <div className="text-[12px] text-[#B0B0B0]">
+                  <div className="text-[15px] font-semibold text-ink">Expenditure vs. Volume</div>
+                  <div className="text-[12px] text-ink-dim">
                     TDEE {latestTdee.toLocaleString()} kcal •{' '}
                     {formatVolume(summaryStats.totalVolumeKg, unitSystem)}
                   </div>
@@ -607,8 +607,8 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
                 data={expVolumeData}
                 height={175}
                 mode="combo"
-                primaryColor="#E87E5D"
-                barColor="#A882F6"
+                primaryColor="var(--color-expenditure)"
+                barColor="var(--color-trend)"
                 primaryLabel="TDEE"
                 barLabel="Volume"
                 unit=" kcal"
@@ -618,15 +618,15 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
               />
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
+            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-[15px] font-semibold text-white">Strength e1RM Curve</div>
+                <div className="text-[15px] font-semibold text-ink">Strength e1RM Curve</div>
                 {loggedExercises.length > 0 && (
                   <select
                     value={selectedLiftId}
                     onChange={(e) => setSelectedLiftId(e.target.value)}
                     aria-label="Select exercise"
-                    className="h-9 px-2.5 rounded-lg bg-[#2A2A2A] border border-[#343434] text-[12px] text-white max-w-[165px]"
+                    className="h-9 px-2.5 rounded-lg bg-surface-inset border border-edge text-[12px] text-ink max-w-[165px]"
                   >
                     {loggedExercises.map((o) => (
                       <option key={o.id} value={o.id}>
@@ -640,7 +640,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
                 data={e1rmData}
                 height={170}
                 mode="line"
-                primaryColor="#F8D053"
+                primaryColor="var(--color-fat)"
                 primaryLabel="e1RM"
                 unit={` ${unitLbl}`}
                 hollowNodes
@@ -649,16 +649,16 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
               />
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
-              <div className="text-[15px] font-semibold text-white">
+            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
+              <div className="text-[15px] font-semibold text-ink">
                 84-Micronutrient DRI Coverage (%)
               </div>
               <InteractiveTelemetryChart
                 data={microTrendData}
                 height={165}
                 mode="bar"
-                primaryColor="#50B87F"
-                barColor="#50B87F"
+                primaryColor="var(--color-carbs)"
+                barColor="var(--color-carbs)"
                 primaryLabel="DRI"
                 barLabel="Coverage"
                 unit="%"
@@ -672,10 +672,10 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
 
         {subScreen === 'expenditure' && (
           <>
-            <h2 className="text-[19px] font-bold text-white px-0.5 pt-1">Insights &amp; Data</h2>
-            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
-              <div className="text-[16px] font-semibold text-white">Expenditure Changes</div>
-              <div className="divide-y divide-[#2A2A2A]">
+            <h2 className="text-[19px] font-bold text-ink px-0.5 pt-1">Insights &amp; Data</h2>
+            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
+              <div className="text-[16px] font-semibold text-ink">Expenditure Changes</div>
+              <div className="divide-y divide-hairline">
                 {expenditureChanges.map((row) => (
                   <div
                     key={row.label}
@@ -684,22 +684,22 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
                     <div className="flex items-center gap-3 min-w-0">
                       <MiniExpenditureSparkline values={row.sparkValues} />
                       <div className="min-w-0">
-                        <div className="text-[14px] font-semibold text-white">{row.label}</div>
-                        <div className="text-[13px] text-[#B0B0B0] inline-flex items-center gap-1 capitalize">
+                        <div className="text-[14px] font-semibold text-ink">{row.label}</div>
+                        <div className="text-[13px] text-ink-dim inline-flex items-center gap-1 capitalize">
                           {row.direction === 'increase' && (
-                            <TrendingUp className="w-3.5 h-3.5 text-[#E87E5D]" aria-hidden="true" />
+                            <TrendingUp className="w-3.5 h-3.5 text-expenditure" aria-hidden="true" />
                           )}
                           {row.direction === 'decrease' && (
-                            <TrendingDown className="w-3.5 h-3.5 text-[#E87E5D]" aria-hidden="true" />
+                            <TrendingDown className="w-3.5 h-3.5 text-expenditure" aria-hidden="true" />
                           )}
                           {row.direction === 'steady' && (
-                            <Minus className="w-3.5 h-3.5 text-[#B0B0B0]" aria-hidden="true" />
+                            <Minus className="w-3.5 h-3.5 text-ink-dim" aria-hidden="true" />
                           )}
                           <span>{row.direction}</span>
                         </div>
                       </div>
                     </div>
-                    <div className="text-[14px] font-bold tabular-telemetry text-white shrink-0">
+                    <div className="text-[14px] font-bold nums text-ink shrink-0">
                       {row.deltaKcal > 0 ? `+${row.deltaKcal}` : row.deltaKcal} kcal
                     </div>
                   </div>
@@ -713,23 +713,23 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
 
         {subScreen === 'nutrition' && (
           <>
-            <h2 className="text-[19px] font-bold text-white px-0.5 pt-1">Insights &amp; Data</h2>
+            <h2 className="text-[19px] font-bold text-ink px-0.5 pt-1">Insights &amp; Data</h2>
             <div className="grid grid-cols-3 gap-2.5">
-              <div className="p-3 rounded-2xl bg-[#222222] border border-[#2A2A2A]">
-                <div className="text-[12px] text-[#B0B0B0]">Avg Protein</div>
-                <div className="text-[18px] font-bold tabular-telemetry text-[#F5805B] mt-0.5">
+              <div className="p-3 rounded-2xl bg-surface-1 border border-hairline">
+                <div className="text-[12px] text-ink-dim">Avg Protein</div>
+                <div className="text-[18px] font-bold nums text-protein mt-0.5">
                   {summaryStats.avgProtein} g
                 </div>
               </div>
-              <div className="p-3 rounded-2xl bg-[#222222] border border-[#2A2A2A]">
-                <div className="text-[12px] text-[#B0B0B0]">Avg Fat</div>
-                <div className="text-[18px] font-bold tabular-telemetry text-[#F8D053] mt-0.5">
+              <div className="p-3 rounded-2xl bg-surface-1 border border-hairline">
+                <div className="text-[12px] text-ink-dim">Avg Fat</div>
+                <div className="text-[18px] font-bold nums text-fat mt-0.5">
                   {summaryStats.avgFat} g
                 </div>
               </div>
-              <div className="p-3 rounded-2xl bg-[#222222] border border-[#2A2A2A]">
-                <div className="text-[12px] text-[#B0B0B0]">Avg Carbs</div>
-                <div className="text-[18px] font-bold tabular-telemetry text-[#50B87F] mt-0.5">
+              <div className="p-3 rounded-2xl bg-surface-1 border border-hairline">
+                <div className="text-[12px] text-ink-dim">Avg Carbs</div>
+                <div className="text-[18px] font-bold nums text-carbs mt-0.5">
                   {summaryStats.avgCarbs} g
                 </div>
               </div>
@@ -737,16 +737,16 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
 
             <DailyBriefingCard compact />
 
-            <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
-              <div className="text-[15px] font-semibold text-white">
+            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
+              <div className="text-[15px] font-semibold text-ink">
                 84-Micronutrient DRI Coverage (%)
               </div>
               <InteractiveTelemetryChart
                 data={microTrendData}
                 height={165}
                 mode="bar"
-                primaryColor="#50B87F"
-                barColor="#50B87F"
+                primaryColor="var(--color-carbs)"
+                barColor="var(--color-carbs)"
                 primaryLabel="DRI"
                 barLabel="Coverage"
                 unit="%"

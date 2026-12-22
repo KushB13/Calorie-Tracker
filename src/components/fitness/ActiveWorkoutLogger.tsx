@@ -44,12 +44,12 @@ export interface ActiveWorkoutLoggerProps {
 }
 
 const SET_TYPES: { id: SetType; short: string; color: string }[] = [
-  { id: 'working', short: 'W', color: '#A882F6' },
-  { id: 'warmup', short: 'WU', color: '#9E9E9E' },
-  { id: 'drop', short: 'D', color: '#F8D053' },
-  { id: 'superset', short: 'SS', color: '#5B9DF9' },
-  { id: 'myoreps', short: 'MYO', color: '#50B87F' },
-  { id: 'partial', short: 'P', color: '#F5805B' },
+  { id: 'working', short: 'W', color: 'var(--color-trend)' },
+  { id: 'warmup', short: 'WU', color: 'var(--color-ink-faint)' },
+  { id: 'drop', short: 'D', color: 'var(--color-fat)' },
+  { id: 'superset', short: 'SS', color: 'var(--color-calories)' },
+  { id: 'myoreps', short: 'MYO', color: 'var(--color-carbs)' },
+  { id: 'partial', short: 'P', color: 'var(--color-protein)' },
 ];
 
 type GroupPreset = {
@@ -267,17 +267,17 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
   return (
     <div className="space-y-4">
       {/* Sticky 48px Live Session Top Bar (docs/design.md §8) */}
-      <div className="sticky top-0 z-20 -mx-4 px-4 py-1.5 min-h-[48px] bg-[var(--bg-canvas)]/95 backdrop-blur-md border-b border-[var(--border-hairline)]">
+      <div className="sticky top-0 z-20 -mx-4 px-4 py-1.5 min-h-[48px] bg-canvas/95 backdrop-blur-md border-b border-hairline">
         <div className="flex items-center justify-between gap-2 min-h-[36px]">
           <div className="flex items-center gap-2 min-w-0">
             <span
               aria-label="Session elapsed time"
-              className="inline-flex items-center gap-1.5 font-mono-telemetry text-[15px] text-white font-semibold shrink-0"
+              className="inline-flex items-center gap-1.5 nums-fixed text-[15px] text-ink font-semibold shrink-0"
             >
-              <Timer className="w-3.5 h-3.5 text-[#50B87F]" aria-hidden="true" />
+              <Timer className="w-3.5 h-3.5 text-carbs" aria-hidden="true" />
               <span>{elapsedLabel}</span>
             </span>
-            <span className="text-[13px] font-semibold text-[#B0B0B0] truncate">
+            <span className="text-[13px] font-semibold text-ink-dim truncate">
               {session.splitDayName}
             </span>
           </div>
@@ -288,14 +288,14 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmDiscard(false)}
-                  className="min-h-[36px] px-3 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[12.5px] font-semibold text-white cursor-pointer"
+                  className="min-h-[36px] px-3 rounded-full bg-surface-2 hover:bg-surface-3 text-[12.5px] font-semibold text-ink cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={discardActiveWorkout}
-                  className="min-h-[36px] px-3 rounded-full bg-white hover:opacity-90 text-[#121212] text-[12.5px] font-semibold cursor-pointer"
+                  className="min-h-[36px] px-3 rounded-full bg-ink hover:opacity-90 text-on-ink text-[12.5px] font-semibold cursor-pointer"
                 >
                   Discard
                 </button>
@@ -313,7 +313,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                   type="button"
                   onClick={() => setConfirmDiscard(true)}
                   aria-label="Discard session"
-                  className="h-9 w-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-[#B0B0B0] hover:text-white cursor-pointer"
+                  className="h-9 w-9 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink-dim hover:text-ink cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -321,19 +321,19 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
             )}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-[12.5px] tabular-telemetry pt-1.5">
+        <div className="flex flex-wrap items-center gap-3 text-[12.5px] nums pt-1.5">
           <div>
-            <span className="text-[#B0B0B0]">Volume </span>
-            <span className="text-white font-semibold">
+            <span className="text-ink-dim">Volume </span>
+            <span className="text-ink font-semibold">
               {formatVolume(session.totalVolumeKg, unitSystem)}
             </span>
           </div>
           <div>
-            <span className="text-[#B0B0B0]">Hard Sets </span>
-            <span className="text-white font-semibold">{session.hardSetsCount}</span>
+            <span className="text-ink-dim">Hard Sets </span>
+            <span className="text-ink font-semibold">{session.hardSetsCount}</span>
           </div>
           {livePrs.length > 0 && (
-            <div className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/35 text-[#F8D053] text-[12px] font-semibold">
+            <div className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-full bg-fat/15 border border-fat/35 text-fat text-[12px] font-semibold">
               <Award className="w-3.5 h-3.5" />
               <span>{livePrs.length} Live PR!</span>
             </div>
@@ -360,16 +360,16 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
               title={ex.name}
               className={`relative shrink-0 w-[68px] h-[68px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
                 isFocused
-                  ? 'bg-[#2B2B2B] border-x border-t border-[#444444] border-b-[2.5px] border-b-white'
-                  : 'bg-[#222222] border border-[#2A2A2A] hover:border-[#444444]'
+                  ? 'bg-surface-2 border-x border-t border-edge-strong border-b-[2.5px] border-b-ink'
+                  : 'bg-surface-1 border border-hairline hover:border-edge-strong'
               }`}
             >
-              <span className="text-[16px] font-bold tracking-tight text-white">
+              <span className="text-[16px] font-bold tracking-tight text-ink">
                 {getExerciseMonogram(ex.name)}
               </span>
               <span
-                className={`text-[12px] tabular-telemetry font-semibold leading-none ${
-                  isAllDone ? 'text-[#50B87F]' : 'text-[#B0B0B0]'
+                className={`text-[12px] nums font-semibold leading-none ${
+                  isAllDone ? 'text-carbs' : 'text-ink-dim'
                 }`}
               >
                 {doneCount}/{ex.sets.length}
@@ -381,9 +381,9 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
           type="button"
           onClick={() => onOpenExercisePicker()}
           aria-label="Add exercise to workout"
-          className="shrink-0 w-[68px] h-[68px] rounded-xl border border-dashed border-[#444444] bg-[var(--bg-canvas)] hover:bg-[#222222] text-white flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors"
+          className="shrink-0 w-[68px] h-[68px] rounded-xl border border-dashed border-edge-strong bg-canvas hover:bg-surface-1 text-ink flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors"
         >
-          <Plus className="w-4 h-4 text-[#5B9DF9]" />
+          <Plus className="w-4 h-4 text-calories" />
           <span className="text-[12px] font-semibold">Add</span>
         </button>
       </div>
@@ -417,26 +417,26 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
               cardRefs.current[ex.id] = el;
             }}
           >
-            <TelemetryCard padding="sm" className={isFocused ? 'border-[#555555]' : ''}>
+            <TelemetryCard padding="sm" className={isFocused ? 'border-edge-strong' : ''}>
               <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="text-[18px] font-bold tracking-[-0.01em] text-white">
+                    <h4 className="text-[18px] font-bold tracking-[-0.01em] text-ink">
                       {ex.name}
                     </h4>
                     {techniqueMeta && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#5B9DF9]/15 border border-[#5B9DF9]/35 text-[#5B9DF9] text-[12px] font-semibold">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-calories/15 border border-calories/35 text-calories text-[12px] font-semibold">
                         {techniqueMeta.badge}
                       </span>
                     )}
                     {exPr && (
-                      <span className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/40 text-[#F8D053] text-[12px] font-semibold tabular-telemetry">
+                      <span className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-full bg-fat/15 border border-fat/40 text-fat text-[12px] font-semibold nums">
                         <Award className="w-3.5 h-3.5" />
                         {exPr.label}
                       </span>
                     )}
                   </div>
-                  <div className="text-[13px] tabular-telemetry text-[#B0B0B0] mt-0.5">
+                  <div className="text-[13px] nums text-ink-dim mt-0.5">
                     Target {ex.targetRepRange[0]}–{ex.targetRepRange[1]} reps • Prev Best: {prevBest}
                   </div>
                 </div>
@@ -449,8 +449,8 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                     aria-pressed={isInfoOpen}
                     className={`px-3 min-h-[36px] rounded-full border text-[13px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
                       isInfoOpen
-                        ? 'bg-white text-[#121212] border-white'
-                        : 'bg-[#2B2B2B] hover:bg-[#343434] border-[#343434] text-white'
+                        ? 'bg-ink text-on-ink border-ink'
+                        : 'bg-surface-2 hover:bg-surface-3 border-edge text-ink'
                     }`}
                   >
                     <Info className="w-3.5 h-3.5" />
@@ -462,8 +462,8 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                     aria-pressed={isTargetsOpen}
                     className={`px-3 min-h-[36px] rounded-full border text-[13px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
                       isTargetsOpen
-                        ? 'bg-white text-[#121212] border-white'
-                        : 'bg-[#2B2B2B] hover:bg-[#343434] border-[#343434] text-white'
+                        ? 'bg-ink text-on-ink border-ink'
+                        : 'bg-surface-2 hover:bg-surface-3 border-edge text-ink'
                     }`}
                   >
                     <Target className="w-3.5 h-3.5" />
@@ -475,8 +475,8 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                     aria-pressed={isGroupOpen}
                     className={`px-3 min-h-[36px] rounded-full border text-[13px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
                       isGroupOpen
-                        ? 'bg-white text-[#121212] border-white'
-                        : 'bg-[#2B2B2B] hover:bg-[#343434] border-[#343434] text-white'
+                        ? 'bg-ink text-on-ink border-ink'
+                        : 'bg-surface-2 hover:bg-surface-3 border-edge text-ink'
                     }`}
                   >
                     <Layers className="w-3.5 h-3.5" />
@@ -486,7 +486,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                     type="button"
                     onClick={() => addSmartWarmups(ex.id)}
                     title="Generate smart warm-up ramp"
-                    className="px-3 min-h-[36px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer"
+                    className="px-3 min-h-[36px] rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Flame className="w-3.5 h-3.5" />
                     <span>Warm-Up</span>
@@ -500,7 +500,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                     }
                     title="Barbell plate calculator"
                     aria-label="Barbell plate calculator"
-                    className="w-9 h-9 rounded-full inline-flex items-center justify-center bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-white cursor-pointer"
+                    className="w-9 h-9 rounded-full inline-flex items-center justify-center bg-surface-2 hover:bg-surface-3 border border-edge text-ink cursor-pointer"
                   >
                     <Calculator className="w-4 h-4" />
                   </button>
@@ -508,7 +508,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                     type="button"
                     onClick={() => onOpenExercisePicker(ex.exerciseId)}
                     title="Swap exercise"
-                    className="px-3 min-h-[36px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer"
+                    className="px-3 min-h-[36px] rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink inline-flex items-center gap-1 cursor-pointer"
                   >
                     <ArrowRightLeft className="w-3.5 h-3.5" />
                     <span>Swap</span>
@@ -518,14 +518,14 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                       <button
                         type="button"
                         onClick={() => setConfirmRemoveExId(null)}
-                        className="min-h-[36px] px-2.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[12px] font-semibold text-white cursor-pointer"
+                        className="min-h-[36px] px-2.5 rounded-full bg-surface-2 hover:bg-surface-3 text-[12px] font-semibold text-ink cursor-pointer"
                       >
                         Cancel
                       </button>
                       <button
                         type="button"
                         onClick={() => removeExercise(ex.id)}
-                        className="min-h-[36px] px-2.5 rounded-full bg-white hover:opacity-90 text-[12.5px] font-semibold text-[#121212] cursor-pointer"
+                        className="min-h-[36px] px-2.5 rounded-full bg-ink hover:opacity-90 text-[12.5px] font-semibold text-on-ink cursor-pointer"
                       >
                         Remove
                       </button>
@@ -535,7 +535,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                       type="button"
                       onClick={() => setConfirmRemoveExId(ex.id)}
                       aria-label="Remove exercise"
-                      className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[#8E8E8E] hover:text-white cursor-pointer"
+                      className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-ink-faint hover:text-ink cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -545,36 +545,36 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
 
               {/* Info Panel */}
               {isInfoOpen && (
-                <div className="mb-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-1.5 text-[12.5px]">
-                  <div className="text-white font-semibold capitalize">
+                <div className="mb-3 p-3 rounded-xl bg-canvas-alt border border-hairline space-y-1.5 text-[12.5px]">
+                  <div className="text-ink font-semibold capitalize">
                     Primary: {ex.primaryMuscle}
                     {ex.secondaryMuscles.length > 0
                       ? ` • Secondary: ${ex.secondaryMuscles.join(', ')}`
                       : ''}
                   </div>
-                  <div className="text-[#B0B0B0] capitalize">
+                  <div className="text-ink-dim capitalize">
                     Pattern: {exDef?.movementPattern || '—'} • Equipment:{' '}
                     {(exDef?.equipment || ['bodyweight']).map((e) => e.replace(/_/g, ' ')).join(', ')}
                   </div>
-                  {exDef?.cues && <div className="text-[#DCDCDC]">Cues: {exDef.cues}</div>}
+                  {exDef?.cues && <div className="text-ink-soft">Cues: {exDef.cues}</div>}
                 </div>
               )}
 
               {/* Targets & Overload Panel */}
               {isTargetsOpen && (
-                <div className="mb-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+                <div className="mb-3 p-3 rounded-xl bg-canvas-alt border border-hairline flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
                   <div className="space-y-0.5 min-w-0 flex-1">
-                    <div className="text-white font-semibold tabular-telemetry">
+                    <div className="text-ink font-semibold nums">
                       Target: {ex.targetRepRange[0]}–{ex.targetRepRange[1]} reps • Rest {ex.restSeconds}s • Best {prevBest}
                     </div>
-                    <div className="text-[#B0B0B0]">{overload.rationale}</div>
+                    <div className="text-ink-dim">{overload.rationale}</div>
                   </div>
                   <button
                     type="button"
                     onClick={() =>
                       applyOverloadTarget(ex.id, overload.recommendedWeightKg, overload.recommendedReps)
                     }
-                    className="min-h-[36px] px-3.5 rounded-full bg-white text-[#121212] text-[13px] font-semibold shrink-0 cursor-pointer"
+                    className="min-h-[36px] px-3.5 rounded-full bg-ink text-on-ink text-[13px] font-semibold shrink-0 cursor-pointer"
                   >
                     Apply Target
                   </button>
@@ -599,8 +599,8 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                         onClick={() => applyGroupPreset(ex.id, preset)}
                         className={`px-3 py-1.5 min-h-[36px] rounded-full border text-[12.5px] font-semibold cursor-pointer ${
                           active
-                            ? 'bg-white border-white text-[#121212]'
-                            : 'bg-[#1B1B1B] border-[#343434] text-[#DCDCDC] hover:text-white'
+                            ? 'bg-ink border-ink text-on-ink'
+                            : 'bg-canvas-alt border-edge text-ink-soft hover:text-ink'
                         }`}
                       >
                         {preset.label}
@@ -612,7 +612,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
 
               {/* Guided Technique Banner */}
               {techniqueMeta && (
-                <div className="mb-3 px-3 py-2 rounded-xl bg-[#163360]/80 border border-[#5B9DF9]/30 text-[12px] text-white">
+                <div className="mb-3 px-3 py-2 rounded-xl bg-info/80 border border-calories/30 text-[12px] text-ink">
                   <strong>{techniqueMeta.label}:</strong> {techniqueMeta.tip}
                 </div>
               )}
@@ -624,11 +624,11 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                 placeholder="Add exercise note (seat height, grip, cues)..."
                 value={ex.notes || ''}
                 onChange={(e) => updateExerciseNotes(ex.id, e.target.value)}
-                className="w-full h-9 mb-3 px-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] focus:border-[#444444] text-[12.5px] text-white placeholder:text-[#8E8E8E]"
+                className="w-full h-9 mb-3 px-3 rounded-xl bg-canvas-alt border border-hairline focus:border-edge-strong text-[12.5px] text-ink placeholder:text-ink-faint"
               />
 
               {/* Set Table Header (5 columns: Set | Previous | Lbs/Kg | Reps | ✓) */}
-              <div className="grid grid-cols-[38px_66px_minmax(0,1fr)_minmax(0,1fr)_36px] gap-1.5 px-1 pb-1.5 text-[12px] font-medium text-[#B0B0B0]">
+              <div className="grid grid-cols-[38px_66px_minmax(0,1fr)_minmax(0,1fr)_36px] gap-1.5 px-1 pb-1.5 text-[12px] font-medium text-ink-dim">
                 <span className="text-center">Set</span>
                 <span className="text-center">Prev</span>
                 <span className="text-center truncate">
@@ -653,14 +653,14 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                       className={`grid grid-cols-[38px_66px_minmax(0,1fr)_minmax(0,1fr)_36px] gap-1.5 items-center p-1 rounded-xl border transition-[opacity,background-color,border-color] duration-[220ms] ${
                         s.completed
                           ? 'opacity-[0.48] bg-transparent border-transparent'
-                          : 'bg-[#222222] border-[#2A2A2A]'
+                          : 'bg-surface-1 border-hairline'
                       }`}
                     >
                       <button
                         type="button"
                         onClick={() => updateSet(ex.id, s.id, { setType: cycleSetType(s.setType) })}
                         title="Tap to cycle set tag (Working / Warmup / Drop / Superset / Myoreps / Partial)"
-                        className="h-[42px] w-full min-w-0 rounded-[10px] bg-[#2B2B2B] tabular-telemetry text-[12.5px] font-bold cursor-pointer"
+                        className="h-[42px] w-full min-w-0 rounded-[10px] bg-surface-2 nums text-[12.5px] font-bold cursor-pointer"
                         style={{ color: tagMeta.color }}
                       >
                         {tagMeta.short}
@@ -678,7 +678,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                             rir: typeof prevSet.rir === 'number' ? prevSet.rir : s.rir,
                           });
                         }}
-                        className="h-[42px] w-full min-w-0 px-1 rounded-[10px] bg-[#1B1B1B] border border-[#2A2A2A] hover:border-[#444444] disabled:opacity-50 tabular-telemetry text-[12px] text-[#DCDCDC] truncate cursor-pointer disabled:cursor-default"
+                        className="h-[42px] w-full min-w-0 px-1 rounded-[10px] bg-canvas-alt border border-hairline hover:border-edge-strong disabled:opacity-50 nums text-[12px] text-ink-soft truncate cursor-pointer disabled:cursor-default"
                       >
                         {prevLabel}
                       </button>
@@ -695,7 +695,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                             weightKg: Math.round(parseWeightInputToKg(v, unitSystem) * 100) / 100,
                           });
                         }}
-                        className="h-[42px] w-full min-w-0 px-1.5 rounded-[10px] bg-[#2B2B2B] border border-transparent focus:border-[#444444] tabular-telemetry text-[15px] font-bold text-center text-white"
+                        className="h-[42px] w-full min-w-0 px-1.5 rounded-[10px] bg-surface-2 border border-transparent focus:border-edge-strong nums text-[15px] font-bold text-center text-ink"
                       />
 
                       <div className="relative">
@@ -709,7 +709,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                           onValueChange={(v) => {
                             updateSet(ex.id, s.id, { reps: Math.max(0, v) });
                           }}
-                          className="h-[42px] w-full min-w-0 pl-1.5 pr-7 rounded-[10px] bg-[#2B2B2B] border border-transparent focus:border-[#444444] tabular-telemetry text-[15px] font-bold text-center text-white"
+                          className="h-[42px] w-full min-w-0 pl-1.5 pr-7 rounded-[10px] bg-surface-2 border border-transparent focus:border-edge-strong nums text-[15px] font-bold text-center text-ink"
                         />
                         <button
                           type="button"
@@ -719,7 +719,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                           className="absolute -top-2 -right-2 w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
                         >
                           <span
-                            className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[12px] font-bold tabular-telemetry shadow-sm mf-rir-pop"
+                            className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[12px] font-bold nums shadow-sm mf-rir-pop"
                             style={{ backgroundColor: rirColors.background, color: rirColors.ink }}
                           >
                             {rirVal}
@@ -744,8 +744,8 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                         <span
                           className={`w-[26px] h-[26px] rounded-[7px] flex items-center justify-center transition-[background-color,border-color,transform] duration-[180ms] ${
                             s.completed
-                              ? 'bg-white text-[#121212] border-2 border-white'
-                              : 'bg-transparent border-2 border-[#8E8E8E] text-transparent'
+                              ? 'bg-ink text-on-ink border-2 border-ink'
+                              : 'bg-transparent border-2 border-edge-bright text-transparent'
                           }`}
                           style={{ transitionTimingFunction: 'var(--ease-spring-subtle)' }}
                         >
@@ -758,25 +758,25 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
               </div>
 
               {/* Footer: Add Set + Rest Timer + Coach Overload Hint */}
-              <div className="mt-3 pt-2.5 border-t border-[#2A2A2A] flex flex-wrap items-center justify-between gap-2">
+              <div className="mt-3 pt-2.5 border-t border-hairline flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => addSet(ex.id)}
-                    className="px-3.5 min-h-[40px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 min-h-[40px] rounded-full bg-surface-2 hover:bg-surface-3 text-[13px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" /> Add Set
                   </button>
                   <button
                     type="button"
                     onClick={() => startRestTimer(ex.restSeconds)}
-                    className="px-3.5 min-h-[40px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] font-semibold font-mono-telemetry text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 min-h-[40px] rounded-full bg-surface-2 hover:bg-surface-3 text-[13px] font-semibold nums-fixed text-ink inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Timer className="w-4 h-4" /> {ex.restSeconds}s Rest
                   </button>
                 </div>
                 {overload.action === 'increase_load' && (
-                  <span className="text-[13px] font-medium text-[#50B87F]">
+                  <span className="text-[13px] font-medium text-carbs">
                     Coach: Ready to add load next session
                   </span>
                 )}
@@ -790,7 +790,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
       <button
         type="button"
         onClick={() => onOpenExercisePicker()}
-        className="w-full h-12 rounded-2xl bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-white text-[14px] font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+        className="w-full h-12 rounded-2xl bg-surface-2 hover:bg-surface-3 border border-edge text-ink text-[14px] font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
       >
         <Plus className="w-4 h-4" />
         <span>Add Exercise from Library (126+)</span>

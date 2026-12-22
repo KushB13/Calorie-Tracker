@@ -102,19 +102,19 @@ describe('analyticsEngine, historical TDEE, and AnalyticsScreen sub-screens', ()
     const wtHtml = renderToStaticMarkup(
       React.createElement(AnalyticsScreen, { initialView: 'weight_trend', onBack: () => {} })
     );
-    expect(wtHtml).toContain('WEIGHT TREND');
+    expect(wtHtml).toContain('>Weight trend</h1>');
 
     const expHtml = renderToStaticMarkup(
       React.createElement(AnalyticsScreen, { initialView: 'expenditure', onBack: () => {} })
     );
-    expect(expHtml).toContain('EXPENDITURE');
+    expect(expHtml).toContain('>Expenditure</h1>');
     expect(expHtml).toContain('Expenditure Changes');
     expect(expHtml).toContain('Flux Range');
 
     const nutHtml = renderToStaticMarkup(
       React.createElement(AnalyticsScreen, { initialView: 'nutrition', onBack: () => {} })
     );
-    expect(nutHtml).toContain('NUTRITION');
+    expect(nutHtml).toContain('>Nutrition</h1>');
     expect(nutHtml).toContain('Average Calories');
   });
 });

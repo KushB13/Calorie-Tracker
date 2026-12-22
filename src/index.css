@@ -1,19 +1,22 @@
+@import "@fontsource-variable/mona-sans/standard.css";
 @import "tailwindcss";
 @import "./styles/tokens.css";
 
 @layer base {
   html,
   body {
-    background-color: var(--bg-outer-web);
-    color: var(--text-primary);
+    background-color: var(--color-outer);
+    color: var(--color-ink);
     font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
     color-scheme: dark;
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
   }
 
   * {
-    border-color: var(--border-hairline);
+    border-color: var(--color-hairline);
   }
 
   input:focus-visible,
@@ -43,106 +46,85 @@
   min-height: 100dvh;
   margin-left: auto;
   margin-right: auto;
-  background-color: var(--bg-canvas);
+  background-color: var(--color-canvas);
   position: relative;
 }
 
 @media (min-width: 480px) {
   .mf-mobile-shell {
-    border-left: 1px solid #262626;
-    border-right: 1px solid #262626;
-    box-shadow: 0 0 80px rgba(0, 0, 0, 0.85);
+    border-left: 1px solid var(--color-hairline);
+    border-right: 1px solid var(--color-hairline);
+    box-shadow: 0 0 80px var(--color-shade);
   }
 }
 
-/* MacroFactor Wide Extended Display Header ("DASHBOARD", "STRATEGY", "FITNESS", "AI COACH") */
+/* Screen titles and headline numbers: the wide, heavy cut of Mona Sans */
 .mf-display-title {
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: #FFFFFF;
+  font-stretch: 116%;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
 }
 
-/* Mandatory Tabular Numerals for Zero-Jitter Telemetry */
-.tabular-telemetry {
-  font-variant-numeric: tabular-nums lining-nums;
+/* Numbers people read. Mona Sans's fixed-width digits have slab 1s and slashed 0s, which look
+   like code, so they are kept for numbers that tick in place (timers). */
+.nums {
+  font-variant-numeric: lining-nums;
 }
 
-.font-mono-telemetry {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-/* Typography Role Helpers */
-.type-hero {
-  font-size: 32px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
-  color: var(--text-hero);
+.nums-fixed {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
 .type-card-title {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 650;
   letter-spacing: -0.01em;
-  color: var(--text-primary);
-}
-
-.type-micro-label {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
+  color: var(--color-ink);
 }
 
 .type-row-title {
-  font-size: 15.5px;
-  font-weight: 500;
-  color: var(--text-row);
+  font-size: 16px;
+  font-weight: 550;
+  color: var(--color-ink);
 }
 
 .type-subtext {
-  font-size: 13px;
-  color: var(--text-secondary);
+  font-size: 14px;
+  color: var(--color-ink-dim);
 }
 
-/* Frosted Matte Bar Surface */
+.type-micro-label {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--color-ink-dim);
+}
+
 .obsidian-glass {
   background: var(--bg-glass);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
 
-/* Elevated Matte MacroFactor Card */
 .obsidian-card {
-  background-color: var(--bg-surface-1);
-  border: 1px solid var(--border-hairline);
+  background-color: var(--color-surface-1);
   border-radius: var(--radius-card);
-  box-shadow: var(--card-highlight);
 }
 
-/* MacroFactor Pure White Primary Button */
 .mf-btn-white {
-  background-color: #FFFFFF;
-  color: #121212;
-  font-weight: 600;
-  border-radius: 12px;
+  background-color: var(--color-ink);
+  color: var(--color-on-ink);
+  font-weight: 650;
+  border-radius: var(--radius-control);
   transition: opacity var(--dur-tap) var(--ease-out-snappy),
     transform var(--dur-tap) var(--ease-out-snappy);
 }
 .mf-btn-white:hover {
   opacity: 0.92;
 }
-.mf-btn-white:active {
-  transform: scale(0.975);
-}
 .mf-btn-white:disabled {
-  background-color: #2A2A2A;
-  color: #6E6E6E;
+  background-color: var(--color-surface-2);
+  color: var(--color-ink-faint);
   opacity: 1;
   transform: none;
   cursor: not-allowed;
@@ -157,7 +139,7 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--color-edge-strong);
   border-radius: 999px;
 }
 
@@ -182,6 +164,27 @@
   }
 }
 
+@keyframes sheetSlideDown {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes backdropFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes navPop {
+  from {
+    transform: translateY(3px) scale(0.86);
+  }
+  to {
+    transform: none;
+  }
+}
+
 @keyframes backdropFadeIn {
   from {
     opacity: 0;
@@ -193,8 +196,8 @@
 
 @keyframes screenFadeSlide {
   from {
-    opacity: 0.94;
-    transform: translateY(4px);
+    opacity: 0;
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -237,11 +240,11 @@
 
 @keyframes checkInHalo {
   0% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.28), 0 18px 40px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ink) 28%, transparent);
   }
   70%,
   100% {
-    box-shadow: 0 0 0 15px rgba(255, 255, 255, 0), 0 18px 40px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 0 0 15px transparent;
   }
 }
 
@@ -329,15 +332,28 @@
 }
 
 .animate-sheet-up {
-  animation: sheetSlideUp var(--dur-sheet) var(--ease-out-snappy) both;
+  /* `backwards`, not `both`: a held end state would override the inline drag offset (LL-029) */
+  animation: sheetSlideUp var(--dur-sheet) var(--ease-sheet) backwards;
+}
+
+.mf-sheet-exit {
+  animation: sheetSlideDown var(--dur-sheet-exit) var(--ease-exit) forwards;
+}
+
+.mf-backdrop-out {
+  animation: backdropFadeOut var(--dur-sheet-exit) var(--ease-exit) forwards;
+}
+
+.mf-nav-pop {
+  animation: navPop 320ms var(--ease-spring-subtle) backwards;
 }
 
 .mf-backdrop-in {
-  animation: backdropFadeIn var(--dur-sheet) var(--ease-out-snappy) both;
+  animation: backdropFadeIn var(--dur-ui) var(--ease-out-snappy) both;
 }
 
 .mf-screen-enter {
-  animation: screenFadeSlide 150ms var(--ease-out-snappy) backwards;
+  animation: screenFadeSlide 280ms var(--ease-out-snappy) backwards;
 }
 
 .mf-drill-enter {
@@ -358,7 +374,7 @@
 
 .mf-bar-grow {
   transform-origin: bottom;
-  animation: barGrowY 400ms var(--ease-data-flow) var(--stagger, 0ms) both;
+  animation: barGrowY var(--dur-data) var(--ease-data-flow) var(--stagger, 0ms) both;
 }
 
 .mf-checkin-pulse {
@@ -384,7 +400,7 @@
 }
 
 .mf-buddy-hop {
-  animation: buddyHop 0.42s var(--ease-telemetry) 1;
+  animation: buddyHop 0.42s var(--ease-out-snappy) 1;
 }
 
 .mf-buddy-curious {
@@ -392,11 +408,14 @@
 }
 
 .mf-buddy-speech {
-  animation: buddySpeechIn 0.22s var(--ease-telemetry) both;
+  animation: buddySpeechIn 0.22s var(--ease-out-snappy) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-up,
+  .mf-sheet-exit,
+  .mf-backdrop-out,
+  .mf-nav-pop,
   .animate-pulse,
   .animate-spin,
   .animate-bounce,

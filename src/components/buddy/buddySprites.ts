@@ -1,7 +1,7 @@
 /**
  * Obsidian Buddy — hand-authored 16×16 pixel sprites (pure code, zero image assets).
  *
- * Each buddy is tinted with exactly one MacroFactor semantic channel colour so the
+ * Each buddy is tinted with exactly one semantic channel colour so the
  * companion feels native to docs/design.md (Calories blue, Protein coral, Carbs green,
  * Trend purple, Fat gold) against the matte charcoal chrome.
  *

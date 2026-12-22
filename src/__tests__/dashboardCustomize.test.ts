@@ -105,7 +105,7 @@ describe('dashboardConfig, CustomizeDashboardScreen, and real historical TDEE sp
     const customHtml = renderToStaticMarkup(
       React.createElement(CustomizeDashboardScreen, { onBack: () => {} })
     );
-    expect(customHtml).toContain('CUSTOMIZE DASHBOARD');
+    expect(customHtml).toContain('>Customize dashboard</h1>');
     expect(customHtml).toContain('Primary Focus');
     expect(customHtml).toContain('Insights &amp; Analytics');
     expect(customHtml).toContain('Nutrition');

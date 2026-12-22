@@ -10,7 +10,7 @@ export interface AiErrorBannerProps {
 
 /**
  * Calm, adherence-neutral AI notice (docs/design.md §4, §10, §11).
- * Recessed matte #181818 well with a hairline border, a monochrome icon badge,
+ * Recessed matte well with a hairline border, a monochrome icon badge,
  * a short plain-English headline, the original detail line in secondary text,
  * and a 36px tactile Retry pill. Visual-only: props and Retry behaviour are unchanged.
  */
@@ -29,14 +29,14 @@ export const AiErrorBanner: React.FC<AiErrorBannerProps> = ({
       role="alert"
       className={`${
         compact ? 'p-3' : 'p-3.5'
-      } rounded-[14px] bg-[#181818] border border-[#2A2A2A] flex items-center gap-3`}
+      } rounded-[14px] bg-canvas border border-hairline flex items-center gap-3`}
     >
-      <div className="w-9 h-9 rounded-xl bg-[#2B2B2B] border border-[#343434] flex items-center justify-center shrink-0">
-        <CloudOff className="w-[18px] h-[18px] text-[#B0B0B0]" aria-hidden="true" />
+      <div className="w-9 h-9 rounded-xl bg-surface-2 border border-edge flex items-center justify-center shrink-0">
+        <CloudOff className="w-[18px] h-[18px] text-ink-dim" aria-hidden="true" />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] font-semibold text-white leading-tight">{headline}</div>
-        <div className="mt-0.5 text-[12.5px] text-[#B0B0B0] leading-snug break-words">
+        <div className="text-[14px] font-semibold text-ink leading-tight">{headline}</div>
+        <div className="mt-0.5 text-[12.5px] text-ink-dim leading-snug break-words">
           {message}
         </div>
       </div>
@@ -45,7 +45,7 @@ export const AiErrorBanner: React.FC<AiErrorBannerProps> = ({
           type="button"
           onClick={onRetry}
           disabled={retrying}
-          className="h-9 px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
+          className="h-9 px-3.5 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-ink text-[13px] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
         >
           <RefreshCw
             className={`w-3.5 h-3.5 ${retrying ? 'animate-spin' : ''}`}

@@ -14,7 +14,7 @@
 
 ## 1. Product Vision & Target Users
 
-**Obsidian OS** is an adaptive **Nutrition, Strength Training, and 84-Micronutrient Operating System** modeled on MacroFactor's adherence-neutral coaching philosophy and mobile-first dark telemetry UI.
+**Obsidian OS** is an adaptive **Nutrition, Strength Training, and 84-Micronutrient Operating System** built on adherence-neutral coaching and a mobile-first dark telemetry UI.
 
 ### Target Users
 1. **Self-Quantified Lifters & Physique Athletes:** Users who track daily calories, macros, scale weight, and resistance training volume, and want evidence-based TDEE/macro adjustments without guilt or red-warning shame states.
@@ -63,7 +63,7 @@
 - **US-E1 (Gym Profiles & Split Planning):** As a user, I can manage multiple Gym Profiles (equipment sets) that filter the 120+ exercise library, inspect Target Muscles and multi-week RIR progression, and generate or customize splits (including custom exercises).
   - *Done when:* Equipment filtering, exercise swaps, custom exercise lookup, and weekly MEV/MAV/MRV volume landmarks match logged/planned sets.
 - **US-E2 (Active Workout Logger & History):** As a user, I can log sets (`Warmup`, `Working`, `Drop Set`, `Superset`, `Myoreps`, `Partial`), weight, reps, and RIR/RPE alongside previous-session values, exercise notes, an auto rest timer, a live elapsed timer, a plate calculator, and live Epley e1RM / Volume / Rep PR detection, and inspect past workout details in history.
-  - *Done when:* Completed sets persist to `users/{uid}/workouts/{workoutId}`, PR badges render in gold (`--color-pr`), elapsed/rest timers use `JetBrains Mono` tabular numerals, and past workouts can be inspected in detail.
+  - *Done when:* Completed sets persist to `users/{uid}/workouts/{workoutId}`, PR badges render in gold (`--color-pr`), elapsed/rest timers use fixed-width numerals (`.nums-fixed`), and past workouts can be inspected in detail.
 
 ### F. Deep Analytics, Profile Lab & Pixel Buddy AI
 - **US-F1 (Deep Analytics Drill-Downs):** As a user, I can drill into `Nutrition`, `Expenditure`, and `Weight Trend` charts across `1W / 1M / 3M / 6M / 1Y / All` ranges with Daily/Weekly/Monthly averaging and pointer scrubbing.
@@ -77,7 +77,7 @@
 
 ## 3. Global Definition of Done (Every Change)
 
-1. Matches visual and anti-squint rules in [`docs/design.md`](design.md) (`12px` text floor, `36px` tap targets, 3-font lock, no `<input type="range">`).
+1. Matches visual and anti-squint rules in [`docs/design.md`](design.md) (`12px` text floor, `36px` tap targets, colour tokens only, no `<input type="range">`).
 2. Preserves technical invariants in [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) (local `YYYY-MM-DD` dates, canonical metric storage, anti-loop Firestore sync, isolated 3-key Gemini routing).
 3. Tracked in a GitHub Issue (`Closes #<number>`), documented in [`docs/CHANGELOG.md`](CHANGELOG.md), and (for bug fixes) recorded in [`docs/LESSONS-LEARNED.md`](LESSONS-LEARNED.md).
 4. Passes all four CI checks: `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e`.

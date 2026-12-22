@@ -13,7 +13,7 @@ export interface SegmentedProgressBarProps {
 
 /**
  * Multi-segment horizontal telemetry bar with adherence-neutral overflow handling.
- * Overflow renders in calm muted slate-cyan (#334155 / #475569) with neutral +delta telemetry.
+ * Overflow renders in calm muted slate-cyan with neutral +delta telemetry.
  */
 export const SegmentedProgressBar: React.FC<SegmentedProgressBarProps> = ({
   label,
@@ -37,23 +37,23 @@ export const SegmentedProgressBar: React.FC<SegmentedProgressBarProps> = ({
       <div className={`flex items-baseline justify-between gap-2 ${compact ? 'mb-1' : 'mb-1.5'}`}>
         <div className="flex items-center gap-1.5 min-w-0">
           <span
-            className="w-2 h-2 rounded-full shrink-0"
+            className={`w-2 h-2 rounded-full shrink-0 ${compact ? 'max-[359px]:hidden' : ''}`}
             style={{ backgroundColor: color }}
             aria-hidden="true"
           />
-          <span className="text-[13px] font-medium text-[#F5F5F5] truncate">{label}</span>
-          {sublabel && <span className="text-[12px] text-[#B0B0B0] truncate">{sublabel}</span>}
+          <span className="text-[13px] font-medium text-ink truncate">{label}</span>
+          {sublabel && <span className="text-[12px] text-ink-dim truncate">{sublabel}</span>}
         </div>
-        <div className="flex items-baseline gap-1.5 shrink-0 tabular-telemetry">
-          <span className="text-[13px] font-semibold text-white">
+        <div className="flex items-baseline gap-1.5 shrink-0 nums">
+          <span className="text-[13px] font-semibold text-ink">
             {Math.round(value).toLocaleString()}
           </span>
-          <span className="text-[12px] text-[#B0B0B0]">
+          <span className="text-[12px] text-ink-dim">
             / {Math.round(target).toLocaleString()}
             {unit}
           </span>
           {isOver && (
-            <span className="text-[12px] tabular-telemetry px-1.5 py-0.5 rounded-md bg-[#2B2B2B] text-[#B0B0B0] border border-[#343434]">
+            <span className="text-[12px] nums px-1.5 py-0.5 rounded-md bg-surface-2 text-ink-dim border border-edge">
               +{overflowAmount}
               {unit}
             </span>
@@ -69,7 +69,7 @@ export const SegmentedProgressBar: React.FC<SegmentedProgressBarProps> = ({
         aria-valuemax={Math.round(safeTarget)}
         aria-valuenow={Math.round(Math.max(0, value))}
         aria-valuetext={`${Math.round(value)} of ${Math.round(target)} ${unit}`}
-        className={`relative w-full ${compact ? 'h-1.5' : 'h-2'} rounded-full bg-[#2B2B2B] overflow-hidden`}
+        className={`relative w-full ${compact ? 'h-1.5' : 'h-2'} rounded-full bg-surface-2 overflow-hidden`}
       >
         {/* Base Fill */}
         <div
@@ -98,7 +98,7 @@ export const SegmentedProgressBar: React.FC<SegmentedProgressBarProps> = ({
             {Array.from({ length: segments - 1 }).map((_, idx) => (
               <div
                 key={idx}
-                className="h-full w-[1.5px] bg-[#181818]"
+                className="h-full w-[1.5px] bg-canvas"
                 style={{
                   marginLeft: idx === 0 ? `${100 / segments}%` : undefined,
                   position: 'absolute',

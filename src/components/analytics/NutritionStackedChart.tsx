@@ -9,7 +9,7 @@ export interface NutritionStackedChartProps {
 
 /**
  * 30-day stacked vertical bar chart (docs/design.md §8 NUTRITION):
- * bottom-to-top Carbs (#50B87F) -> Fat (#F8D053) -> Protein (#F5805B) -> Quick-Add (#5B9DF9).
+ * bottom-to-top Carbs -> Fat -> Protein -> Quick-Add.
  */
 export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
   data,
@@ -44,10 +44,10 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
   if (data.length === 0 || !computed.hasAny) {
     return (
       <div
-        className="flex items-center justify-center rounded-xl bg-[#181818] border border-[#2A2A2A] text-center px-4"
+        className="flex items-center justify-center rounded-xl bg-canvas border border-hairline text-center px-4"
         style={{ height }}
       >
-        <span className="text-[13px] text-[#B0B0B0]">
+        <span className="text-[13px] text-ink-dim">
           Log meals to view stacked nutrition energy breakdown.
         </span>
       </div>
@@ -80,20 +80,20 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute -top-2 z-10 max-w-[calc(100%-12px)] px-2.5 py-1.5 rounded-lg bg-[#262626]/95 border border-[#444444] shadow-lg flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] tabular-telemetry"
+          className="pointer-events-none absolute -top-2 z-10 max-w-[calc(100%-12px)] px-2.5 py-1.5 rounded-lg bg-surface-inset/95 border border-edge-strong shadow-lg flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] nums"
           style={
             activeX < width / 2
               ? { left: '6px' }
               : { right: '6px' }
           }
         >
-          <span className="text-[#B0B0B0]">{activePoint.label}</span>
-          <span className="text-white font-semibold">{activePoint.totalKcal} kcal</span>
-          <span className="text-[#50B87F]">C {activePoint.carbsKcal}</span>
-          <span className="text-[#F8D053]">F {activePoint.fatKcal}</span>
-          <span className="text-[#F5805B]">P {activePoint.proteinKcal}</span>
+          <span className="text-ink-dim">{activePoint.label}</span>
+          <span className="text-ink font-semibold">{activePoint.totalKcal} kcal</span>
+          <span className="text-carbs">C {activePoint.carbsKcal}</span>
+          <span className="text-fat">F {activePoint.fatKcal}</span>
+          <span className="text-protein">P {activePoint.proteinKcal}</span>
           {activePoint.quickAddKcal > 0 && (
-            <span className="text-[#5B9DF9]">QA {activePoint.quickAddKcal}</span>
+            <span className="text-calories">QA {activePoint.quickAddKcal}</span>
           )}
         </div>
       )}
@@ -102,7 +102,7 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
         ref={svgRef}
         viewBox={`0 0 ${width} ${height}`}
         tabIndex={0}
-        className="w-full h-auto touch-pan-y cursor-crosshair overflow-visible focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40 rounded-lg"
+        className="w-full h-auto touch-pan-y cursor-crosshair overflow-visible focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/40 rounded-lg"
         onPointerDown={(e) => handlePointer(e.clientX)}
         onPointerMove={(e) => {
           if (e.pointerType === 'mouse' || e.buttons > 0) handlePointer(e.clientX);
@@ -121,14 +121,14 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
               x2={width - pad.right}
               y1={t.y}
               y2={t.y}
-              stroke="#2A2A2A"
+              stroke="var(--color-hairline)"
               strokeDasharray="2 3"
             />
             <text
               x={width - pad.right + 7}
               y={t.y + 5}
               textAnchor="start"
-              fill="#B0B0B0"
+              fill="var(--color-ink-dim)"
               fontSize={AXIS_FONT}
               fontWeight="500"
               fontFamily="var(--font-sans)"
@@ -156,16 +156,16 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
           return (
             <g key={`${d.date}-${idx}`} opacity={opacity}>
               {hCarbs > 0 && (
-                <rect x={cx - barWidth / 2} y={yCarbs} width={barWidth} height={hCarbs} fill="#50B87F" />
+                <rect x={cx - barWidth / 2} y={yCarbs} width={barWidth} height={hCarbs} fill="var(--color-carbs)" />
               )}
               {hFat > 0 && (
-                <rect x={cx - barWidth / 2} y={yFat} width={barWidth} height={hFat} fill="#F8D053" />
+                <rect x={cx - barWidth / 2} y={yFat} width={barWidth} height={hFat} fill="var(--color-fat)" />
               )}
               {hProt > 0 && (
-                <rect x={cx - barWidth / 2} y={yProt} width={barWidth} height={hProt} fill="#F5805B" />
+                <rect x={cx - barWidth / 2} y={yProt} width={barWidth} height={hProt} fill="var(--color-protein)" />
               )}
               {hQuick > 0 && (
-                <rect x={cx - barWidth / 2} y={yQuick} width={barWidth} height={hQuick} fill="#5B9DF9" />
+                <rect x={cx - barWidth / 2} y={yQuick} width={barWidth} height={hQuick} fill="var(--color-calories)" />
               )}
             </g>
           );
@@ -179,7 +179,7 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
               x={computed.xAt(idx)}
               y={height - 6}
               textAnchor={idx === 0 ? 'start' : idx === data.length - 1 ? 'end' : 'middle'}
-              fill="#B0B0B0"
+              fill="var(--color-ink-dim)"
               fontSize={AXIS_FONT}
               fontWeight="500"
               fontFamily="var(--font-sans)"

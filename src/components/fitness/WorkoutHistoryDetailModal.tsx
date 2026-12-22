@@ -47,31 +47,31 @@ export const WorkoutHistoryDetailModal: React.FC<WorkoutHistoryDetailModalProps>
       {workout && (
         <div className="space-y-4">
           {/* Session Telemetry Summary */}
-          <div className="grid grid-cols-3 gap-2 tabular-telemetry text-center">
-            <div className="p-2.5 rounded-xl bg-[#222222] border border-[#2A2A2A]">
-              <div className="text-[12px] text-[#B0B0B0] inline-flex items-center gap-1">
+          <div className="grid grid-cols-3 gap-2 nums text-center">
+            <div className="p-2.5 rounded-xl bg-surface-1 border border-hairline">
+              <div className="text-[12px] text-ink-dim inline-flex items-center gap-1">
                 <Dumbbell className="w-3 h-3" aria-hidden="true" />
                 <span>Volume</span>
               </div>
-              <div className="text-[14px] font-bold text-white mt-0.5">
+              <div className="text-[14px] font-bold text-ink mt-0.5">
                 {formatVolume(workout.totalVolumeKg, unitSystem)}
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-[#222222] border border-[#2A2A2A]">
-              <div className="text-[12px] text-[#B0B0B0] inline-flex items-center gap-1">
+            <div className="p-2.5 rounded-xl bg-surface-1 border border-hairline">
+              <div className="text-[12px] text-ink-dim inline-flex items-center gap-1">
                 <Calendar className="w-3 h-3" aria-hidden="true" />
                 <span>Hard Sets</span>
               </div>
-              <div className="text-[14px] font-bold text-[#A882F6] mt-0.5">
+              <div className="text-[14px] font-bold text-trend mt-0.5">
                 {workout.hardSetsCount}
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-[#222222] border border-[#2A2A2A]">
-              <div className="text-[12px] text-[#B0B0B0] inline-flex items-center gap-1">
+            <div className="p-2.5 rounded-xl bg-surface-1 border border-hairline">
+              <div className="text-[12px] text-ink-dim inline-flex items-center gap-1">
                 <Clock className="w-3 h-3" aria-hidden="true" />
                 <span>Duration</span>
               </div>
-              <div className="text-[14px] font-bold text-white mt-0.5">
+              <div className="text-[14px] font-bold text-ink mt-0.5">
                 {workout.durationMinutes}m
               </div>
             </div>
@@ -83,7 +83,7 @@ export const WorkoutHistoryDetailModal: React.FC<WorkoutHistoryDetailModalProps>
               {workout.prsHit.map((pr, idx) => (
                 <span
                   key={`${pr.exerciseId}_${idx}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/35 text-[#F8D053] text-[12px] font-semibold tabular-telemetry"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-fat/15 border border-fat/35 text-fat text-[12px] font-semibold nums"
                 >
                   <Award className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>
@@ -96,7 +96,7 @@ export const WorkoutHistoryDetailModal: React.FC<WorkoutHistoryDetailModalProps>
 
           {/* Session Notes */}
           {workout.notes && (
-            <div className="p-3 rounded-xl bg-[#222222] border border-[#2A2A2A] text-[13px] text-[#DCDCDC]">
+            <div className="p-3 rounded-xl bg-surface-1 border border-hairline text-[13px] text-ink-soft">
               {workout.notes}
             </div>
           )}
@@ -106,22 +106,22 @@ export const WorkoutHistoryDetailModal: React.FC<WorkoutHistoryDetailModalProps>
             {workout.exercises.map((ex) => (
               <div
                 key={ex.id}
-                className="p-3.5 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5"
+                className="p-3.5 rounded-2xl bg-surface-1 border border-hairline space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-[15px] font-semibold text-white">{ex.name}</div>
-                    <div className="text-[12px] text-[#B0B0B0] capitalize">
+                    <div className="text-[15px] font-semibold text-ink">{ex.name}</div>
+                    <div className="text-[12px] text-ink-dim capitalize">
                       {ex.primaryMuscle} • Target {ex.targetRepRange[0]}–{ex.targetRepRange[1]} reps
                     </div>
                   </div>
-                  <span className="text-[12px] tabular-telemetry text-[#B0B0B0]">
+                  <span className="text-[12px] nums text-ink-dim">
                     {ex.sets.filter((s) => s.completed).length}/{ex.sets.length} done
                   </span>
                 </div>
 
                 {ex.notes && (
-                  <div className="px-2.5 py-1.5 rounded-lg bg-[#181818] border border-[#2A2A2A] text-[12px] text-[#DCDCDC]">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-canvas border border-hairline text-[12px] text-ink-soft">
                     Note: {ex.notes}
                   </div>
                 )}
@@ -133,11 +133,11 @@ export const WorkoutHistoryDetailModal: React.FC<WorkoutHistoryDetailModalProps>
                     return (
                       <div
                         key={s.id}
-                        className={`px-2.5 py-1.5 rounded-lg bg-[#181818] border border-[#2A2A2A] flex items-center justify-between gap-2 text-[13px] tabular-telemetry ${
-                          s.completed ? 'text-white' : 'text-[#8E8E8E]'
+                        className={`px-2.5 py-1.5 rounded-lg bg-canvas border border-hairline flex items-center justify-between gap-2 text-[13px] nums ${
+                          s.completed ? 'text-ink' : 'text-ink-faint'
                         }`}
                       >
-                        <span className="font-semibold text-[#B0B0B0] w-14 shrink-0 whitespace-nowrap">
+                        <span className="font-semibold text-ink-dim w-14 shrink-0 whitespace-nowrap">
                           {SET_TYPE_LABEL[s.setType] || 'W'} {s.setNumber}
                         </span>
                         <span className="flex-1 font-semibold">
@@ -158,13 +158,13 @@ export const WorkoutHistoryDetailModal: React.FC<WorkoutHistoryDetailModalProps>
           </div>
 
           {/* Delete Workout with Two-Step Confirmation */}
-          <div className="pt-2 border-t border-[#2A2A2A]">
+          <div className="pt-2 border-t border-hairline">
             {isConfirming ? (
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setConfirmingId(null)}
-                  className="flex-1 min-h-[40px] px-4 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white cursor-pointer"
+                  className="flex-1 min-h-[40px] px-4 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -174,7 +174,7 @@ export const WorkoutHistoryDetailModal: React.FC<WorkoutHistoryDetailModalProps>
                     onDelete(workout.id);
                     handleClose();
                   }}
-                  className="flex-1 min-h-[40px] px-4 rounded-full bg-white hover:opacity-90 text-[13px] font-semibold text-[#121212] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 min-h-[40px] px-4 rounded-full bg-ink hover:opacity-90 text-[13px] font-semibold text-on-ink inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span>Confirm Delete</span>
@@ -184,7 +184,7 @@ export const WorkoutHistoryDetailModal: React.FC<WorkoutHistoryDetailModalProps>
               <button
                 type="button"
                 onClick={() => setConfirmingId(workout.id)}
-                className="w-full min-h-[40px] px-4 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-[#DCDCDC] hover:text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full min-h-[40px] px-4 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink-soft hover:text-ink inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
                 <span>Delete Workout</span>

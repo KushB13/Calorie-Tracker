@@ -16,6 +16,8 @@ export interface BottomSheetModalProps {
 
 const DISMISS_DISTANCE_PX = 110;
 const DISMISS_VELOCITY_PX_PER_MS = 0.55;
+/** Matches --dur-sheet-exit in tokens.css */
+const EXIT_MS = 200;
 
 /**
  * Mobile-first slide-up bottom sheet anchored cleanly inside the 430px mobile app shell
@@ -37,14 +39,30 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   const velocityRef = useRef(0);
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [present, setPresent] = useState(open);
+
+  // While the sheet slides away its parent may already have cleared the data behind it, so the
+  // exit renders what was last on screen instead of the current props.
+  const lastOpenRef = useRef({ title, subtitle, children, headerRight });
+  if (open) lastOpenRef.current = { title, subtitle, children, headerRight };
+  const shown = lastOpenRef.current;
+
+  useEffect(() => {
+    if (open) {
+      setPresent(true);
+      return;
+    }
+    const id = window.setTimeout(() => setPresent(false), prefersReducedMotion() ? 0 : EXIT_MS);
+    return () => window.clearTimeout(id);
+  }, [open]);
 
   useEffect(() => {
     if (!open) {
-      setDragY(0);
       setDragging(false);
       pointerIdRef.current = null;
       return;
     }
+    setDragY(0);
     useAppStore.getState().registerOpenModal();
     return () => {
       useAppStore.getState().unregisterOpenModal();
@@ -58,7 +76,8 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     lockScroll: true,
   });
 
-  if (!open) return null;
+  if (!open && !present) return null;
+  const closing = !open;
 
   const handleDragPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -104,7 +123,6 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
       allowDismiss &&
       (distance >= DISMISS_DISTANCE_PX || (distance > 36 && velocity >= DISMISS_VELOCITY_PX_PER_MS))
     ) {
-      setDragY(0);
       onClose();
       return;
     }
@@ -115,12 +133,23 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm mf-backdrop-in"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label={title || 'Sheet'}
+      className={`fixed inset-0 z-50 flex items-end justify-center ${
+        closing ? 'pointer-events-none' : ''
+      }`}
+      onClick={closing ? undefined : onClose}
+      role={closing ? undefined : 'dialog'}
+      aria-modal={closing ? undefined : true}
+      aria-hidden={closing || undefined}
+      inert={closing}
+      aria-label={shown.title || 'Sheet'}
     >
+      {/* Its own layer, so only the backdrop fades and the sheet stays solid */}
+      <div
+        aria-hidden="true"
+        className={`absolute inset-0 bg-shade/75 backdrop-blur-sm ${
+          closing ? 'mf-backdrop-out' : 'mf-backdrop-in'
+        }`}
+      />
       <div
         ref={sheetRef}
         tabIndex={-1}
@@ -131,9 +160,11 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
             ? 'none'
             : reduced
               ? 'opacity 100ms ease'
-              : 'transform 220ms var(--ease-out-snappy)',
+              : 'transform var(--dur-ui) var(--ease-out-snappy)',
         }}
-        className="w-full max-w-[430px] bg-[#1B1B1B] border-t border-x border-[#2A2A2A] shadow-2xl rounded-t-[24px] max-h-[92dvh] flex flex-col overflow-hidden animate-sheet-up pb-safe focus:outline-none"
+        className={`relative w-full max-w-[430px] bg-canvas-alt rounded-t-[28px] max-h-[92dvh] flex flex-col overflow-hidden pb-safe focus:outline-none ${
+          closing ? 'mf-sheet-exit' : 'animate-sheet-up'
+        }`}
       >
         {/* Drag Handle (1:1 pointer drag-to-dismiss) */}
         <div
@@ -145,25 +176,27 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           style={{ touchAction: 'none' }}
           className="flex justify-center pt-2.5 pb-2 cursor-grab active:cursor-grabbing shrink-0"
         >
-          <div className="w-10 h-1 rounded-full bg-[#444444]" />
+          <div className="w-10 h-1 rounded-full bg-edge-strong" />
         </div>
 
         {/* Header */}
-        {(title || headerRight) && (
-          <div className="flex items-center justify-between gap-3 px-4 pt-2 pb-3 border-b border-[#2A2A2A] shrink-0">
+        {(shown.title || shown.headerRight) && (
+          <div className="flex items-center justify-between gap-3 px-4 pt-2 pb-2 shrink-0">
             <div className="min-w-0">
-              {title && (
-                <h2 className="mf-display-title text-[16px] leading-snug truncate">{title}</h2>
+              {shown.title && (
+                <h2 className="mf-display-title text-[19px] leading-snug truncate">{shown.title}</h2>
               )}
-              {subtitle && <p className="text-[13px] text-[#B0B0B0] mt-1 leading-snug">{subtitle}</p>}
+              {shown.subtitle && (
+                <p className="text-[13px] text-ink-dim mt-1 leading-snug">{shown.subtitle}</p>
+              )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              {headerRight}
+              {shown.headerRight}
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="w-10 h-10 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-[#DCDCDC] hover:text-white transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink-soft hover:text-ink transition-colors cursor-pointer"
               >
                 <X className="w-[18px] h-[18px]" />
               </button>
@@ -172,7 +205,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
         )}
 
         {/* Scrollable Body */}
-        <div className="overflow-y-auto px-4 py-4 flex-1">{children}</div>
+        <div className="overflow-y-auto px-4 py-4 flex-1">{shown.children}</div>
       </div>
     </div>
   );

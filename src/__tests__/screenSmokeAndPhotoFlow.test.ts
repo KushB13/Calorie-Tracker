@@ -155,7 +155,7 @@ describe('Full App Screen Smoke & AI Photo Meal Logging Verification', () => {
         onOpenProfile: () => {},
       })
     );
-    expect(nutritionHtml).toContain('FOOD LOG');
-    expect(hubHtml).toContain('DASHBOARD');
+    expect(nutritionHtml).toContain('>Food Log</h1>');
+    expect(hubHtml).toContain('>Dashboard</h1>');
   });
 });

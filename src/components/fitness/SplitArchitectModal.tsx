@@ -201,38 +201,38 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
     >
       <div className="space-y-4">
         {/* Controls Card */}
-        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-4">
-          <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A]">
+        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-4">
+          <div className="p-3 rounded-xl bg-canvas-alt border border-hairline">
             <HorizontalRulerDial
               compact
-              label="TRAINING DAYS / WEEK"
+              label="Training days per week"
               value={daysPerWeek}
               onChange={setDaysPerWeek}
               min={2}
               max={6}
               step={1}
               unit="days"
-              accentColor="#A882F6"
+              accentColor="var(--color-trend)"
             />
           </div>
 
-          <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A]">
+          <div className="p-3 rounded-xl bg-canvas-alt border border-hairline">
             <HorizontalRulerDial
               compact
-              label="SESSION LENGTH"
+              label="Session length"
               value={sessionMinutes}
               onChange={setSessionMinutes}
               min={30}
               max={90}
               step={5}
               unit="min"
-              accentColor="#5B9DF9"
+              accentColor="var(--color-calories)"
             />
           </div>
 
           {/* Focus Muscles */}
           <div className="space-y-2">
-            <div className="type-micro-label">PRIORITY FOCUS (UP TO 3)</div>
+            <div className="type-micro-label">Priority focus (up to 3)</div>
             <div className="flex flex-wrap gap-1.5">
               {FOCUS_OPTIONS.map((opt) => {
                 const active = focusMuscles.includes(opt);
@@ -243,8 +243,8 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
                     onClick={() => toggleFocus(opt)}
                     className={`px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium border cursor-pointer transition-colors ${
                       active
-                        ? 'bg-white text-[#121212] border-white font-semibold'
-                        : 'bg-[#1B1B1B] border-[#343434] text-[#B0B0B0] hover:text-white'
+                        ? 'bg-ink text-on-ink border-ink font-semibold'
+                        : 'bg-canvas-alt border-edge text-ink-dim hover:text-ink'
                     }`}
                   >
                     {opt}
@@ -257,7 +257,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
           {/* Joint / Injury Notes */}
           <div className="space-y-1.5">
             <label htmlFor="split-injury-notes" className="type-micro-label block">
-              JOINT / EQUIPMENT PREFERENCES
+              Joint and equipment preferences
             </label>
             <input
               id="split-injury-notes"
@@ -265,7 +265,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
               placeholder="e.g., shoulder-friendly pressing, avoid heavy axial loading"
               value={injuryNotes}
               onChange={(e) => setInjuryNotes(e.target.value)}
-              className="w-full h-10 px-3.5 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[13px] text-white placeholder:text-[#9E9E9E]"
+              className="w-full h-10 px-3.5 rounded-xl bg-canvas-alt border border-edge text-[13px] text-ink placeholder:text-ink-faint"
             />
           </div>
 
@@ -282,7 +282,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
 
         {/* Generated Split Preview */}
         {proposal && (
-          <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3.5">
+          <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3.5">
             {proposal.apiError && (
               <AiErrorBanner
                 compact
@@ -293,11 +293,11 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
             )}
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="text-[12px] font-semibold uppercase tracking-wider text-[#A882F6]">
+                <div className="text-[12px] font-semibold text-trend">
                   {proposal.usedGemini ? 'Custom Blueprint' : 'Structured Blueprint'}
                 </div>
-                <div className="text-[16px] font-bold text-white mt-0.5">{proposal.splitName}</div>
-                <p className="text-[12px] text-[#B0B0B0] mt-1 leading-relaxed">
+                <div className="text-[16px] font-bold text-ink mt-0.5">{proposal.splitName}</div>
+                <p className="text-[12px] text-ink-dim mt-1 leading-relaxed">
                   {proposal.rationale}
                 </p>
               </div>
@@ -307,25 +307,25 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
               {proposal.splitDays.map((day) => (
                 <div
                   key={day.id}
-                  className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-1.5"
+                  className="p-3 rounded-xl bg-canvas-alt border border-hairline space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <Dumbbell className="w-3.5 h-3.5 text-[#A882F6] shrink-0" />
-                      <span className="text-[13px] font-semibold text-white truncate">
+                      <Dumbbell className="w-3.5 h-3.5 text-trend shrink-0" />
+                      <span className="text-[13px] font-semibold text-ink truncate">
                         {day.name}
                       </span>
                     </div>
-                    <span className="text-[12px] tabular-telemetry text-[#B0B0B0] shrink-0">
+                    <span className="text-[12px] nums text-ink-dim shrink-0">
                       {day.dayOfWeek !== undefined ? WEEKDAY_NAMES[day.dayOfWeek] ?? 'Flex' : 'Flex'} • ~{day.estimatedMinutes}m
                     </span>
                   </div>
-                  <div className="text-[12px] text-[#B0B0B0]">{day.focus}</div>
+                  <div className="text-[12px] text-ink-dim">{day.focus}</div>
                   <div className="flex flex-wrap gap-1 pt-0.5">
                     {day.targetExerciseIds.map((id) => (
                       <span
                         key={id}
-                        className="px-2 py-0.5 rounded-md bg-[#222222] border border-[#2A2A2A] text-[12px] text-[#F5F5F5]"
+                        className="px-2 py-0.5 rounded-md bg-surface-1 border border-hairline text-[12px] text-ink"
                       >
                         {resolveExerciseById(id, customExercises)?.name || id}
                       </span>
@@ -336,15 +336,15 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
             </div>
 
             {applied ? (
-              <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#163360] text-white text-[12.5px]">
+              <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-info text-ink text-[12.5px]">
                 <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Check className="w-4 h-4 text-[#50B87F]" />
+                  <Check className="w-4 h-4 text-carbs" />
                   Split applied live across Fitness &amp; Dashboard
                 </span>
                 <button
                   type="button"
                   onClick={handleUndo}
-                  className="px-3.5 py-1.5 min-h-[36px] rounded-full bg-white text-[#121212] text-[13px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  className="px-3.5 py-1.5 min-h-[36px] rounded-full bg-ink text-on-ink text-[13px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
                 >
                   <RotateCcw className="w-3 h-3" />
                   Undo

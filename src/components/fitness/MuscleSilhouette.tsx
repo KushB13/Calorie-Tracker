@@ -10,8 +10,8 @@ const BACK_VIEW_MUSCLES = new Set<MuscleGroup>([
   'calves',
 ]);
 
-const BODY = '#2E2E2E';
-const REGION = '#3A3A3A';
+const BODY = 'var(--color-hairline)';
+const REGION = 'var(--color-surface-3)';
 const HIGHLIGHT = 'var(--color-calories)';
 
 type Shape =

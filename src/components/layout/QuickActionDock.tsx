@@ -57,14 +57,14 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
     color: string;
     configKey?: keyof ShortcutsConfig;
   }[] = [
-    { id: 'search_usda', label: 'Search Foods', sub: 'Whole foods + USDA', icon: Search, color: '#5B9DF9' },
-    { id: 'scan_barcode', label: 'Scan Barcode', sub: 'Camera + Open Food Facts', icon: Barcode, color: '#50B87F', configKey: 'showBarcode' },
-    { id: 'ai_text_log', label: 'AI Text Log', sub: 'Natural-language parser', icon: Sparkles, color: '#A882F6', configKey: 'showAiText' },
-    { id: 'ai_meal_photo', label: 'AI Meal Photo', sub: 'Photo meal estimator', icon: Camera, color: '#F8D053', configKey: 'showAiPhoto' },
-    { id: 'label_scan', label: 'Label Scan', sub: 'Nutrition Facts OCR', icon: FileText, color: '#F5805B', configKey: 'showAiPhoto' },
-    { id: 'recipe_import', label: 'Recipes', sub: 'Build, import & explode', icon: UtensilsCrossed, color: '#50B87F' },
-    { id: 'quick_add', label: 'Quick Add', sub: 'Direct kcal / P / F / C', icon: Zap, color: '#5B9DF9', configKey: 'showQuickAdd' },
-    { id: 'quick_edit_day', label: 'Day Estimate', sub: 'Single kcal override', icon: Flame, color: '#B0B0B0', configKey: 'showQuickAdd' },
+    { id: 'search_usda', label: 'Search Foods', sub: 'Whole foods + USDA', icon: Search, color: 'var(--color-calories)' },
+    { id: 'scan_barcode', label: 'Scan Barcode', sub: 'Camera + Open Food Facts', icon: Barcode, color: 'var(--color-carbs)', configKey: 'showBarcode' },
+    { id: 'ai_text_log', label: 'AI Text Log', sub: 'Natural-language parser', icon: Sparkles, color: 'var(--color-trend)', configKey: 'showAiText' },
+    { id: 'ai_meal_photo', label: 'AI Meal Photo', sub: 'Photo meal estimator', icon: Camera, color: 'var(--color-fat)', configKey: 'showAiPhoto' },
+    { id: 'label_scan', label: 'Label Scan', sub: 'Nutrition Facts OCR', icon: FileText, color: 'var(--color-protein)', configKey: 'showAiPhoto' },
+    { id: 'recipe_import', label: 'Recipes', sub: 'Build, import & explode', icon: UtensilsCrossed, color: 'var(--color-carbs)' },
+    { id: 'quick_add', label: 'Quick Add', sub: 'Direct kcal / P / F / C', icon: Zap, color: 'var(--color-calories)', configKey: 'showQuickAdd' },
+    { id: 'quick_edit_day', label: 'Day Estimate', sub: 'Single kcal override', icon: Flame, color: 'var(--color-ink-dim)', configKey: 'showQuickAdd' },
   ];
 
   const allTrainingActions: {
@@ -75,10 +75,10 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
     color: string;
     configKey?: keyof ShortcutsConfig;
   }[] = [
-    { id: 'start_workout_coach', label: 'Start Workout', sub: 'Scheduled split session', icon: Play, color: '#5B9DF9', configKey: 'showWorkout' },
-    { id: 'solo_workout', label: 'Solo Session', sub: 'Freeform strength log', icon: Dumbbell, color: '#A882F6', configKey: 'showWorkout' },
-    { id: 'log_cardio', label: 'Cardio & Steps', sub: 'MET burn + daily NEAT', icon: Footprints, color: '#50B87F', configKey: 'showCardio' },
-    { id: 'log_weight', label: 'Weigh-In', sub: 'Updates EMA trend', icon: Scale, color: '#F8D053', configKey: 'showWeight' },
+    { id: 'start_workout_coach', label: 'Start Workout', sub: 'Scheduled split session', icon: Play, color: 'var(--color-calories)', configKey: 'showWorkout' },
+    { id: 'solo_workout', label: 'Solo Session', sub: 'Freeform strength log', icon: Dumbbell, color: 'var(--color-trend)', configKey: 'showWorkout' },
+    { id: 'log_cardio', label: 'Cardio & Steps', sub: 'MET burn + daily NEAT', icon: Footprints, color: 'var(--color-carbs)', configKey: 'showCardio' },
+    { id: 'log_weight', label: 'Weigh-In', sub: 'Updates EMA trend', icon: Scale, color: 'var(--color-fat)', configKey: 'showWeight' },
   ];
 
   const nutritionActions = allNutritionActions.filter((a) => isEnabled(a.configKey));
@@ -97,7 +97,7 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
     >
       <div className="space-y-4">
         <div>
-          <div className="text-[15.5px] font-semibold text-white mb-2.5">
+          <div className="text-[15.5px] font-semibold text-ink mb-2.5">
             Log Nutrition
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -107,15 +107,15 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
                 type="button"
                 onClick={() => trigger(item.id)}
                 title={item.sub}
-                className="min-h-[60px] px-3 py-2.5 rounded-[14px] bg-[#222222] hover:bg-[#2B2B2B] border border-[#2A2A2A] text-left flex items-center gap-3 transition-colors cursor-pointer"
+                className="min-h-[60px] px-3 py-2.5 rounded-[14px] bg-surface-1 hover:bg-surface-2 border border-hairline text-left flex items-center gap-3 transition-colors cursor-pointer"
               >
                 <div
-                  className="w-10 h-10 rounded-xl bg-[#262626] border border-[#343434] flex items-center justify-center shrink-0"
+                  className="w-10 h-10 rounded-xl bg-surface-inset border border-edge flex items-center justify-center shrink-0"
                   style={{ color: item.color }}
                 >
                   <item.icon className="w-5 h-5" />
                 </div>
-                <div className="text-[14.5px] font-semibold text-[#F5F5F5] leading-tight min-w-0">
+                <div className="text-[14.5px] font-semibold text-ink leading-tight min-w-0">
                     {item.label}
                 </div>
               </button>
@@ -125,7 +125,7 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
 
         {trainingActions.length > 0 && (
           <div>
-            <div className="text-[15.5px] font-semibold text-white mb-2.5">
+            <div className="text-[15.5px] font-semibold text-ink mb-2.5">
               Log Training &amp; Biometrics
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -135,15 +135,15 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
                   type="button"
                   onClick={() => trigger(item.id)}
                   title={item.sub}
-                className="min-h-[60px] px-3 py-2.5 rounded-[14px] bg-[#222222] hover:bg-[#2B2B2B] border border-[#2A2A2A] text-left flex items-center gap-3 transition-colors cursor-pointer"
+                className="min-h-[60px] px-3 py-2.5 rounded-[14px] bg-surface-1 hover:bg-surface-2 border border-hairline text-left flex items-center gap-3 transition-colors cursor-pointer"
                 >
                   <div
-                    className="w-10 h-10 rounded-xl bg-[#262626] border border-[#343434] flex items-center justify-center shrink-0"
+                    className="w-10 h-10 rounded-xl bg-surface-inset border border-edge flex items-center justify-center shrink-0"
                     style={{ color: item.color }}
                   >
                     <item.icon className="w-5 h-5" />
                   </div>
-                  <div className="text-[14.5px] font-semibold text-[#F5F5F5] leading-tight min-w-0">
+                  <div className="text-[14.5px] font-semibold text-ink leading-tight min-w-0">
                       {item.label}
                   </div>
                 </button>

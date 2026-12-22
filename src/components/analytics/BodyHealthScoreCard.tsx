@@ -13,6 +13,15 @@ import {
 } from '@/services/aiService';
 import { getLocalDateWindow } from '@/utils/date';
 
+/** The report (and copies cached before the redesign) carries raw hex, so colour by pillar here. */
+const PILLAR_COLOR: Partial<Record<string, string>> = {
+  nutrition: 'var(--color-calories)',
+  micronutrients: 'var(--color-carbs)',
+  metabolic: 'var(--color-trend)',
+  strength: 'var(--color-protein)',
+  recovery: 'var(--color-fat)',
+};
+
 export interface BodyHealthScoreCardProps {
   compact?: boolean;
 }
@@ -171,35 +180,35 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
         key: 'nutrition' as const,
         label: 'Macro Alignment',
         score: Math.max(0, Math.min(100, Math.round(metrics.nutritionAdherenceScore))),
-        color: '#5B9DF9',
+        color: 'var(--color-calories)',
         detail: '7-day calorie & protein consistency',
       },
       {
         key: 'micronutrients' as const,
         label: '84-Micro Density',
         score: Math.max(0, Math.min(100, Math.round(metrics.microCoveragePct))),
-        color: '#50B87F',
+        color: 'var(--color-carbs)',
         detail: `${Math.round(metrics.microCoveragePct)}% overall DRI coverage`,
       },
       {
         key: 'metabolic' as const,
         label: 'Metabolic Trend',
         score: Math.max(0, Math.min(100, Math.round(metrics.metabolicScore))),
-        color: '#A882F6',
+        color: 'var(--color-trend)',
         detail: `TDEE ${metrics.estimatedTDEE} kcal`,
       },
       {
         key: 'strength' as const,
         label: 'Strength & Volume',
         score: Math.max(0, Math.min(100, Math.round(metrics.strengthScore))),
-        color: '#F5805B',
+        color: 'var(--color-protein)',
         detail: `${metrics.weeklyHardSets} hard sets/wk`,
       },
       {
         key: 'recovery' as const,
         label: 'Steps & Hydration',
         score: Math.max(0, Math.min(100, Math.round(metrics.recoveryScore))),
-        color: '#F8D053',
+        color: 'var(--color-fat)',
         detail: `${metrics.avgSteps7d.toLocaleString()} steps • ${(metrics.avgWaterMl7d / 1000).toFixed(1)}L/d`,
       },
     ],
@@ -217,12 +226,12 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
   const displayScore = report ? liveOverallScore : 70;
   const scoreColor =
     displayScore >= 82
-      ? '#50B87F'
+      ? 'var(--color-carbs)'
       : displayScore >= 66
-        ? '#5B9DF9'
+        ? 'var(--color-calories)'
         : displayScore >= 48
-          ? '#F8D053'
-          : '#A882F6';
+          ? 'var(--color-fat)'
+          : 'var(--color-trend)';
 
   const scoreVal = Math.max(0, Math.min(100, report ? liveOverallScore : 0));
   const ringRadius = 18;
@@ -234,7 +243,7 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <ObsidianOptionIcon name="vitality" />
-          <h3 className="text-[16px] font-semibold text-white leading-snug line-clamp-2 min-w-0">
+          <h3 className="text-[16px] font-semibold text-ink leading-snug line-clamp-2 min-w-0">
             {report ? report.headline : 'Computing 5-pillar vitality...'}
           </h3>
         </div>
@@ -251,7 +260,7 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
                   cy="24"
                   r={ringRadius}
                   fill="none"
-                  stroke="#1B1B1B"
+                  stroke="var(--color-canvas-alt)"
                   strokeWidth="4.5"
                 />
                 <circle
@@ -268,7 +277,7 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
                 />
               </svg>
               <span
-                className="absolute text-[13.5px] tabular-telemetry font-bold"
+                className="absolute text-[13.5px] nums font-bold"
                 style={{ color: scoreColor }}
               >
                 {scoreVal}
@@ -280,9 +289,9 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
             onClick={() => void loadReport(true)}
             disabled={loading}
             aria-label="Refresh Body Health Score"
-            className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#DCDCDC] hover:text-white cursor-pointer disabled:opacity-50"
+            className="mf-press w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge flex items-center justify-center text-ink-soft hover:text-ink cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#50B87F]' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-carbs' : ''}`} />
           </button>
         </div>
       </div>
@@ -298,7 +307,7 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
             />
           )}
           {!compact && (
-            <p className="text-[14px] text-[#DCDCDC] leading-relaxed">{report.summary}</p>
+            <p className="text-[14px] text-ink-soft leading-relaxed">{report.summary}</p>
           )}
 
           {/* 5 Visual Pillar Bars */}
@@ -306,18 +315,18 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
             {livePillars.map((p) => (
               <div key={p.key} className="space-y-1.5">
                 <div className="flex items-baseline gap-2 text-[14px]">
-                  <span className="text-[#F5F5F5] font-medium shrink-0">{p.label}</span>
-                  <span className="flex-1 min-w-0 truncate text-right tabular-telemetry text-[12.5px] text-[#B0B0B0]">
+                  <span className="text-ink font-medium shrink-0">{p.label}</span>
+                  <span className="flex-1 min-w-0 truncate text-right nums text-[12.5px] text-ink-dim">
                     {!compact ? p.detail : ''}
                   </span>
-                  <span className="tabular-telemetry font-semibold text-white shrink-0 w-7 text-right">
+                  <span className="nums font-semibold text-ink shrink-0 w-7 text-right">
                     {p.score}
                   </span>
                 </div>
-                <div className="h-2 rounded-full bg-[#2B2B2B] overflow-hidden">
+                <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
                   <div
                     className="h-full rounded-full mf-bar-grow transition-all duration-300"
-                    style={{ width: `${Math.max(4, p.score)}%`, backgroundColor: p.color }}
+                    style={{ width: `${Math.max(4, p.score)}%`, backgroundColor: PILLAR_COLOR[p.key] ?? p.color }}
                   />
                 </div>
               </div>
@@ -328,21 +337,21 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
             <>
               {/* Strength & Opportunity Cards */}
               <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A]">
-                  <div className="flex items-center gap-1.5 text-[13px] text-white font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-[#50B87F]" aria-hidden="true" />
+                <div className="p-3.5 rounded-xl bg-canvas-alt border border-hairline">
+                  <div className="flex items-center gap-1.5 text-[13px] text-ink font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-carbs" aria-hidden="true" />
                     Top Strength
                   </div>
-                  <div className="text-[13.5px] text-[#DCDCDC] mt-1.5 leading-snug">
+                  <div className="text-[13.5px] text-ink-soft mt-1.5 leading-snug">
                     {report.topStrength}
                   </div>
                 </div>
-                <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A]">
-                  <div className="flex items-center gap-1.5 text-[13px] text-white font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-[#F8D053]" aria-hidden="true" />
+                <div className="p-3.5 rounded-xl bg-canvas-alt border border-hairline">
+                  <div className="flex items-center gap-1.5 text-[13px] text-ink font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-fat" aria-hidden="true" />
                     Top Opportunity
                   </div>
-                  <div className="text-[13.5px] text-[#DCDCDC] mt-1.5 leading-snug">
+                  <div className="text-[13.5px] text-ink-soft mt-1.5 leading-snug">
                     {report.topOpportunity}
                   </div>
                 </div>
@@ -350,11 +359,11 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
 
               {/* 7-Day Action Habits */}
               {report.actionSteps.length > 0 && (
-                <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2.5">
-                  <div className="text-[13px] text-white font-semibold">7-Day Focus</div>
+                <div className="p-3.5 rounded-xl bg-canvas-alt border border-hairline space-y-2.5">
+                  <div className="text-[13px] text-ink font-semibold">7-Day Focus</div>
                   {report.actionSteps.map((step, i) => (
-                    <div key={i} className="flex items-start gap-2.5 text-[13.5px] text-[#F5F5F5] leading-snug">
-                      <span className="tabular-telemetry text-[12px] text-[#5B9DF9] font-bold mt-0.5">
+                    <div key={i} className="flex items-start gap-2.5 text-[13.5px] text-ink leading-snug">
+                      <span className="nums text-[12px] text-calories font-bold mt-0.5">
                         {i + 1}.
                       </span>
                       <span>{step}</span>

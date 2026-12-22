@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-029](#ll-029-bottom-sheet-does-not-follow-the-finger-while-dragging) | Bottom sheet does not follow the finger while dragging | UI |
 | [LL-028](#ll-028-unpaused-tailwind-animations-missing-focus-trapsaria-and-cardio-saved-flash-reset) | Unpaused Tailwind animations, missing focus traps/ARIA & cardio `Saved` reset | Accessibility / UI |
 | [LL-027](#ll-027-design-system-drift-sub-36px-tap-targets-contrast-and-overflow) | Design-system token drift, sub-36px tap targets, contrast & overflow | UI / Design |
 | [LL-026](#ll-026-ai-meal-photo-state-leaks-label-scan-mode-and-dropped-metadata) | AI Meal Photo stale state, `Label Scan` mode bug & dropped meal metadata | Food Log / AI |
@@ -71,6 +72,21 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-029: Bottom sheet does not follow the finger while dragging
+
+- **Seen:** 2026-12-22 · Issue [#53](https://github.com/KushB13/Calorie-Tracker/issues/53) · Fixed in PR [#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM)
+- **Area:** UI (`src/index.css`, `src/components/ui/BottomSheetModal.tsx`)
+- **Symptoms:** dragging a sheet's handle did nothing visible. The sheet stayed put, then closed if
+  the drag was long enough. The code set the right `transform`, so it looked correct in review.
+- **Root cause:** `.animate-sheet-up` used the `both` fill mode. After the animation ends, `both`
+  keeps applying its last frame, and CSS animations override inline styles, so the inline drag
+  `transform` never took effect. Same family as LL-002.
+- **Fix:** changed the fill mode to `backwards`.
+- **How to spot it:** an inline `transform` or `opacity` is set in DevTools but the computed value
+  doesn't change. Check the element for an animation with `forwards` or `both` fill.
+- **Prevention:** `strataTokens.test.ts` checks the fill mode, and the browser test "bottom sheet
+  follows a drag, then slides away" measures the movement (it read 0px of 60px before the fix).
 
 ## LL-028: Unpaused Tailwind animations, missing focus traps/ARIA, and cardio `Saved` reset
 

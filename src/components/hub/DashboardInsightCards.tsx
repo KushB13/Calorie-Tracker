@@ -19,21 +19,21 @@ export const Steps7DayCard: React.FC<{
   return (
     <section
       aria-label="7-Day Steps"
-      className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3"
+      className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3"
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-[15.5px] font-semibold text-white">7-Day Steps</div>
-          <div className="text-[12.5px] tabular-telemetry text-[#B0B0B0] mt-0.5">
+          <div className="text-[15.5px] font-semibold text-ink">7-Day Steps</div>
+          <div className="text-[12.5px] nums text-ink-dim mt-0.5">
             Avg {averageSteps.toLocaleString()} / day • Goal {stepGoal.toLocaleString()}
           </div>
         </div>
         <button
           type="button"
           onClick={onLogSteps}
-          className="mf-press min-h-[36px] px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          className="mf-press min-h-[36px] px-3.5 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer shrink-0"
         >
-          <Footprints className="w-3.5 h-3.5 text-[#E87E5D]" aria-hidden="true" />
+          <Footprints className="w-3.5 h-3.5 text-expenditure" aria-hidden="true" />
           <span>Log</span>
         </button>
       </div>
@@ -41,7 +41,7 @@ export const Steps7DayCard: React.FC<{
       <div className="relative pt-2">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[#E87E5D]/60"
+          className="pointer-events-none absolute inset-x-0 border-t border-dashed border-expenditure/60"
           style={{ bottom: `calc(24px + ${(goalPct / 100) * 80}px)` }}
         />
         <div className="grid grid-cols-7 gap-2 items-end h-[108px]">
@@ -52,14 +52,14 @@ export const Steps7DayCard: React.FC<{
                 <div className="w-full h-[80px] flex items-end justify-center">
                   <div
                     title={`${d.steps.toLocaleString()} steps`}
-                    className="w-4 rounded-t-[4px] bg-[#E87E5D] transition-all duration-300"
+                    className="w-4 rounded-t-[4px] bg-expenditure transition-all duration-300"
                     style={{
                       height: d.steps > 0 ? `${hPct}%` : '4px',
                       opacity: d.steps > 0 ? 0.92 : 0.25,
                     }}
                   />
                 </div>
-                <span className="text-[12px] font-medium text-[#B0B0B0]">{d.dayLetter}</span>
+                <span className="text-[12px] font-medium text-ink-dim">{d.dayLetter}</span>
               </div>
             );
           })}
@@ -72,32 +72,32 @@ export const Steps7DayCard: React.FC<{
 export const CloserLookMacrosCard: React.FC<{ rows: CloserLookMacroRow[] }> = ({ rows }) => (
   <section
     aria-label="Closer Look at Your Macros"
-    className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3"
+    className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3"
   >
-    <div className="text-[15.5px] font-semibold text-white">Closer Look at Your Macros</div>
+    <div className="text-[15.5px] font-semibold text-ink">Closer Look at Your Macros</div>
     {rows.length === 0 ? (
-      <div className="text-[13px] text-[#B0B0B0]">Log meals to compare daily macro splits.</div>
+      <div className="text-[13px] text-ink-dim">Log meals to compare daily macro splits.</div>
     ) : (
       <div className="space-y-3">
         {rows.map((row) => (
           <div key={row.date} className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2 text-[12.5px] tabular-telemetry">
-              <span className="font-medium text-white">{row.label}</span>
-              <span className="text-[#B0B0B0]">
+            <div className="flex items-center justify-between gap-2 text-[12.5px] nums">
+              <span className="font-medium text-ink">{row.label}</span>
+              <span className="text-ink-dim">
                 {row.proteinPct}% P • {row.fatPct}% F • {row.carbsPct}% C
               </span>
             </div>
-            <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-[#2B2B2B]">
+            <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-surface-2">
               <div
-                style={{ width: `${row.proteinPct}%`, backgroundColor: '#F5805B' }}
+                style={{ width: `${row.proteinPct}%`, backgroundColor: 'var(--color-protein)' }}
                 title={`Protein ${row.proteinPct}%`}
               />
               <div
-                style={{ width: `${row.fatPct}%`, backgroundColor: '#F8D053' }}
+                style={{ width: `${row.fatPct}%`, backgroundColor: 'var(--color-fat)' }}
                 title={`Fat ${row.fatPct}%`}
               />
               <div
-                style={{ width: `${row.carbsPct}%`, backgroundColor: '#50B87F' }}
+                style={{ width: `${row.carbsPct}%`, backgroundColor: 'var(--color-carbs)' }}
                 title={`Carbs ${row.carbsPct}%`}
               />
             </div>
@@ -115,33 +115,33 @@ export const TapeMeasurementsCard: React.FC<{
 }> = ({ groups, latestDate, onLogMeasurement }) => (
   <section
     aria-label="Tape Measurements"
-    className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3"
+    className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3"
   >
     <div className="flex items-center justify-between gap-2">
       <div>
-        <div className="text-[15.5px] font-semibold text-white">Tape Measurements</div>
-        <div className="text-[12px] text-[#B0B0B0]">
+        <div className="text-[15.5px] font-semibold text-ink">Tape Measurements</div>
+        <div className="text-[12px] text-ink-dim">
           {latestDate ? `Updated ${formatShortDate(latestDate)}` : 'No tape logs yet'}
         </div>
       </div>
       <button
         type="button"
         onClick={onLogMeasurement}
-        className="mf-press min-h-[36px] px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+        className="mf-press min-h-[36px] px-3.5 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer shrink-0"
       >
-        <Ruler className="w-3.5 h-3.5 text-[#50B87F]" aria-hidden="true" />
+        <Ruler className="w-3.5 h-3.5 text-carbs" aria-hidden="true" />
         <span>Log</span>
       </button>
     </div>
 
     <div className="grid grid-cols-3 gap-2">
       {groups.map((g) => (
-        <div key={g.id} className="p-2.5 rounded-xl bg-[#181818] border border-[#2A2A2A]">
-          <div className="text-[12px] font-medium text-[#B0B0B0]">{g.label}</div>
-          <div className="text-[14px] font-bold tabular-telemetry text-white mt-0.5">
+        <div key={g.id} className="p-2.5 rounded-xl bg-canvas border border-hairline">
+          <div className="text-[12px] font-medium text-ink-dim">{g.label}</div>
+          <div className="text-[14px] font-bold nums text-ink mt-0.5">
             {g.latestText}
           </div>
-          <div className="text-[12px] tabular-telemetry text-[#B0B0B0] mt-0.5">
+          <div className="text-[12px] nums text-ink-dim mt-0.5">
             {g.deltaText ?? '—'}
           </div>
         </div>

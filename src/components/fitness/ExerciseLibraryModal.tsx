@@ -195,8 +195,8 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
       <div className="space-y-3.5">
         {/* Smart Swap Recommendations */}
         {smartSwaps.length > 0 && (
-          <div className="p-3 rounded-2xl bg-[#33274D]/70 border border-[#A882F6]/35 space-y-2">
-            <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#C4A7FF]">
+          <div className="p-3 rounded-2xl bg-goal/70 border border-trend/35 space-y-2">
+            <div className="flex items-center gap-1.5 text-[12px] font-semibold text-trend">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Recommended Pattern &amp; Muscle Matches</span>
             </div>
@@ -209,10 +209,10 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                     onSelectExercise(ex);
                     onClose();
                   }}
-                  className="p-2.5 rounded-xl bg-[#181818] hover:bg-[#2B2B2B] border border-[#343434] text-left cursor-pointer transition-colors"
+                  className="p-2.5 rounded-xl bg-canvas hover:bg-surface-2 border border-edge text-left cursor-pointer transition-colors"
                 >
-                  <div className="text-[13px] font-medium text-white">{ex.name}</div>
-                  <div className="text-[12px] text-[#B0B0B0] capitalize">
+                  <div className="text-[13px] font-medium text-ink">{ex.name}</div>
+                  <div className="text-[12px] text-ink-dim capitalize">
                     {ex.primaryMuscle} • {ex.movementPattern} • {ex.defaultRepRange[0]}–
                     {ex.defaultRepRange[1]} reps
                   </div>
@@ -225,13 +225,13 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
         {/* Search + Gym Filter + Custom Toggle */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[160px]">
-            <Search className="w-4 h-4 text-[#7A7A7A] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search exercises..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#262626] border border-[#343434] text-[13px] text-white placeholder:text-[#9E9E9E]"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inset border border-edge text-[13px] text-ink placeholder:text-ink-faint"
             />
           </div>
           <button
@@ -239,8 +239,8 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
             onClick={() => setFilterByGym((v) => !v)}
             className={`h-10 px-3 rounded-xl border text-[12px] font-medium cursor-pointer transition-colors ${
               filterByGym
-                ? 'bg-white border-white text-[#121212] font-semibold'
-                : 'bg-[#262626] border-[#343434] text-[#B0B0B0]'
+                ? 'bg-ink border-ink text-on-ink font-semibold'
+                : 'bg-surface-inset border-edge text-ink-dim'
             }`}
           >
             {filterByGym ? 'Gym Gear' : 'All Gear'}
@@ -256,7 +256,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 setShowCustomForm((v) => !v);
               }
             }}
-            className="h-10 px-3 rounded-xl bg-[#262626] hover:bg-[#2B2B2B] border border-[#343434] text-[12px] text-[#5B9DF9] inline-flex items-center gap-1 cursor-pointer"
+            className="h-10 px-3 rounded-xl bg-surface-inset hover:bg-surface-2 border border-edge text-[12px] text-calories inline-flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Custom</span>
@@ -267,11 +267,11 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
         {showCustomForm && (
           <form
             onSubmit={handleSaveCustom}
-            className="p-3.5 rounded-xl bg-[#262626] border border-[#3C3C3C] space-y-3"
+            className="p-3.5 rounded-xl bg-surface-inset border border-edge space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="type-micro-label text-[#5B9DF9]">
-                {editingExerciseId ? 'EDIT CUSTOM EXERCISE' : 'NEW CUSTOM EXERCISE'}
+              <div className="type-micro-label text-calories">
+                {editingExerciseId ? 'Edit custom exercise' : 'New custom exercise'}
               </div>
               {editingExerciseId && (
                 <button
@@ -280,7 +280,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                     resetCustomForm();
                     setShowCustomForm(false);
                   }}
-                  className="min-h-[36px] px-2.5 text-[12.5px] text-[#B0B0B0] hover:text-white cursor-pointer"
+                  className="min-h-[36px] px-2.5 text-[12.5px] text-ink-dim hover:text-ink cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -293,7 +293,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               aria-label="Custom exercise name"
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
-              className="w-full h-10 px-3 rounded-lg bg-[#181818] border border-[#343434] text-[13px] text-white placeholder:text-[#9E9E9E]"
+              className="w-full h-10 px-3 rounded-lg bg-canvas border border-edge text-[13px] text-ink placeholder:text-ink-faint"
             />
 
             <div className="grid grid-cols-2 gap-2">
@@ -301,7 +301,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 aria-label="Primary muscle"
                 value={customMuscle}
                 onChange={(e) => setCustomMuscle(e.target.value as MuscleGroup)}
-                className="h-9 px-2.5 rounded-lg bg-[#181818] border border-[#343434] text-[12px] text-white capitalize"
+                className="h-9 px-2.5 rounded-lg bg-canvas border border-edge text-[12px] text-ink capitalize"
               >
                 {MUSCLE_FILTERS.filter((m) => m.id !== 'all').map((m) => (
                   <option key={m.id} value={m.id}>
@@ -313,7 +313,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 aria-label="Movement pattern"
                 value={customPattern}
                 onChange={(e) => setCustomPattern(e.target.value as MovementPattern)}
-                className="h-9 px-2.5 rounded-lg bg-[#181818] border border-[#343434] text-[12px] text-white capitalize"
+                className="h-9 px-2.5 rounded-lg bg-canvas border border-edge text-[12px] text-ink capitalize"
               >
                 {(['push', 'pull', 'squat', 'hinge', 'carry', 'core'] as const).map((p) => (
                   <option key={p} value={p}>
@@ -325,7 +325,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
 
             {/* Equipment Multi-Select */}
             <div className="space-y-1.5">
-              <div className="text-[12px] font-semibold uppercase tracking-wider text-[#B0B0B0]">
+              <div className="text-[12px] font-semibold text-ink-dim">
                 Equipment
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -339,8 +339,8 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                       onClick={() => toggleEquipmentChip(eq.id)}
                       className={`px-3 py-1.5 min-h-[36px] rounded-full text-[12.5px] font-medium cursor-pointer border transition-colors ${
                         selected
-                          ? 'bg-white border-white text-[#121212] font-semibold'
-                          : 'bg-[#181818] border-[#343434] text-[#B0B0B0] hover:text-white'
+                          ? 'bg-ink border-ink text-on-ink font-semibold'
+                          : 'bg-canvas border-edge text-ink-dim hover:text-ink'
                       }`}
                     >
                       {eq.label}
@@ -353,36 +353,36 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
             {/* Rep Range + Rest Time */}
             <div className="grid grid-cols-3 gap-2">
               <label className="space-y-1">
-                <span className="block text-[12px] text-[#B0B0B0]">Min Reps</span>
+                <span className="block text-[12px] text-ink-dim">Min Reps</span>
                 <input
                   type="number"
                   min={1}
                   max={50}
                   value={customMinReps}
                   onChange={(e) => setCustomMinReps(Math.max(1, Number(e.target.value) || 1))}
-                  className="w-full h-9 px-2.5 rounded-lg bg-[#181818] border border-[#343434] tabular-telemetry text-[13px] text-white"
+                  className="w-full h-9 px-2.5 rounded-lg bg-canvas border border-edge nums text-[13px] text-ink"
                 />
               </label>
               <label className="space-y-1">
-                <span className="block text-[12px] text-[#B0B0B0]">Max Reps</span>
+                <span className="block text-[12px] text-ink-dim">Max Reps</span>
                 <input
                   type="number"
                   min={1}
                   max={60}
                   value={customMaxReps}
                   onChange={(e) => setCustomMaxReps(Math.max(1, Number(e.target.value) || 1))}
-                  className="w-full h-9 px-2.5 rounded-lg bg-[#181818] border border-[#343434] tabular-telemetry text-[13px] text-white"
+                  className="w-full h-9 px-2.5 rounded-lg bg-canvas border border-edge nums text-[13px] text-ink"
                 />
               </label>
               <label className="space-y-1">
-                <span className="block text-[12px] text-[#B0B0B0]">Rest (s)</span>
+                <span className="block text-[12px] text-ink-dim">Rest (s)</span>
                 <input
                   type="number"
                   min={15}
                   max={600}
                   value={customRestSec}
                   onChange={(e) => setCustomRestSec(Math.max(15, Number(e.target.value) || 90))}
-                  className="w-full h-9 px-2.5 rounded-lg bg-[#181818] border border-[#343434] tabular-telemetry text-[13px] text-white"
+                  className="w-full h-9 px-2.5 rounded-lg bg-canvas border border-edge nums text-[13px] text-ink"
                 />
               </label>
             </div>
@@ -393,10 +393,10 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                   key={sec}
                   type="button"
                   onClick={() => setCustomRestSec(sec)}
-                  className={`px-3 py-1.5 min-h-[36px] rounded-full text-[12.5px] tabular-telemetry font-medium cursor-pointer border ${
+                  className={`px-3 py-1.5 min-h-[36px] rounded-full text-[12.5px] nums font-medium cursor-pointer border ${
                     customRestSec === sec
-                      ? 'bg-white border-white text-[#121212] font-semibold'
-                      : 'bg-[#181818] border-[#343434] text-[#B0B0B0] hover:text-white'
+                      ? 'bg-ink border-ink text-on-ink font-semibold'
+                      : 'bg-canvas border-edge text-ink-dim hover:text-ink'
                   }`}
                 >
                   {sec}s
@@ -404,8 +404,8 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               ))}
             </div>
 
-            <label className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#181818] border border-[#2A2A2A] cursor-pointer">
-              <span className="text-[12.5px] text-white font-medium">Compound Movement</span>
+            <label className="flex items-center justify-between px-3 py-2 rounded-lg bg-canvas border border-hairline cursor-pointer">
+              <span className="text-[12.5px] text-ink font-medium">Compound Movement</span>
               <input
                 type="checkbox"
                 checked={customIsCompound}
@@ -420,7 +420,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               aria-label="Coaching cues"
               value={customCues}
               onChange={(e) => setCustomCues(e.target.value)}
-              className="w-full h-9 px-3 rounded-lg bg-[#181818] border border-[#343434] text-[12.5px] text-white placeholder:text-[#9E9E9E]"
+              className="w-full h-9 px-3 rounded-lg bg-canvas border border-edge text-[12.5px] text-ink placeholder:text-ink-faint"
             />
 
             <button
@@ -441,8 +441,8 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               onClick={() => setMuscle(m.id)}
               className={`shrink-0 px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
                 muscle === m.id
-                  ? 'bg-white text-[#121212] font-semibold'
-                  : 'bg-[#262626] text-[#B0B0B0] hover:text-white'
+                  ? 'bg-ink text-on-ink font-semibold'
+                  : 'bg-surface-inset text-ink-dim hover:text-ink'
               }`}
             >
               {m.label}
@@ -455,7 +455,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
           {filtered.map((ex) => (
             <div
               key={ex.id}
-              className="p-2.5 rounded-xl bg-[#262626] hover:bg-[#2B2B2B] border border-[#2A2A2A] flex items-center justify-between gap-2 transition-colors"
+              className="p-2.5 rounded-xl bg-surface-inset hover:bg-surface-2 border border-hairline flex items-center justify-between gap-2 transition-colors"
             >
               <button
                 type="button"
@@ -468,12 +468,12 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 <div className="type-row-title truncate flex items-center gap-1.5">
                   <span className="truncate">{ex.name}</span>
                   {ex.isCustom && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#5B9DF9]/20 text-[#5B9DF9] text-[12px] font-medium shrink-0">
+                    <span className="px-2 py-0.5 rounded-full bg-calories/20 text-calories text-[12px] font-medium shrink-0">
                       Custom
                     </span>
                   )}
                 </div>
-                <div className="text-[12px] text-[#B0B0B0] capitalize">
+                <div className="text-[12px] text-ink-dim capitalize">
                   {ex.primaryMuscle}
                   {ex.secondaryMuscles.length > 0 ? ` (+${ex.secondaryMuscles.join(', ')})` : ''} •{' '}
                   {ex.movementPattern} • {ex.defaultRepRange[0]}–{ex.defaultRepRange[1]}r
@@ -486,7 +486,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                     type="button"
                     onClick={() => handleEditCustom(ex)}
                     aria-label={`Edit ${ex.name}`}
-                    className="w-9 h-9 rounded-full bg-[#343434] hover:bg-[#444444] text-white flex items-center justify-center cursor-pointer"
+                    className="w-9 h-9 rounded-full bg-surface-3 hover:bg-edge-strong text-ink flex items-center justify-center cursor-pointer"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
@@ -500,17 +500,17 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                       }
                     }}
                     aria-label={`Delete ${ex.name}`}
-                    className="w-9 h-9 rounded-full bg-[#343434] hover:bg-[#444444] text-[#B0B0B0] hover:text-white flex items-center justify-center cursor-pointer"
+                    className="w-9 h-9 rounded-full bg-surface-3 hover:bg-edge-strong text-ink-dim hover:text-ink flex items-center justify-center cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               ) : (
                 <div className="shrink-0 flex items-center gap-2">
-                  <span className="text-[12px] tabular-telemetry text-[#A882F6]">
+                  <span className="text-[12px] nums text-trend">
                     {ex.defaultRepRange[0]}–{ex.defaultRepRange[1]}r
                   </span>
-                  <Dumbbell className="w-3.5 h-3.5 text-[#7A7A7A]" />
+                  <Dumbbell className="w-3.5 h-3.5 text-ink-faint" />
                 </div>
               )}
             </div>

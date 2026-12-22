@@ -105,9 +105,9 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
     >
       <div className="space-y-4">
         {/* Daily Steps Updater */}
-        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
-            <Footprints className="w-4 h-4 text-[#50B87F]" />
+        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
+            <Footprints className="w-4 h-4 text-carbs" />
             <span>Daily Step Count</span>
           </div>
           <div className="flex items-center justify-between gap-2.5">
@@ -127,7 +127,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
               type="button"
               onClick={handleSaveSteps}
               className={`h-11 px-4 text-[13px] rounded-full font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors ${
-                stepsSaved ? 'bg-[#50B87F] text-[#121212]' : 'mf-btn-white'
+                stepsSaved ? 'bg-carbs text-on-ink' : 'mf-btn-white'
               }`}
             >
               {stepsSaved && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
@@ -137,9 +137,9 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
         </div>
 
         {/* Dedicated Cardio Session Logger */}
-        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
-            <HeartPulse className="w-4 h-4 text-[#5B9DF9]" />
+        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
+            <HeartPulse className="w-4 h-4 text-calories" />
             <span>Log Cardio Session</span>
           </div>
 
@@ -151,8 +151,8 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
                 onClick={() => setModality(key)}
                 className={`p-2.5 min-h-[36px] rounded-xl border text-left text-[12px] cursor-pointer transition-colors ${
                   modality === key
-                    ? 'bg-[#2B2B2B] border-white text-white font-medium'
-                    : 'bg-[#181818] border-[#2A2A2A] text-[#B0B0B0] hover:text-white'
+                    ? 'bg-surface-2 border-ink text-ink font-medium'
+                    : 'bg-canvas border-hairline text-ink-dim hover:text-ink'
                 }`}
               >
                 {CARDIO_MODALITIES[key].label}
@@ -162,7 +162,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
 
           <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
             <NumericKeypadStepper
-              label="DURATION (MIN)"
+              label="Duration (min)"
               value={durationMinutes}
               onChange={setDurationMinutes}
               step={5}
@@ -179,8 +179,8 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
                   onClick={() => setIntensity(int)}
                   className={`px-3 py-2 min-h-[36px] rounded-xl border text-[12px] capitalize cursor-pointer transition-colors ${
                     intensity === int
-                      ? 'bg-white border-white text-[#121212] font-semibold'
-                      : 'bg-[#181818] border-[#2A2A2A] text-[#B0B0B0]'
+                      ? 'bg-ink border-ink text-on-ink font-semibold'
+                      : 'bg-canvas border-hairline text-ink-dim'
                   }`}
                 >
                   {int}
@@ -189,9 +189,9 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-[#181818] border border-[#2A2A2A] flex items-center justify-between text-[12px] tabular-telemetry">
-            <span className="text-[#B0B0B0]">MET {preview.metValue} • Estimated Burn</span>
-            <span className="text-[#50B87F] font-bold">
+          <div className="p-3 rounded-xl bg-canvas border border-hairline flex items-center justify-between text-[12px] nums">
+            <span className="text-ink-dim">MET {preview.metValue} • Estimated Burn</span>
+            <span className="text-carbs font-bold">
               ~{preview.estimatedCaloriesBurned} kcal
             </span>
           </div>
@@ -206,17 +206,17 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
         </div>
 
         {/* Logged Cardio Sessions for Selected Date */}
-        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5">
+        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-semibold text-white">
+            <span className="text-[13px] font-semibold text-ink">
               Logged Cardio Sessions ({loggedSessions.length})
             </span>
-            <span className="text-[12px] tabular-telemetry text-[#B0B0B0]">
+            <span className="text-[12px] nums text-ink-dim">
               {loggedSessions.reduce((sum, c) => sum + c.durationMinutes, 0)}m total
             </span>
           </div>
           {loggedSessions.length === 0 ? (
-            <div className="text-[12.5px] text-[#B0B0B0]">
+            <div className="text-[12.5px] text-ink-dim">
               No cardio sessions logged for {dateLabel} yet.
             </div>
           ) : (
@@ -224,11 +224,11 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
               {loggedSessions.map((c) => (
                 <div
                   key={c.id}
-                  className="px-3 py-2.5 rounded-xl bg-[#181818] border border-[#2A2A2A] flex items-center justify-between gap-2"
+                  className="px-3 py-2.5 rounded-xl bg-canvas border border-hairline flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="text-[13.5px] font-medium text-white truncate">{c.label}</div>
-                    <div className="text-[12px] tabular-telemetry text-[#B0B0B0] capitalize">
+                    <div className="text-[13.5px] font-medium text-ink truncate">{c.label}</div>
+                    <div className="text-[12px] nums text-ink-dim capitalize">
                       {c.durationMinutes} min • {c.intensity} • ~{c.estimatedCaloriesBurned} kcal
                     </div>
                   </div>
@@ -236,7 +236,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
                     type="button"
                     onClick={() => removeCardioSession(selectedDate, c.id)}
                     aria-label={`Delete ${c.label}`}
-                    className="w-9 h-9 rounded-full bg-[#262626] hover:bg-[#343434] text-[#B0B0B0] hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+                    className="w-9 h-9 rounded-full bg-surface-inset hover:bg-surface-3 text-ink-dim hover:text-ink flex items-center justify-center shrink-0 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

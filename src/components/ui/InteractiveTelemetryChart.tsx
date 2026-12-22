@@ -57,15 +57,15 @@ function buildSmoothPath(points: { x: number; y: number }[]): string {
 }
 
 /**
- * MacroFactor-authentic responsive SVG telemetry chart featuring hollow dark-centered nodes,
+ * Responsive SVG telemetry chart featuring hollow dark-centered nodes,
  * optional raw-scale secondary spline, right-aligned Y-axis ticks, and scrub crosshair.
  */
 export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps> = ({
   data,
   height = 200,
-  primaryColor = '#A882F6',
-  secondaryColor = '#5C3F99',
-  barColor = '#5B9DF9',
+  primaryColor = 'var(--color-trend)',
+  secondaryColor = 'var(--color-scale-raw)',
+  barColor = 'var(--color-calories)',
   primaryLabel = 'Trend',
   secondaryLabel = 'Scale',
   barLabel = 'Volume',
@@ -193,7 +193,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
   if (!computed || data.length === 0) {
     return (
       <div
-        className="flex items-center justify-center rounded-xl bg-[#181818] border border-[#2A2A2A] text-center px-4"
+        className="flex items-center justify-center rounded-xl bg-canvas border border-hairline text-center px-4"
         style={{ height }}
       >
         <span className="type-subtext">{emptyMessage}</span>
@@ -221,7 +221,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
   const activeX = activeIndex !== null ? computed.xAt(activeIndex) : 0;
   const barWidth = Math.max(5, Math.min(14, (plotW / Math.max(1, data.length)) * 0.52));
 
-  // Show nodes sparsely if > 24 points so hollow MacroFactor circles stay crisp
+  // Show nodes sparsely if > 24 points so hollow circles stay crisp
   const nodeStep = computed.primaryPts.length > 26 ? Math.ceil(computed.primaryPts.length / 22) : 1;
 
   return (
@@ -230,12 +230,12 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute -top-2 z-10 px-2.5 py-1.5 rounded-lg bg-[#262626]/95 border border-[#444444] shadow-lg flex items-center gap-2.5 text-[12px] tabular-telemetry whitespace-nowrap"
+          className="pointer-events-none absolute -top-2 z-10 px-2.5 py-1.5 rounded-lg bg-surface-inset/95 border border-edge-strong shadow-lg flex items-center gap-2.5 text-[12px] nums whitespace-nowrap"
           style={{
             left: `clamp(6px, calc(${(activeX / width) * 100}% - 68px), calc(100% - 172px))`,
           }}
         >
-          <span className="tabular-telemetry text-[#B0B0B0]">{activePoint.label}</span>
+          <span className="nums text-ink-dim">{activePoint.label}</span>
           {typeof activePoint.primary === 'number' && (
             <span className="font-semibold" style={{ color: primaryColor }}>
               {activePoint.primary.toLocaleString(undefined, { maximumFractionDigits: 1 })}
@@ -243,7 +243,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
             </span>
           )}
           {typeof activePoint.secondary === 'number' && (
-            <span className="font-medium text-[#B0B0B0]">
+            <span className="font-medium text-ink-dim">
               {secondaryLabel}:{' '}
               {activePoint.secondary.toLocaleString(undefined, { maximumFractionDigits: 1 })}
               {secondaryUnit ?? unit}
@@ -262,7 +262,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
         ref={svgRef}
         viewBox={`0 0 ${width} ${height}`}
         tabIndex={0}
-        className="w-full h-auto touch-pan-y cursor-crosshair overflow-visible focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40 rounded-lg"
+        className="w-full h-auto touch-pan-y cursor-crosshair overflow-visible focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/40 rounded-lg"
         onPointerDown={(e) => handlePointer(e.clientX)}
         onPointerMove={(e) => {
           if (e.pointerType === 'mouse' || e.buttons > 0) handlePointer(e.clientX);
@@ -282,14 +282,14 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
               x2={width - pad.right}
               y1={t.y}
               y2={t.y}
-              stroke="#2A2A2A"
+              stroke="var(--color-hairline)"
               strokeDasharray="2 3"
             />
             <text
               x={yAxisRight ? width - pad.right + 7 : pad.left - 8}
               y={t.y + 5}
               textAnchor={yAxisRight ? 'start' : 'end'}
-              fill="#B0B0B0"
+              fill="var(--color-ink-dim)"
               fontSize={AXIS_FONT}
               fontWeight="500"
               fontFamily="var(--font-sans)"
@@ -314,7 +314,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
               x2={width - pad.right}
               y1={computed.yAt(referenceLine)}
               y2={computed.yAt(referenceLine)}
-              stroke="#5B9DF9"
+              stroke="var(--color-calories)"
               strokeOpacity="0.5"
               strokeDasharray="4 4"
             />
@@ -323,7 +323,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
                 x={width - pad.right - 2}
                 y={computed.yAt(referenceLine) - 4}
                 textAnchor="end"
-                fill="#5B9DF9"
+                fill="var(--color-calories)"
                 fontSize={AXIS_FONT}
                 fontWeight="600"
                 fontFamily="var(--font-sans)"
@@ -362,7 +362,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
             );
           })}
 
-        {/* Secondary Raw Scale Line (MacroFactor deep purple #5C3F99 curve behind Trend Weight or dashed Expenditure target) */}
+        {/* Secondary Raw Scale Line (deep purple curve behind Trend Weight or dashed Expenditure target) */}
         {mode !== 'bar' && secondaryAsLine && computed.secondaryPath && (
           <path
             d={computed.secondaryPath}
@@ -388,7 +388,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
           />
         )}
 
-        {/* MacroFactor Hollow Dark-Centered Circle / Square Nodes */}
+        {/* Hollow Dark-Centered Circle / Square Nodes */}
         {mode !== 'bar' &&
           !hidePrimaryLine &&
           hollowNodes &&
@@ -403,7 +403,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
                   y={pt.y - s / 2}
                   width={s}
                   height={s}
-                  fill="#1B1B1B"
+                  fill="var(--color-canvas-alt)"
                   stroke={primaryColor}
                   strokeWidth="1.8"
                 />
@@ -415,7 +415,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
                 cx={pt.x}
                 cy={pt.y}
                 r={activeIndex === pt.idx ? 4.5 : 3.2}
-                fill="#1B1B1B"
+                fill="var(--color-canvas-alt)"
                 stroke={primaryColor}
                 strokeWidth="2"
               />
@@ -444,7 +444,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
             x2={activeX}
             y1={pad.top}
             y2={pad.top + plotH}
-            stroke="rgba(255,255,255,0.3)"
+            stroke="var(--color-ink-faint)"
             strokeDasharray="2 3"
           />
         )}
@@ -458,7 +458,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
               x={computed.xAt(idx)}
               y={height - 6}
               textAnchor={idx === 0 ? 'start' : idx === data.length - 1 ? 'end' : 'middle'}
-              fill="#B0B0B0"
+              fill="var(--color-ink-dim)"
               fontSize={AXIS_FONT}
               fontWeight="500"
               fontFamily="var(--font-sans)"
