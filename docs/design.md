@@ -269,6 +269,8 @@ Use these before drawing anything new.
 | `hub/HabitGrains` | Thirty days as grains, filled when done |
 | `fitness/SessionStrata` | Exercises as layers; thickness is the number of sets |
 | `fitness/PlanReasons` | One row for each answer that shaped the training plan |
+| `strategy/WhyPlanScreen` | Where the numbers and workouts come from. Every reason names an answer, a check-in or a change |
+| `onboarding/AnswerRow` | One setup answer that opens in place to change it |
 | `fitness/CoachFineTune` | What AI changed in the plan and why, with a way back. Never blocks the plan while it loads |
 | `onboarding/SetupLayers`, `ChoiceLayers` | Setup's progress and its answers |
 | `ui/BottomSheetModal` | Every sheet: focus kept inside, Escape, drag to close, exit animation |

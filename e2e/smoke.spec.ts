@@ -1202,3 +1202,34 @@ test('training is built from gear and sport: changing answers redraws the week, 
   expect(await names()).toEqual(before);
   await check();
 });
+
+test('Why this plan explains the numbers from Plan and Train, and changes them on request', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'fitness');
+  await page.getByRole('button', { name: /^Why this plan/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Why this plan' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Train' })).toBeVisible();
+
+  await page.getByRole('navigation').getByRole('button', { name: /Plan/ }).click();
+  await page.getByRole('button', { name: /^Why this plan/ }).click();
+  const burn = page.getByRole('region', { name: 'How your burn adds up' });
+  await expect(burn).toContainText('Your body at rest');
+  const food = page.getByRole('region', { name: 'What you eat' });
+  await expect(food).toContainText('You chose a normal mix');
+
+  await page.getByRole('button', { name: 'Change food answers' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Your food' });
+  await sheet.getByRole('button', { name: /^Carbs or fat/ }).click();
+  await sheet.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined)))
+  );
+  await sheet.getByRole('radio', { name: 'Low-carb' }).click();
+  await expect(sheet.getByRole('region', { name: 'Your new numbers' })).toContainText('It was');
+  await expect(food).toContainText('You chose a normal mix');
+  await sheet.getByRole('button', { name: 'Use these numbers' }).click();
+  await expect(food).toContainText('You chose fewer carbs and more fat');
+  await sheet.getByRole('button', { name: 'Undo' }).click();
+  await expect(food).toContainText('You chose a normal mix');
+  await check();
+});

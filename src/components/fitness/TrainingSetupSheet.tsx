@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { CoachFineTune, usePlanFineTune } from '@/components/fitness/CoachFineTune';
 import { PlanReasons } from '@/components/fitness/PlanReasons';
-import { MultiChips, SingleChips } from '@/components/onboarding/AnswerChips';
+import { AnswerRow } from '@/components/onboarding/AnswerRow';
 import { Crest } from '@/components/strata/Ground';
-import { FoldRow, Rows } from '@/components/strata/Rows';
+import { Rows } from '@/components/strata/Rows';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
-import { HorizontalRulerDial } from '@/components/ui/HorizontalRulerDial';
 import { resolveExerciseById } from '@/lib/fitnessEngine';
 import {
   answeredQuestionIds,
@@ -15,8 +14,6 @@ import {
   setOnboardingAnswer,
   trainingAnswersFromDoc,
   TRAINING_QUESTION_IDS,
-  type OnboardingAnswers,
-  type OnboardingNode,
 } from '@/lib/onboardingEngine';
 import { useAppStore } from '@/store/useAppStore';
 import type { UserDocument } from '@/types';
@@ -42,66 +39,6 @@ const ROW_TITLE: Record<string, string> = {
 };
 
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-function answerInWords(node: OnboardingNode, answers: OnboardingAnswers): string {
-  const value = answers[node.id];
-  const options = node.getOptions?.(answers) ?? [];
-  const labels = (Array.isArray(value) ? value : [value]).flatMap(
-    (v) => options.find((o) => o.value === String(v))?.label ?? []
-  );
-  if (labels.length > 0) return labels.join(', ');
-  if (node.inputType === 'slider') return `${value} ${node.unit?.(answers) ?? ''}`.trim();
-  if (node.inputType === 'text' && value) return String(value);
-  return node.id === 'equipmentList' ? 'Nothing yet, so just your body' : 'Not set';
-}
-
-const Question: React.FC<{
-  node: OnboardingNode;
-  answers: OnboardingAnswers;
-  onAnswer: (value: unknown) => void;
-}> = ({ node, answers, onAnswer }) => {
-  const label = node.title(answers);
-  const value = answers[node.id];
-  const options = node.getOptions?.(answers) ?? [];
-  if (node.inputType === 'slider') {
-    return (
-      <HorizontalRulerDial
-        compact
-        label={label}
-        value={Number(value) || node.min || 0}
-        onChange={onAnswer}
-        min={node.min ?? 0}
-        max={node.max ?? 100}
-        step={node.step ?? 1}
-        unit={node.unit?.(answers) ?? ''}
-        accentColor="var(--color-strength)"
-      />
-    );
-  }
-  if (node.inputType === 'text') {
-    return (
-      <input
-        type="text"
-        aria-label={label}
-        value={String(value ?? '')}
-        maxLength={40}
-        autoComplete="off"
-        onChange={(e) => onAnswer(e.target.value)}
-        className="mf-field w-full"
-      />
-    );
-  }
-  if (node.inputType === 'multi_select') {
-    return <MultiChips label={label} options={options} value={(value as string[]) ?? []} onChange={onAnswer} />;
-  }
-  const why = options.find((o) => o.value === String(value))?.description;
-  return (
-    <>
-      <SingleChips label={label} options={options} value={String(value)} onChange={onAnswer} />
-      {why && <p className="mt-3 text-[15px] text-ink-soft leading-[1.45]">{why}</p>}
-    </>
-  );
-};
 
 /** Takes over the training parts only, so food or weight logged in between stays. */
 const withTrainingFrom = (doc: UserDocument, source: UserDocument): UserDocument => ({
@@ -166,14 +103,14 @@ const TrainingSetup: React.FC<{ onClose: () => void; onAskAi: () => void }> = ({
     <div>
       <Rows>
         {questions.map((node) => (
-          <FoldRow
+          <AnswerRow
             key={node.id}
             title={ROW_TITLE[node.id]}
-            detail={answerInWords(node, answers)}
+            node={node}
+            answers={answers}
             defaultOpen={firstTime && (node.id === 'trainingPlace' || node.id === 'athleticSport')}
-          >
-            <Question node={node} answers={answers} onAnswer={(v) => answer(node.id, v)} />
-          </FoldRow>
+            onAnswer={(v) => answer(node.id, v)}
+          />
         ))}
       </Rows>
 

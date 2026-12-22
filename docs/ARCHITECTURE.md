@@ -80,6 +80,7 @@ Calorie-Tracker/
 │   │   ├── omniCoachEngine.ts    # Deterministic coaching insights & readiness scoring
 │   │   ├── onboardingEngine.ts   # 30+ question conditional DAG, pruneHiddenAnswers & rebuildTrainingWeek
 │   │   ├── personForAi.ts        # Setup answers in words, for every AI prompt (no name, email or birth date)
+│   │   ├── planExplanation.ts    # Why each number is what it is, and what a changed food answer does to it
 │   │   ├── planRefinement.ts     # Swaps the AI may pick from, and the check of its answer
 │   │   ├── plannedWorkout.ts     # Planned exercise → sets ready to log (last weight or a careful guess)
 │   │   └── trainingPlan.ts       # Answers → split, exercises, sets, reps, weekdays & the reasons shown
