@@ -36,6 +36,7 @@ import { DEFAULT_DASHBOARD_CONFIG } from '@/lib/dashboardConfig';
 import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
 import { pickPlannedDay } from '@/lib/fitnessEngine';
 import { copyLayerItems, getNextSlot, shortFoodName, suggestNextLayer } from '@/lib/nextLayerEngine';
+import { ALL_ONBOARDING_NODES } from '@/lib/onboardingEngine';
 import { mealSlotForHour } from '@/lib/nutritionEngine';
 import { buildMealStrata, splitIntoChannels } from '@/lib/strataEngine';
 import { STRATA_WIDTH, between, crestPoints, filledBelow, smoothLine } from '@/lib/strataShapes';
@@ -194,6 +195,53 @@ describe('what Coach suggests next', () => {
     expect(ask({ hour: 19, allergies: ['Peanuts'] })).toBeNull();
     expect(ask({ dailyLogs: { ...history, [dateKey]: log({ dayQuickEstimateKcal: 1800 }) } })).toBeNull();
     expect(ask({ dailyLogs: { '2026-11-01': history['2026-12-21'] } })).toBeNull();
+  });
+
+  it('never offers food that clashes with a saved allergy (LL-038)', () => {
+    const offer = (name: string, allergies: string[], over: Partial<MealEntry> = {}, recipes = {}) =>
+      ask({
+        dailyLogs: { '2026-12-21': log({ meals: [meal({ name, mealSlot: 'lunch', ...over })] }) },
+        allergies,
+        customRecipes: recipes,
+      })?.title ?? null;
+
+    // Every choice in setup, saved the way setup saves it
+    const clashes: Record<string, string[]> = {
+      peanuts: ['Natural Creamy Peanut Butter', 'Chicken Satay', 'Mixed nuts'],
+      tree_nuts: ['Raw Almonds', 'English Walnuts', 'Raw Brazil Nuts', 'Basil Pesto'],
+      gluten: ['Whole-Wheat Chapati / Roti', 'Seitan (Vital Wheat Gluten Protein)', 'Margherita Pizza', 'Rolled Oats (Dry)'],
+      soy: ['Extra-Firm Tofu (Calcium-Set)', 'Shelled Edamame (Steamed)', 'Unsweetened Soy Milk'],
+      lactose: ['Greek Yogurt (2% Lowfat, Plain)', 'Paneer (Fresh Indian Cottage Cheese)', 'Whey Protein Isolate', 'Latte'],
+    };
+    const inSetup = ALL_ONBOARDING_NODES.find((q) => q.id === 'allergies')!
+      .getOptions!({} as never)
+      .map((o) => o.value)
+      .filter((v) => v !== 'none');
+    expect(Object.keys(clashes).sort()).toEqual([...inSetup].sort());
+    for (const [allergy, foods] of Object.entries(clashes)) {
+      for (const food of foods) expect(offer(food, [allergy]), `${allergy}: ${food}`).toBeNull();
+    }
+
+    // Typed in Profile
+    for (const [allergy, food] of [
+      ['Tree nuts', 'Raw Almonds'], ['Nuts', 'Natural Creamy Peanut Butter'], ['Dairy', 'Cheddar'],
+      ['Eggs', 'Veggie Omelette'], ['Shellfish', 'Garlic Prawns'], ['berries', 'Wild Blueberries'],
+      ['sesame', 'Classic Chickpea Tahini Hummus'], ['Kiwi', 'Green Kiwifruit'],
+    ]) expect(offer(food, [allergy]), `${allergy}: ${food}`).toBeNull();
+
+    // Safe food is still offered
+    expect(offer('Red Lentils (Cooked)', inSetup)).toBe('Red Lentils');
+    expect(offer('Natural Peanut Butter', ['lactose'])).toBe('Natural Peanut Butter');
+    expect(offer('Almond Milk', ['lactose'])).toBe('Almond Milk');
+    expect(offer('Coconut Rice', ['tree_nuts', 'peanuts'])).toBe('Coconut Rice');
+    expect(offer('Raw Almonds', [])).toBe('Raw Almonds');
+
+    // Recipes are checked by what is in them, and not offered once that can't be known
+    const bake = { recipe_1: { id: 'recipe_1', name: 'Sunday Bake', ingredients: [{ name: 'Raw Almonds' }] } };
+    expect(offer('Sunday Bake', ['tree_nuts'], { foodId: 'recipe_1' }, bake)).toBeNull();
+    expect(offer('Sunday Bake', ['tree_nuts'], { foodId: 'recipe_1' })).toBeNull();
+    expect(offer('Sunday Bake', ['soy'], { foodId: 'recipe_1' }, bake)).toBe('Sunday Bake');
+    expect(offer('Sunday Bake', ['tree_nuts'], { mealGroupTitle: 'Walnut loaf' })).toBeNull();
   });
 
   it('adds fresh copies to the current hour, never the old entries', () => {

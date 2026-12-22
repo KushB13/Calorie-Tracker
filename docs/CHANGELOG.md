@@ -36,6 +36,7 @@ _Nothing yet._
 ### Fixed ([#63](https://github.com/KushB13/Calorie-Tracker/pull/63))
 - Starting a workout from Today opens the session planned for that day, not always the first in the plan ([`LL-033`](LESSONS-LEARNED.md)).
 - The rest timer no longer covers the top of the workout screen ([`LL-034`](LESSONS-LEARNED.md)).
+- Coach's next-meal idea leaves out foods that clash with your saved allergies, such as almonds for tree nuts, and checks what's in your recipes ([`LL-038`](LESSONS-LEARNED.md)).
 - New screens open at their top, going back returns to where you were, and tapping the current tab leaves a deeper screen ([`LL-037`](LESSONS-LEARNED.md)).
 - Daily burn is the same number on Today, Plan and Trends ([`LL-035`](LESSONS-LEARNED.md)).
 - Sleeping under 6 hours now slows the pace of weight loss, as setup always said it would ([`LL-036`](LESSONS-LEARNED.md)).

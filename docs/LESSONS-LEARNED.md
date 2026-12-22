@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-038](#ll-038-coach-could-suggest-food-you-are-allergic-to) | Coach could suggest food you are allergic to | AI / Safety |
 | [LL-037](#ll-037-a-new-screen-opens-halfway-down) | A new screen opens halfway down | UI |
 | [LL-036](#ll-036-short-sleep-does-not-slow-the-plan) | Short sleep does not slow the plan | Onboarding |
 | [LL-035](#ll-035-daily-burn-differs-between-screens) | Daily burn differs between screens | Analytics |
@@ -80,6 +81,20 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-038: Coach could suggest food you are allergic to
+
+- **Seen:** 2026-12-22 · Found in review of [#63](https://github.com/KushB13/Calorie-Tracker/pull/63), before release · Fixed in PR [#63](https://github.com/KushB13/Calorie-Tracker/pull/63)
+- **Area:** AI / Safety (`src/lib/nextLayerEngine.ts`, `src/lib/allergens.ts`)
+- **Symptoms:** with "Tree nuts" chosen in setup, Coach's next-meal layer on Today could still offer
+  a past meal of almonds. "Lactose" let yogurt through in the same way.
+- **Root cause:** setup saves group names (`tree_nuts`, `lactose`), and the check only looked for that
+  text inside the food's name. Recipe ingredients weren't checked at all.
+- **Fix:** `clashesWithAllergies` knows the usual foods in each group. Recipes are checked by their
+  ingredients, and a deleted recipe is never offered to someone with an allergy.
+- **How to spot it:** save an allergy, log a food from that group on an earlier day, and look at Today.
+- **Prevention:** `strata.test.ts` covers every allergy choice in setup, and fails if a new choice is
+  added without foods for it. The check reads names only, so never use it to call a food safe.
 
 ## LL-037: A new screen opens halfway down
 

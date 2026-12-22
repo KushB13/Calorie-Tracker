@@ -1,9 +1,11 @@
 /**
  * Coach's dotted layer on Today: a meal this person has logged before that fits what is left of
  * the day (docs/design.md). It only ever repeats their own food, so it needs no AI, works
- * offline and cannot suggest something they don't eat. When nothing fits, there is no suggestion.
+ * offline, and food that clashes with a saved allergy is left out (`allergens.ts`). When nothing
+ * fits, there is no suggestion.
  */
-import type { DailyLog, MealEntry } from '@/types';
+import type { CustomRecipe, DailyLog, MealEntry } from '@/types';
+import { clashesWithAllergies } from '@/lib/allergens';
 import { MEAL_LABELS } from '@/lib/strataEngine';
 import { diffLocalDateKeys } from '@/utils/date';
 
@@ -51,20 +53,34 @@ function titleOf(items: MealEntry[]): string {
   return `${names[0]} and ${names[1]}`;
 }
 
+/** Recipes are checked by their ingredients. One that was deleted can't be, so it is left out. */
+function isSafeFor(
+  item: MealEntry,
+  allergies: string[],
+  recipes: Record<string, Pick<CustomRecipe, 'ingredients'>>
+): boolean {
+  if (allergies.length === 0) return true;
+  const recipe = recipes[item.foodId];
+  if (!recipe && item.foodId.startsWith('recipe_')) return false;
+  const names = [item.name, item.mealGroupTitle ?? '', ...(recipe?.ingredients ?? []).map((i) => i.name)];
+  return !clashesWithAllergies(names, allergies);
+}
+
 export function suggestNextLayer(params: {
   dailyLogs: Record<string, DailyLog>;
   dateKey: string;
   hour: number;
   remaining: { calories: number; proteinG: number };
   allergies?: string[];
+  customRecipes?: Record<string, Pick<CustomRecipe, 'ingredients'>>;
 }): NextLayer | null {
-  const { dailyLogs, dateKey, hour, remaining, allergies = [] } = params;
+  const { dailyLogs, dateKey, hour, remaining, customRecipes = {} } = params;
+  const allergies = (params.allergies ?? []).filter((a) => a.trim());
   const today = dailyLogs[dateKey];
   if (typeof today?.dayQuickEstimateKcal === 'number' || remaining.calories < MIN_KCAL) return null;
 
   const slot = getNextSlot(today?.meals ?? [], hour);
   const wanted = remaining.calories * SHARE[slot];
-  const avoid = allergies.map((a) => a.trim().toLowerCase().replace(/s$/, '')).filter(Boolean);
   const eatenToday = new Set((today?.meals ?? []).map((m) => m.foodId));
 
   let best: { score: number; meal: NextLayer } | null = null;
@@ -78,7 +94,7 @@ export function suggestNextLayer(params: {
       groups.set(meal.mealSlot, [...(groups.get(meal.mealSlot) ?? []), meal]);
     }
     for (const items of groups.values()) {
-      if (items.some((i) => avoid.some((a) => i.name.toLowerCase().includes(a)))) continue;
+      if (!items.every((i) => isSafeFor(i, allergies, customRecipes))) continue;
       const calories = Math.round(items.reduce((s, i) => s + i.calories, 0));
       if (calories < MIN_KCAL || calories > remaining.calories) continue;
       const proteinG = Math.round(items.reduce((s, i) => s + i.proteinG, 0));

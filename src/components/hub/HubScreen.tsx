@@ -74,6 +74,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const biometrics = useAppStore((s) => s.biometrics);
   const workouts = useAppStore((s) => s.workouts);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
+  const customRecipes = useAppStore((s) => s.customRecipes);
   const addMealEntry = useAppStore((s) => s.addMealEntry);
   const updateWaterMl = useAppStore((s) => s.updateWaterMl);
   const showToast = useToastStore((s) => s.showToast);
@@ -135,6 +136,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               proteinG: targets.proteinG - eaten.protein,
             },
             allergies: userDoc.profile.allergies,
+            customRecipes,
           })
         : null,
     [
@@ -147,6 +149,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       eaten.calories,
       eaten.protein,
       userDoc.profile.allergies,
+      customRecipes,
     ]
   );
   const nextSlot = getNextSlot(log?.meals ?? [], hour);

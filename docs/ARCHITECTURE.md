@@ -71,6 +71,7 @@ Calorie-Tracker/
 │   │   ├── strataEngine.ts       # Turns a day's food into the layers drawn on screen
 │   │   ├── strataShapes.ts       # The wave shapes every layer is drawn with
 │   │   ├── nextLayerEngine.ts    # Coach's next-meal idea, picked from the person's own past meals
+│   │   ├── allergens.ts          # Leaves out food that clashes with a saved allergy (names only)
 │   │   ├── coachActionExecutor.ts# Live plan read/write mutations + Undo snapshots
 │   │   ├── demoSeeder.ts         # 14-day realistic Demo Sandbox dataset generator
 │   │   ├── firebase.ts           # Firebase initialization + persistentLocalCache
