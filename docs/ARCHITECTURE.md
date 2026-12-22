@@ -59,12 +59,12 @@ Calorie-Tracker/
 │   │   ├── hub/                  # HubScreen (Today), CustomizeDashboardScreen, NextLayerSheet, HabitGrains, MacroFigures
 │   │   ├── layout/               # AppShell (bottom bar, toast, rest timer, food search bar), QuickActionDock, ScreenHeader
 │   │   ├── nutrition/            # NutritionScreen (Food), FoodLoggerSheet, BarcodeScanner, MicronutrientPanel, WeeklyCheckInModal, GapCloserModal
-│   │   ├── onboarding/           # OnboardingWizard, ChoiceLayers, SetupLayers, BlueprintSummary
+│   │   ├── onboarding/           # OnboardingWizard, ChoiceLayers, AnswerChips, SetupLayers, BlueprintSummary
 │   │   ├── profile/              # ProfileLabScreen, WeighInModal
 │   │   ├── strata/               # The layer drawings every screen is made of: Ground, DayFace, StrataStream, WeekPlan, Rows, etc.
 │   │   ├── strategy/             # StrategyScreen (Plan), CheckInCountdownHero, GoalEditorModal
 │   │   └── ui/                   # Reusable primitives (BottomSheetModal, HorizontalRulerDial, ScrollWheelPicker, InteractiveTelemetryChart, SegmentedControl, etc.)
-│   ├── data/                     # Static datasets: exercises.ts (120+), micronutrients.ts (84 DRI), starterFoods.ts (60+ whole foods)
+│   ├── data/                     # Static datasets: exercises.ts (130+), sports.ts (what each sport and position needs), micronutrients.ts (84 DRI), starterFoods.ts (60+ whole foods)
 │   ├── lib/                      # Pure domain engines & Firebase init (no UI)
 │   │   ├── adaptiveEngine.ts     # EMA trend weight (alpha=0.13) & rolling TDEE
 │   │   ├── buddyEngine.ts        # Coach offline replies and app map (name predates Coach)
@@ -78,7 +78,9 @@ Calorie-Tracker/
 │   │   ├── fitnessEngine.ts      # Epley e1RM, PR detection, MEV/MAV/MRV volume landmarks, MET cardio
 │   │   ├── micronutrientEngine.ts# 84-micronutrient DRI/UL aggregation & top contributors
 │   │   ├── omniCoachEngine.ts    # Deterministic coaching insights & readiness scoring
-│   │   └── onboardingEngine.ts   # 30+ question conditional DAG & pruneHiddenAnswers
+│   │   ├── onboardingEngine.ts   # 30+ question conditional DAG, pruneHiddenAnswers & rebuildTrainingWeek
+│   │   ├── plannedWorkout.ts     # Planned exercise → sets ready to log (last weight or a careful guess)
+│   │   └── trainingPlan.ts       # Answers → split, exercises, sets, reps, weekdays & the reasons shown
 │   ├── services/                 # Side-effectful I/O & external APIs
 │   │   ├── aiService.ts          # 3-channel Gemini REST router + deterministic fallbacks
 │   │   ├── firestoreSync.ts      # Firestore CRUD, anti-loop mutation IDs, Demo localStorage

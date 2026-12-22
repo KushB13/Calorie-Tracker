@@ -10,6 +10,7 @@ export const DEFAULT_GYM_PROFILES: GymProfile[] = [
       'barbell_rack',
       'dumbbells',
       'adjustable_bench',
+      'flat_bench',
       'cables_machines',
       'pullup_bar',
       'kettlebell',
@@ -56,7 +57,7 @@ type ExTuple = [
 ];
 
 /**
- * 126-Exercise Library tagged by primary/secondary muscles, movement pattern,
+ * 135-Exercise Library tagged by primary/secondary muscles, movement pattern,
  * required equipment, compound flag, rep range, rest period, and coaching cues.
  */
 const RAW_EXERCISES: ExTuple[] = [
@@ -77,6 +78,8 @@ const RAW_EXERCISES: ExTuple[] = [
   ['pushup', 'Push-Up', 'chest', ['triceps', 'shoulders', 'core'], 'push', ['bodyweight'], true, [12, 20], 75, 'Rigid plank line from heels to crown; full chest-to-floor range.'],
   ['weighted_pushup', 'Weighted Vest Push-Up', 'chest', ['triceps', 'shoulders', 'core'], 'push', ['bodyweight', 'weighted_vest'], true, [8, 15], 90, 'Brace glutes and abs under load; pause at bottom.'],
   ['deficit_pushup', 'Deficit Push-Up', 'chest', ['triceps', 'shoulders'], 'push', ['bodyweight'], true, [10, 18], 75, 'Elevate hands on handles or dumbbells for extra pec stretch.'],
+  ['db_floor_press', 'Dumbbell Floor Press', 'chest', ['triceps', 'shoulders'], 'push', ['dumbbells'], true, [8, 12], 105, 'Lie on the floor, pause when your upper arms touch it, then press.'],
+  ['incline_pushup', 'Hands-Up Push-Up', 'chest', ['triceps', 'shoulders', 'core'], 'push', ['bodyweight'], true, [8, 15], 75, 'Hands on a table or sofa. Lower the surface as you get stronger.'],
 
   // ================= BACK (18) =================
   ['pullup', 'Pull-Up', 'back', ['biceps', 'forearms'], 'pull', ['pullup_bar'], true, [6, 12], 120, 'Full dead-hang stretch; drive elbows down toward hips.'],
@@ -97,6 +100,10 @@ const RAW_EXERCISES: ExTuple[] = [
   ['band_pull_apart', 'Resistance Band Pull-Apart', 'back', ['shoulders'], 'pull', ['resistance_bands'], false, [15, 25], 45, 'Squeeze mid-traps and rear delts with straight elbows.'],
   ['cable_face_pull', 'Cable Face Pull', 'back', ['shoulders'], 'pull', ['cables_machines'], false, [12, 20], 60, 'Pull rope to forehead with external shoulder rotation.'],
   ['barbell_shrug', 'Barbell / Dumbbell Shrug', 'back', ['forearms'], 'pull', ['dumbbells'], false, [10, 15], 75, 'Elevate traps straight up toward ears and hold 1s.'],
+  ['db_bent_row', 'Dumbbell Bent-Over Row', 'back', ['biceps', 'forearms', 'core'], 'pull', ['dumbbells'], true, [8, 12], 105, 'Hinge at the hips with a flat back and pull both dumbbells to your hips.'],
+  ['kb_row', 'Single-Arm Kettlebell Row', 'back', ['biceps', 'forearms', 'core'], 'pull', ['kettlebell'], true, [8, 12], 90, 'Lean one hand on your thigh or a chair and pull the bell to your hip.'],
+  ['band_row', 'Resistance Band Row', 'back', ['biceps', 'forearms'], 'pull', ['resistance_bands'], true, [12, 20], 75, 'Loop the band around your feet or a post and pull your elbows back.'],
+  ['floor_back_raise', 'Floor Back Raise', 'back', ['shoulders', 'glutes'], 'pull', ['bodyweight'], false, [12, 20], 45, 'Lie face down, lift your chest and arms into a Y, and hold for a second.'],
 
   // ================= QUADS (16) =================
   ['barbell_back_squat', 'Barbell Back Squat', 'quads', ['glutes', 'hamstrings', 'core'], 'squat', ['barbell_rack'], true, [5, 8], 180, 'Brace 360°, sit between hips to parallel+, drive knees out.'],
@@ -115,6 +122,7 @@ const RAW_EXERCISES: ExTuple[] = [
   ['step_up', 'Weighted Box Step-Up', 'quads', ['glutes'], 'squat', ['dumbbells', 'adjustable_bench'], true, [10, 12], 90, 'Control descent without bouncing off trailing foot.'],
   ['pistol_squat_assisted', 'Assisted Pistol Squat', 'quads', ['glutes', 'core'], 'squat', ['bodyweight'], true, [6, 10], 90, 'Full single-leg control with light doorframe or rack assist.'],
   ['bodyweight_squat_tempo', 'Tempo Bodyweight Squat', 'quads', ['glutes'], 'squat', ['bodyweight'], true, [15, 25], 60, '3-1-1 tempo for travel quad stimulus.'],
+  ['bodyweight_split_squat', 'Bodyweight Split Squat', 'quads', ['glutes'], 'squat', ['bodyweight'], true, [10, 20], 60, 'One foot forward, drop the back knee straight down, then stand up.'],
 
   // ================= HAMSTRINGS & GLUTES (18) =================
   ['barbell_rdl', 'Barbell Romanian Deadlift (RDL)', 'hamstrings', ['glutes', 'back', 'forearms'], 'hinge', ['barbell_rack'], true, [6, 10], 150, 'Push hips straight back with soft knees; stop when hips stop moving back.'],
@@ -152,6 +160,7 @@ const RAW_EXERCISES: ExTuple[] = [
   ['cable_upright_row', 'Wide-Grip Cable Upright Row', 'shoulders', ['back'], 'pull', ['cables_machines'], true, [10, 15], 75, 'Pull elbows to shoulder height without internal impingement.'],
   ['db_upright_row', 'Dumbbell Upright Row', 'shoulders', ['back'], 'pull', ['dumbbells'], true, [10, 15], 75, 'Keep dumbbells slightly wide of torso for medial delts.'],
   ['pike_pushup', 'Elevated Pike Push-Up', 'shoulders', ['triceps'], 'push', ['bodyweight'], true, [8, 15], 90, 'Hips high, lower crown of head forward of hands.'],
+  ['standing_db_press', 'Standing Dumbbell Overhead Press', 'shoulders', ['triceps', 'core'], 'push', ['dumbbells'], true, [8, 12], 105, 'Squeeze your glutes and press straight up without leaning back.'],
   ['band_lateral_raise', 'Resistance Band Lateral Raise', 'shoulders', [], 'push', ['resistance_bands'], false, [15, 25], 45, 'Stand on band and control top-end squeeze.'],
 
   // ================= BICEPS (12) =================
@@ -181,6 +190,7 @@ const RAW_EXERCISES: ExTuple[] = [
   ['bench_dip', 'Bench Triceps Dip', 'triceps', ['shoulders'], 'push', ['bodyweight', 'adjustable_bench'], true, [12, 20], 60, 'Keep back close to bench; stop at 90° elbow angle.'],
   ['single_arm_cable_katana', 'Single-Arm Cross-Body Cable Triceps Extension', 'triceps', [], 'push', ['cables_machines'], false, [12, 16], 60, 'Natural elbow path aligned with shoulder joint.'],
   ['band_triceps_pushdown', 'Resistance Band Triceps Pushdown', 'triceps', [], 'push', ['resistance_bands'], false, [15, 25], 45, 'Anchor band high and lock out with crisp squeeze.'],
+  ['db_kickback', 'Dumbbell Triceps Kickback', 'triceps', [], 'push', ['dumbbells'], false, [12, 18], 60, 'Hinge forward, keep your upper arms still and straighten your elbows.'],
 
   // ================= CALVES & FOREARMS (8) =================
   ['standing_calf_raise', 'Standing Machine Calf Raise', 'calves', [], 'squat', ['commercial_gym', 'cables_machines'], false, [10, 15], 75, 'Pause 2 full seconds in deep bottom stretch every rep.'],
@@ -197,7 +207,7 @@ const RAW_EXERCISES: ExTuple[] = [
   ['cable_crunch', 'Kneeling Cable Crunch', 'core', [], 'core', ['cables_machines'], false, [12, 18], 60, 'Flex thoracic spine cleanly; hips remain stationary.'],
   ['ab_wheel_rollout', 'Ab Wheel Rollout', 'core', ['shoulders', 'back'], 'core', ['bodyweight'], false, [8, 15], 75, 'Posterior pelvic tilt throughout; avoid lower-back sag.'],
   ['pallof_press', 'Cable / Band Pallof Press', 'core', [], 'core', ['cables_machines', 'resistance_bands'], false, [12, 15], 60, 'Anti-rotation press straight out from sternum; hold 2s.'],
-  ['weighted_plank', 'Weighted / RKC Forearm Plank', 'core', ['shoulders'], 'core', ['bodyweight'], false, [45, 75], 60, 'Reps = seconds. Pull elbows toward toes for maximal ab tension.'],
+  ['weighted_plank', 'Forearm Plank', 'core', ['shoulders'], 'core', ['bodyweight'], false, [45, 75], 60, 'Reps = seconds. Pull elbows toward toes for maximal ab tension.'],
   ['dead_bug', 'Weighted Dead Bug', 'core', [], 'core', ['bodyweight'], false, [10, 16], 45, 'Keep lumbar spine glued flat to floor during opposite-limb reach.'],
   ['decline_crunch', 'Decline Bench Weighted Crunch', 'core', [], 'core', ['adjustable_bench'], false, [12, 18], 60, 'Controlled spinal flexion with plate/dumbbell at chest.'],
   ['cable_woodchopper', 'High-to-Low Cable Woodchopper', 'core', ['shoulders'], 'core', ['cables_machines'], false, [12, 15], 60, 'Rotate cleanly through thoracic spine and obliques.'],
@@ -235,16 +245,37 @@ export const EXERCISE_BY_ID: Record<string, ExerciseDefinition> = Object.fromEnt
   EXERCISE_LIBRARY.map((ex) => [ex.id, ex])
 );
 
+/** Need the backrest up, so a flat bench is not enough */
+const NEEDS_INCLINE = new Set([
+  'incline_barbell_bench',
+  'db_incline_press',
+  'db_incline_fly',
+  'chest_supported_db_row',
+  'seated_db_ohp',
+  'db_rear_delt_fly',
+  'incline_db_curl',
+  'db_preacher_curl',
+  'spider_curl',
+  'decline_crunch',
+]);
+
+/** Any one of the listed things is enough, not all of them */
+const NEEDS_ANY_ONE = new Set(['pallof_press']);
+
 /**
  * Checks whether an exercise can be performed with a given GymProfile's equipment.
+ * Your body is always there, but anything listed next to it is still needed (LL-039).
  */
 export function isExerciseAvailableInGym(
   exercise: ExerciseDefinition,
   gymEquipment: EquipmentId[]
 ): boolean {
-  if (exercise.equipment.includes('bodyweight')) return true;
   if (gymEquipment.includes('commercial_gym')) return true;
-  return exercise.equipment.every((req) => gymEquipment.includes(req));
+  const has = (req: EquipmentId) =>
+    gymEquipment.includes(req) ||
+    (req === 'adjustable_bench' && gymEquipment.includes('flat_bench') && !NEEDS_INCLINE.has(exercise.id));
+  const needed = exercise.equipment.filter((req) => req !== 'bodyweight');
+  return NEEDS_ANY_ONE.has(exercise.id) ? needed.some(has) : needed.every(has);
 }
 
 /**

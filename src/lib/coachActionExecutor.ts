@@ -6,6 +6,7 @@ import {
   detectSessionPRs,
   estimateCardioCalories,
 } from '@/lib/fitnessEngine';
+import { buildPlannedExercise } from '@/lib/plannedWorkout';
 import { buildSplitDays } from '@/lib/onboardingEngine';
 import { createMealEntryFromFood } from '@/services/foodService';
 import { EXERCISE_BY_ID, EXERCISE_LIBRARY } from '@/data/exercises';
@@ -718,10 +719,11 @@ export function executeCoachActions(
       // =====================================================================
       case 'set_split': {
         const prevName = workingDoc.activePlan.splitName;
-        const built = buildSplitDays(act.split, Math.max(2, Math.min(6, Math.round(act.days || 4))));
+        const built = buildSplitDays(act.split, Math.max(2, Math.min(6, Math.round(act.days || 4))), workingDoc);
         workingDoc.profile.weeklyLiftingDays = built.splitDays.length;
         workingDoc.activePlan.splitName = built.splitName;
         workingDoc.activePlan.splitDays = built.splitDays;
+        workingDoc.activePlan.trainingReasons = built.reasons;
         diffs.push({ label: 'Training Split', before: prevName, after: built.splitName });
         docMutated = true;
         anyMutated = true;
@@ -753,6 +755,7 @@ export function executeCoachActions(
         workingDoc.profile.weeklyLiftingDays = splitDays.length;
         workingDoc.activePlan.splitName = act.splitName.trim() || 'Custom AI Split';
         workingDoc.activePlan.splitDays = splitDays;
+        delete workingDoc.activePlan.trainingReasons;
         diffs.push({
           label: 'Custom Split',
           before: prevName,
@@ -866,6 +869,7 @@ export function executeCoachActions(
       case 'start_workout': {
         flushDocIfNeeded();
         let title = act.title?.trim() || 'Custom Workout';
+        let plannedDay: SplitDayPlan | undefined;
         let exerciseDefs: ExerciseDefinition[] = [];
 
         if (Array.isArray(act.exercises) && act.exercises.length > 0) {
@@ -878,6 +882,7 @@ export function executeCoachActions(
             : 0;
           const day = workingDoc.activePlan.splitDays[idx];
           title = act.title?.trim() || day.name;
+          plannedDay = day;
           exerciseDefs = day.targetExerciseIds
             .map((id) => liveStore.customExercises[id] || EXERCISE_BY_ID[id])
             .filter(Boolean);
@@ -890,7 +895,7 @@ export function executeCoachActions(
           gymProfileId: workingDoc.activeGymProfileId,
           startedAt: Date.now(),
           durationMinutes: 0,
-          exercises: exerciseDefs.map((ex) => buildLoggedExercise(ex, 3, ex.defaultRepRange[1] || 10)),
+          exercises: exerciseDefs.map((ex) => buildPlannedExercise(ex, plannedDay, workingDoc, liveStore.workouts)),
           totalVolumeKg: 0,
           hardSetsCount: 0,
           prsHit: [],

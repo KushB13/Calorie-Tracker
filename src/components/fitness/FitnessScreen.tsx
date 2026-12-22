@@ -9,6 +9,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { ActiveWorkoutLogger } from '@/components/fitness/ActiveWorkoutLogger';
 import { ExerciseLibraryModal } from '@/components/fitness/ExerciseLibraryModal';
 import { CardioLoggerModal } from '@/components/fitness/CardioLoggerModal';
+import { TrainingSetupSheet } from '@/components/fitness/TrainingSetupSheet';
 import { SplitArchitectModal } from '@/components/fitness/SplitArchitectModal';
 import { ReadinessCoachCard } from '@/components/fitness/ReadinessCoachCard';
 import { WorkoutHistoryDetailModal } from '@/components/fitness/WorkoutHistoryDetailModal';
@@ -19,6 +20,9 @@ import {
   pickPlannedDay,
   resolveSplitExercises,
 } from '@/lib/fitnessEngine';
+import { needsTrainingAnswers } from '@/lib/onboardingEngine';
+import { buildPlannedExercise } from '@/lib/plannedWorkout';
+import { fitSessionToGear } from '@/lib/trainingPlan';
 import { formatShortDate, getDayOfWeekIndex } from '@/utils/date';
 import { formatVolume } from '@/utils/units';
 import type { ExerciseDefinition, LoggedExercise, SplitDayPlan, WorkoutSession } from '@/types';
@@ -55,6 +59,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [swapForExerciseId, setSwapForExerciseId] = useState<string | null>(null);
   const [cardioOpen, setCardioOpen] = useState(false);
+  const [trainingSetupOpen, setTrainingSetupOpen] = useState(false);
   const [splitArchitectOpen, setSplitArchitectOpen] = useState(false);
   const [inspectingWorkout, setInspectingWorkout] = useState<WorkoutSession | null>(null);
 
@@ -64,6 +69,8 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
       userDoc.gymProfiles[0],
     [userDoc.activeGymProfileId, userDoc.gymProfiles]
   );
+
+  const gear = activeGym?.equipment ?? ['bodyweight'];
 
   const weeklyVolume = useMemo(
     () => computeWeeklyMuscleVolume(workouts, selectedDate),
@@ -86,30 +93,11 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
     [workouts]
   );
 
-  const buildLoggedExercise = (exDef: ExerciseDefinition, defaultWeightKg = 40): LoggedExercise => ({
-    id: `lex_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-    exerciseId: exDef.id,
-    name: exDef.name,
-    primaryMuscle: exDef.primaryMuscle,
-    secondaryMuscles: exDef.secondaryMuscles,
-    targetRepRange: exDef.defaultRepRange,
-    restSeconds: exDef.defaultRestSeconds,
-    sets: [1, 2, 3].map((n) => ({
-      id: `set_${Date.now()}_${n}_${Math.random().toString(36).slice(2, 5)}`,
-      setNumber: n,
-      weightKg: exDef.equipment.includes('bodyweight') ? 0 : defaultWeightKg,
-      reps: exDef.defaultRepRange[0],
-      rir: 2,
-      setType: 'working',
-      completed: false,
-    })),
-  });
-
   const launchSplitWorkout = (splitDay?: SplitDayPlan) => {
-    const exercises: LoggedExercise[] = resolveSplitExercises(
-      splitDay?.targetExerciseIds,
-      customExercises
-    ).map((def) => buildLoggedExercise(def, def.isCompound ? 60 : 20));
+    const exercises: LoggedExercise[] = fitSessionToGear(
+      resolveSplitExercises(splitDay?.targetExerciseIds, customExercises),
+      gear
+    ).exercises.map((def) => buildPlannedExercise(def, splitDay, userDoc, workouts));
 
     const session: WorkoutSession = {
       id: `workout_${Date.now()}`,
@@ -170,7 +158,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                 }
               : e
           )
-        : [...cur.exercises, buildLoggedExercise(exDef, exDef.isCompound ? 60 : 20)];
+        : [...cur.exercises, buildPlannedExercise(exDef, undefined, userDoc, workouts)];
       const metrics = computeWorkoutMetrics(nextExercises);
       return { ...cur, exercises: nextExercises, ...metrics };
     });
@@ -178,7 +166,11 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
   };
 
   const planned = days.find((d) => d.id === dayId) ?? defaultDay;
-  const plannedExercises = resolveSplitExercises(planned?.targetExerciseIds, customExercises);
+  const { exercises: plannedExercises, changed: swapped } = fitSessionToGear(
+    resolveSplitExercises(planned?.targetExerciseIds, customExercises),
+    gear
+  );
+  const askAboutTraining = needsTrainingAnswers(userDoc);
   const doneToday = Object.values(workouts).some(
     (w) => w.date === selectedDate && w.splitDayName === planned?.name
   );
@@ -237,7 +229,13 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                 ))}
               </div>
             )}
-            <SessionStrata key={planned?.id} exercises={plannedExercises} />
+            {swapped.length > 0 && (
+              <p role="status" className="mt-4 px-5 text-[15px] text-ink-soft leading-[1.45]">
+                {swapped.length} {swapped.length === 1 ? 'exercise was' : 'exercises were'} changed to fit what
+                you have at {activeGym?.name ?? 'this place'}.
+              </p>
+            )}
+            <SessionStrata key={planned?.id} exercises={plannedExercises} day={planned} />
           </section>
 
           <Ground tone="surface-2" seed={0.9} label="Start training" className="!pt-3 !pb-9">
@@ -258,12 +256,24 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setSplitArchitectOpen(true)}
+                onClick={() => setTrainingSetupOpen(true)}
                 className="mf-press mf-chip px-2 h-11"
               >
                 Change plan
               </button>
             </div>
+            {askAboutTraining && (
+              <div className="mt-6">
+                <p className="text-[17px] font-bold leading-snug">Make this plan fit you</p>
+                <p className="mt-1 text-[15px] text-ink-soft leading-[1.45]">
+                  Tell Coach what you have at home, your sport and your season. You see the new week before
+                  anything changes.
+                </p>
+                <button type="button" onClick={() => setTrainingSetupOpen(true)} className="mf-press mf-chip mt-3 h-11">
+                  Answer a few questions
+                </button>
+              </div>
+            )}
             {cardioMinutes > 0 && (
               <p className="mt-4 text-[15px] text-ink-dim nums">{cardioMinutes} minutes of cardio logged</p>
             )}
@@ -355,6 +365,14 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
       />
 
       <CardioLoggerModal open={cardioOpen} onClose={() => setCardioOpen(false)} />
+      <TrainingSetupSheet
+        open={trainingSetupOpen}
+        onClose={() => setTrainingSetupOpen(false)}
+        onAskAi={() => {
+          setTrainingSetupOpen(false);
+          setSplitArchitectOpen(true);
+        }}
+      />
       <SplitArchitectModal
         open={splitArchitectOpen}
         onClose={() => setSplitArchitectOpen(false)}

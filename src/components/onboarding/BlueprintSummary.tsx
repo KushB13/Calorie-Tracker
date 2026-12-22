@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { UserDocument } from '@/types';
 import { Ground } from '@/components/strata/Ground';
 import { Row, Rows } from '@/components/strata/Rows';
+import { PlanReasons } from '@/components/fitness/PlanReasons';
 import { WeekPlan } from '@/components/strata/WeekPlan';
 import { kgToLbs } from '@/utils/units';
 
@@ -87,7 +88,7 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({ blueprint, o
                 <Row
                   key={day.id}
                   title={day.name}
-                  detail={`About ${day.estimatedMinutes} minutes`}
+                  detail={`${day.targetExerciseIds.length} exercises, about ${day.estimatedMinutes} minutes`}
                   value={day.dayOfWeek === undefined ? 'Any day' : WEEKDAY[day.dayOfWeek]}
                 />
               ))}
@@ -98,6 +99,12 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({ blueprint, o
             </p>
           )}
         </Ground>
+
+        {(activePlan.trainingReasons?.length ?? 0) > 0 && (
+          <Ground tone="canvas-alt" seed={5.3} title="Why this training" subtitle="Each part comes from an answer you gave">
+            <PlanReasons reasons={activePlan.trainingReasons!} />
+          </Ground>
+        )}
 
         <Ground tone="deep" seed={6.2} title="Good to know" last>
           <div className="space-y-3 text-[16px] text-ink-soft leading-[1.45]">

@@ -251,12 +251,13 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
   };
 
   const handleSelectSplit = (splitKey: 'upper_lower' | 'ppl' | 'full_body', days: number) => {
-    const built = buildSplitDays(splitKey, days);
+    const built = buildSplitDays(splitKey, days, userDoc);
     patchUserDoc(
       (d) => {
         d.profile.weeklyLiftingDays = days;
         d.activePlan.splitName = built.splitName;
         d.activePlan.splitDays = built.splitDays;
+        d.activePlan.trainingReasons = built.reasons;
         return d;
       },
       `Plan switched to ${built.splitName}`

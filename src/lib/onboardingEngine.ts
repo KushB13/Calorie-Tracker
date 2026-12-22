@@ -2,17 +2,26 @@ import type {
   ActivePlan,
   BiologicalSex,
   DietaryPattern,
-  EquipmentId,
   GymProfile,
   MacroTargets,
   PrimaryGoal,
   ProgramMode,
-  SplitDayPlan,
   TrainingMode,
   UnitSystem,
   UserDocument,
 } from '@/types';
 import { DEFAULT_GYM_PROFILES } from '@/data/exercises';
+import { SPORTS, SPORT_BY_VALUE } from '@/data/sports';
+import {
+  buildTrainingPlan,
+  chooseSplit,
+  inferTrainingPlace,
+  playsSport,
+  resolveEquipment,
+  trainingProfileFromAnswers,
+  type SplitChoice,
+  type TrainingPlan,
+} from '@/lib/trainingPlan';
 import { kgToLbs } from '@/utils/units';
 
 export type OnboardingStage = 'basics' | 'goal' | 'program';
@@ -20,6 +29,8 @@ export type OnboardingStage = 'basics' | 'goal' | 'program';
 export type OnboardingInputType =
   | 'single_select'
   | 'multi_select'
+  | 'chip_select'
+  | 'text'
   | 'number'
   | 'height_wheel'
   | 'weight_ruler'
@@ -97,6 +108,20 @@ export function ageFromBirthDate(birthDateIso?: string): number {
  * tracking experience, adherence challenges, training emphasis, joint sensitivities,
  * cardio modalities, meal timing, supplements, allergies, weigh-in cadence, and 84-micronutrient priorities).
  */
+const WEEKDAY_OPTIONS: OnboardingOption[] = [
+  { value: '1', label: 'Monday' },
+  { value: '2', label: 'Tuesday' },
+  { value: '3', label: 'Wednesday' },
+  { value: '4', label: 'Thursday' },
+  { value: '5', label: 'Friday' },
+  { value: '6', label: 'Saturday' },
+  { value: '0', label: 'Sunday' },
+];
+
+const lifts = (s: OnboardingAnswers) => s.trainingMode !== 'none';
+const ownsGear = (s: OnboardingAnswers) =>
+  lifts(s) && ['home', 'small_gym'].includes(inferTrainingPlace(s));
+
 export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
   // ==========================================================================
   // STAGE 1: BASICS (you, your body and your days)
@@ -509,32 +534,95 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
   {
     id: 'athleticSport',
     stage: 'goal',
-    domain: 'goal_pacing',
-    inputType: 'single_select',
-    visibleIf: (s) => s.primaryGoal === 'athletic',
-    title: () => 'What is your sport?',
-    subtitle: () => 'This sets how many carbs you get around training.',
+    domain: 'fitness_split',
+    inputType: 'chip_select',
+    visibleIf: () => true,
+    title: () => 'Do you play a sport?',
+    subtitle: () => 'Your workouts are built around it.',
     getOptions: () => [
-      { value: 'field_court', label: 'Basketball, soccer or tennis' },
-      { value: 'endurance', label: 'Running, cycling or triathlon' },
-      { value: 'combat_strength', label: 'Powerlifting, wrestling or MMA' },
-      { value: 'hybrid_cross', label: 'A mix of everything' },
+      { value: 'none', label: 'No sport' },
+      ...SPORTS.map(({ value, label }) => ({ value, label })),
+      { value: 'other', label: 'Something else' },
     ],
-    getDefault: () => 'field_court',
+    getDefault: () => 'none',
+  },
+  {
+    id: 'customSport',
+    stage: 'goal',
+    domain: 'fitness_split',
+    inputType: 'text',
+    visibleIf: (s) => s.athleticSport === 'other',
+    title: () => 'What do you play?',
+    subtitle: () => '',
+    getDefault: () => '',
+  },
+  {
+    id: 'sportDemand',
+    stage: 'goal',
+    domain: 'fitness_split',
+    inputType: 'single_select',
+    visibleIf: (s) => s.athleticSport === 'other',
+    title: () => 'What does it ask of your body?',
+    subtitle: () => 'Pick the closest one.',
+    getOptions: () => [
+      { value: 'sprint', label: 'Sprinting and quick turns' },
+      { value: 'overhead', label: 'Throwing, hitting or swimming' },
+      { value: 'endurance', label: 'Going for a long time' },
+      { value: 'contact', label: 'Pushing, pulling or grappling' },
+    ],
+    getDefault: () => 'sprint',
+  },
+  {
+    id: 'sportPosition',
+    stage: 'goal',
+    domain: 'fitness_split',
+    inputType: 'single_select',
+    visibleIf: (s) => Boolean(SPORT_BY_VALUE[String(s.athleticSport)]?.positions),
+    title: (s) => (s.athleticSport === 'track' ? 'What is your event?' : 'What position do you play?'),
+    subtitle: () => 'Your workouts always cover what it needs most.',
+    getOptions: (s) => [
+      ...(SPORT_BY_VALUE[String(s.athleticSport)]?.positions ?? []).map(({ value, label }) => ({ value, label })),
+      { value: 'any', label: 'A bit of everything' },
+    ],
+    getDefault: () => 'any',
   },
   {
     id: 'athleticSeasonPhase',
     stage: 'goal',
     domain: 'goal_pacing',
     inputType: 'single_select',
-    visibleIf: (s) => s.primaryGoal === 'athletic',
+    visibleIf: playsSport,
     title: () => 'Where are you in your season?',
-    subtitle: () => 'In season you eat to recover. Off season you eat to build.',
+    subtitle: () => 'This sets how much you lift and how fresh you stay.',
     getOptions: () => [
-      { value: 'in_season', label: 'In season' },
-      { value: 'off_season', label: 'Off season' },
+      { value: 'in_season', label: 'In season', description: 'Shorter workouts, so you are ready to play' },
+      { value: 'pre_season', label: 'It starts soon', description: 'Heavier lifts to get strong and fast' },
+      { value: 'off_season', label: 'Off season', description: 'The most lifting, to build muscle' },
+      { value: 'no_season', label: 'No season', description: 'I play all year or for fun' },
     ],
     getDefault: () => 'in_season',
+  },
+  {
+    id: 'sportPracticeDays',
+    stage: 'goal',
+    domain: 'fitness_split',
+    inputType: 'multi_select',
+    visibleIf: playsSport,
+    title: () => 'Which days do you practice?',
+    subtitle: () => 'Hard leg workouts go on other days when they can. Skip this if it changes.',
+    getOptions: () => WEEKDAY_OPTIONS,
+    getDefault: () => [],
+  },
+  {
+    id: 'sportGameDays',
+    stage: 'goal',
+    domain: 'fitness_split',
+    inputType: 'multi_select',
+    visibleIf: (s) => playsSport(s) && s.athleticSeasonPhase === 'in_season',
+    title: () => 'Which days do you have games?',
+    subtitle: () => 'No lifting on these days, and hard leg work stays away from the day before when it can.',
+    getOptions: () => WEEKDAY_OPTIONS,
+    getDefault: () => [],
   },
   {
     id: 'trackingExperience',
@@ -610,39 +698,106 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     getDefault: () => 'strength_hypertrophy',
   },
   {
+    id: 'trainingPlace',
+    stage: 'program',
+    domain: 'fitness_split',
+    inputType: 'single_select',
+    visibleIf: lifts,
+    title: () => 'Where do you train?',
+    subtitle: () => 'You only get exercises you can do there.',
+    getOptions: () => [
+      { value: 'gym', label: 'A full gym', description: 'Racks, cables and machines' },
+      { value: 'home', label: 'At home', description: 'Next, tell us what you have' },
+      { value: 'small_gym', label: 'A small gym', description: 'School, hotel or apartment. Next, tell us what is there' },
+      { value: 'outside', label: 'Anywhere, no equipment', description: 'Exercises with just your body' },
+    ],
+    getDefault: inferTrainingPlace,
+  },
+  {
+    id: 'equipmentList',
+    stage: 'program',
+    domain: 'fitness_split',
+    inputType: 'multi_select',
+    visibleIf: ownsGear,
+    title: (s) => (inferTrainingPlace(s) === 'home' ? 'What do you have at home?' : 'What does your gym have?'),
+    subtitle: () => 'Pick everything you can use. Anything you leave out stays out of your plan.',
+    getOptions: () => [
+      { value: 'dumbbells', label: 'Dumbbells' },
+      { value: 'adjustable_bench', label: 'Bench that inclines' },
+      { value: 'flat_bench', label: 'Flat bench' },
+      { value: 'barbell_rack', label: 'Barbell and rack' },
+      { value: 'pullup_bar', label: 'Pull-up bar' },
+      { value: 'resistance_bands', label: 'Bands' },
+      { value: 'kettlebell', label: 'Kettlebells' },
+      { value: 'cables_machines', label: 'Cables and machines' },
+      { value: 'weighted_vest', label: 'Weighted vest' },
+      { value: 'treadmill', label: 'Treadmill' },
+      { value: 'stationary_bike', label: 'Exercise bike' },
+    ],
+    getDefault: () => [],
+  },
+  {
+    id: 'dumbbellMax',
+    stage: 'program',
+    domain: 'fitness_split',
+    inputType: 'single_select',
+    visibleIf: (s) => ownsGear(s) && resolveEquipment(s).includes('dumbbells'),
+    title: () => 'How heavy do your dumbbells go?',
+    subtitle: () => 'The heaviest one you have. Light ones mean more reps.',
+    getOptions: (s) =>
+      s.unitSystem === 'metric'
+        ? [
+            { value: 'light', label: 'Up to 11 kg' },
+            { value: 'medium', label: 'Up to 23 kg' },
+            { value: 'heavy', label: 'More than 23 kg' },
+          ]
+        : [
+            { value: 'light', label: 'Up to 25 lb' },
+            { value: 'medium', label: 'Up to 50 lb' },
+            { value: 'heavy', label: 'More than 50 lb' },
+          ],
+    getDefault: () => 'medium',
+  },
+  {
     id: 'weeklyLiftingDays',
     stage: 'program',
     domain: 'fitness_split',
     inputType: 'slider',
     visibleIf: (s) => s.trainingMode !== 'none',
     title: () => 'How many days will you lift?',
-    subtitle: () => 'This shapes your week.',
+    subtitle: (s) =>
+      playsSport(s) && s.athleticSeasonPhase === 'in_season'
+        ? 'In season, two is plenty for most people.'
+        : 'You get one workout for each day.',
     min: 1,
     max: 7,
     step: 1,
-    unit: () => 'days',
-    getDefault: () => 4,
+    unit: (s) => (Number(s.weeklyLiftingDays) === 1 ? 'day' : 'days'),
+    getDefault: (s) => {
+      if (playsSport(s) && s.athleticSeasonPhase === 'in_season') return 2;
+      if (playsSport(s) && s.athleticSeasonPhase === 'pre_season') return 3;
+      return s.liftingExperience === 'none' || s.liftingExperience === 'beginner' ? 3 : 4;
+    },
   },
   {
     id: 'preferredSplit',
     stage: 'program',
     domain: 'fitness_split',
     inputType: 'single_select',
-    visibleIf: (s) => s.trainingMode !== 'none',
+    visibleIf: lifts,
     title: () => 'How do you want to split your training?',
-    subtitle: () => 'You can change every session later.',
-    getOptions: () => [
-      { value: 'upper_lower', label: 'Upper and lower body', description: 'Four days, every muscle twice' },
-      { value: 'ppl', label: 'Push, pull, legs', description: 'Three or six days' },
-      { value: 'full_body', label: 'Full body', description: 'Two to four days, everything each time' },
-      { value: 'custom', label: 'My own', description: 'Start from a plan and change it' },
-    ],
-    getDefault: (s) => {
-      const days = Number(s.weeklyLiftingDays) || 4;
-      if (days <= 3) return 'full_body';
-      if (days >= 5) return 'ppl';
-      return 'upper_lower';
+    subtitle: () => 'You can change it any time in Train.',
+    getOptions: (s) => {
+      const { split, why } = chooseSplit(trainingProfileFromAnswers({ ...s, preferredSplit: 'auto' }));
+      const name = { full_body: 'full body', upper_lower: 'upper and lower', ppl: 'push, pull, legs' }[split];
+      return [
+        { value: 'auto', label: `Pick for me: ${name}`, description: `${why}.` },
+        { value: 'full_body', label: 'Full body', description: 'Everything in each workout' },
+        { value: 'upper_lower', label: 'Upper and lower body', description: 'One day for each, taking turns' },
+        { value: 'ppl', label: 'Push, pull, legs', description: 'Chest and shoulders, then back, then legs' },
+      ];
     },
+    getDefault: () => 'auto',
   },
   {
     id: 'trainingEmphasis',
@@ -651,7 +806,7 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     inputType: 'single_select',
     visibleIf: (s) => s.trainingMode !== 'none',
     title: () => 'What do you want to work on most?',
-    subtitle: () => 'Those muscles get more sets.',
+    subtitle: () => 'It gets more sets.',
     getOptions: () => [
       { value: 'balanced', label: 'Everything evenly' },
       { value: 'upper_bias', label: 'Upper body' },
@@ -659,37 +814,6 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
       { value: 'compound_strength', label: 'Strength on the big lifts' },
     ],
     getDefault: () => 'balanced',
-  },
-  {
-    id: 'equipmentList',
-    stage: 'program',
-    domain: 'fitness_split',
-    inputType: 'multi_select',
-    visibleIf: (s) => s.trainingMode !== 'none',
-    title: () => 'What can you train with?',
-    subtitle: () => 'Pick everything you have.',
-    getOptions: () => [
-      { value: 'commercial_gym', label: 'A full gym' },
-      { value: 'barbell_rack', label: 'Barbell and rack' },
-      { value: 'dumbbells', label: 'Dumbbells' },
-      { value: 'adjustable_bench', label: 'Adjustable bench' },
-      { value: 'cables_machines', label: 'Cables and machines' },
-      { value: 'pullup_bar', label: 'Pull-up bar' },
-      { value: 'weighted_vest', label: 'Weighted vest' },
-      { value: 'kettlebell', label: 'Kettlebells' },
-      { value: 'resistance_bands', label: 'Bands' },
-      { value: 'treadmill', label: 'Treadmill' },
-      { value: 'stationary_bike', label: 'Exercise bike' },
-      { value: 'bodyweight', label: 'Just my body' },
-    ],
-    getDefault: () => [
-      'commercial_gym',
-      'barbell_rack',
-      'dumbbells',
-      'adjustable_bench',
-      'cables_machines',
-      'pullup_bar',
-    ],
   },
   {
     id: 'sessionDurationMinutes',
@@ -728,7 +852,7 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     inputType: 'multi_select',
     visibleIf: (s) => s.trainingMode !== 'none',
     title: () => 'Does anything hurt when you train?',
-    subtitle: () => 'You get easier exercises for these.',
+    subtitle: () => 'Exercises that often bother these stay out of your plan.',
     getOptions: () => [
       { value: 'none', label: 'Nothing hurts' },
       { value: 'shoulders', label: 'Shoulders' },
@@ -1082,8 +1206,49 @@ export function pruneHiddenAnswers(state: OnboardingAnswers): OnboardingAnswers 
   return pruned;
 }
 
+const OLD_SPORT_DEMAND: Record<string, string> = {
+  field_court: 'sprint',
+  endurance: 'endurance',
+  combat_strength: 'contact',
+  hybrid_cross: 'sprint',
+};
+
+/** Answers saved by an earlier setup, in the words this one uses. */
+function updateOldAnswers(state: OnboardingAnswers): OnboardingAnswers {
+  const next = { ...state };
+  const demand = OLD_SPORT_DEMAND[String(state.athleticSport)];
+  if (demand) {
+    next.athleticSport = 'other';
+    next.sportDemand = demand;
+  }
+  if (state.preferredSplit === 'custom') next.preferredSplit = 'auto';
+  return next;
+}
+
+/**
+ * Saves one answer. Questions the person has not reached yet get their suggestion again, because it
+ * can depend on this answer. `answered` lists the questions they have already seen.
+ */
+export function setOnboardingAnswer(
+  state: OnboardingAnswers,
+  id: string,
+  value: unknown,
+  answered: ReadonlySet<string>
+): OnboardingAnswers {
+  const next: OnboardingAnswers = { ...state, [id]: value };
+  for (const node of ALL_ONBOARDING_NODES) {
+    if (node.id !== id && !answered.has(node.id)) delete next[node.id];
+  }
+  // Suggestions go back in before anything is hidden, because an answer can hang on one of them:
+  // game days are only asked in season, and the season may still be a suggestion.
+  for (const node of ALL_ONBOARDING_NODES) {
+    if (next[node.id] === undefined && node.visibleIf(next)) next[node.id] = node.getDefault(next);
+  }
+  return hydrateVisibleDefaults(next);
+}
+
 export function hydrateVisibleDefaults(state: OnboardingAnswers): OnboardingAnswers {
-  const next = pruneHiddenAnswers(state);
+  const next = pruneHiddenAnswers(updateOldAnswers(state));
   for (const node of getVisibleOnboardingNodes(next)) {
     if (next[node.id] === undefined) {
       next[node.id] = node.getDefault(next);
@@ -1114,119 +1279,112 @@ export function calculateBMR(params: {
   };
 }
 
-export function buildSplitDays(
-  preferredSplit: 'ppl' | 'upper_lower' | 'full_body' | string,
-  liftingDays: number
-): { splitName: string; splitDays: SplitDayPlan[] } {
-  const splitDays = buildInitialSplitDays('strength_hypertrophy', preferredSplit, liftingDays);
-  const splitName =
-    preferredSplit === 'ppl'
-      ? 'Push / Pull / Legs'
-      : preferredSplit === 'full_body'
-        ? 'Full Body Strength'
-        : 'Upper / Lower A & B';
-  return { splitName, splitDays };
+/** What the person told us about training, with the gym they have picked now. */
+export function trainingProfileFromDoc(doc: UserDocument) {
+  const profile = trainingProfileFromAnswers(doc.onboardingAnswers ?? {}, doc.profile.age);
+  const gym = doc.gymProfiles.find((g) => g.id === doc.activeGymProfileId);
+  const elsewhere = gym && gym.id !== 'primary_gym';
+  return {
+    ...profile,
+    days: Math.max(1, doc.profile.weeklyLiftingDays || profile.days),
+    ...(gym ? { equipment: gym.equipment } : {}),
+    ...(elsewhere ? { dumbbells: undefined } : {}),
+  };
 }
 
-export function buildInitialSplitDays(
-  trainingMode: TrainingMode,
-  preferredSplit: string,
-  liftingDays: number
-): SplitDayPlan[] {
-  if (trainingMode === 'none' || liftingDays <= 0) return [];
+/** A week for a split and number of days. With the person's document it also fits their gear, sport and time. */
+export function buildSplitDays(
+  preferredSplit: 'ppl' | 'upper_lower' | 'full_body' | string,
+  liftingDays: number,
+  doc?: UserDocument
+): TrainingPlan {
+  const split = (['full_body', 'upper_lower', 'ppl'].includes(preferredSplit) ? preferredSplit : 'auto') as SplitChoice;
+  const profile = doc ? trainingProfileFromDoc(doc) : trainingProfileFromAnswers({});
+  return buildTrainingPlan({ ...profile, split, days: Math.max(1, Math.min(7, Math.round(liftingDays) || 1)) });
+}
 
-  if (preferredSplit === 'ppl') {
-    return [
-      {
-        id: 'push_a',
-        name: 'Push A (Chest & Delts)',
-        focus: 'Chest, Shoulders, Triceps',
-        dayOfWeek: 1,
-        targetExerciseIds: ['db_incline_press', 'machine_chest_press', 'db_lateral_raise', 'overhead_cable_extension', 'cable_chest_fly'],
-        estimatedMinutes: 55,
-      },
-      {
-        id: 'pull_a',
-        name: 'Pull A (Back & Biceps)',
-        focus: 'Lats, Upper Back, Biceps',
-        dayOfWeek: 2,
-        targetExerciseIds: ['lat_pulldown_wide', 'chest_supported_db_row', 'cable_face_pull', 'incline_db_curl', 'db_hammer_curl'],
-        estimatedMinutes: 55,
-      },
-      {
-        id: 'legs_a',
-        name: 'Legs A (Quads & Posterior)',
-        focus: 'Quads, Hamstrings, Glutes, Calves',
-        dayOfWeek: 4,
-        targetExerciseIds: ['barbell_back_squat', 'barbell_rdl', 'bulgarian_split_squat', 'seated_leg_curl', 'standing_calf_raise'],
-        estimatedMinutes: 60,
-      },
-    ].slice(0, Math.min(3, liftingDays));
+const PLACE_NAME: Record<string, string> = {
+  gym: 'Full gym',
+  home: 'Home',
+  small_gym: 'Small gym',
+  outside: 'No equipment',
+};
+
+function primaryGymFromAnswers(answers: OnboardingAnswers): GymProfile {
+  return {
+    id: 'primary_gym',
+    name: PLACE_NAME[inferTrainingPlace(answers)] ?? PLACE_NAME.home,
+    description: 'What you told us in setup',
+    equipment: resolveEquipment(answers),
+  };
+}
+
+/** The questions behind the training week, so they can be answered again without redoing setup. */
+export const TRAINING_QUESTION_IDS = [
+  'trainingPlace',
+  'equipmentList',
+  'dumbbellMax',
+  'athleticSport',
+  'customSport',
+  'sportDemand',
+  'sportPosition',
+  'athleticSeasonPhase',
+  'sportPracticeDays',
+  'sportGameDays',
+  'weeklyLiftingDays',
+  'sessionDurationMinutes',
+  'preferredSplit',
+  'trainingEmphasis',
+  'liftingExperience',
+  'typicalRir',
+  'jointConsiderations',
+];
+
+/** Older plans never asked where people train or let Coach pick the split. */
+export function needsTrainingAnswers(doc: UserDocument): boolean {
+  return doc.profile.trainingMode !== 'none' && doc.onboardingAnswers?.trainingPlace === undefined;
+}
+
+export function trainingAnswersFromDoc(doc: UserDocument): OnboardingAnswers {
+  const saved = { ...doc.onboardingAnswers };
+  if (needsTrainingAnswers(doc)) saved.preferredSplit = 'auto';
+  if (saved.trainingMode === undefined || saved.trainingMode === 'none') saved.trainingMode = 'strength_hypertrophy';
+  if (doc.profile.trainingMode !== 'none' && doc.profile.weeklyLiftingDays) {
+    saved.weeklyLiftingDays = doc.profile.weeklyLiftingDays;
   }
+  return hydrateVisibleDefaults(saved);
+}
 
-  if (preferredSplit === 'full_body') {
-    return [
-      {
-        id: 'full_a',
-        name: 'Full Body A',
-        focus: 'Squat, Horizontal Push, Horizontal Pull, Core',
-        dayOfWeek: 1,
-        targetExerciseIds: ['barbell_back_squat', 'db_incline_press', 'seated_cable_row', 'db_lateral_raise', 'hanging_leg_raise'],
-        estimatedMinutes: 55,
-      },
-      {
-        id: 'full_b',
-        name: 'Full Body B',
-        focus: 'Hinge, Vertical Push, Vertical Pull, Arms',
-        dayOfWeek: 3,
-        targetExerciseIds: ['barbell_rdl', 'seated_db_ohp', 'pullup', 'incline_db_curl', 'cable_triceps_pushdown'],
-        estimatedMinutes: 55,
-      },
-      {
-        id: 'full_c',
-        name: 'Full Body C',
-        focus: 'Unilateral Legs, Chest, Back, Posterior',
-        dayOfWeek: 5,
-        targetExerciseIds: ['bulgarian_split_squat', 'barbell_bench_press', 'chest_supported_db_row', 'seated_leg_curl', 'standing_calf_raise'],
-        estimatedMinutes: 55,
-      },
-    ].slice(0, Math.max(1, Math.min(3, liftingDays)));
-  }
+/** The questions this person really answered. The rest are suggestions, and should follow their answers. */
+export function answeredQuestionIds(doc: UserDocument): Set<string> {
+  const answered = new Set([...Object.keys(updateOldAnswers(doc.onboardingAnswers ?? {})), 'trainingMode']);
+  if (doc.profile.trainingMode !== 'none' && doc.profile.weeklyLiftingDays) answered.add('weeklyLiftingDays');
+  return answered;
+}
 
-  return [
-    {
-      id: 'upper_a',
-      name: 'Upper Body A',
-      focus: 'Horizontal Push/Pull, Delts & Arms',
-      dayOfWeek: 1,
-      targetExerciseIds: ['barbell_bench_press', 'chest_supported_db_row', 'seated_db_ohp', 'lat_pulldown_neutral', 'db_lateral_raise', 'incline_db_curl'],
-      estimatedMinutes: 55,
+/** Rebuilds only the training week. Food, calories, weight and past workouts stay as they are. */
+export function rebuildTrainingWeek(doc: UserDocument, rawAnswers: OnboardingAnswers): UserDocument {
+  const answers = hydrateVisibleDefaults(rawAnswers);
+  const profile = trainingProfileFromAnswers(answers, doc.profile.age);
+  const plan = buildTrainingPlan(profile);
+  const gym = primaryGymFromAnswers(answers);
+  return {
+    ...doc,
+    profile: {
+      ...doc.profile,
+      weeklyLiftingDays: profile.days,
+      trainingMode: doc.profile.trainingMode === 'none' ? 'strength_hypertrophy' : doc.profile.trainingMode,
     },
-    {
-      id: 'lower_a',
-      name: 'Lower Body A',
-      focus: 'Quad-Biased Squat, Hinge, Calves & Core',
-      dayOfWeek: 2,
-      targetExerciseIds: ['barbell_back_squat', 'barbell_rdl', 'leg_extension', 'seated_leg_curl', 'standing_calf_raise', 'hanging_leg_raise'],
-      estimatedMinutes: 60,
+    onboardingAnswers: answers,
+    gymProfiles: [gym, ...doc.gymProfiles.filter((g) => g.id !== gym.id)],
+    activeGymProfileId: gym.id,
+    activePlan: {
+      ...doc.activePlan,
+      splitName: plan.splitName,
+      splitDays: plan.splitDays,
+      trainingReasons: plan.reasons,
     },
-    {
-      id: 'upper_b',
-      name: 'Upper Body B',
-      focus: 'Incline Press, Vertical Pull, Rear Delts & Triceps',
-      dayOfWeek: 4,
-      targetExerciseIds: ['db_incline_press', 'pullup', 'seated_cable_row', 'cable_chest_fly', 'cable_face_pull', 'overhead_cable_extension'],
-      estimatedMinutes: 55,
-    },
-    {
-      id: 'lower_b',
-      name: 'Lower Body B',
-      focus: 'Posterior Chain, Unilateral Quads & Core',
-      dayOfWeek: 5,
-      targetExerciseIds: ['barbell_hip_thrust', 'bulgarian_split_squat', 'db_rdl', 'leg_press', 'seated_calf_raise', 'cable_crunch'],
-      estimatedMinutes: 60,
-    },
-  ].slice(0, Math.max(1, Math.min(4, liftingDays)));
+  };
 }
 
 export function buildUserDocumentFromOnboarding(
@@ -1465,23 +1623,12 @@ export function buildUserDocumentFromOnboarding(
     safetyFloorKcal,
   };
 
-  const selectedEquipment = Array.isArray(answers.equipmentList)
-    ? (answers.equipmentList as EquipmentId[])
-    : DEFAULT_GYM_PROFILES[0].equipment;
+  const customPrimaryGym = primaryGymFromAnswers(answers);
 
-  const customPrimaryGym: GymProfile = {
-    id: 'primary_gym',
-    name: selectedEquipment.includes('commercial_gym')
-      ? 'Primary Commercial Gym'
-      : selectedEquipment.includes('dumbbells')
-        ? 'Primary Home Gym'
-        : 'Primary Bodyweight Setup',
-    description: 'Configured from your onboarding equipment checklist',
-    equipment: selectedEquipment.length > 0 ? selectedEquipment : ['bodyweight'],
-  };
-
-  const preferredSplit = String(answers.preferredSplit || 'upper_lower');
-  const splitDays = buildInitialSplitDays(trainingMode, preferredSplit, weeklyLiftingDays);
+  const trainingPlan: TrainingPlan =
+    trainingMode === 'none'
+      ? { splitName: 'Steps and walking', splitDays: [], reasons: [] }
+      : buildTrainingPlan(trainingProfileFromAnswers(answers, age));
 
   const basePriorityMicros = Array.isArray(answers.priorityMicronutrients)
     ? (answers.priorityMicronutrients as string[])
@@ -1509,15 +1656,9 @@ export function buildUserDocumentFromOnboarding(
     calorieCyclingEnabled,
     trainingDayDeltaKcal,
     restDayDeltaKcal,
-    splitName:
-      trainingMode === 'none'
-        ? 'NEAT & Daily Steps Focus'
-        : preferredSplit === 'ppl'
-          ? 'Push / Pull / Legs'
-          : preferredSplit === 'full_body'
-            ? 'Full Body Strength'
-            : 'Upper / Lower A & B',
-    splitDays,
+    splitName: trainingPlan.splitName,
+    splitDays: trainingPlan.splitDays,
+    trainingReasons: trainingPlan.reasons,
     checkInDay: String(answers.checkInDay || 'Monday'),
     dietBreakCadenceWeeks:
       answers.dietBreakCadenceWeeks && !Number.isNaN(Number(answers.dietBreakCadenceWeeks))

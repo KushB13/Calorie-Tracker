@@ -10,11 +10,18 @@ import {
   generateDynamicSplitPlan,
   type DynamicSplitResult,
 } from '@/services/aiService';
-import type { SplitDayPlan } from '@/types';
+import type { PlanReason, SplitDayPlan } from '@/types';
 
 export interface SplitArchitectModalProps {
   open: boolean;
   onClose: () => void;
+}
+
+interface PreviousPlan {
+  splitName: string;
+  splitDays: SplitDayPlan[];
+  trainingReasons?: PlanReason[];
+  weeklyLiftingDays: number;
 }
 
 const FOCUS_OPTIONS = [
@@ -47,15 +54,11 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
   const [injuryNotes, setInjuryNotes] = useState('');
   const [generating, setGenerating] = useState(false);
   const [proposal, setProposal] = useState<DynamicSplitResult | null>(null);
-  const [previousPlan, setPreviousPlan] = useState<{
-    splitName: string;
-    splitDays: SplitDayPlan[];
-    weeklyLiftingDays: number;
-  } | null>(() => {
+  const [previousPlan, setPreviousPlan] = useState<PreviousPlan | null>(() => {
     if (typeof window === 'undefined') return null;
     try {
       const raw = window.sessionStorage.getItem(undoKey);
-      return raw ? (JSON.parse(raw) as { splitName: string; splitDays: SplitDayPlan[]; weeklyLiftingDays: number }) : null;
+      return raw ? (JSON.parse(raw) as PreviousPlan) : null;
     } catch {
       return null;
     }
@@ -76,11 +79,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
           const raw = window.sessionStorage.getItem(undoKey);
           setPreviousPlan(
             raw
-              ? (JSON.parse(raw) as {
-                  splitName: string;
-                  splitDays: SplitDayPlan[];
-                  weeklyLiftingDays: number;
-                })
+              ? (JSON.parse(raw) as PreviousPlan)
               : null
           );
         } catch {
@@ -138,6 +137,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
     const backup = {
       splitName: userDoc.activePlan.splitName,
       splitDays: userDoc.activePlan.splitDays,
+      trainingReasons: userDoc.activePlan.trainingReasons,
       weeklyLiftingDays: userDoc.profile.weeklyLiftingDays,
     };
     setPreviousPlan(backup);
@@ -158,6 +158,8 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
         ...userDoc.activePlan,
         splitName: proposal.splitName,
         splitDays: proposal.splitDays,
+        // The reasons belonged to the plan this one replaces
+        trainingReasons: undefined,
       },
     });
     setApplied(true);
@@ -175,6 +177,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
         ...userDoc.activePlan,
         splitName: previousPlan.splitName,
         splitDays: previousPlan.splitDays,
+        trainingReasons: previousPlan.trainingReasons,
       },
     });
     setApplied(false);

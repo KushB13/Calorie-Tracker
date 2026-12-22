@@ -21,6 +21,23 @@ _Nothing yet._
 
 ## 2026-12-22
 
+### Added ([#67](https://github.com/KushB13/Calorie-Tracker/pull/67))
+- **Training built from your answers** ([#64](https://github.com/KushB13/Calorie-Tracker/issues/64)). Your gear, sport, position, season, practice and game days, time, experience, sore joints and effort now decide your split, exercises, sets, reps and training days.
+- Setup asks where you train, what you have there, your sport (15 to pick from, or type your own), your position, and your practice and game days.
+- Coach picks the split (full body, upper / lower, or push / pull / legs), says why, and you can switch it.
+- **Your training** sheet on Train, under Change plan: change any answer, see the new week and the reasons for it, then use it or undo it. People with an older plan get an offer to answer the new questions. Nothing changes until they say so.
+- Nine more exercises for home, such as the dumbbell floor press and bent-over row.
+
+### Changed ([#67](https://github.com/KushB13/Calorie-Tracker/pull/67))
+- A workout starts with its own sets, reps and effort, and with the weight you used last time. The first time, it's a careful guess for your size and experience, never above your heaviest dumbbell.
+- If you switch gym, exercises you can't do there are changed for ones you can, and Train says so.
+
+### Fixed ([#67](https://github.com/KushB13/Calorie-Tracker/pull/67))
+- Plans no longer include exercises you don't have the gear for ([`LL-039`](LESSONS-LEARNED.md)).
+- Asking for 5, 6 or 7 days now gives that many workouts ([`LL-039`](LESSONS-LEARNED.md)).
+- Suggested answers in setup follow what you said earlier ([`LL-040`](LESSONS-LEARNED.md)).
+- Answers and plan details you take out no longer come back after a reload ([`LL-041`](LESSONS-LEARNED.md)).
+
 ### Changed ([#63](https://github.com/KushB13/Calorie-Tracker/pull/63))
 - **Every screen redesigned around layers of rock** ([#54](https://github.com/KushB13/Calorie-Tracker/issues/54), [#55](https://github.com/KushB13/Calorie-Tracker/issues/55), [#57](https://github.com/KushB13/Calorie-Tracker/issues/57), [#58](https://github.com/KushB13/Calorie-Tracker/issues/58), [#59](https://github.com/KushB13/Calorie-Tracker/issues/59)). Cards are gone. A screen opens with one big number or name, then full-width layers of data, then ground that gets darker as you scroll:
   - **Today:** meals stack up toward the target. Coach's idea for the next meal rests on top as a dotted layer.

@@ -164,6 +164,7 @@ All shapes come from `src/lib/strataShapes.ts`. Don't draw a new kind of wave.
 | **Picker** `.mf-select` | A chip with a small arrow | Opens the phone's own picker |
 | **Switching views** `SegmentedControl` | Dark track, white thumb that slides | 2 to 4 choices |
 | **Choosing one answer** `ChoiceLayers` | Layers of ground; the chosen one turns white | Setup |
+| **Choosing from many** `MultiChips`, `SingleChips` | Chips that wrap; chosen ones turn white | Long lists, such as gear or sports |
 | **On and off** `InvertedToggleSwitch` | White track when on | `36px` tall touch area |
 | **Amounts** `HorizontalRulerDial`, `ScrollWheelPicker`, `NumericKeypadStepper` | Ruler, wheel, minus and plus | Never `<input type="range">` (tested) |
 
@@ -267,6 +268,7 @@ Use these before drawing anything new.
 | `hub/MacroFigures` | Protein, fat and carbs against target |
 | `hub/HabitGrains` | Thirty days as grains, filled when done |
 | `fitness/SessionStrata` | Exercises as layers; thickness is the number of sets |
+| `fitness/PlanReasons` | One row for each answer that shaped the training plan |
 | `onboarding/SetupLayers`, `ChoiceLayers` | Setup's progress and its answers |
 | `ui/BottomSheetModal` | Every sheet: focus kept inside, Escape, drag to close, exit animation |
 | `ui/InteractiveTelemetryChart` | Trend charts: rock below the line, touch and keyboard scrubbing |
@@ -290,6 +292,8 @@ Hero: the day. The week as a stream you tap to change day. Then the meals, newes
 ### Train
 Hero: the session's name. Its exercises are violet layers, with **Start session** right below. Below: recovery, sets for each muscle, the next three weeks as a rising slope, past workouts, and where you train.
 
+**Change plan** opens the answers behind the week. Each is a row that shows the answer and opens to change it. The new week and the reasons for it are drawn below, and nothing is saved until **Use this plan**. Undo stays in reach after. If exercises were changed to fit the gym, say how many.
+
 **During a workout:** time, progress and Finish are always in view. One tile for each exercise fills as sets are done. One exercise is shown at a time, and the rest timer is a draining bar above the bottom bar that never covers a control (LL-034).
 
 ### Plan
@@ -305,7 +309,7 @@ Plain rows on ground, in four groups: Goals, App, Training, Data. Nothing is sav
 The name, one line, the three food layers, then the form.
 
 ### Setup
-Three parts: you, your goal, your plan. Each part adds a layer to the strip at the top, which thickens with every answer. There is no question count. One question per screen, one way forward, and Back always works. It ends on the finished plan, drawn as a week of layers. Never ask about something the app doesn't have.
+Three parts: you, your goal, your plan. Each part adds a layer to the strip at the top, which thickens with every answer. There is no question count. One question per screen, one way forward, and Back always works. It ends on the finished plan, drawn as a week of layers. Never ask about something the app doesn't have, or a question that changes nothing.
 
 ---
 

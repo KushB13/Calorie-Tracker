@@ -104,7 +104,9 @@ function stripUndefined<T>(obj: T): T {
 export async function syncUserDocument(uid: string, userDoc: UserDocument): Promise<void> {
   const { db } = getFirebaseServices();
   if (!db) return;
-  await setDoc(doc(db, 'users', uid), stripUndefined(userDoc), { merge: true });
+  const data = stripUndefined(userDoc);
+  // Replaces each part whole. `merge: true` would bring back answers and plan details that were taken out.
+  await setDoc(doc(db, 'users', uid), data, { mergeFields: Object.keys(data) });
 }
 
 export async function syncDailyLog(uid: string, log: DailyLog): Promise<void> {

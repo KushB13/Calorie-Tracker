@@ -62,6 +62,12 @@ Owner-approved visual overhaul. The owner asked for every screen to be redesigne
 - [x] **Coach (replaces Pixel Buddy):** ([Issue #56](https://github.com/KushB13/Calorie-Tracker/issues/56) · [PR #62](https://github.com/KushB13/Calorie-Tracker/pull/62))
 - [x] **Every screen redrawn as layers, and `docs/design.md` rewritten:** ([Issue #55](https://github.com/KushB13/Calorie-Tracker/issues/55), [Issue #57](https://github.com/KushB13/Calorie-Tracker/issues/57) · [PR #63](https://github.com/KushB13/Calorie-Tracker/pull/63))
 
+**Personal plans** (owner approved, three pull requests):
+
+- [x] **Training built from gear, sport, season, time and sore joints:** ([Issue #64](https://github.com/KushB13/Calorie-Tracker/issues/64) · [PR #67](https://github.com/KushB13/Calorie-Tracker/pull/67))
+- [ ] **AI that knows your answers, and every other setup question used or removed:** ([Issue #65](https://github.com/KushB13/Calorie-Tracker/issues/65))
+- [ ] **A page that explains where the plan and numbers come from:** ([Issue #66](https://github.com/KushB13/Calorie-Tracker/issues/66))
+
 Left to do from the original steps:
 
 - [ ] **Today:** group small snacks into one layer that opens on tap, and shorten the default screen ([Issue #54](https://github.com/KushB13/Calorie-Tracker/issues/54))

@@ -98,6 +98,7 @@
     background-color: color-mix(in srgb, var(--color-ink) 17%, transparent);
   }
   .mf-chip[aria-pressed='true'],
+  .mf-chip[aria-checked='true'],
   .mf-chip[aria-selected='true'] {
     background-color: var(--color-ink);
     color: var(--color-on-ink);

@@ -1157,3 +1157,48 @@ test('bottom sheet follows a drag, then slides away', async ({ page }) => {
   await expect(dialog).toHaveCount(0);
   await check();
 });
+
+test('training is built from gear and sport: changing answers redraws the week, saves on request and can be undone', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await boot(page, 'fitness');
+  const session = page.getByRole('region', { name: 'Session' });
+  const names = () => session.getByTestId('session-exercise').allInnerTexts();
+  const before = await names();
+
+  await page.getByRole('button', { name: 'Change plan' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Your training' });
+  const week = sheet.getByRole('region', { name: 'Your new week' });
+  await expect(week).toContainText('Barbell');
+  // A row slides open, so wait for it to stop before tapping inside
+  const openRow = async (name: RegExp) => {
+    await sheet.getByRole('button', { name }).click();
+    await sheet.evaluate((el) =>
+      Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined)))
+    );
+  };
+
+  await openRow(/^Where you train/);
+  await sheet.getByRole('radio', { name: 'At home' }).click();
+  await openRow(/^What you have/);
+  await sheet.getByRole('button', { name: 'Dumbbells', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Flat bench', exact: true }).click();
+  await expect(week).not.toContainText(/Barbell|Cable|Machine|Lat Pulldown|Leg Press/);
+  await expect(week).toContainText('Dumbbell Flat Bench Press');
+
+  await openRow(/^Sport/);
+  await sheet.getByRole('radio', { name: 'Soccer' }).click();
+  await expect(sheet.getByRole('button', { name: /^Position/ })).toBeVisible();
+  await openRow(/^Game days/);
+  await sheet.getByRole('group', { name: 'Which days do you have games?' }).getByRole('button', { name: 'Saturday' }).click();
+  await expect(week).toContainText('Games on Saturday');
+
+  await sheet.getByRole('button', { name: 'Use this plan' }).click();
+  await expect(sheet.getByText('This is your plan now')).toBeVisible();
+  expect(await names()).not.toEqual(before);
+  await sheet.getByRole('button', { name: 'Undo' }).click();
+  await expect(sheet.getByRole('button', { name: 'Use this plan' })).toBeVisible();
+  expect(await names()).toEqual(before);
+  await check();
+});
