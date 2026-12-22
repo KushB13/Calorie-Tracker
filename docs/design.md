@@ -11,9 +11,9 @@ The redesign ships one step at a time. Sections 1–7 and 11 apply everywhere no
 | Step | Covers | Issue |
 |---|---|---|
 | 1 | Foundation: tokens, typeface, motion, shared components, bottom bar | [#53](https://github.com/KushB13/Calorie-Tracker/issues/53) |
-| 2 | Dashboard and navigation | [#54](https://github.com/KushB13/Calorie-Tracker/issues/54) |
-| 3 | Food Log and logging | [#55](https://github.com/KushB13/Calorie-Tracker/issues/55) |
-| 4 | AI coach | [#56](https://github.com/KushB13/Calorie-Tracker/issues/56) |
+| 2 | Coach | [#56](https://github.com/KushB13/Calorie-Tracker/issues/56) |
+| 3 | Dashboard and navigation | [#54](https://github.com/KushB13/Calorie-Tracker/issues/54) |
+| 4 | Food Log and logging | [#55](https://github.com/KushB13/Calorie-Tracker/issues/55) |
 | 5 | Fitness and live workout | [#57](https://github.com/KushB13/Calorie-Tracker/issues/57) |
 | 6 | Strategy, analytics and profile | [#58](https://github.com/KushB13/Calorie-Tracker/issues/58) |
 | 7 | Sign-in and setup | [#59](https://github.com/KushB13/Calorie-Tracker/issues/59) |
@@ -159,7 +159,7 @@ Use these before writing new ones. They live in `src/components/ui/`.
 
 1. **`ObsidianLogo`:** a cut stone with three macro layers. Used on sign-in, setup, profile and the favicon.
 2. **Icons:** `lucide-react`, 2px stroke, `20–24px`. Setup options and telemetry cards use the duotone `ObsidianIcons`.
-3. **Food art:** each food row starts with a friendly illustration of its category (step 3).
+3. **Food art:** each food row starts with a friendly illustration of its category (step 4).
 4. **`.mf-btn-white` (primary button):** `ink` fill, `on-ink` text, at least `44px` tall. One per view.
 5. **Secondary button and chip:** `surface-2` fill, at least `36px` tall.
 6. **`HabitHeatmapCard`:** 30 days as 10×3 rounded squares.
@@ -175,7 +175,7 @@ Use these before writing new ones. They live in `src/components/ui/`.
 ## 7. Navigation
 
 - **Bottom bar (`deep`, `68px` plus safe area):** four tabs and a central coral `+` (`56px`, `18px` radius). The active tab is `ink` with a heavier icon; the others are `ink-faint`. The bar has no top border: its tone separates it.
-- **Tabs today:** Dashboard, Food Log, Fitness, Strategy. Step 2 renames them Today, Food, Train and Plan.
+- **Tabs today:** Dashboard, Food Log, Fitness, Strategy. Step 3 renames them Today, Food, Train and Plan.
 - **`+`** opens Quick Capture, filtered by the user's shortcut settings, and turns 45°.
 - **Food search bar** sits above the bottom bar on Food Log only (LL-008).
 - **Check-in ready** shows a yellow dot on Strategy.
@@ -185,16 +185,16 @@ Use these before writing new ones. They live in `src/components/ui/`.
 
 ## 8. Screens
 
-### Dashboard (step 2: Today)
+### Dashboard (step 3: Today)
 1. The day and the calories left, as the largest thing on screen.
 2. The day's layers rising to a dashed target line. Each layer is a meal, labelled when it is thick enough. Several thin snacks become one layer; tapping it lists them.
 3. Protein, fat and carbs against target.
-4. One coach line with one action (§10).
+4. One suggestion from Coach, as a dotted layer (§10).
 5. One button for the most likely next step, such as "Log dinner".
 
 Below the fold: this week and two or three pinned insights. Everything else moves to detail screens. Nothing is lost, and `Customize dashboard` still controls what shows. The screen should be under two phone heights by default.
 
-### Food Log (step 3)
+### Food Log (step 4)
 - Date strip, compact totals, then the day by meal.
 - Each food row: illustration, name, amount, calories. Macros on the second line.
 - Search opens on recent and favourite foods, so a repeat meal takes two taps.
@@ -226,14 +226,16 @@ Live previews with toggles and up/down buttons. Changes save as they're made.
 
 ## 10. AI coach
 
-The coach is **Byte** (or the chosen pixel buddy), not a chatbot feature. It has one voice and one face everywhere. AI channels, keys and safety rules are defined in [`docs/ARCHITECTURE.md`](ARCHITECTURE.md).
+The helper is called **Coach**. It has no name, face, character or avatar, and nothing roams the screen. AI channels, keys and safety rules are defined in [`docs/ARCHITECTURE.md`](ARCHITECTURE.md).
 
-- **It lives on the day.** On Dashboard, Byte stands on the top layer and rises as you log. It never floats over buttons or text.
-- **One line, one action.** The coach says the single most useful thing now, with a button that does it: "38g of protein to go. Paneer tikka would cover it." → "Add paneer tikka". If there is nothing useful, it says nothing.
-- **Show, then do.** Suggested food appears as an outlined layer on the day before it's added. Plan changes appear as before and after. Every change has Undo.
-- **Talk naturally.** Replies are one to three short sentences. A chart appears only when numbers were asked for.
-- **Fail quietly.** If AI is unavailable, use the built-in coach. Never show key names, model names or status codes to users.
-- Byte is the only pixel art in the app.
+- **A dotted outline means "Coach suggests this".** On Dashboard, the suggestion is the next layer: an empty dotted outline resting on what has been eaten. Adding it fills the layer. Nothing else in the app uses a dotted outline for a shape.
+- **Coach button:** a pill with the coach mark (a solid layer with a dotted one above it) at the top right of every tab. It sits in the header and never floats over content.
+- **Opening it:** the sheet slides up with the day pressed into a thin band of layers at the top and calories left in large type. Both stay visible and change live as Coach changes things.
+- **One line, one action.** The most useful thing now, with a button that does it. If there is nothing useful, Coach says nothing.
+- **Asked for means done.** A direct request is applied straight away and shown as now and before, with Undo. Coach's own ideas always wait for a tap.
+- **Talk naturally.** One to three short sentences, plain text, no bubble around Coach's words. A chart appears only when numbers were asked for.
+- **Fail quietly.** If AI is unavailable, the built-in coach answers from the log. Never show key names, model names or status codes to users.
+- **Thinking** is three layers stacking, not dots or a spinner.
 
 ---
 
