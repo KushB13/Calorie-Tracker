@@ -20,10 +20,13 @@ export function buildPlannedExercise(
 ): LoggedExercise {
   const target = targetForExercise(ex, day);
   const last = getPreviousExerciseSets(ex.id, Object.values(workouts));
+  // Drop sets are lighter on purpose, so they say nothing about where a normal set should start
+  const normal = last.filter((s) => s.setType !== 'drop');
+  const previous = normal.length > 0 ? normal : last;
   const training = trainingProfileFromDoc(userDoc);
-  const weightKg =
-    last.length > 0
-      ? Math.max(...last.map((s) => s.weightKg))
+  const firstTimeKg =
+    previous.length > 0
+      ? 0
       : suggestStartWeightKg(ex, {
           bodyWeightKg: userDoc.profile.currentWeightKg,
           sex: userDoc.profile.sex,
@@ -45,7 +48,8 @@ export function buildPlannedExercise(
     sets: Array.from({ length: target.sets }, (_, i) => ({
       id: `set_${stamp}_${i + 1}_${unique()}`,
       setNumber: i + 1,
-      weightKg,
+      // Set for set, so someone who builds up in weight builds up again
+      weightKg: previous.length > 0 ? previous[Math.min(i, previous.length - 1)].weightKg : firstTimeKg,
       reps: target.reps[0],
       rir: target.rir,
       setType: 'working' as const,

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EXERCISE_BY_ID, EXERCISE_LIBRARY, isExerciseAvailableInGym } from '@/data/exercises';
 import { DEMANDS, SPORTS } from '@/data/sports';
 import {
+  answeredQuestionIds,
   buildSplitDays,
   buildUserDocumentFromOnboarding,
   getVisibleOnboardingNodes,
@@ -262,6 +263,15 @@ describe('rebuilding a saved plan', () => {
     expect(next.activeGymProfileId).toBe('primary_gym');
   });
 
+  it('suggests days again for someone who has never trained, and keeps days that were picked', () => {
+    const daysInSeason = (doc: ReturnType<typeof makeDoc>) => {
+      const seen = answeredQuestionIds(doc).add('athleticSport');
+      return setOnboardingAnswer(trainingAnswersFromDoc(doc), 'athleticSport', 'soccer', seen).weeklyLiftingDays;
+    };
+    expect(daysInSeason(makeDoc({ trainingMode: 'none' }))).toBe(2);
+    expect(daysInSeason(makeDoc({ trainingMode: 'strength_hypertrophy', weeklyLiftingDays: 5 }))).toBe(5);
+  });
+
   it('keeps the gear and sport when only the split is switched', () => {
     const doc = makeDoc({ ...HOME, athleticSport: 'soccer', weeklyLiftingDays: 4 });
     const built = buildSplitDays('ppl', 6, doc);
@@ -313,5 +323,9 @@ describe('a planned exercise', () => {
       exercises: [{ ...logged, sets: [{ ...logged.sets[0], weightKg: 9, completed: true }] }],
     } as unknown as WorkoutSession;
     expect(buildPlannedExercise(row, day, doc, { w: workout }).sets[0].weightKg).toBe(9);
+    const set = (weightKg: number, setType = 'working') => ({ ...logged.sets[0], weightKg, setType, completed: true });
+    const built = { ...workout, exercises: [{ ...logged, sets: [set(5), set(8), set(3, 'drop')] }] } as unknown as WorkoutSession;
+    const weights = buildPlannedExercise(row, { targets: { [row.id]: { sets: 3, reps: [8, 12], rir: 2 } } }, doc, { w: built });
+    expect(weights.sets.map((s) => s.weightKg)).toEqual([5, 8, 8]);
   });
 });

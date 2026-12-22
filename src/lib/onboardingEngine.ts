@@ -1349,8 +1349,17 @@ export function trainingAnswersFromDoc(doc: UserDocument): OnboardingAnswers {
   const saved = { ...doc.onboardingAnswers };
   if (needsTrainingAnswers(doc)) saved.preferredSplit = 'auto';
   if (saved.trainingMode === undefined || saved.trainingMode === 'none') saved.trainingMode = 'strength_hypertrophy';
-  saved.weeklyLiftingDays = doc.profile.weeklyLiftingDays || saved.weeklyLiftingDays || 3;
+  if (doc.profile.trainingMode !== 'none' && doc.profile.weeklyLiftingDays) {
+    saved.weeklyLiftingDays = doc.profile.weeklyLiftingDays;
+  }
   return hydrateVisibleDefaults(saved);
+}
+
+/** The questions this person really answered. The rest are suggestions, and should follow their answers. */
+export function answeredQuestionIds(doc: UserDocument): Set<string> {
+  const answered = new Set([...Object.keys(updateOldAnswers(doc.onboardingAnswers ?? {})), 'trainingMode']);
+  if (doc.profile.trainingMode !== 'none' && doc.profile.weeklyLiftingDays) answered.add('weeklyLiftingDays');
+  return answered;
 }
 
 /** Rebuilds only the training week. Food, calories, weight and past workouts stay as they are. */

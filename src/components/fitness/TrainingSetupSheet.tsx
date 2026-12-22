@@ -7,6 +7,7 @@ import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { HorizontalRulerDial } from '@/components/ui/HorizontalRulerDial';
 import { resolveExerciseById } from '@/lib/fitnessEngine';
 import {
+  answeredQuestionIds,
   getVisibleOnboardingNodes,
   needsTrainingAnswers,
   rebuildTrainingWeek,
@@ -108,7 +109,7 @@ const TrainingSetup: React.FC<{ onClose: () => void; onAskAi: () => void }> = ({
   const saveUserDocument = useAppStore((s) => s.saveUserDocument);
 
   const [answers, setAnswers] = useState(() => trainingAnswersFromDoc(userDoc));
-  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set(Object.keys(trainingAnswersFromDoc(userDoc))));
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => answeredQuestionIds(userDoc));
   const [before, setBefore] = useState<UserDocument | null>(null);
   const [firstTime] = useState(() => needsTrainingAnswers(userDoc));
 
