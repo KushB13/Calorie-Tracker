@@ -40,6 +40,9 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-041](#ll-041-removed-profile-details-come-back-after-a-reload) | Removed profile details come back after a reload | Sync |
+| [LL-040](#ll-040-suggested-answers-in-setup-never-update) | Suggested answers in setup never update | Onboarding |
+| [LL-039](#ll-039-training-plan-ignores-the-gear-you-have) | Training plan ignores the gear you have | Fitness |
 | [LL-038](#ll-038-coach-could-suggest-food-you-are-allergic-to) | Coach could suggest food you are allergic to | AI / Safety |
 | [LL-037](#ll-037-a-new-screen-opens-halfway-down) | A new screen opens halfway down | UI |
 | [LL-036](#ll-036-short-sleep-does-not-slow-the-plan) | Short sleep does not slow the plan | Onboarding |
@@ -81,6 +84,49 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-041: Removed profile details come back after a reload
+
+- **Seen:** 2026-12-22 · Issue [#64](https://github.com/KushB13/Calorie-Tracker/issues/64) · Fixed in PR [#67](https://github.com/KushB13/Calorie-Tracker/pull/67) (found while building, before anyone reported it)
+- **Area:** Sync (`src/services/firestoreSync.ts`)
+- **Symptoms:** a detail taken out of the profile, such as a sport's position or the reasons for an old
+  plan, would be back after signing in again.
+- **Root cause:** the profile was saved with `merge: true`. Firestore then merges inside each part too, so a
+  key that is missing from the new version stays on the server.
+- **Fix:** `syncUserDocument` names each part in `mergeFields`, so every part it sends is replaced whole.
+  Parts it doesn't send are still left alone.
+- **How to spot it:** a value is gone on screen but still in `users/{uid}` in Firestore.
+- **Prevention:** `profileSave.test.ts` checks how the profile is saved. Daily logs and other records still
+  use `merge: true`, so set a value to empty there instead of deleting its key.
+
+## LL-040: Suggested answers in setup never update
+
+- **Seen:** 2026-12-22 · Issue [#64](https://github.com/KushB13/Calorie-Tracker/issues/64) · Fixed in PR [#67](https://github.com/KushB13/Calorie-Tracker/pull/67)
+- **Area:** Onboarding (`src/lib/onboardingEngine.ts`, `OnboardingWizard.tsx`)
+- **Symptoms:** a later question kept the suggestion for someone else. Picking three days still
+  suggested the split for four.
+- **Root cause:** every question got its suggested answer when setup opened, and from then on it looked
+  the same as an answer the person had given.
+- **Fix:** `setOnboardingAnswer` takes the set of questions really answered, and works out the rest again
+  after every answer. Suggestions go back in before hidden questions are removed, because an answer can
+  depend on one (game days are only asked in season).
+- **How to spot it:** go back in setup, change an early answer, and look at a later suggestion.
+- **Prevention:** `trainingPlan.test.ts` covers both the update and the kept answer.
+
+## LL-039: Training plan ignores the gear you have
+
+- **Seen:** 2026-12-22 · Issue [#64](https://github.com/KushB13/Calorie-Tracker/issues/64) · Fixed in PR [#67](https://github.com/KushB13/Calorie-Tracker/pull/67)
+- **Area:** Fitness (`src/lib/onboardingEngine.ts`, `src/data/exercises.ts`)
+- **Symptoms:** someone with dumbbells and a bench got pull-ups, cable rows and barbell squats. In the
+  upper / lower plan, 17 of 24 exercises could not be done. Six days a week gave three workouts.
+- **Root cause:** each split was one fixed list of exercises. Setup asked about gear, sport, season, time
+  and sore joints, but nothing read the answers. Also, the gear check passed any exercise tagged
+  `bodyweight`, even when it needed a bar or a vest too.
+- **Fix:** `src/lib/trainingPlan.ts` builds the week from the answers and only picks from exercises the
+  person can do. `isExerciseAvailableInGym` checks everything else listed next to `bodyweight`.
+- **How to spot it:** compare the exercises on Train with the gear under Change plan.
+- **Prevention:** `trainingPlan.test.ts` builds a plan for all 512 mixes of home gear and checks every
+  exercise, checks days 1 to 7 for every split, and fails if a training question stops changing the plan.
 
 ## LL-038: Coach could suggest food you are allergic to
 

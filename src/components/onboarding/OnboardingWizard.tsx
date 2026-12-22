@@ -1,17 +1,18 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import {
   buildUserDocumentFromOnboarding,
   getVisibleOnboardingNodes,
   hydrateVisibleDefaults,
-  pruneHiddenAnswers,
   resolveOnboardingBackTransition,
+  setOnboardingAnswer,
   type OnboardingAnswers,
   type OnboardingStage,
 } from '@/lib/onboardingEngine';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { HorizontalRulerDial } from '@/components/ui/HorizontalRulerDial';
 import { ScrollWheelPicker } from '@/components/ui/ScrollWheelPicker';
+import { MultiChips, SingleChips } from '@/components/onboarding/AnswerChips';
 import { ChoiceLayers } from '@/components/onboarding/ChoiceLayers';
 import { Row, Rows } from '@/components/strata/Rows';
 import { STAGE_COLOR, SetupLayers, SetupProgress } from '@/components/onboarding/SetupLayers';
@@ -148,11 +149,13 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const currentNode = visibleNodes[safeIdx];
   const unitSystem = (answers.unitSystem as UnitSystem) || 'imperial';
 
+  // Questions already answered keep their answer. The rest follow what has been said so far.
+  const answered = useRef(new Set(Object.keys(initialAnswers ?? {})));
+
   const setAnswer = (id: string, value: unknown) => {
-    setAnswers((prev) => {
-      const merged = { ...prev, [id]: value };
-      return hydrateVisibleDefaults(pruneHiddenAnswers(merged));
-    });
+    answered.current.add(id);
+    const seen = new Set(answered.current);
+    setAnswers((prev) => setOnboardingAnswer(prev, id, value, seen));
   };
 
   const blueprint = useMemo(
@@ -325,6 +328,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const infoBox = currentNode.infoCallout ? currentNode.infoCallout(answers) : null;
 
   const handleNext = () => {
+    answered.current.add(currentNode.id);
     const nextIdx = safeIdx + 1;
     if (nextIdx >= visibleNodes.length) {
       setShowBlueprint(true);
@@ -382,27 +386,38 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         )}
 
         {currentNode.inputType === 'multi_select' && (
-          <div className="px-5 mt-7 flex flex-wrap gap-2.5" role="group" aria-label={currentNode.title(answers)}>
-            {options.map((opt) => {
-              const arr = Array.isArray(currentVal) ? (currentVal as string[]) : [];
-              const selected = arr.includes(opt.value);
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() =>
-                    setAnswer(
-                      currentNode.id,
-                      selected ? arr.filter((x) => x !== opt.value) : [...arr, opt.value]
-                    )
-                  }
-                  className="mf-press mf-chip h-12 px-5 !text-[16px]"
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+          <div className="px-5 mt-7">
+            <MultiChips
+              label={currentNode.title(answers)}
+              options={options}
+              value={Array.isArray(currentVal) ? (currentVal as string[]) : []}
+              onChange={(v) => setAnswer(currentNode.id, v)}
+            />
+          </div>
+        )}
+
+        {currentNode.inputType === 'chip_select' && (
+          <div className="px-5 mt-7">
+            <SingleChips
+              label={currentNode.title(answers)}
+              options={options}
+              value={String(currentVal)}
+              onChange={(v) => setAnswer(currentNode.id, v)}
+            />
+          </div>
+        )}
+
+        {currentNode.inputType === 'text' && (
+          <div className="px-5 mt-7">
+            <input
+              type="text"
+              aria-label={currentNode.title(answers)}
+              value={String(currentVal ?? '')}
+              maxLength={40}
+              autoComplete="off"
+              onChange={(e) => setAnswer(currentNode.id, e.target.value)}
+              className="mf-field w-full"
+            />
           </div>
         )}
 

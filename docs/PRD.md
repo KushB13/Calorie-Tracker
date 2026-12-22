@@ -34,7 +34,7 @@
 ### A. Authentication & Dynamic Onboarding
 - **US-A1 (Authentication):** As a user, I can sign in with Google or create/sign in with Email & Password.
   - *Done when:* `AuthGate` routes unauthenticated users to the auth screen, incomplete profiles to Onboarding, and completed profiles to Today without runtime errors.
-- **US-A2 (Branching Onboarding DAG):** As a new user, I can complete a 3-stage (`Basics → Goal → Program`) conditional questionnaire (30+ branching questions) that adapts to my goal (`fat_loss`, `body_recomp`, `muscle_gain`, `maintenance`, `athletic`), training mode, equipment, and diet.
+- **US-A2 (Branching Onboarding DAG):** As a new user, I can complete a 3-stage (`Basics → Goal → Program`) conditional questionnaire (30+ branching questions) that adapts to my sport, season, goal (`fat_loss`, `body_recomp`, `muscle_gain`, `maintenance`, `athletic`), training mode, equipment, and diet.
   - *Done when:* Back-navigation prunes hidden branch answers (`pruneHiddenAnswers`), body-fat fallback switches BMR between Katch-McArdle and Mifflin-St Jeor, calorie-deficit safety floors are enforced, and completion writes `users/{uid}` and displays the Blueprint Summary.
 
 ### B. Today & Quick Logging
@@ -62,6 +62,8 @@
 ### E. Train: Strength & Cardio
 - **US-E1 (Gym Profiles & Split Planning):** As a user, I can manage multiple Gym Profiles (equipment sets) that filter the 120+ exercise library, inspect Target Muscles and multi-week RIR progression, and generate or customize splits (including custom exercises).
   - *Done when:* Equipment filtering, exercise swaps, custom exercise lookup, and weekly MEV/MAV/MRV volume landmarks match logged/planned sets.
+- **US-E1a (Training That Fits Me):** As a user, I get a training week built from where I train, what I have there, my sport, position, season, practice and game days, days a week, time, experience, focus, effort and sore joints. I can see why, change any answer, preview the new week, and undo it.
+  - *Done when:* every exercise can be done with the gear I listed, the number of workouts is the number of days I picked, no workout lands on a game day unless there is no free day left, every training question changes the plan, and my plan is never replaced without me asking.
 - **US-E2 (Active Workout Logger & History):** As a user, I can log sets (`Warmup`, `Working`, `Drop Set`, `Superset`, `Myoreps`, `Partial`), weight, reps, and RIR/RPE alongside previous-session values, exercise notes, an auto rest timer, a live elapsed timer, a plate calculator, and live Epley e1RM / Volume / Rep PR detection, and inspect past workout details in history.
   - *Done when:* Completed sets persist to `users/{uid}/workouts/{workoutId}`, PR badges render in gold (`--color-pr`), elapsed/rest timers use fixed-width numerals (`.nums-fixed`), and past workouts can be inspected in detail.
 

@@ -68,6 +68,7 @@ export type EquipmentId =
   | 'barbell_rack'
   | 'dumbbells'
   | 'adjustable_bench'
+  | 'flat_bench'
   | 'cables_machines'
   | 'pullup_bar'
   | 'weighted_vest'
@@ -83,7 +84,22 @@ export interface SplitDayPlan {
   focus: string;
   dayOfWeek?: number; // 0 = Sun ... 6 = Sat
   targetExerciseIds: string[];
+  /** Sets, reps and effort for each exercise. Missing on plans made before Issue 64. */
+  targets?: Record<string, ExerciseTarget>;
   estimatedMinutes: number;
+}
+
+export interface ExerciseTarget {
+  sets: number;
+  reps: [number, number];
+  /** Reps left in the tank at the end of a set */
+  rir: number;
+}
+
+/** One choice in the training plan, and what it came from */
+export interface PlanReason {
+  title: string;
+  detail: string;
 }
 
 export interface ActivePlan {
@@ -97,6 +113,7 @@ export interface ActivePlan {
   restDayDeltaKcal: number;
   splitName: string;
   splitDays: SplitDayPlan[];
+  trainingReasons?: PlanReason[];
   checkInDay: string;
   dietBreakCadenceWeeks?: number;
   safetyNote?: string;

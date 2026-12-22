@@ -1,13 +1,18 @@
 import React from 'react';
 import { Crest } from '@/components/strata/Ground';
-import { PLANNED_SETS_PER_EXERCISE } from '@/lib/fitnessEngine';
-import type { ExerciseDefinition } from '@/types';
+import { targetForExercise } from '@/lib/plannedWorkout';
+import { isTimed } from '@/lib/trainingPlan';
+import type { ExerciseDefinition, SplitDayPlan } from '@/types';
 
 /** A planned session drawn like a day of food: one violet layer per exercise, in the order you do them. */
-export const SessionStrata: React.FC<{ exercises: ExerciseDefinition[] }> = ({ exercises }) => (
+export const SessionStrata: React.FC<{
+  exercises: ExerciseDefinition[];
+  day?: SplitDayPlan;
+}> = ({ exercises, day }) => (
   <ol aria-label="Exercises" className="mt-9">
     {exercises.map((ex, i) => {
       const alt = i % 2 === 1;
+      const { sets, reps } = targetForExercise(ex, day);
       return (
         <li
           key={ex.id}
@@ -21,7 +26,8 @@ export const SessionStrata: React.FC<{ exercises: ExerciseDefinition[] }> = ({ e
           >
             <span className="font-bold truncate">{ex.name}</span>
             <span className="shrink-0 font-semibold nums">
-              {PLANNED_SETS_PER_EXERCISE} × {ex.defaultRepRange[0]} to {ex.defaultRepRange[1]}
+              {sets} × {reps[0]} to {reps[1]}
+              {isTimed(ex.id) ? ' sec' : ''}
             </span>
           </div>
         </li>

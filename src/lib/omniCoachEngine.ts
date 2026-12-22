@@ -557,22 +557,25 @@ export function executeOmniCoachCommand(
     }
 
     if (/\b(push pull legs|ppl)\b/.test(lower)) {
-      const built = buildSplitDays('ppl', Math.max(3, next.profile.weeklyLiftingDays));
+      const built = buildSplitDays('ppl', Math.max(3, next.profile.weeklyLiftingDays), next);
       changes.push({ label: 'Training Split', before: next.activePlan.splitName, after: built.splitName });
       next.activePlan.splitName = built.splitName;
       next.activePlan.splitDays = built.splitDays;
+      next.activePlan.trainingReasons = built.reasons;
       mutatedDoc = true;
     } else if (/\b(upper\s*\/?\s*lower|upper lower)\b/.test(lower)) {
-      const built = buildSplitDays('upper_lower', Math.max(4, next.profile.weeklyLiftingDays));
+      const built = buildSplitDays('upper_lower', Math.max(4, next.profile.weeklyLiftingDays), next);
       changes.push({ label: 'Training Split', before: next.activePlan.splitName, after: built.splitName });
       next.activePlan.splitName = built.splitName;
       next.activePlan.splitDays = built.splitDays;
+      next.activePlan.trainingReasons = built.reasons;
       mutatedDoc = true;
     } else if (/\b(full body|fullbody)\b/.test(lower)) {
-      const built = buildSplitDays('full_body', Math.min(4, Math.max(2, next.profile.weeklyLiftingDays)));
+      const built = buildSplitDays('full_body', Math.min(4, Math.max(2, next.profile.weeklyLiftingDays)), next);
       changes.push({ label: 'Training Split', before: next.activePlan.splitName, after: built.splitName });
       next.activePlan.splitName = built.splitName;
       next.activePlan.splitDays = built.splitDays;
+      next.activePlan.trainingReasons = built.reasons;
       mutatedDoc = true;
     }
 
