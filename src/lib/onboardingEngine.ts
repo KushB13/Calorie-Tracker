@@ -1496,6 +1496,7 @@ export function buildUserDocumentFromOnboarding(
   let targetCalories = initialTDEE;
   const safetyNotes: string[] = [];
   let safetyFloorApplied = false;
+  let deficitCapped = false;
 
   if (primaryGoal === 'fat_loss') {
     const requestedRate = Number(answers.fatLossRatePct) || 0.6;
@@ -1522,7 +1523,9 @@ export function buildUserDocumentFromOnboarding(
       );
     }
     const weeklyLossLbs = kgToLbs(currentWeightKg) * (weeklyRatePctBW / 100);
-    const rawDeficit = Math.min(MAX_SAFE_DEFICIT_KCAL, Math.round((weeklyLossLbs * 3500) / 7));
+    const wantedDeficit = Math.round((weeklyLossLbs * 3500) / 7);
+    deficitCapped = wantedDeficit > MAX_SAFE_DEFICIT_KCAL;
+    const rawDeficit = Math.min(MAX_SAFE_DEFICIT_KCAL, wantedDeficit);
     const uncappedTarget = initialTDEE - rawDeficit;
     if (uncappedTarget < safetyFloorKcal) {
       targetCalories = safetyFloorKcal;
@@ -1678,7 +1681,9 @@ export function buildUserDocumentFromOnboarding(
     fatG,
     caloriesWhy: safetyFloorApplied
       ? 'As low as is safe for you, so you lose a little slower than you asked'
-      : explainCalories(primaryGoal, weeklyRatePctBW, targetCalories - initialTDEE),
+      : deficitCapped
+        ? `${MAX_SAFE_DEFICIT_KCAL.toLocaleString('en-US')} less than you burn. That is the most the app takes off, so you lose a little slower than you asked`
+        : explainCalories(primaryGoal, weeklyRatePctBW, targetCalories - initialTDEE),
     proteinWhy:
       primaryGoal === 'fat_loss'
         ? 'High, to protect your muscle while you lose weight'

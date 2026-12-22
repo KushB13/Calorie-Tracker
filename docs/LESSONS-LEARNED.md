@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-045](#ll-045-a-reason-promises-a-pace-the-plan-doesnt-reach) | A reason promises a pace the plan doesn't reach | Nutrition / plan explanation |
 | [LL-044](#ll-044-check-in-lowers-the-calorie-minimum) | Check-in lowers the calorie minimum | Nutrition / safety |
 | [LL-043](#ll-043-saved-ai-notes-ignore-changed-setup-answers) | Saved AI notes ignore changed setup answers | AI |
 | [LL-042](#ll-042-ai-planner-offers-exercises-you-have-no-gear-for) | AI planner offers exercises you have no gear for | Fitness / AI |
@@ -87,6 +88,16 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-045: A reason promises a pace the plan doesn't reach
+
+- **Seen:** 2026-12-22 · Fixed in PR [#69](https://github.com/KushB13/Calorie-Tracker/pull/69) before release (found in review)
+- **Area:** Nutrition / plan explanation (`buildUserDocumentFromOnboarding` in `src/lib/onboardingEngine.ts`)
+- **Symptoms:** Why this plan said "to lose about 1% of your weight a week" when the calories were set for less.
+- **Root cause:** the daily cut is limited to 1,000 calories, but the reason used the pace from before the limit.
+- **Fix:** when the limit applies, the reason says so and names no pace.
+- **How to spot it:** a heavier person choosing the fastest pace gets exactly 1,000 less than they burn.
+- **Prevention:** write a reason from the final number, after every limit. `planExplanation.test.ts` checks this case.
 
 ## LL-044: Check-in lowers the calorie minimum
 

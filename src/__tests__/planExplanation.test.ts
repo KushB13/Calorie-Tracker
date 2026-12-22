@@ -39,6 +39,14 @@ describe('where the numbers come from', () => {
     expect(row(explain(other).food, 'Calories').detail).toBe('Your target now');
   });
 
+  it('does not promise a pace the biggest allowed cut cannot reach', () => {
+    const doc = make({ primaryGoal: 'fat_loss', fatLossRatePct: 1, currentWeightKg: 135, heightCm: 188, sex: 'male' });
+    expect(doc.activePlan.initialTDEE - doc.macroTargets.calories).toBe(1000);
+    const { detail } = row(explain(doc).food, 'Calories');
+    expect(detail).toMatch(/^1,000 less than you burn/);
+    expect(detail).not.toContain('%');
+  });
+
   it('stops giving the setup reason once a number has moved', () => {
     const doc = make({ primaryGoal: 'fat_loss', fatLossRatePct: 0.5 });
     expect(row(explain(doc).food, 'Calories').detail).toContain('0.5% of your weight a week');
