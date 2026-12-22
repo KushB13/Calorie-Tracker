@@ -78,7 +78,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-032: Coach says done but today's calories don't change
 
-- **Seen:** 2026-12-22 · Issue [#56](https://github.com/KushB13/Calorie-Tracker/issues/56)
+- **Seen:** 2026-12-22 · Issue [#56](https://github.com/KushB13/Calorie-Tracker/issues/56) · Fixed in PR [#62](https://github.com/KushB13/Calorie-Tracker/pull/62)
 - **Area:** AI (`src/lib/omniCoachEngine.ts`, `src/lib/coachActionExecutor.ts`, `src/lib/adaptiveEngine.ts`)
 - **Symptoms:** with calorie cycling on, "Set calories to 3100" without AI replied that it was done,
   but Dashboard and Food Log kept the old target for the day. Turning cycling on or off had the same
@@ -94,7 +94,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-031: Coach shows different calories left from Dashboard
 
-- **Seen:** 2026-12-22 · Issue [#56](https://github.com/KushB13/Calorie-Tracker/issues/56)
+- **Seen:** 2026-12-22 · Issue [#56](https://github.com/KushB13/Calorie-Tracker/issues/56) · Fixed in PR [#62](https://github.com/KushB13/Calorie-Tracker/pull/62)
 - **Area:** AI (`src/lib/omniCoachEngine.ts`)
 - **Symptoms:** with calorie cycling on, Dashboard showed a 2,942 kcal target while the coach used
   2,542 for the same day, so its calories left and food advice were 400 kcal too low.
@@ -108,7 +108,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-030: Coach chat survives signing out
 
-- **Seen:** 2026-12-22 · Issue [#56](https://github.com/KushB13/Calorie-Tracker/issues/56)
+- **Seen:** 2026-12-22 · Issue [#56](https://github.com/KushB13/Calorie-Tracker/issues/56) · Fixed in PR [#62](https://github.com/KushB13/Calorie-Tracker/pull/62)
 - **Area:** AI / Privacy (`src/store/useCoachStore.ts`)
 - **Symptoms:** found in review: signing out and into another account without reloading kept the
   previous person's chat, and its Undo could restore their plan into the new account.
