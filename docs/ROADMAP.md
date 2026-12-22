@@ -56,16 +56,18 @@ Completed and merged on `main`:
 
 ## Active Sprint: Strata Redesign
 
-Owner-approved visual overhaul. Build in this order, one issue and PR each. Rules are in [`docs/design.md`](design.md).
+Owner-approved visual overhaul. The owner asked for every screen to be redesigned together, so steps 3 to 7 ship in one pull request. Rules are in [`docs/design.md`](design.md).
 
 - [x] **Foundation: tokens, typeface, motion, shared components:** ([Issue #53](https://github.com/KushB13/Calorie-Tracker/issues/53) · [PR #61](https://github.com/KushB13/Calorie-Tracker/pull/61))
 - [x] **Coach (replaces Pixel Buddy):** ([Issue #56](https://github.com/KushB13/Calorie-Tracker/issues/56) · [PR #62](https://github.com/KushB13/Calorie-Tracker/pull/62))
-- [ ] **Dashboard and navigation, including Coach's suggestion as a dotted layer:** ([Issue #54](https://github.com/KushB13/Calorie-Tracker/issues/54))
-- [ ] **Food Log and logging:** ([Issue #55](https://github.com/KushB13/Calorie-Tracker/issues/55))
-- [ ] **Fitness and live workout:** ([Issue #57](https://github.com/KushB13/Calorie-Tracker/issues/57))
-- [ ] **Strategy, analytics and profile:** ([Issue #58](https://github.com/KushB13/Calorie-Tracker/issues/58))
-- [ ] **Sign-in and setup:** ([Issue #59](https://github.com/KushB13/Calorie-Tracker/issues/59))
-- [ ] **Loading, empty states, accessibility and speed:** ([Issue #60](https://github.com/KushB13/Calorie-Tracker/issues/60))
+- [x] **Every screen redrawn as layers, and `docs/design.md` rewritten:** ([Issue #55](https://github.com/KushB13/Calorie-Tracker/issues/55), [Issue #57](https://github.com/KushB13/Calorie-Tracker/issues/57) · [PR #PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM))
+
+Left to do from the original steps:
+
+- [ ] **Today:** group small snacks into one layer that opens on tap, and shorten the default screen ([Issue #54](https://github.com/KushB13/Calorie-Tracker/issues/54))
+- [ ] **Trends:** add a weekly recap ([Issue #58](https://github.com/KushB13/Calorie-Tracker/issues/58))
+- [ ] **Setup:** ask only the questions that change the plan ([Issue #59](https://github.com/KushB13/Calorie-Tracker/issues/59))
+- [ ] **Speed:** load screens on demand so the first download is smaller, and test with large text ([Issue #60](https://github.com/KushB13/Calorie-Tracker/issues/60))
 
 ---
 

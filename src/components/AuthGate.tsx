@@ -10,8 +10,9 @@ import {
   signOut,
   updateProfile,
 } from 'firebase/auth';
-import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
-import { ObsidianLogo } from '@/components/ui/ObsidianLogo';
+import { Eye, EyeOff } from 'lucide-react';
+import { Crest } from '@/components/strata/Ground';
+import { Seam } from '@/components/strata/Seam';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { getFirebaseServices, isFirebaseConfigured } from '@/lib/firebase';
 import { subscribeToUserWorkspace } from '@/services/firestoreSync';
@@ -44,6 +45,14 @@ const GoogleMark: React.FC = () => (
   </svg>
 );
 
+const BRAND_LAYERS = [
+  { channel: 'carbs' as const, kcal: 38 },
+  { channel: 'fat' as const, kcal: 30 },
+  { channel: 'protein' as const, kcal: 32 },
+];
+
+const SIGN_IN_NOT_SET_UP = 'Sign-in is not set up on this copy of the app.';
+
 function formatFirebaseAuthError(err: unknown): string {
   const code =
     typeof err === 'object' && err !== null && 'code' in err
@@ -53,25 +62,25 @@ function formatFirebaseAuthError(err: unknown): string {
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Incorrect email or password. Please check your details and try again.';
+      return 'That email and password don’t match. Check them and try again.';
     case 'auth/email-already-in-use':
-      return 'An account with this email already exists. Switch to Sign In above.';
+      return 'There is already an account with this email. Choose Sign in above.';
     case 'auth/weak-password':
-      return 'Password must be at least 6 characters long.';
+      return 'Your password needs at least 6 characters.';
     case 'auth/invalid-email':
-      return 'Please enter a valid email address.';
+      return 'Enter a full email address, like you@example.com.';
     case 'auth/too-many-requests':
-      return 'Too many attempts. Please wait a moment before trying again.';
+      return 'Too many tries. Wait a minute, then try again.';
     case 'auth/popup-closed-by-user':
-      return 'Google sign-in window was closed before finishing.';
+      return 'The Google window closed before you finished. Try again.';
     case 'auth/unauthorized-domain':
-      return 'This domain is not yet authorized in Firebase Console → Authentication → Settings → Authorized domains.';
+      return 'Google sign-in is not turned on for this web address yet. Use your email for now.';
     case 'auth/operation-not-allowed':
-      return 'Enable Email/Password and Google sign-in under Firebase Console → Authentication → Sign-in method.';
+      return 'This way of signing in is not turned on yet. Try the other one.';
     case 'auth/network-request-failed':
-      return 'Network request failed. Check your connection and try again.';
+      return 'No connection. Check your internet and try again.';
     default: {
-      const msg = err instanceof Error ? err.message : 'Unable to complete authentication.';
+      const msg = err instanceof Error ? err.message : 'Sign-in did not work. Try again.';
       return msg.replace(/^Firebase:\s*/i, '');
     }
   }
@@ -174,7 +183,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
   const handleGoogleSignIn = async () => {
     const { auth, googleProvider } = getFirebaseServices();
     if (!auth || !googleProvider) {
-      setFeedback('Firebase environment keys are missing in .env.local.');
+      setFeedback(SIGN_IN_NOT_SET_UP);
       return;
     }
     setBusy(true);
@@ -205,16 +214,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
     e.preventDefault();
     const { auth } = getFirebaseServices();
     if (!auth) {
-      setFeedback('Firebase environment keys are missing in .env.local.');
+      setFeedback(SIGN_IN_NOT_SET_UP);
       return;
     }
     const cleanEmail = email.trim();
     if (!cleanEmail || !cleanEmail.includes('@')) {
-      setFeedback('Please enter a valid email address.');
+      setFeedback('Enter a full email address, like you@example.com.');
       return;
     }
     if (password.length < 6) {
-      setFeedback('Password must be at least 6 characters.');
+      setFeedback('Your password needs at least 6 characters.');
       return;
     }
     setBusy(true);
@@ -246,12 +255,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
       ) {
         setEmailMode('signup');
         setFeedback(
-          `No account matched ${cleanEmail}. We directed you to Create Account — add your name and tap Create Account to get started (or switch back to Sign In if you already have one).`
+          `We found no account for ${cleanEmail} with that password. Add your name to create one, or go back to Sign in and try again.`
         );
       } else if (emailMode === 'signup' && code === 'auth/email-already-in-use') {
         setEmailMode('signin');
         setFeedback(
-          `An account already exists for ${cleanEmail}. We switched you to Sign In — enter your password or tap Forgot password.`
+          `You already have an account for ${cleanEmail}. Enter its password to sign in.`
         );
       } else {
         setFeedback(formatFirebaseAuthError(err));
@@ -265,18 +274,18 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
     const { auth } = getFirebaseServices();
     const cleanEmail = email.trim();
     if (!auth) {
-      setFeedback('Firebase environment keys are missing in .env.local.');
+      setFeedback(SIGN_IN_NOT_SET_UP);
       return;
     }
     if (!cleanEmail || !cleanEmail.includes('@')) {
-      setFeedback('Enter your email address first to receive a password reset link.');
+      setFeedback('Enter your email first, then we can send you a link.');
       return;
     }
     setBusy(true);
     setFeedback(null);
     try {
       await sendPasswordResetEmail(auth, cleanEmail);
-      setFeedback(`Password reset link sent to ${cleanEmail}. Check your inbox.`);
+      setFeedback(`We sent a link to ${cleanEmail}. Open it to choose a new password.`);
     } catch (err) {
       setFeedback(formatFirebaseAuthError(err));
     } finally {
@@ -286,215 +295,150 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
 
   if (authMode === 'initializing' || !workspaceReady) {
     return (
-      <div className="mf-mobile-shell flex flex-col items-center justify-center p-6 bg-canvas-alt">
-        <div className="mb-4 animate-pulse">
-          <ObsidianLogo size={56} />
+      <div role="status" className="mf-mobile-shell flex flex-col justify-end bg-canvas text-ink">
+        <p className="px-5 pb-8 mf-hero text-[clamp(48px,16.5vw,72px)]">Obsidian</p>
+        <div aria-hidden="true" className="h-[46dvh] animate-pulse">
+          <Seam channels={BRAND_LAYERS} seed={0.9} className="mf-strata-rise" />
         </div>
-        <div className="mf-display-title text-[15px] text-ink-dim">Loading your data</div>
+        <span className="sr-only">Loading your data</span>
       </div>
     );
   }
 
   if (authMode === 'unauthenticated') {
+    const signIn = emailMode === 'signin';
     return (
-      <div className="mf-mobile-shell flex flex-col min-h-dvh bg-deep text-ink">
-        {/* UPPER MATTE CHARCOAL HERO STAGE */}
-        <div className="bg-canvas-alt px-5 pt-8 pb-6 space-y-5 border-b border-hairline">
-          <div className="flex items-center gap-3.5">
-            <ObsidianLogo size={56} />
-            <div className="min-w-0">
-              <h1 className="mf-display-title text-[34px] leading-[1.05]">Obsidian</h1>
-              <p className="text-[14px] text-ink-dim leading-snug mt-1">
-                Nutrition, strength, and 84 micronutrients in one calm system.
-              </p>
-            </div>
-          </div>
+      <div className="mf-mobile-shell flex flex-col min-h-dvh bg-canvas text-ink">
+        <div className="px-5 pt-14 max-[359px]:pt-8 pb-7">
+          <h1 className="mf-hero text-[clamp(48px,16.5vw,72px)]">Obsidian</h1>
+          <p className="mt-4 text-[19px] text-ink-soft leading-snug max-w-[26ch]">
+            Your food and training, one layer at a time.
+          </p>
+        </div>
+        <div aria-hidden="true" className="h-[24dvh] min-h-[120px] overflow-hidden">
+          <Seam channels={BRAND_LAYERS} seed={0.9} className="mf-strata-rise" />
+        </div>
 
-          {/* 4-Color Semantic Data Channel Strip */}
-          <div className="grid grid-cols-4 gap-1.5">
-            {[
-              { label: 'Calories', color: 'var(--color-calories)' },
-              { label: 'Protein', color: 'var(--color-protein)' },
-              { label: 'Fat', color: 'var(--color-fat)' },
-              { label: 'Carbs', color: 'var(--color-carbs)' },
-            ].map((m) => (
-              <div
-                key={m.label}
-                className="py-1.5 rounded-lg text-center text-[12px] nums font-bold text-on-ink"
-                style={{ backgroundColor: m.color }}
-              >
-                {m.label}
-              </div>
-            ))}
-          </div>
-
-          {/* White-Pill Create Account / Sign In Switcher */}
+        <main className="relative flex-1 bg-surface-1 px-5 pt-6 pb-10 space-y-6">
+          <Crest tone="surface-1" seed={3.3} />
           <SegmentedControl<'signin' | 'signup'>
             fullWidth
-            size="md"
             value={emailMode}
             onChange={(mode) => {
               setEmailMode(mode);
               setFeedback(null);
             }}
             options={[
-              { value: 'signup', label: 'Create Account' },
-              { value: 'signin', label: 'Sign In' },
+              { value: 'signup', label: 'Create account' },
+              { value: 'signin', label: 'Sign in' },
             ]}
           />
-        </div>
 
-        {/* LOWER DEEP DARK AUTH STAGE */}
-        <div className="flex-1 bg-deep px-5 pt-6 pb-8 flex flex-col gap-5">
-          <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-4">
-            <div className="space-y-0.5">
-              <h2 className="text-[18px] font-bold text-ink">
-                {emailMode === 'signin' ? 'Welcome back' : 'Start your program'}
-              </h2>
-              <p className="text-[13.5px] text-ink-dim">
-                {emailMode === 'signin'
-                  ? 'Sign in to access your targets and telemetry.'
-                  : 'Create an account to build your macro and training plan.'}
-              </p>
-            </div>
-
-            {/* Primary Pure-White Google CTA */}
-            <button
-              type="button"
-              disabled={busy || !isFirebaseConfigured}
-              onClick={() => void handleGoogleSignIn()}
-              className="w-full h-[48px] mf-btn-white text-[14.5px] flex items-center justify-center gap-2.5 cursor-pointer"
+          {(feedback || !isFirebaseConfigured) && (
+            <p
+              role="alert"
+              aria-live="assertive"
+              className="rounded-[14px] bg-ink/10 px-4 py-3 text-[15px] text-ink leading-[1.4]"
             >
-              <GoogleMark />
-              <span>Continue with Google</span>
-            </button>
+              {feedback || SIGN_IN_NOT_SET_UP}
+            </p>
+          )}
 
-            <div className="flex items-center gap-3">
-              <div className="h-px flex-1 bg-surface-2" />
-              <span className="text-[12px] nums text-ink-faint">
-                or with email
-              </span>
-              <div className="h-px flex-1 bg-surface-2" />
-            </div>
+          <button
+            type="button"
+            disabled={busy || !isFirebaseConfigured}
+            onClick={() => void handleGoogleSignIn()}
+            className="mf-press mf-btn-white w-full h-[52px] flex items-center justify-center gap-2.5"
+          >
+            <GoogleMark />
+            Continue with Google
+          </button>
 
-            {/* Email & Password Form */}
-            <form onSubmit={(e) => void handleEmailAuth(e)} className="space-y-3">
-              {emailMode === 'signup' && (
-                <div className="space-y-1">
-                  <label htmlFor="auth-display-name" className="type-micro-label block">
-                    Display name
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-ink-faint absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                    <input
-                      id="auth-display-name"
-                      type="text"
-                      autoComplete="name"
-                      placeholder="Your name"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-canvas-alt border border-edge text-[14px] text-ink placeholder:text-ink-faint"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-1">
-                <label htmlFor="auth-email" className="type-micro-label block">
-                  Email
+          <form onSubmit={(e) => void handleEmailAuth(e)} className="space-y-4">
+            <h2 className="text-[16px] font-semibold text-ink">
+              {signIn ? 'Or sign in with your email' : 'Or use your email'}
+            </h2>
+            {!signIn && (
+              <div>
+                <label htmlFor="auth-display-name" className="block mb-1.5 text-[14px] text-ink-dim">
+                  Your name
                 </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-ink-faint absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                  <input
-                    id="auth-email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-canvas-alt border border-edge text-[14px] text-ink placeholder:text-ink-faint"
-                  />
-                </div>
+                <input
+                  id="auth-display-name"
+                  type="text"
+                  autoComplete="name"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className="mf-field w-full"
+                />
               </div>
-
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="auth-password" className="type-micro-label block">
-                    Password
-                  </label>
-                  {emailMode === 'signin' && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleForgotPassword()}
-                      className="text-[12px] text-calories hover:text-ink cursor-pointer transition-colors"
-                    >
-                      Forgot password?
-                    </button>
-                  )}
-                </div>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-ink-faint absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                  <input
-                    id="auth-password"
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    minLength={6}
-                    autoComplete={emailMode === 'signin' ? 'current-password' : 'new-password'}
-                    placeholder="At least 6 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full h-11 pl-10 pr-10 rounded-xl bg-canvas-alt border border-edge text-[14px] text-ink placeholder:text-ink-faint"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-ink-faint hover:text-ink cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
+            )}
+            <div>
+              <label htmlFor="auth-email" className="block mb-1.5 text-[14px] text-ink-dim">
+                Email
+              </label>
+              <input
+                id="auth-email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="mf-field w-full"
+              />
+            </div>
+            <div>
+              <label htmlFor="auth-password" className="block mb-1.5 text-[14px] text-ink-dim">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="auth-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  autoComplete={signIn ? 'current-password' : 'new-password'}
+                  placeholder="At least 6 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="mf-field w-full !pr-12"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center text-ink-dim hover:text-ink cursor-pointer active:!transform-none"
+                >
+                  {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
+                </button>
               </div>
-
+            </div>
+            <button
+              type="submit"
+              disabled={busy || !isFirebaseConfigured}
+              className="mf-press mf-chip w-full h-[52px] !text-[16px] disabled:opacity-50"
+            >
+              {busy
+                ? signIn
+                  ? 'Signing in'
+                  : 'Creating your account'
+                : signIn
+                  ? 'Sign in'
+                  : 'Create account'}
+            </button>
+            {signIn && (
               <button
-                type="submit"
-                disabled={busy || !isFirebaseConfigured}
-                className="w-full h-[48px] mf-btn-white text-[14.5px] cursor-pointer mt-1"
+                type="button"
+                disabled={busy}
+                onClick={() => void handleForgotPassword()}
+                className="mx-auto flex h-11 items-center text-[15px] font-semibold text-ink-soft underline underline-offset-4 cursor-pointer"
               >
-                {busy
-                  ? emailMode === 'signin'
-                    ? 'Signing in...'
-                    : 'Creating account...'
-                  : emailMode === 'signin'
-                    ? 'Sign In'
-                    : 'Create Account'}
+                Forgot your password?
               </button>
-            </form>
-
-            {feedback && (
-              <div
-                role="alert"
-                aria-live="assertive"
-                className="p-3 rounded-xl bg-info text-[13px] text-ink leading-relaxed"
-              >
-                {feedback}
-              </div>
             )}
-
-            {!isFirebaseConfigured && (
-              <div
-                role="alert"
-                aria-live="polite"
-                className="p-3 rounded-xl bg-info text-[13px] text-ink leading-relaxed"
-              >
-                Firebase environment variables are not configured. Add your `VITE_FIREBASE_*` keys
-                to `.env.local` and restart the server.
-              </div>
-            )}
-          </div>
-        </div>
+          </form>
+        </main>
       </div>
     );
   }

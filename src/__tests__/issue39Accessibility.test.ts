@@ -9,8 +9,11 @@ import {
   computeNextTabIndex,
   prefersReducedMotion,
 } from '@/utils/a11y';
-import { SegmentedProgressBar } from '@/components/ui/SegmentedProgressBar';
-import { MacroRing } from '@/components/ui/MacroRing';
+import { LevelBar } from '@/components/strata/Notes';
+import { DayFace } from '@/components/strata/DayFace';
+import { ChoiceLayers } from '@/components/onboarding/ChoiceLayers';
+import { SetupProgress } from '@/components/onboarding/SetupLayers';
+import { buildMealStrata } from '@/lib/strataEngine';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import { InteractiveTelemetryChart } from '@/components/ui/InteractiveTelemetryChart';
@@ -72,31 +75,60 @@ describe('Issue #39 — Accessibility, reduced motion & keyboard navigation', ()
     expect(rmBlock).toContain('animation: none !important');
   });
 
-  it('renders ARIA semantics for progress bars, macro rings, segmented controls, steppers, and charts', () => {
+  it('renders ARIA semantics for progress bars, day layers, choices, segmented controls, steppers, and charts', () => {
     const barHtml = renderToStaticMarkup(
-      React.createElement(SegmentedProgressBar, {
-        label: 'Protein',
-        value: 120,
-        target: 160,
-        unit: 'g',
-        color: '#F5805B',
-      })
+      React.createElement(LevelBar, { label: 'Protein', pct: 75, color: 'protein' })
     );
     expect(barHtml).toContain('role="progressbar"');
     expect(barHtml).toContain('aria-label="Protein"');
-    expect(barHtml).toContain('aria-valuenow="120"');
-    expect(barHtml).toContain('aria-valuemax="160"');
+    expect(barHtml).toContain('aria-valuenow="75"');
+    expect(barHtml).toContain('aria-valuemin="0"');
+    expect(barHtml).toContain('aria-valuemax="100"');
 
-    const ringHtml = renderToStaticMarkup(
-      React.createElement(MacroRing, {
-        value: 1800,
-        target: 2200,
-        label: 'Remaining',
-        unit: 'kcal',
+    const setupHtml = renderToStaticMarkup(
+      React.createElement(SetupProgress, { done: { basics: 1, goal: 0.5, program: 0 } })
+    );
+    expect(setupHtml).toContain('role="progressbar"');
+    expect(setupHtml).toContain('aria-label="Setup"');
+    expect(setupHtml).toContain('aria-valuenow="50"');
+
+    const faceHtml = renderToStaticMarkup(
+      React.createElement(DayFace, {
+        meals: buildMealStrata({
+          meals: [],
+          quickAdds: [
+            {
+              id: 'q',
+              label: 'Snack',
+              timestamp: 1,
+              loggedHour: 15,
+              calories: 400,
+              proteinG: 20,
+              carbsG: 50,
+              fatG: 12,
+            },
+          ],
+        }),
+        targetKcal: 2200,
       })
     );
-    expect(ringHtml).toContain('role="img"');
-    expect(ringHtml).toContain('aria-label="Remaining: 1800 of 2200 kcal (400 remaining)"');
+    expect(faceHtml).toContain('role="img"');
+    expect(faceHtml).toContain('aria-label="Meals as layers: Quick add 400. 400 of 2,200 calories."');
+
+    const choicesHtml = renderToStaticMarkup(
+      React.createElement(ChoiceLayers, {
+        label: 'What is your goal?',
+        value: 'b',
+        onChange: () => {},
+        options: [
+          { value: 'a', label: 'Lose weight' },
+          { value: 'b', label: 'Gain weight' },
+        ],
+      })
+    );
+    expect(choicesHtml).toContain('role="radiogroup" aria-label="What is your goal?"');
+    expect(choicesHtml.match(/aria-checked="true"/g)).toHaveLength(1);
+    expect(choicesHtml.match(/tabindex="0"/g)).toHaveLength(1);
 
     const segHtml = renderToStaticMarkup(
       React.createElement(SegmentedControl<'consumed' | 'remaining'>, {
@@ -193,13 +225,17 @@ describe('Issue #39 — Accessibility, reduced motion & keyboard navigation', ()
     expect(micro).toContain('aria-expanded=');
     expect(micro).toContain('aria-label="Filter 84 nutrients"');
 
-    const hub = readRel('components/hub/HubScreen.tsx');
-    expect(hub).toContain('aria-pressed={active}');
+    const sessions = readRel('components/fitness/FitnessScreen.tsx');
+    expect(sessions).toContain('aria-selected=');
+    expect(readRel('components/fitness/ActiveWorkoutLogger.tsx')).toContain('aria-pressed={active}');
 
     const onboarding = readRel('components/onboarding/OnboardingWizard.tsx');
-    expect(onboarding).toContain('role="radiogroup"');
-    expect(onboarding).toContain('role="radio"');
-    expect(onboarding).toContain('aria-checked={selected}');
+    const choices = readRel('components/onboarding/ChoiceLayers.tsx');
+    for (const src of [onboarding, choices]) {
+      expect(src).toContain('role="radiogroup"');
+      expect(src).toContain('role="radio"');
+      expect(src).toContain('aria-checked={selected}');
+    }
 
     const coach = readRel('components/coach/CoachSheet.tsx');
     expect(coach).toContain('visualViewport');

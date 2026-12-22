@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
+import { between } from '@/lib/strataShapes';
 import { computeNextChartIndex } from '@/utils/a11y';
 
 export interface TelemetryDataPoint {
@@ -25,7 +26,6 @@ export interface InteractiveTelemetryChartProps {
   secondaryUnit?: string;
   mode?: 'line' | 'bar' | 'combo';
   showScatterDots?: boolean;
-  hollowNodes?: boolean;
   secondaryAsLine?: boolean;
   yAxisRight?: boolean;
   showConfidenceBand?: boolean;
@@ -56,10 +56,14 @@ function buildSmoothPath(points: { x: number; y: number }[]): string {
   return d;
 }
 
-/**
- * Responsive SVG telemetry chart featuring hollow dark-centered nodes,
- * optional raw-scale secondary spline, right-aligned Y-axis ticks, and scrub crosshair.
- */
+/** Rock under the skyline, top to bottom: one solid seam, then two quieter ones. */
+const ROCK = [
+  { from: 0, to: 26, opacity: 1 },
+  { from: 26, to: 64, opacity: 0.55 },
+  { from: 64, to: 400, opacity: 0.28 },
+];
+
+/** A trend you can drag a finger along. Runs to the left edge of the screen; values sit on the right. */
 export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps> = ({
   data,
   height = 200,
@@ -73,28 +77,28 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
   secondaryUnit,
   mode = 'line',
   showScatterDots = false,
-  hollowNodes = true,
   secondaryAsLine = false,
   yAxisRight = true,
   showConfidenceBand = false,
   referenceLine,
   referenceLabel,
-  emptyMessage = 'Log telemetry entries to reveal longitudinal trends.',
+  emptyMessage = 'Nothing to draw yet. It fills in as you log.',
   yAxisPaddingMode = 'auto',
   secondaryDashed = false,
   hidePrimaryLine = false,
   barsSharePrimaryScale = false,
 }) => {
+  const clipId = useId();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const width = 400;
   // viewBox renders at ~330–390px on a mobile frame, so 14.5 viewBox units ≈ 12px+ on screen
-  // (docs/design.md §3 12px anti-squint floor).
+  // (docs/design.md 12px anti-squint floor).
   const AXIS_FONT = 14.5;
   const pad = yAxisRight
-    ? { top: 20, right: 52, bottom: 30, left: 12 }
-    : { top: 20, right: 14, bottom: 30, left: 54 };
+    ? { top: 20, right: 54, bottom: 30, left: mode === 'line' ? 0 : 20 }
+    : { top: 20, right: 0, bottom: 30, left: 54 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -193,7 +197,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
   if (!computed || data.length === 0) {
     return (
       <div
-        className="flex items-center justify-center rounded-xl bg-canvas border border-hairline text-center px-4"
+        className="flex items-center justify-center text-center px-8"
         style={{ height }}
       >
         <span className="type-subtext">{emptyMessage}</span>
@@ -217,12 +221,10 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
     setActiveIndex(next === 'clear' ? null : next);
   };
 
+  const skyline = (depth: number) => computed.primaryPts.map((p) => [p.x, p.y + depth] as const);
   const activePoint = activeIndex !== null ? data[activeIndex] : null;
   const activeX = activeIndex !== null ? computed.xAt(activeIndex) : 0;
   const barWidth = Math.max(5, Math.min(14, (plotW / Math.max(1, data.length)) * 0.52));
-
-  // Show nodes sparsely if > 24 points so hollow circles stay crisp
-  const nodeStep = computed.primaryPts.length > 26 ? Math.ceil(computed.primaryPts.length / 22) : 1;
 
   return (
     <div className="relative w-full select-none">
@@ -230,27 +232,27 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute -top-2 z-10 px-2.5 py-1.5 rounded-lg bg-surface-inset/95 border border-edge-strong shadow-lg flex items-center gap-2.5 text-[12px] nums whitespace-nowrap"
+          className="pointer-events-none absolute -top-2 z-10 px-2.5 py-1.5 rounded-[12px] bg-ink text-on-ink flex items-center gap-2.5 text-[14px] nums whitespace-nowrap"
           style={{
             left: `clamp(6px, calc(${(activeX / width) * 100}% - 68px), calc(100% - 172px))`,
           }}
         >
-          <span className="nums text-ink-dim">{activePoint.label}</span>
+          <span className="text-on-ink-dim">{activePoint.label}</span>
           {typeof activePoint.primary === 'number' && (
-            <span className="font-semibold" style={{ color: primaryColor }}>
+            <span className="font-bold">
               {activePoint.primary.toLocaleString(undefined, { maximumFractionDigits: 1 })}
               {unit}
             </span>
           )}
           {typeof activePoint.secondary === 'number' && (
-            <span className="font-medium text-ink-dim">
+            <span className="font-medium">
               {secondaryLabel}:{' '}
               {activePoint.secondary.toLocaleString(undefined, { maximumFractionDigits: 1 })}
               {secondaryUnit ?? unit}
             </span>
           )}
           {typeof activePoint.barValue === 'number' && activePoint.barValue > 0 && (
-            <span className="font-semibold" style={{ color: barColor }}>
+            <span className="font-medium">
               {barLabel}: {Math.round(activePoint.barValue).toLocaleString()}
               {secondaryUnit ?? unit}
             </span>
@@ -274,6 +276,10 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
         role="img"
         aria-label={`${primaryLabel} chart`}
       >
+        <clipPath id={clipId}>
+          <rect x="0" y="0" width={width} height={pad.top + plotH} />
+        </clipPath>
+
         {/* Horizontal Gridlines & Y Labels */}
         {computed.ticks.map((t, i) => (
           <g key={i}>
@@ -293,7 +299,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
               fontSize={AXIS_FONT}
               fontWeight="500"
               fontFamily="var(--font-sans)"
-              style={{ fontVariantNumeric: 'tabular-nums lining-nums' }}
+              style={{ fontVariantNumeric: 'lining-nums' }}
             >
               {Math.abs(t.val) >= 10000
                 ? `${(t.val / 1000).toFixed(1)}k`
@@ -327,17 +333,12 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
                 fontSize={AXIS_FONT}
                 fontWeight="600"
                 fontFamily="var(--font-sans)"
-                style={{ fontVariantNumeric: 'tabular-nums lining-nums' }}
+                style={{ fontVariantNumeric: 'lining-nums' }}
               >
                 {referenceLabel}
               </text>
             )}
           </g>
-        )}
-
-        {/* Shaded Confidence Band */}
-        {computed.bandPath && (
-          <path d={computed.bandPath} fill={primaryColor} fillOpacity="0.16" stroke="none" />
         )}
 
         {/* Bar Series */}
@@ -362,65 +363,59 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
             );
           })}
 
+        {/* The trend as a landscape: the values are the skyline, the rock below is layered */}
+        {mode !== 'bar' && !hidePrimaryLine && computed.primaryPts.length > 0 && (
+          <g className="mf-strata-rise">
+            {mode === 'line' &&
+              ROCK.map(({ from, to, opacity }) => (
+                <path
+                  key={from}
+                  d={between(skyline(from), skyline(to))}
+                  clipPath={`url(#${clipId})`}
+                  fill={primaryColor}
+                  fillOpacity={opacity}
+                />
+              ))}
+            <path
+              d={computed.primaryPath}
+              fill="none"
+              stroke={primaryColor}
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {computed.primaryPts
+              .filter((pt, idx) => pt.idx === activeIndex || idx === computed.primaryPts.length - 1)
+              .map((pt) => (
+                <circle
+                  key={`node-${pt.idx}`}
+                  cx={pt.x}
+                  cy={pt.y}
+                  r="6"
+                  fill="var(--color-ink)"
+                  stroke="var(--color-canvas)"
+                  strokeWidth="3"
+                />
+              ))}
+          </g>
+        )}
+
         {/* Secondary Raw Scale Line (deep purple curve behind Trend Weight or dashed Expenditure target) */}
         {mode !== 'bar' && secondaryAsLine && computed.secondaryPath && (
           <path
             d={computed.secondaryPath}
             fill="none"
             stroke={secondaryColor}
-            strokeWidth={secondaryDashed ? '2' : '1.8'}
+            strokeWidth="2"
             strokeDasharray={secondaryDashed ? '4 4' : undefined}
             strokeLinecap="round"
             strokeLinejoin="round"
-            strokeOpacity={secondaryDashed ? '0.95' : '0.85'}
+            strokeOpacity="0.9"
           />
         )}
 
-        {/* Primary Trend Curve */}
-        {mode !== 'bar' && !hidePrimaryLine && computed.primaryPath && (
-          <path
-            d={computed.primaryPath}
-            fill="none"
-            stroke={primaryColor}
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        )}
-
-        {/* Hollow Dark-Centered Circle / Square Nodes */}
-        {mode !== 'bar' &&
-          !hidePrimaryLine &&
-          hollowNodes &&
-          computed.primaryPts.map((pt, idx) => {
-            if (idx % nodeStep !== 0 && idx !== computed.primaryPts.length - 1) return null;
-            if (pt.isHolding) {
-              const s = activeIndex === pt.idx ? 8 : 6;
-              return (
-                <rect
-                  key={`node-${pt.idx}`}
-                  x={pt.x - s / 2}
-                  y={pt.y - s / 2}
-                  width={s}
-                  height={s}
-                  fill="var(--color-canvas-alt)"
-                  stroke={primaryColor}
-                  strokeWidth="1.8"
-                />
-              );
-            }
-            return (
-              <circle
-                key={`node-${pt.idx}`}
-                cx={pt.x}
-                cy={pt.y}
-                r={activeIndex === pt.idx ? 4.5 : 3.2}
-                fill="var(--color-canvas-alt)"
-                stroke={primaryColor}
-                strokeWidth="2"
-              />
-            );
-          })}
+        {/* How sure the estimate is: the real value sits somewhere in this lighter band */}
+        {computed.bandPath && <path d={computed.bandPath} fill="var(--color-ink)" fillOpacity="0.2" />}
 
         {/* Optional Secondary Scatter Dots */}
         {mode !== 'bar' &&
@@ -455,7 +450,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
           .map((idx) => (
             <text
               key={`x-${idx}`}
-              x={computed.xAt(idx)}
+              x={idx === 0 && yAxisRight ? 20 : computed.xAt(idx)}
               y={height - 6}
               textAnchor={idx === 0 ? 'start' : idx === data.length - 1 ? 'end' : 'middle'}
               fill="var(--color-ink-dim)"

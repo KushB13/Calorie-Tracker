@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Dumbbell, RotateCcw, Sparkles } from 'lucide-react';
+import { Crest } from '@/components/strata/Ground';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { HorizontalRulerDial } from '@/components/ui/HorizontalRulerDial';
@@ -29,11 +29,7 @@ const FOCUS_OPTIONS = [
 
 const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/**
- * Feature #1: Dynamic AI Program & Split Architect.
- * Exclusively uses VITE_GEMINI_INTELLIGENCE_API_KEY, gesture-isolated HorizontalRulerDial controls
- * (ZERO native range sliders), and validates every exercise ID against EXERCISE_LIBRARY.
- */
+/** Builds a training plan from days, time, focus and equipment. Every exercise it uses exists in the library. */
 export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, onClose }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
   const customExercises = useAppStore((s) => s.customExercises);
@@ -196,171 +192,125 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
     <BottomSheetModal
       open={open}
       onClose={onClose}
-      title="Split Architect"
-      subtitle={`Filtered to ${activeGym?.name || 'Active Gym'} equipment`}
+      title="Build a training plan"
+      subtitle={`Uses what you have at ${activeGym?.name || 'your gym'}`}
     >
-      <div className="space-y-4">
-        {/* Controls Card */}
-        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-4">
-          <div className="p-3 rounded-xl bg-canvas-alt border border-hairline">
-            <HorizontalRulerDial
-              compact
-              label="Training days per week"
-              value={daysPerWeek}
-              onChange={setDaysPerWeek}
-              min={2}
-              max={6}
-              step={1}
-              unit="days"
-              accentColor="var(--color-trend)"
-            />
-          </div>
+      <div className="space-y-7">
+        <HorizontalRulerDial
+          compact
+          label="Training days a week"
+          value={daysPerWeek}
+          onChange={setDaysPerWeek}
+          min={2}
+          max={6}
+          step={1}
+          unit="days"
+          accentColor="var(--color-strength)"
+        />
+        <HorizontalRulerDial
+          compact
+          label="Time for each session"
+          value={sessionMinutes}
+          onChange={setSessionMinutes}
+          min={30}
+          max={90}
+          step={5}
+          unit="min"
+          accentColor="var(--color-strength)"
+        />
 
-          <div className="p-3 rounded-xl bg-canvas-alt border border-hairline">
-            <HorizontalRulerDial
-              compact
-              label="Session length"
-              value={sessionMinutes}
-              onChange={setSessionMinutes}
-              min={30}
-              max={90}
-              step={5}
-              unit="min"
-              accentColor="var(--color-calories)"
-            />
+        <div>
+          <h3 className="text-[16px] font-semibold text-ink mb-2.5">Focus on, up to three</h3>
+          <div className="flex flex-wrap gap-2">
+            {FOCUS_OPTIONS.map((opt) => (
+              <button
+                key={opt}
+                type="button"
+                aria-pressed={focusMuscles.includes(opt)}
+                onClick={() => toggleFocus(opt)}
+                className="mf-press mf-chip"
+              >
+                {opt}
+              </button>
+            ))}
           </div>
-
-          {/* Focus Muscles */}
-          <div className="space-y-2">
-            <div className="type-micro-label">Priority focus (up to 3)</div>
-            <div className="flex flex-wrap gap-1.5">
-              {FOCUS_OPTIONS.map((opt) => {
-                const active = focusMuscles.includes(opt);
-                return (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => toggleFocus(opt)}
-                    className={`px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium border cursor-pointer transition-colors ${
-                      active
-                        ? 'bg-ink text-on-ink border-ink font-semibold'
-                        : 'bg-canvas-alt border-edge text-ink-dim hover:text-ink'
-                    }`}
-                  >
-                    {opt}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Joint / Injury Notes */}
-          <div className="space-y-1.5">
-            <label htmlFor="split-injury-notes" className="type-micro-label block">
-              Joint and equipment preferences
-            </label>
-            <input
-              id="split-injury-notes"
-              type="text"
-              placeholder="e.g., shoulder-friendly pressing, avoid heavy axial loading"
-              value={injuryNotes}
-              onChange={(e) => setInjuryNotes(e.target.value)}
-              className="w-full h-10 px-3.5 rounded-xl bg-canvas-alt border border-edge text-[13px] text-ink placeholder:text-ink-faint"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => void handleGenerate()}
-            disabled={generating}
-            className="w-full h-11 mf-btn-white text-[13.5px] inline-flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Sparkles className={`w-4 h-4 ${generating ? 'animate-spin' : ''}`} />
-            <span>{generating ? 'Architecting Custom Split...' : 'Generate Dynamic Split'}</span>
-          </button>
         </div>
 
-        {/* Generated Split Preview */}
-        {proposal && (
-          <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3.5">
-            {proposal.apiError && (
-              <AiErrorBanner
-                compact
-                message={proposal.apiError}
-                onRetry={() => void handleGenerate()}
-                retrying={generating}
-              />
-            )}
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="text-[12px] font-semibold text-trend">
-                  {proposal.usedGemini ? 'Custom Blueprint' : 'Structured Blueprint'}
-                </div>
-                <div className="text-[16px] font-bold text-ink mt-0.5">{proposal.splitName}</div>
-                <p className="text-[12px] text-ink-dim mt-1 leading-relaxed">
-                  {proposal.rationale}
-                </p>
-              </div>
-            </div>
+        <div>
+          <label htmlFor="split-injury-notes" className="block mb-1.5 text-[14px] text-ink-dim">
+            Anything to avoid?
+          </label>
+          <input
+            id="split-injury-notes"
+            type="text"
+            placeholder="Sore shoulder, no heavy squats"
+            value={injuryNotes}
+            onChange={(e) => setInjuryNotes(e.target.value)}
+            className="mf-field w-full"
+          />
+        </div>
 
-            <div className="space-y-2">
-              {proposal.splitDays.map((day) => (
-                <div
-                  key={day.id}
-                  className="p-3 rounded-xl bg-canvas-alt border border-hairline space-y-1.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Dumbbell className="w-3.5 h-3.5 text-trend shrink-0" />
-                      <span className="text-[13px] font-semibold text-ink truncate">
-                        {day.name}
+        <button
+          type="button"
+          onClick={() => void handleGenerate()}
+          disabled={generating}
+          className={`mf-press w-full h-[52px] ${proposal && !generating ? 'mf-chip' : 'mf-btn-white'}`}
+        >
+          {generating ? 'Building your plan' : proposal ? 'Build another' : 'Build my plan'}
+        </button>
+
+        {proposal && (
+          <section aria-label="Your new plan" className="mf-card-enter">
+            {proposal.apiError && (
+              <div className="mb-4">
+                <AiErrorBanner
+                  compact
+                  message={proposal.apiError}
+                  onRetry={() => void handleGenerate()}
+                  retrying={generating}
+                />
+              </div>
+            )}
+            <h3 className="mf-bed-title">{proposal.splitName}</h3>
+            <p className="mt-1.5 text-[15px] text-ink-soft leading-[1.45]">{proposal.rationale}</p>
+
+            <div className="mt-3 -mx-5">
+              {proposal.splitDays.map((day, i) => (
+                <div key={day.id} className="pb-5">
+                  <div className={`relative mt-4 px-5 pt-1 pb-3 text-on-ink ${i % 2 ? 'bg-strength-alt' : 'bg-strength'}`}>
+                    <Crest tone={i % 2 ? 'strength-alt' : 'strength'} seed={i * 1.9 + 0.4} height={14} />
+                    <div className="flex items-baseline justify-between gap-3">
+                      <h4 className="text-[17px] font-bold leading-snug">{day.name}</h4>
+                      <span className="text-[14px] font-semibold nums shrink-0">
+                        {(day.dayOfWeek !== undefined && WEEKDAY_NAMES[day.dayOfWeek]) || 'Any day'},{' '}
+                        {day.estimatedMinutes} min
                       </span>
                     </div>
-                    <span className="text-[12px] nums text-ink-dim shrink-0">
-                      {day.dayOfWeek !== undefined ? WEEKDAY_NAMES[day.dayOfWeek] ?? 'Flex' : 'Flex'} • ~{day.estimatedMinutes}m
-                    </span>
                   </div>
-                  <div className="text-[12px] text-ink-dim">{day.focus}</div>
-                  <div className="flex flex-wrap gap-1 pt-0.5">
-                    {day.targetExerciseIds.map((id) => (
-                      <span
-                        key={id}
-                        className="px-2 py-0.5 rounded-md bg-surface-1 border border-hairline text-[12px] text-ink"
-                      >
-                        {resolveExerciseById(id, customExercises)?.name || id}
-                      </span>
-                    ))}
-                  </div>
+                  <p className="px-5 pt-2.5 text-[15px] text-ink-soft leading-[1.45]">
+                    {day.targetExerciseIds
+                      .map((id) => resolveExerciseById(id, customExercises)?.name || id)
+                      .join(', ')}
+                  </p>
                 </div>
               ))}
             </div>
 
             {applied ? (
-              <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-info text-ink text-[12.5px]">
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Check className="w-4 h-4 text-carbs" />
-                  Split applied live across Fitness &amp; Dashboard
+              <div className="flex items-center justify-between gap-3">
+                <span role="status" className="text-[15px] font-semibold text-ink">
+                  This is your plan now
                 </span>
-                <button
-                  type="button"
-                  onClick={handleUndo}
-                  className="px-3.5 py-1.5 min-h-[36px] rounded-full bg-ink text-on-ink text-[13px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
-                >
-                  <RotateCcw className="w-3 h-3" />
+                <button type="button" onClick={handleUndo} className="mf-press mf-chip">
                   Undo
                 </button>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={handleApply}
-                className="w-full h-11 mf-btn-white text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Check className="w-4 h-4 stroke-[2.5]" />
-                <span>Apply Custom Split</span>
+              <button type="button" onClick={handleApply} className="mf-press mf-btn-white w-full h-[52px]">
+                Use this plan
               </button>
             )}
-          </div>
+          </section>
         )}
       </div>
     </BottomSheetModal>

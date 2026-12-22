@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, ChevronLeft, Heart, Info } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import {
   buildUserDocumentFromOnboarding,
   getVisibleOnboardingNodes,
@@ -9,12 +9,12 @@ import {
   type OnboardingAnswers,
   type OnboardingStage,
 } from '@/lib/onboardingEngine';
-import { InvertedToggleSwitch } from '@/components/ui/InvertedToggleSwitch';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { HorizontalRulerDial } from '@/components/ui/HorizontalRulerDial';
 import { ScrollWheelPicker } from '@/components/ui/ScrollWheelPicker';
-import { ObsidianLogo } from '@/components/ui/ObsidianLogo';
-import { ObsidianOptionIcon } from '@/components/ui/ObsidianIcons';
+import { ChoiceLayers } from '@/components/onboarding/ChoiceLayers';
+import { Row, Rows } from '@/components/strata/Rows';
+import { STAGE_COLOR, SetupLayers, SetupProgress } from '@/components/onboarding/SetupLayers';
 import { BlueprintSummary } from '@/components/onboarding/BlueprintSummary';
 import { clampDobDate, getDaysInMonth } from '@/utils/date';
 import {
@@ -34,15 +34,47 @@ export interface OnboardingWizardProps {
   onCancel?: () => void;
 }
 
-const STAGE_TITLES: Record<OnboardingStage, string> = {
-  basics: 'Basics',
-  goal: 'Set New Goal',
-  program: 'Set New Program',
+const STAGE_INTRO: Record<OnboardingStage, { title: string; text: string; button: string }> = {
+  basics: {
+    title: 'First, you',
+    text: 'A few questions about your body and your days. They tell us roughly how much you burn.',
+    button: 'Start with the basics',
+  },
+  goal: {
+    title: 'Now, your goal',
+    text: 'What you want to reach, and how fast. You can change it whenever you like.',
+    button: 'Set my goal',
+  },
+  program: {
+    title: 'Last, your plan',
+    text: 'How you train and what you eat. Then your calories, macros and training week are ready.',
+    button: 'Make my plan',
+  },
 };
+
+const GOAL_LABEL: Record<string, string> = {
+  fat_loss: 'Lose weight',
+  maintenance: 'Stay where you are',
+  muscle_gain: 'Gain weight',
+  body_recomp: 'Lose fat, keep muscle',
+  athletic: 'Perform better',
+};
+
+const NextButton: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({ onClick, children }) => (
+  <button type="button" onClick={onClick} className="mf-press mf-btn-white w-full h-[54px]">
+    {children}
+  </button>
+);
+
+const BackButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <button type="button" onClick={onClick} aria-label="Back" className="mf-press mf-chip mf-chip-icon">
+    <ArrowLeft className="w-[18px] h-[18px]" />
+  </button>
+);
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** Visual 9-level anatomical torso SVG  */
+/** A body at one of nine body fat levels */
 const BodyFatTorsoIllustration: React.FC<{ levelIndex: number }> = ({ levelIndex }) => {
   const waistWidth = 34 + levelIndex * 3.1;
   const xLeft = 50 - waistWidth / 2;
@@ -180,7 +212,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     }
   };
 
-  // Final Screen: "Your macro program is ready"
+  // Everything answered: the finished plan
   if (showBlueprint) {
     return (
       <BlueprintSummary
@@ -191,203 +223,84 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     );
   }
 
-  // Stage Interstitial Splash: "LET'S GET STARTED"
+  // Start of a stage: the layers laid so far, and the one that comes next
   if (stageIntro) {
-    const activeNum = stageIntro === 'basics' ? 1 : stageIntro === 'goal' ? 2 : 3;
-    const stages = [
-      {
-        num: 1,
-        key: 'basics' as const,
-        name: 'Basics',
-        desc: "We'll start by learning about you and your metabolism. These insights provide the backbone for your personalized program.",
-      },
-      {
-        num: 2,
-        key: 'goal' as const,
-        name: 'Goal',
-        desc: 'Set a goal, and Obsidian will design an adaptive program to help you achieve it.',
-      },
-      {
-        num: 3,
-        key: 'program' as const,
-        name: 'Program',
-        desc: 'Configure your training split, gym equipment, dietary guardrails, and weekly macro targets.',
-      },
-    ];
-
+    const intro = STAGE_INTRO[stageIntro];
     return (
-      <div className="mf-mobile-shell flex flex-col bg-canvas-alt text-ink">
-        <header className="flex items-center justify-between px-4 h-12">
-          {stageIntro === 'basics' && !onCancel ? (
-            <div className="w-10 h-10" />
-          ) : (
-            <button
-              type="button"
-              onClick={handleBackNavigation}
-              aria-label="Back"
-              className="w-10 h-10 flex items-center justify-start text-ink cursor-pointer"
-            >
-              <ChevronLeft className="w-6 h-6" />
-            </button>
-          )}
-          <div className="w-10 h-10" />
+      <div className="mf-mobile-shell flex flex-col bg-canvas text-ink">
+        <header className="px-5 pt-5 h-[60px] shrink-0">
+          {!(stageIntro === 'basics' && !onCancel) && <BackButton onClick={handleBackNavigation} />}
         </header>
-
-        <main className="flex-1 px-6 pt-5">
-          <div className="mb-4">
-            <ObsidianLogo size={48} />
+        <main key={stageIntro} className="flex-1 flex flex-col mf-screen-enter">
+          <div className="px-5 pt-3">
+            <h1 className="mf-hero text-[clamp(40px,13.5vw,58px)]">{intro.title}</h1>
+            <p className="mt-4 text-[17px] text-ink-soft leading-[1.45] max-w-[34ch]">{intro.text}</p>
           </div>
-          <h1 className="mf-display-title text-[34px] leading-[1.05]">
-            Let&apos;s get
-            <br />
-            started
-          </h1>
-          <p className="text-[15px] text-ink-soft mt-2.5">Your personalized program awaits</p>
-
-          {/* 3-Step Vertical Timeline */}
-          <div className="relative mt-9 pl-12 space-y-8">
-            <div className="absolute left-[17px] top-4 bottom-4 w-[2px] bg-surface-3" />
-            {activeNum > 1 && (
-              <div
-                className="absolute left-[17px] top-4 w-[2px] bg-ink transition-all"
-                style={{ height: activeNum === 2 ? '36%' : '76%' }}
-              />
-            )}
-
-            {stages.map((st) => {
-              const completed = st.num < activeNum;
-              const isCurrent = st.num === activeNum;
-              return (
-                <div key={st.key} className="relative">
-                  <div
-                    className={`absolute -left-12 top-0 w-9 h-9 rounded-full flex items-center justify-center text-[15px] font-semibold ${
-                      completed || isCurrent
-                        ? 'bg-ink text-on-ink'
-                        : 'bg-surface-2 border border-edge-strong text-ink-dim'
-                    }`}
-                  >
-                    {completed ? <Check className="w-4 h-4 stroke-[2.8]" /> : st.num}
-                  </div>
-                  <div
-                    className={`text-[17px] font-semibold ${
-                      isCurrent || completed ? 'text-ink' : 'text-ink-faint'
-                    }`}
-                  >
-                    {st.name}
-                  </div>
-                  {isCurrent && (
-                    <p className="text-[14px] text-ink-soft leading-relaxed mt-1.5">{st.desc}</p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <div className="flex-1 min-h-10" />
+          <SetupLayers stage={stageIntro} />
         </main>
-
-        <div className="px-5 pb-6 pt-3">
-          <button
-            type="button"
-            onClick={() => setStageIntro(null)}
-            className="w-full h-[54px] mf-btn-white text-[16px] cursor-pointer"
-          >
-            Go to {stageIntro === 'basics' ? 'Basics' : stageIntro === 'goal' ? 'Goal' : 'Program'}
-          </button>
+        <div className="bg-deep px-5 pt-5 pb-8">
+          <NextButton onClick={() => setStageIntro(null)}>{intro.button}</NextButton>
         </div>
       </div>
     );
   }
 
-  // Goal Summary Screen
+  // Goal answered: say it back in plain words
   if (showGoalSummary) {
-    const goalLabelMap: Record<string, string> = {
-      fat_loss: 'Lose Weight',
-      maintenance: 'Maintenance',
-      muscle_gain: 'Gain Weight',
-      body_recomp: 'Body Recomposition',
-      athletic: 'Athletic Performance',
-    };
+    const uLbl = unitSystem === 'metric' ? 'kg' : 'lb';
     const curDisp = displayWeightValue(blueprint.profile.currentWeightKg, unitSystem, 1);
     const goalDisp = displayWeightValue(
       blueprint.profile.goalWeightKg || blueprint.profile.currentWeightKg,
       unitSystem,
       1
     );
-    const uLbl = unitSystem === 'metric' ? 'kg' : 'lb';
+    const { goal, weeklyRatePctBW, initialTDEE, checkInDay } = blueprint.activePlan;
+    const paced = goal === 'fat_loss' || goal === 'muscle_gain';
 
     return (
-      <div className="mf-mobile-shell flex flex-col bg-canvas-alt text-ink">
-        <header className="bg-canvas-alt">
-          <div className="flex items-center justify-between px-4 h-12">
-            <button
-              type="button"
-              onClick={handleBackNavigation}
-              aria-label="Back"
-              className="w-10 h-10 flex items-center justify-start text-ink cursor-pointer"
-            >
-              <ChevronLeft className="w-6 h-6" />
-            </button>
-            <span className="text-[16px] font-semibold">Set New Goal</span>
-            <div className="w-10" />
-          </div>
-          <div className="mx-4 h-[3px] rounded-full bg-ink" />
+      <div className="mf-mobile-shell flex flex-col bg-canvas text-ink">
+        <header className="px-5 pt-5 shrink-0">
+          <BackButton onClick={handleBackNavigation} />
         </header>
-
-        <main className="flex-1 px-5 pt-6 space-y-4">
-          <h1 className="text-[24px] font-bold tracking-[-0.02em]">Goal summary</h1>
-
-          <div className="p-4 rounded-2xl bg-goal flex items-center justify-between">
-            <span className="text-[17px] font-semibold text-ink">
-              {goalLabelMap[blueprint.activePlan.goal]}
-            </span>
-            <span className="text-[17px] font-bold nums text-ink">
-              {goalDisp} {uLbl}
-            </span>
+        <SetupProgress done={{ basics: 1, goal: 1, program: 0 }} />
+        <main className="flex-1 px-5 pt-8 pb-10 mf-screen-enter">
+          <h1 className="text-[17px] text-ink-dim">Your goal: {GOAL_LABEL[goal].toLowerCase()}</h1>
+          <p className="mt-3 mf-hero nums text-[clamp(56px,19vw,84px)] whitespace-nowrap">
+            {goalDisp} <span className="text-[0.45em]">{uLbl}</span>
+          </p>
+          <div className="mt-8">
+            <Rows>
+              <Row title="Where you start" value={`${curDisp} ${uLbl}`} />
+              {paced && (
+                <Row
+                  title={goal === 'fat_loss' ? 'You lose' : 'You gain'}
+                  detail="Of your body weight"
+                  value={`${weeklyRatePctBW}% a week`}
+                />
+              )}
+              <Row title="You burn, about" value={`${initialTDEE.toLocaleString('en-US')} a day`} />
+              <Row
+                title="You eat"
+                detail={`Updated every ${checkInDay}`}
+                value={`${blueprint.macroTargets.calories.toLocaleString('en-US')} a day`}
+              />
+            </Rows>
           </div>
-
-          <div className="rounded-2xl bg-surface-1 border border-hairline overflow-hidden">
-            <div className="px-4 py-3 bg-surface-2 flex items-center justify-between">
-              <span className="text-[15.5px] font-semibold text-ink">Target Range</span>
-              <span className="text-[15px] nums font-semibold text-ink">
-                {(goalDisp - 1.5).toFixed(1)} – {(goalDisp + 1.5).toFixed(1)} {uLbl}
-              </span>
-            </div>
-            <p className="p-4 text-[13.5px] text-ink-soft leading-relaxed">
-              Your coaching engine is dynamic and continuously adjusts weekly targets to guide your
-              smoothed EMA trend weight cleanly into your target zone without punitive penalties.
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-surface-1 border border-hairline overflow-hidden">
-            <div className="px-4 py-3 bg-surface-2 flex items-center justify-between">
-              <span className="text-[15.5px] font-semibold text-ink">Initial Approach</span>
-              <span className="text-[14.5px] font-semibold text-calories">
-                {blueprint.activePlan.goal === 'fat_loss'
-                  ? `-${blueprint.activePlan.weeklyRatePctBW}% BW/wk`
-                  : blueprint.activePlan.goal === 'muscle_gain'
-                    ? `+${blueprint.activePlan.weeklyRatePctBW}% BW/wk`
-                    : 'Dynamic Adaptive'}
-              </span>
-            </div>
-            <p className="p-4 text-[13.5px] text-ink-soft leading-relaxed">
-              Starting trend weight is {curDisp} {uLbl}. Initial energy target is{' '}
-              {blueprint.macroTargets.calories.toLocaleString()} kcal/day (TDEE ~
-              {blueprint.activePlan.initialTDEE.toLocaleString()} kcal), updated every{' '}
-              {blueprint.activePlan.checkInDay}.
-            </p>
-          </div>
+          <p className="mt-6 text-[15px] text-ink-dim leading-[1.45]">
+            Anything within 1.5 {uLbl} of your goal counts as being there. Weight moves around, and that
+            is normal.
+          </p>
         </main>
-
-        <div className="px-5 pb-6 pt-3">
-          <button
-            type="button"
+        <div className="px-5 pt-3 pb-8">
+          <NextButton
             onClick={() => {
               setShowGoalSummary(false);
               setStageIntro('program');
             }}
-            className="w-full h-[54px] mf-btn-white text-[16px] cursor-pointer"
           >
             Next
-          </button>
+          </NextButton>
         </div>
       </div>
     );
@@ -397,7 +310,14 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
   const stageNodes = visibleNodes.filter((n) => n.stage === currentNode.stage);
   const idxInStage = Math.max(0, stageNodes.findIndex((n) => n.id === currentNode.id));
-  const stageProgressPct = Math.round(((idxInStage + 1) / Math.max(1, stageNodes.length)) * 100);
+  const stageDone = (idxInStage + 1) / Math.max(1, stageNodes.length);
+  const stageOrder: OnboardingStage[] = ['basics', 'goal', 'program'];
+  const progress = Object.fromEntries(
+    stageOrder.map((st) => {
+      const gap = stageOrder.indexOf(currentNode.stage) - stageOrder.indexOf(st);
+      return [st, gap > 0 ? 1 : gap === 0 ? stageDone : 0];
+    })
+  ) as Record<OnboardingStage, number>;
 
   const currentVal =
     answers[currentNode.id] !== undefined ? answers[currentNode.id] : currentNode.getDefault(answers);
@@ -419,196 +339,85 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     }
   };
 
-  const handleBack = handleBackNavigation;
+  const subtitle = currentNode.subtitle(answers);
+  const layered = currentNode.inputType === 'single_select' || currentNode.inputType === 'toggle';
 
   return (
-    <div className="mf-mobile-shell flex flex-col bg-canvas-alt text-ink">
-      {/* Top Bar + Stage Progress Track */}
-      <header className="sticky top-0 z-20 bg-canvas-alt/95 backdrop-blur-md">
-        <div className="flex items-center justify-between px-4 h-12">
-          <button
-            type="button"
-            onClick={handleBack}
-            aria-label="Back"
-            className="w-10 h-10 flex items-center justify-start text-ink cursor-pointer"
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
-          <span className="text-[16px] font-semibold text-ink">
-            {STAGE_TITLES[currentNode.stage]}
-          </span>
-          <span className="text-[12px] nums text-ink-dim w-12 text-right">
-            {safeIdx + 1}/{visibleNodes.length}
-          </span>
+    <div className="mf-mobile-shell flex flex-col bg-canvas text-ink">
+      <header className="sticky top-0 z-20 bg-canvas">
+        <div className="px-5 pt-5">
+          <BackButton onClick={handleBackNavigation} />
         </div>
-        <div className="mx-4 h-[3px] rounded-full bg-surface-3 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-ink transition-all duration-300"
-            style={{ width: `${stageProgressPct}%` }}
-          />
-        </div>
+        <SetupProgress done={progress} />
       </header>
 
-      {/* Main Question Body */}
-      <main className="flex-1 px-5 pt-6 pb-28 space-y-5 overflow-y-auto">
-        {/* Dynamic Maintenance Purple Range Banner */}
-        {currentNode.id === 'targetTrendWeightKg' && (
-          <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-goal">
-              <div className="text-[20px] font-bold nums text-ink">
-                {blueprint.activePlan.initialTDEE - 75} – {blueprint.activePlan.initialTDEE + 75} kcal
-              </div>
-              <div className="text-[13px] text-ink/80 mt-0.5">
-                initial dynamic calorie range
-              </div>
-            </div>
-            <div>
-              <h2 className="text-[19px] font-bold text-ink mb-2">
-                What is dynamic maintenance?
-              </h2>
-              <div className="p-4 rounded-2xl bg-surface-1 border border-hairline text-[13.5px] text-ink-soft leading-relaxed">
-                {currentNode.subtitle(answers)}
-              </div>
-            </div>
-          </div>
-        )}
-
-        <div>
-          <h1 className="text-[24px] font-bold leading-[1.22] tracking-[-0.02em] text-ink">
+      <main key={currentNode.id} className={`flex-1 flex flex-col pt-7 mf-screen-enter ${layered ? '' : 'pb-32'}`}>
+        <div className="px-5">
+          <h1 className="text-[30px] max-[359px]:text-[26px] leading-[1.08] font-[780] tracking-[-0.025em] [font-stretch:114%]">
             {currentNode.title(answers)}
           </h1>
-          {currentNode.subtitle(answers) && currentNode.id !== 'targetTrendWeightKg' && (
-            <p className="text-[14px] text-ink-dim leading-relaxed mt-2">
-              {currentNode.subtitle(answers)}
-            </p>
-          )}
+          {subtitle && <p className="mt-3 text-[16px] text-ink-dim leading-[1.45]">{subtitle}</p>}
+          {infoBox && <p className="mt-3 text-[16px] text-ink-dim leading-[1.45]">{infoBox}</p>}
         </div>
 
-        {/* 1. HEALTH SYNC CARD */}
-        {currentNode.inputType === 'health_sync' && (
-          <div className="p-5 rounded-2xl border-2 border-ink bg-surface-1 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="w-12 h-12 rounded-xl bg-ink flex items-center justify-center">
-                <Heart className="w-7 h-7 text-protein fill-protein" />
-              </div>
-              <InvertedToggleSwitch
-                checked={Boolean(currentVal)}
-                label="Health Sync"
-                onChange={() => setAnswer(currentNode.id, !currentVal)}
-              />
-            </div>
-            <div>
-              <div className="text-[17px] font-bold text-ink">Health</div>
-              <p className="text-[14px] text-ink-dim mt-1 leading-relaxed">
-                Sync your steps, weight, calories, macros, and micronutrients with Apple Health /
-                Health Connect
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* 2. RADIO SINGLE SELECT CARDS (Duotone SVG badges + crisp design.md borders) */}
         {currentNode.inputType === 'single_select' && (
-          <div className="space-y-3" role="radiogroup" aria-label={currentNode.title(answers)}>
-            {options.map((opt) => {
-              const selected = String(currentVal) === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setAnswer(currentNode.id, opt.value)}
-                  className={`w-full text-left px-4 py-3.5 rounded-[14px] transition-all cursor-pointer flex items-center justify-between gap-3.5 ${
-                    selected
-                      ? 'bg-surface-1 border-2 border-ink'
-                      : 'bg-canvas-alt border-[1.5px] border-edge-strong hover:border-edge-bright hover:bg-surface-1'
-                  }`}
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <ObsidianOptionIcon name={opt.icon} selected={selected} />
-                    <div className="min-w-0">
-                      <div className="text-[15.5px] font-semibold text-ink leading-snug">
-                        {opt.label}
-                      </div>
-                      {opt.description && (
-                        <p className="text-[13px] text-ink-dim leading-snug mt-0.5">
-                          {opt.description}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  {/* Radio Dot */}
-                  <div
-                    className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center ${
-                      selected ? 'bg-ink' : 'border-2 border-edge-bright'
-                    }`}
-                  >
-                    {selected && <span className="w-2 h-2 rounded-full bg-deep" />}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+          <ChoiceLayers
+            label={currentNode.title(answers)}
+            options={options}
+            value={String(currentVal)}
+            onChange={(v) => setAnswer(currentNode.id, v)}
+          />
         )}
 
-        {/* 3. MULTI-SELECT CHIPS (Equipment, Allergies, Joints, Supplements, Priority Micronutrients) */}
+        {currentNode.inputType === 'toggle' && (
+          <ChoiceLayers
+            label={currentNode.title(answers)}
+            options={[
+              { value: 'true', label: 'Yes' },
+              { value: 'false', label: 'Not now' },
+            ]}
+            value={String(Boolean(currentVal))}
+            onChange={(v) => setAnswer(currentNode.id, v === 'true')}
+          />
+        )}
+
         {currentNode.inputType === 'multi_select' && (
-          <div className="grid grid-cols-2 gap-2.5" role="group" aria-label={currentNode.title(answers)}>
+          <div className="px-5 mt-7 flex flex-wrap gap-2.5" role="group" aria-label={currentNode.title(answers)}>
             {options.map((opt) => {
               const arr = Array.isArray(currentVal) ? (currentVal as string[]) : [];
               const selected = arr.includes(opt.value);
-              const toggle = () => {
-                const next = selected ? arr.filter((x) => x !== opt.value) : [...arr, opt.value];
-                setAnswer(currentNode.id, next);
-              };
               return (
                 <button
                   key={opt.value}
                   type="button"
                   aria-pressed={selected}
-                  onClick={toggle}
-                  className={`px-3.5 py-3 rounded-[14px] text-left text-[13.5px] transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                    selected
-                      ? 'bg-surface-1 text-ink border-2 border-ink font-semibold'
-                      : 'bg-canvas-alt border-[1.5px] border-edge-strong text-ink-soft hover:border-edge-bright'
-                  }`}
+                  onClick={() =>
+                    setAnswer(
+                      currentNode.id,
+                      selected ? arr.filter((x) => x !== opt.value) : [...arr, opt.value]
+                    )
+                  }
+                  className="mf-press mf-chip h-12 px-5 !text-[16px]"
                 >
-                  <span className="leading-snug">{opt.label}</span>
-                  <span
-                    className={`w-5 h-5 rounded-full shrink-0 flex items-center justify-center ${
-                      selected ? 'bg-ink text-on-ink' : 'border border-edge-bright'
-                    }`}
-                  >
-                    {selected && <Check className="w-3 h-3 stroke-[3]" />}
-                  </span>
+                  {opt.label}
                 </button>
               );
             })}
           </div>
         )}
 
-        {/* 4. DOB 3-COLUMN GESTURE-ISOLATED DRUM WHEEL (All ages 5–110 + dynamic leap-year day clamping) */}
         {currentNode.inputType === 'dob_wheel' && (() => {
           const [yStr, mStr, dStr] = String(currentVal || '1999-06-15').split('-');
-          const clamped = clampDobDate(
-            Number(yStr) || 1999,
-            Number(mStr) || 6,
-            Number(dStr) || 15
+          const clamped = clampDobDate(Number(yStr) || 1999, Number(mStr) || 6, Number(dStr) || 15);
+          const dayOptions = Array.from(
+            { length: getDaysInMonth(clamped.year, clamped.month) },
+            (_, idx) => ({ value: idx + 1, label: String(idx + 1) })
           );
-          const maxDays = getDaysInMonth(clamped.year, clamped.month);
-          const dayOptions = Array.from({ length: maxDays }, (_, idx) => ({
-            value: idx + 1,
-            label: String(idx + 1),
-          }));
-
-          const updateDob = (ny: number, nm: number, nd: number) => {
-            const nextDob = clampDobDate(ny, nm, nd);
-            setAnswer(currentNode.id, nextDob.iso);
-          };
+          const updateDob = (ny: number, nm: number, nd: number) =>
+            setAnswer(currentNode.id, clampDobDate(ny, nm, nd).iso);
 
           return (
-            <div className="py-4 space-y-4">
+            <div className="px-5 mt-8">
               <div className="grid grid-cols-3 gap-2">
                 <ScrollWheelPicker<number>
                   ariaLabel="Birth Month"
@@ -632,26 +441,18 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   compact
                 />
               </div>
-
-              <div className="p-3.5 rounded-2xl bg-surface-1 border border-hairline flex items-center justify-between text-[13px]">
-                <span className="text-ink-dim">Calculated Age</span>
-                <span className="nums font-semibold text-ink">
-                  {clamped.age} years
-                  {clamped.age < 18
-                    ? ' • Youth growth-safe mode'
-                    : clamped.age >= 60
-                      ? ' • Healthy-aging protein floor'
-                      : ''}
-                </span>
-              </div>
-              <p className="text-center text-[12px] text-ink-dim">
-                Drag wheels up/down or tap adjacent values
+              <p className="mt-8 text-center text-[17px] text-ink-dim nums" aria-live="polite">
+                You are <span className="font-bold text-ink">{clamped.age}</span>.
+                {clamped.age < 18
+                  ? ' Your plan leaves room for growing.'
+                  : clamped.age >= 60
+                    ? ' Your plan has extra protein to keep muscle.'
+                    : ''}
               </p>
             </div>
           );
         })()}
 
-        {/* 5. HEIGHT GESTURE-ISOLATED VERTICAL DRUM WHEEL (Canonical cm storage — zero rounding drift) */}
         {currentNode.inputType === 'height_wheel' && (() => {
           const canonicalCm = Number(currentVal) || 175;
           const roundedCm = Math.max(90, Math.min(230, Math.round(canonicalCm)));
@@ -659,18 +460,16 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           const totalIn = Math.max(36, Math.min(90, feet * 12 + inches));
 
           return (
-            <div className="space-y-6 pt-2">
-              <div className="flex justify-center">
-                <SegmentedControl<UnitSystem>
-                  value={unitSystem}
-                  onChange={(u) => setAnswer('unitSystem', u)}
-                  options={[
-                    { value: 'imperial', label: 'Feet and Inches' },
-                    { value: 'metric', label: 'Centimeters' },
-                  ]}
-                />
-              </div>
-
+            <div className="px-5 mt-7 space-y-7">
+              <SegmentedControl<UnitSystem>
+                fullWidth
+                value={unitSystem}
+                onChange={(u) => setAnswer('unitSystem', u)}
+                options={[
+                  { value: 'imperial', label: 'Feet and inches' },
+                  { value: 'metric', label: 'Centimeters' },
+                ]}
+              />
               {unitSystem === 'metric' ? (
                 <ScrollWheelPicker<number>
                   ariaLabel="Height in centimeters"
@@ -688,52 +487,39 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   }
                 />
               )}
-
-              <p className="text-center text-[12px] text-ink-dim">
-                Drag wheel up/down or tap to adjust
-              </p>
             </div>
           );
         })()}
 
-        {/* 6. HORIZONTAL WEIGHT RULER DIAL (Direct Hold-and-Swipe, Canonical kg — zero rounding drift) */}
-        {currentNode.inputType === 'weight_ruler' && (() => {
-          const canonicalKg = Number(currentVal) || 75;
-          const dispVal = displayWeightValue(canonicalKg, unitSystem, 1);
-          const isPurple = currentNode.stage === 'goal';
-          return (
-            <div className="space-y-4 pt-2">
-              {currentNode.id === 'currentWeightKg' && (
-                <div className="flex justify-center">
-                  <SegmentedControl<UnitSystem>
-                    value={unitSystem}
-                    onChange={(u) => setAnswer('unitSystem', u)}
-                    options={[
-                      { value: 'imperial', label: 'Pounds' },
-                      { value: 'metric', label: 'Kilograms' },
-                    ]}
-                  />
-                </div>
-              )}
-
-              <HorizontalRulerDial
-                value={dispVal}
-                onChange={(nextDisp) =>
-                  setAnswer(currentNode.id, parseWeightInputToKg(nextDisp, unitSystem))
-                }
-                min={unitSystem === 'imperial' ? 45 : 20}
-                max={unitSystem === 'imperial' ? 450 : 205}
-                step={unitSystem === 'imperial' ? 0.5 : 0.2}
-                unit={unitSystem === 'imperial' ? 'lb' : 'kg'}
-                accentColor={isPurple ? 'var(--color-trend)' : 'var(--color-carbs)'}
+        {currentNode.inputType === 'weight_ruler' && (
+          <div className="px-5 mt-7 space-y-8">
+            {currentNode.id === 'currentWeightKg' && (
+              <SegmentedControl<UnitSystem>
+                fullWidth
+                value={unitSystem}
+                onChange={(u) => setAnswer('unitSystem', u)}
+                options={[
+                  { value: 'imperial', label: 'Pounds' },
+                  { value: 'metric', label: 'Kilograms' },
+                ]}
               />
-            </div>
-          );
-        })()}
+            )}
+            <HorizontalRulerDial
+              value={displayWeightValue(Number(currentVal) || 75, unitSystem, 1)}
+              onChange={(nextDisp) =>
+                setAnswer(currentNode.id, parseWeightInputToKg(nextDisp, unitSystem))
+              }
+              min={unitSystem === 'imperial' ? 45 : 20}
+              max={unitSystem === 'imperial' ? 450 : 205}
+              step={unitSystem === 'imperial' ? 0.5 : 0.2}
+              unit={unitSystem === 'imperial' ? 'lb' : 'kg'}
+              accentColor={STAGE_COLOR[currentNode.stage]}
+            />
+          </div>
+        )}
 
-        {/* 7. 3x3 VISUAL BODY FAT TORSO GRID */}
         {currentNode.inputType === 'body_fat_grid' && (
-          <div className="space-y-3" role="radiogroup" aria-label={currentNode.title(answers)}>
+          <div className="px-5 mt-7" role="radiogroup" aria-label={currentNode.title(answers)}>
             <div className="grid grid-cols-3 gap-2.5">
               {options.map((opt, idx) => {
                 const selected = String(currentVal) === opt.value;
@@ -744,22 +530,12 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setAnswer(currentNode.id, opt.value)}
-                    className={`relative rounded-xl overflow-hidden bg-surface-1 pt-2 pb-1.5 transition-all cursor-pointer flex flex-col items-center ${
-                      selected
-                        ? 'border-2 border-ink'
-                        : 'border-[1.5px] border-edge-strong hover:border-edge-bright'
+                    className={`mf-press overflow-hidden rounded-[18px] pt-3 cursor-pointer transition-colors ${
+                      selected ? 'bg-ink text-on-ink' : 'bg-ink/8 text-ink'
                     }`}
                   >
+                    <span className="block text-[16px] nums font-bold">{opt.label}</span>
                     <BodyFatTorsoIllustration levelIndex={idx} />
-                    <span
-                      className={`-mt-4 mb-0.5 px-2.5 py-0.5 rounded-lg text-[12px] nums font-semibold border ${
-                        selected
-                          ? 'bg-ink text-on-ink border-ink'
-                          : 'bg-canvas-alt text-ink border-edge-strong'
-                      }`}
-                    >
-                      {opt.label}
-                    </span>
                   </button>
                 );
               })}
@@ -769,99 +545,38 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               role="radio"
               aria-checked={currentVal === 'unknown'}
               onClick={() => setAnswer(currentNode.id, 'unknown')}
-              className={`w-full py-3.5 rounded-[14px] border text-[13.5px] font-semibold cursor-pointer transition-colors ${
-                currentVal === 'unknown'
-                  ? 'border-2 border-ink bg-surface-1 text-ink'
-                  : 'border-[1.5px] border-edge-strong bg-canvas-alt text-ink-dim hover:border-edge-bright'
+              className={`mf-press mt-3 w-full h-12 rounded-full text-[16px] font-semibold cursor-pointer transition-colors ${
+                currentVal === 'unknown' ? 'bg-ink text-on-ink' : 'bg-ink/11 text-ink'
               }`}
             >
-              I don&apos;t know (Use Mifflin-St Jeor equation)
+              I don’t know
             </button>
           </div>
         )}
 
-        {/* 8. NUMERIC RULER DIAL (Replaces all white range sliders with gesture-isolated HorizontalRulerDial) */}
-        {currentNode.inputType === 'slider' && (() => {
-          const val = Number(currentVal) ?? currentNode.min ?? 0;
-          const unitStr = currentNode.unit ? currentNode.unit(answers) : '';
-          const accent =
-            currentNode.stage === 'goal'
-              ? 'var(--color-trend)'
-              : currentNode.domain === 'cardio_neat'
-                ? 'var(--color-carbs)'
-                : 'var(--color-calories)';
-
-          return (
-            <div className="pt-2">
-              <HorizontalRulerDial
-                value={val}
-                onChange={(nextVal) => setAnswer(currentNode.id, nextVal)}
-                min={currentNode.min ?? 0}
-                max={currentNode.max ?? 100}
-                step={currentNode.step ?? 1}
-                unit={unitStr}
-                accentColor={accent}
-              />
-            </div>
-          );
-        })()}
-
-        {/* 9. TOGGLE */}
-        {currentNode.inputType === 'toggle' && (
-          <div className="space-y-3" role="radiogroup" aria-label={currentNode.title(answers)}>
-            {[
-              { val: true, label: 'Yes, Enable', icon: 'check' },
-              { val: false, label: 'No, Not Right Now', icon: 'x' },
-            ].map((opt) => {
-              const selected = Boolean(currentVal) === opt.val;
-              return (
-                <button
-                  key={String(opt.val)}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setAnswer(currentNode.id, opt.val)}
-                  className={`w-full px-4 py-3.5 rounded-[14px] flex items-center justify-between cursor-pointer transition-all ${
-                    selected
-                      ? 'border-2 border-ink bg-surface-1'
-                      : 'border-[1.5px] border-edge-strong bg-canvas-alt hover:border-edge-bright'
-                  }`}
-                >
-                  <div className="flex items-center gap-3.5">
-                    <ObsidianOptionIcon name={opt.icon} selected={selected} />
-                    <span className="text-[15.5px] font-semibold text-ink">{opt.label}</span>
-                  </div>
-                  <div
-                    className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                      selected ? 'bg-ink' : 'border-2 border-edge-bright'
-                    }`}
-                  >
-                    {selected && <span className="w-2 h-2 rounded-full bg-deep" />}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Deep Navy Info Callout Box */}
-        {infoBox && (
-          <div className="p-4 rounded-2xl bg-info text-ink text-[13.5px] leading-relaxed flex items-start gap-3">
-            <Info className="w-5 h-5 shrink-0 mt-0.5 text-ink" />
-            <p>{infoBox}</p>
+        {currentNode.inputType === 'slider' && (
+          <div className="px-5 mt-10">
+            <HorizontalRulerDial
+              value={Number(currentVal) || currentNode.min || 0}
+              onChange={(nextVal) => setAnswer(currentNode.id, nextVal)}
+              min={currentNode.min ?? 0}
+              max={currentNode.max ?? 100}
+              step={currentNode.step ?? 1}
+              unit={currentNode.unit ? currentNode.unit(answers) : ''}
+              accentColor={STAGE_COLOR[currentNode.stage]}
+            />
           </div>
         )}
       </main>
 
-      {/* Pinned Full-Width Pure-White "Next" Button */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-gradient-to-t from-canvas-alt via-canvas-alt to-transparent px-5 pt-4 pb-6 z-20">
-        <button
-          type="button"
-          onClick={handleNext}
-          className="w-full h-[54px] mf-btn-white text-[16px] cursor-pointer"
-        >
-          {safeIdx === visibleNodes.length - 1 ? 'Review Program' : 'Next'}
-        </button>
+      <div
+        className={`fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-20 px-5 pt-8 pb-8 bg-gradient-to-t from-65% to-transparent ${
+          layered ? 'from-deep' : 'from-canvas'
+        }`}
+      >
+        <NextButton onClick={handleNext}>
+          {safeIdx === visibleNodes.length - 1 ? 'See my plan' : 'Next'}
+        </NextButton>
       </div>
     </div>
   );

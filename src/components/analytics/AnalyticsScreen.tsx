@@ -1,15 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import {
-  ChevronDown,
-  ChevronLeft,
-  GraduationCap,
-  Minus,
-  Plus,
-  SlidersHorizontal,
-  TrendingDown,
-  TrendingUp,
-} from 'lucide-react';
+import { CircleHelp, Plus, ZoomOut } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import { MacroFigures } from '@/components/hub/MacroFigures';
+import { DetailHeader } from '@/components/layout/ScreenHeader';
+import { Ground } from '@/components/strata/Ground';
+import { Ridge } from '@/components/strata/Ridge';
+import { FoldRow, Row, Rows } from '@/components/strata/Rows';
+import { MacroKey } from '@/components/strata/WeekPlan';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import {
   InteractiveTelemetryChart,
@@ -23,6 +20,7 @@ import { NutritionStackedChart } from '@/components/analytics/NutritionStackedCh
 import {
   computeEmaWeightSeries,
   computeExpenditureChanges,
+  computeAdaptiveTDEE,
   computeHistoricalTDEESeries,
 } from '@/lib/adaptiveEngine';
 import {
@@ -48,38 +46,8 @@ type RangeKey = AnalyticsRangeKey;
 
 const SUB_SCREEN_TITLE: Record<AnalyticsSubScreen, string> = {
   weight_trend: 'Weight trend',
-  expenditure: 'Expenditure',
-  nutrition: 'Nutrition',
-};
-
-const AVG_CODE: Record<ChartAveraging, string> = {
-  daily: 'D',
-  weekly: 'W',
-  monthly: 'M',
-};
-
-const MiniExpenditureSparkline: React.FC<{ values: number[] }> = ({ values }) => {
-  if (values.length < 2) {
-    return <div className="w-16 h-7 rounded bg-canvas-alt" aria-hidden="true" />;
-  }
-  const w = 64;
-  const h = 28;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
-  const pts = values.map((v, i) => ({
-    x: (i / (values.length - 1)) * (w - 4) + 2,
-    y: h - 4 - ((v - min) / span) * (h - 8),
-  }));
-  const line = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-  const area = `${line} L ${pts[pts.length - 1].x.toFixed(1)} ${h} L ${pts[0].x.toFixed(1)} ${h} Z`;
-
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="w-16 h-7 shrink-0" aria-hidden="true">
-      <path d={area} fill="var(--color-expenditure)" fillOpacity="0.22" />
-      <path d={line} fill="none" stroke="var(--color-expenditure)" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
+  expenditure: 'Daily burn',
+  nutrition: 'Food',
 };
 
 export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
@@ -308,325 +276,213 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
 
   const firstLabel =
     dateKeys.length > 0 ? formatShortDate(dateKeys[0]) : formatShortDate(selectedDate);
-  const lastLabel = formatShortDate(selectedDate);
-  const latestTdee =
-    historicalTdee[historicalTdee.length - 1]?.estimatedTDEE ?? userDoc.currentTDEE;
+  // Same call as Today and Plan, so the number is the same on every screen (LL-035)
+  const latestTdee = computeAdaptiveTDEE({
+    userDoc,
+    dailyLogs,
+    biometrics,
+    endDateKey: selectedDate,
+    lookbackDays: 14,
+  }).estimatedTDEE;
+
+  const whole = (n: number) => Math.round(n).toLocaleString('en-US');
+  const signed = (n: number, text: string) =>
+    n === 0 ? 'No change' : `${n > 0 ? 'Up' : 'Down'} ${text}`;
+  const latestWeight = displayWeightValue(
+    emaSeries[emaSeries.length - 1]?.emaTrendWeightKg ?? userDoc.profile.currentWeightKg,
+    unitSystem,
+    1
+  );
+  const hero = {
+    weight_trend: {
+      number: String(latestWeight),
+      unit: unitLbl,
+      note: `${signed(diffWeightDisp, `${Math.abs(diffWeightDisp)} ${unitLbl}`)} since ${firstLabel}, average ${averageWeightDisp}`,
+    },
+    expenditure: {
+      number: whole(latestTdee),
+      unit: 'a day',
+      note: `${signed(diffTdee, `${whole(Math.abs(diffTdee))} calories`)} since ${firstLabel}, average ${whole(avgTdee)}`,
+    },
+    nutrition: {
+      number: whole(summaryStats.avgCalories),
+      unit: 'a day',
+      note: `Average calories since ${firstLabel}, ${summaryStats.loggedCount} days logged`,
+    },
+  }[subScreen];
+
+  const nutrientChart = (
+    <InteractiveTelemetryChart
+      data={microTrendData}
+      height={165}
+      mode="bar"
+      primaryColor="var(--color-carbs)"
+      barColor="var(--color-carbs)"
+      primaryLabel="Daily needs"
+      barLabel="Covered"
+      unit="%"
+      referenceLine={80}
+      referenceLabel="80%"
+      yAxisRight
+    />
+  );
 
   return (
-    <div className="min-h-dvh flex flex-col">
-      {/* Upper Matte Charcoal Hero Stage */}
-      <div className="bg-canvas px-4 pt-5 pb-5 space-y-4">
-        <header className="flex items-center justify-between gap-2">
+    <div className="min-h-dvh flex flex-col bg-canvas">
+      <DetailHeader title={SUB_SCREEN_TITLE[subScreen]} onBack={() => onBack?.()} backLabel="Back">
+        {subScreen === 'weight_trend' && (
           <button
             type="button"
-            onClick={onBack}
-            aria-label="Back to Dashboard"
-            className="w-10 h-10 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink cursor-pointer transition-colors shrink-0"
+            onClick={() => setYAxisMode((m) => (m === 'auto' ? 'wide' : 'auto'))}
+            aria-label="Zoom the chart out"
+            aria-pressed={yAxisMode === 'wide'}
+            className="mf-press mf-chip mf-chip-icon"
           >
-            <ChevronLeft className="w-5 h-5" />
+            <ZoomOut className="w-[18px] h-[18px]" />
           </button>
-          <h1 className="mf-display-title text-[20px]">{SUB_SCREEN_TITLE[subScreen]}</h1>
-          {subScreen === 'weight_trend' && (
-            <button
-              type="button"
-              onClick={() => setYAxisMode((m) => (m === 'auto' ? 'wide' : 'auto'))}
-              aria-label="Toggle Y-axis bounds"
-              aria-pressed={yAxisMode === 'wide'}
-              className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-colors shrink-0 ${
-                yAxisMode === 'wide'
-                  ? 'bg-ink text-on-ink'
-                  : 'bg-surface-2 hover:bg-surface-3 text-ink'
-              }`}
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-            </button>
-          )}
-          {subScreen === 'expenditure' && (
-            <button
-              type="button"
-              onClick={() => setShowInfoTip((v) => !v)}
-              aria-label="About Expenditure"
-              className="w-10 h-10 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink cursor-pointer transition-colors shrink-0"
-            >
-              <GraduationCap className="w-4 h-4" />
-            </button>
-          )}
-          {subScreen === 'nutrition' && (
-            <button
-              type="button"
-              onClick={onQuickLogFood}
-              aria-label="Log food"
-              className="w-10 h-10 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink cursor-pointer transition-colors shrink-0"
-            >
-              <Plus className="w-5 h-5" />
-            </button>
-          )}
-        </header>
-
-        <SegmentedControl<AnalyticsSubScreen>
-          fullWidth
-          size="sm"
-          value={subScreen}
-          onChange={(next) => {
-            setSubScreen(next);
-            setShowInfoTip(false);
-          }}
-          options={[
-            { value: 'weight_trend', label: 'Weight Trend' },
-            { value: 'expenditure', label: 'Expenditure' },
-            { value: 'nutrition', label: 'Nutrition' },
-          ]}
-        />
-
-        {showInfoTip && subScreen === 'expenditure' && (
-          <div className="p-3.5 rounded-xl bg-info text-[12.5px] text-ink leading-relaxed">
-            Expenditure estimates your true daily burn from logged intake and smoothed EMA weight
-            trend. The shaded Flux Range narrows as logging consistency increases.
-          </div>
         )}
+        {subScreen === 'expenditure' && (
+          <button
+            type="button"
+            onClick={() => setShowInfoTip((v) => !v)}
+            aria-label="About daily burn"
+            aria-pressed={showInfoTip}
+            className="mf-press mf-chip mf-chip-icon"
+          >
+            <CircleHelp className="w-[18px] h-[18px]" />
+          </button>
+        )}
+        {subScreen === 'nutrition' && (
+          <button
+            type="button"
+            onClick={onQuickLogFood}
+            aria-label="Log food"
+            className="mf-press mf-chip mf-chip-icon"
+          >
+            <Plus className="w-5 h-5" />
+          </button>
+        )}
+      </DetailHeader>
 
-        {/* Sub-screen Hero Metrics & Chart */}
-        {subScreen === 'weight_trend' && (
-          <>
-            <div className="px-1">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <div className="text-[13px] text-ink-dim">Average</div>
-                  <div className="text-[28px] font-bold nums text-ink leading-tight mt-0.5">
-                    {averageWeightDisp}{' '}
-                    <span className="text-[15px] font-normal text-ink-dim">{unitLbl}</span>
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[13px] text-ink-dim">Difference</div>
-                  <div className="text-[28px] font-bold nums text-ink leading-tight mt-0.5">
-                    {diffWeightDisp > 0 ? `+${diffWeightDisp}` : diffWeightDisp}{' '}
-                    <span className="text-[15px] font-normal text-ink-dim">{unitLbl}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="text-[13px] text-ink-dim mt-1">
-                {firstLabel} – {lastLabel}
-              </div>
-            </div>
+      <div className="pb-9">
+        <div className="px-5 pt-3">
+          <SegmentedControl<AnalyticsSubScreen>
+            fullWidth
+            size="sm"
+            value={subScreen}
+            onChange={(next) => {
+              setSubScreen(next);
+              setShowInfoTip(false);
+            }}
+            options={[
+              { value: 'weight_trend', label: 'Weight' },
+              { value: 'expenditure', label: 'Burn' },
+              { value: 'nutrition', label: 'Food' },
+            ]}
+          />
+          <div className="mt-7 flex items-baseline gap-2.5">
+            <span className="mf-hero nums text-[68px] max-[359px]:text-[56px]">{hero.number}</span>
+            <span className="text-[18px] text-ink-dim">{hero.unit}</span>
+          </div>
+          <p className="mt-2 text-[16px] text-ink-dim nums leading-snug">{hero.note}</p>
+          {showInfoTip && subScreen === 'expenditure' && (
+            <p className="mt-4 text-[15px] text-ink-soft leading-[1.45] mf-card-enter">
+              Your daily burn is worked out from what you eat and how your weight moves. The lighter
+              band is how sure the number is: it gets thinner the more you log.
+            </p>
+          )}
+        </div>
 
+        <div key={subScreen} className="mt-4">
+          {subScreen === 'weight_trend' && (
             <InteractiveTelemetryChart
               data={aggregatedWeightData}
-              height={210}
+              height={230}
               mode="line"
               primaryColor="var(--color-trend)"
-              secondaryColor="var(--color-scale-raw)"
-              primaryLabel="Trend Weight"
-              secondaryLabel="Scale Weight"
+              secondaryColor="var(--color-ink)"
+              primaryLabel="Trend weight"
+              secondaryLabel="Scale"
               unit={` ${unitLbl}`}
-              hollowNodes
               secondaryAsLine
               yAxisRight
               yAxisPaddingMode={yAxisMode}
             />
-          </>
-        )}
-
-        {subScreen === 'expenditure' && (
-          <>
-            <div className="flex flex-wrap items-center gap-4 px-1 text-[12.5px] text-ink-soft">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-3.5 h-2.5 rounded-sm bg-expenditure/25 border border-expenditure/50" />
-                <span>Flux Range</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full border-2 border-expenditure bg-canvas-alt" />
-                <span>Updating</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 border border-expenditure bg-canvas-alt" />
-                <span>Holding</span>
-              </span>
-            </div>
-
-            <div className="px-1">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <div className="text-[13px] text-ink-dim">Average</div>
-                  <div className="text-[28px] font-bold nums text-ink leading-tight mt-0.5">
-                    {avgTdee.toLocaleString()}{' '}
-                    <span className="text-[15px] font-normal text-ink-dim">kcal</span>
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[13px] text-ink-dim">Difference</div>
-                  <div className="text-[28px] font-bold nums text-ink leading-tight mt-0.5">
-                    {diffTdee > 0 ? `+${diffTdee}` : diffTdee}{' '}
-                    <span className="text-[15px] font-normal text-ink-dim">kcal</span>
-                  </div>
-                </div>
-              </div>
-              <div className="text-[13px] text-ink-dim mt-1">
-                {firstLabel} – {lastLabel}
-              </div>
-            </div>
-
+          )}
+          {subScreen === 'expenditure' && (
             <InteractiveTelemetryChart
               data={aggregatedTdeeData}
-              height={210}
+              height={230}
               mode="line"
               primaryColor="var(--color-expenditure)"
-              primaryLabel="Expenditure"
-              unit=" kcal"
-              hollowNodes
+              primaryLabel="Daily burn"
+              unit=" calories"
               showConfidenceBand
               yAxisRight
             />
-          </>
-        )}
+          )}
+          {subScreen === 'nutrition' && <NutritionStackedChart data={stackedNutrition} height={230} />}
+        </div>
 
-        {subScreen === 'nutrition' && (
-          <>
-            <div className="flex flex-wrap items-center gap-4 px-1 text-[12.5px] text-ink-soft">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-calories" />
-                <span>Calories</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-protein" />
-                <span>Protein</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-fat" />
-                <span>Fat</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-carbs" />
-                <span>Carbs</span>
-              </span>
+        <div className="px-5">
+          <p className="mt-3 text-[14px] text-ink-dim">
+            {subScreen === 'weight_trend' && 'The rock is your trend. The thin line is the scale.'}
+            {subScreen === 'expenditure' && 'The lighter band shows how sure the number is.'}
+          </p>
+          {subScreen === 'nutrition' && <MacroKey />}
+          <div className="mt-5 flex items-center gap-2">
+            <div className="flex-1 min-w-0">
+              <SegmentedControl<RangeKey>
+                fullWidth
+                size="sm"
+                value={range}
+                onChange={setRange}
+                options={[
+                  { value: '1w', label: '1W' },
+                  { value: '1m', label: '1M' },
+                  { value: '3m', label: '3M' },
+                  { value: '6m', label: '6M' },
+                  { value: '1y', label: '1Y' },
+                  { value: 'all', label: 'All' },
+                ]}
+              />
             </div>
-
-            <div className="px-1">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <div className="text-[13px] text-ink-dim">Average Calories</div>
-                  <div className="text-[28px] font-bold nums text-ink leading-tight mt-0.5">
-                    {summaryStats.avgCalories.toLocaleString()}{' '}
-                    <span className="text-[15px] font-normal text-ink-dim">kcal</span>
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[13px] text-ink-dim">Average Protein</div>
-                  <div className="text-[28px] font-bold nums text-ink leading-tight mt-0.5">
-                    {summaryStats.avgProtein}{' '}
-                    <span className="text-[15px] font-normal text-ink-dim">g</span>
-                  </div>
-                </div>
-              </div>
-              <div className="text-[13px] text-ink-dim mt-1">
-                {firstLabel} – {lastLabel}
-              </div>
-            </div>
-
-            <NutritionStackedChart data={stackedNutrition} height={210} />
-          </>
-        )}
-
-        {/* Shared Footer: Range Selector + Chart Averaging Trigger */}
-        <div className="flex items-center gap-2">
-          <div className="flex-1 min-w-0">
-            <SegmentedControl<RangeKey>
-              fullWidth
-              size="sm"
-              value={range}
-              onChange={setRange}
-              options={[
-                { value: '1w', label: '1W' },
-                { value: '1m', label: '1M' },
-                { value: '3m', label: '3M' },
-                { value: '6m', label: '6M' },
-                { value: '1y', label: '1Y' },
-                { value: 'all', label: 'All' },
-              ]}
-            />
+            <button
+              type="button"
+              onClick={() => setAveragingSheetOpen(true)}
+              aria-label={`Smooth the chart, now ${averaging}`}
+              className="mf-press mf-chip px-3 h-11 capitalize"
+            >
+              {averaging}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setAveragingSheetOpen(true)}
-            aria-label="Chart averaging"
-            className="mf-press h-9 px-3 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-bold text-ink inline-flex items-center gap-1 cursor-pointer shrink-0"
-          >
-            <span>{AVG_CODE[averaging]}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-ink-dim" aria-hidden="true" />
-          </button>
         </div>
       </div>
 
-      {/* Lower Deep Dark Section */}
-      <div className="flex-1 bg-deep border-t border-hairline px-4 pt-4 pb-6 space-y-4">
-        {subScreen === 'weight_trend' && (
-          <>
-            <div className="py-3 px-4 rounded-xl bg-surface-1 border border-hairline flex items-center justify-center gap-6 text-[13px] text-ink">
-              <span className="inline-flex items-center gap-2">
-                <span className="w-4 h-[2px] bg-scale-raw rounded-full" />
-                <span>Scale Weight</span>
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full border-2 border-trend bg-surface-1" />
-                <span>Trend Weight</span>
-              </span>
-            </div>
-
-            <h2 className="text-[19px] font-bold text-ink px-0.5 pt-1">Insights &amp; Data</h2>
-
-            <DailyBriefingCard compact />
+      {subScreen === 'weight_trend' && (
+        <>
+          <Ground tone="surface-2" seed={1.2} label="Forecast">
             <TrendForecastCard />
+          </Ground>
+          <Ground tone="surface-1" seed={2.7} label="Today in short">
+            <DailyBriefingCard />
+          </Ground>
+          <Ground tone="canvas-alt" seed={4} label="Overall score">
             <BodyHealthScoreCard />
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-2xl bg-surface-1 border border-hairline">
-                <div className="text-[12px] text-ink-dim">Average Calories</div>
-                <div className="text-[20px] font-bold nums text-calories mt-1">
-                  {summaryStats.avgCalories.toLocaleString()} kcal
-                </div>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-surface-1 border border-hairline">
-                <div className="text-[12px] text-ink-dim">Average Protein</div>
-                <div className="text-[20px] font-bold nums text-protein mt-1">
-                  {summaryStats.avgProtein} g/day
-                </div>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-[15px] font-semibold text-ink">Expenditure vs. Volume</div>
-                  <div className="text-[12px] text-ink-dim">
-                    TDEE {latestTdee.toLocaleString()} kcal •{' '}
-                    {formatVolume(summaryStats.totalVolumeKg, unitSystem)}
-                  </div>
-                </div>
-              </div>
-              <InteractiveTelemetryChart
-                data={expVolumeData}
-                height={175}
-                mode="combo"
-                primaryColor="var(--color-expenditure)"
-                barColor="var(--color-trend)"
-                primaryLabel="TDEE"
-                barLabel="Volume"
-                unit=" kcal"
-                secondaryUnit={` ${unitLbl}`}
-                hollowNodes
-                yAxisRight
-              />
-            </div>
-
-            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-[15px] font-semibold text-ink">Strength e1RM Curve</div>
+          </Ground>
+          <Ground tone="deep" seed={5.4} last title="More charts">
+            <Rows>
+              <FoldRow
+                title="Strength"
+                detail="Estimated best single, by lift"
+                value={e1rmData.length ? `${e1rmData[e1rmData.length - 1].primary} ${unitLbl}` : undefined}
+              >
                 {loggedExercises.length > 0 && (
                   <select
                     value={selectedLiftId}
                     onChange={(e) => setSelectedLiftId(e.target.value)}
                     aria-label="Select exercise"
-                    className="h-9 px-2.5 rounded-lg bg-surface-inset border border-edge text-[12px] text-ink max-w-[165px]"
+                    className="mf-field w-full mb-4"
                   >
                     {loggedExercises.map((o) => (
                       <option key={o.id} value={o.id}>
@@ -635,129 +491,94 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
                     ))}
                   </select>
                 )}
-              </div>
-              <InteractiveTelemetryChart
-                data={e1rmData}
-                height={170}
-                mode="line"
-                primaryColor="var(--color-fat)"
-                primaryLabel="e1RM"
-                unit={` ${unitLbl}`}
-                hollowNodes
-                yAxisRight
-                emptyMessage="Log workouts to chart Epley e1RM progression."
-              />
-            </div>
+                <div className="-mx-5">
+                  <InteractiveTelemetryChart
+                    data={e1rmData}
+                    height={190}
+                    mode="line"
+                    primaryColor="var(--color-strength)"
+                    primaryLabel="Best single"
+                    unit={` ${unitLbl}`}
+                    yAxisRight
+                    emptyMessage="Finish a workout and your best lift shows up here."
+                  />
+                </div>
+              </FoldRow>
+              <FoldRow
+                title="Burn and lifting"
+                detail="Daily burn over the weight you lifted"
+                value={formatVolume(summaryStats.totalVolumeKg, unitSystem)}
+              >
+                <div className="-mx-5">
+                  <InteractiveTelemetryChart
+                    data={expVolumeData}
+                    height={190}
+                    mode="combo"
+                    primaryColor="var(--color-expenditure)"
+                    barColor="var(--color-strength)"
+                    primaryLabel="Daily burn"
+                    barLabel="Lifted"
+                    unit=" calories"
+                    secondaryUnit={` ${unitLbl}`}
+                    yAxisRight
+                  />
+                </div>
+              </FoldRow>
+              <FoldRow title="Vitamins and minerals" detail="Share of daily needs, last 14 days">
+                <div className="-mx-5">{nutrientChart}</div>
+              </FoldRow>
+            </Rows>
+          </Ground>
+        </>
+      )}
 
-            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
-              <div className="text-[15px] font-semibold text-ink">
-                84-Micronutrient DRI Coverage (%)
-              </div>
-              <InteractiveTelemetryChart
-                data={microTrendData}
-                height={165}
-                mode="bar"
-                primaryColor="var(--color-carbs)"
-                barColor="var(--color-carbs)"
-                primaryLabel="DRI"
-                barLabel="Coverage"
-                unit="%"
-                referenceLine={80}
-                referenceLabel="80% DRI"
-                yAxisRight
-              />
-            </div>
-          </>
-        )}
-
-        {subScreen === 'expenditure' && (
-          <>
-            <h2 className="text-[19px] font-bold text-ink px-0.5 pt-1">Insights &amp; Data</h2>
-            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
-              <div className="text-[16px] font-semibold text-ink">Expenditure Changes</div>
-              <div className="divide-y divide-hairline">
-                {expenditureChanges.map((row) => (
-                  <div
-                    key={row.label}
-                    className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <MiniExpenditureSparkline values={row.sparkValues} />
-                      <div className="min-w-0">
-                        <div className="text-[14px] font-semibold text-ink">{row.label}</div>
-                        <div className="text-[13px] text-ink-dim inline-flex items-center gap-1 capitalize">
-                          {row.direction === 'increase' && (
-                            <TrendingUp className="w-3.5 h-3.5 text-expenditure" aria-hidden="true" />
-                          )}
-                          {row.direction === 'decrease' && (
-                            <TrendingDown className="w-3.5 h-3.5 text-expenditure" aria-hidden="true" />
-                          )}
-                          {row.direction === 'steady' && (
-                            <Minus className="w-3.5 h-3.5 text-ink-dim" aria-hidden="true" />
-                          )}
-                          <span>{row.direction}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-[14px] font-bold nums text-ink shrink-0">
-                      {row.deltaKcal > 0 ? `+${row.deltaKcal}` : row.deltaKcal} kcal
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
+      {subScreen === 'expenditure' && (
+        <>
+          <Ground tone="surface-2" seed={1.8} title="How it changed">
+            <Rows>
+              {expenditureChanges.map((row) => (
+                <Row
+                  key={row.label}
+                  title={row.label}
+                  detail={row.direction === 'steady' ? 'Steady' : row.direction === 'increase' ? 'Going up' : 'Going down'}
+                  graphic={<Ridge values={row.sparkValues} color="expenditure" className="w-16 h-10" />}
+                  value={row.deltaKcal > 0 ? `+${row.deltaKcal}` : `${row.deltaKcal}`.replace('-', '−')}
+                />
+              ))}
+            </Rows>
+          </Ground>
+          <Ground tone="deep" seed={4.4} last label="Forecast">
             <TrendForecastCard />
-          </>
-        )}
+          </Ground>
+        </>
+      )}
 
-        {subScreen === 'nutrition' && (
-          <>
-            <h2 className="text-[19px] font-bold text-ink px-0.5 pt-1">Insights &amp; Data</h2>
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="p-3 rounded-2xl bg-surface-1 border border-hairline">
-                <div className="text-[12px] text-ink-dim">Avg Protein</div>
-                <div className="text-[18px] font-bold nums text-protein mt-0.5">
-                  {summaryStats.avgProtein} g
-                </div>
-              </div>
-              <div className="p-3 rounded-2xl bg-surface-1 border border-hairline">
-                <div className="text-[12px] text-ink-dim">Avg Fat</div>
-                <div className="text-[18px] font-bold nums text-fat mt-0.5">
-                  {summaryStats.avgFat} g
-                </div>
-              </div>
-              <div className="p-3 rounded-2xl bg-surface-1 border border-hairline">
-                <div className="text-[12px] text-ink-dim">Avg Carbs</div>
-                <div className="text-[18px] font-bold nums text-carbs mt-0.5">
-                  {summaryStats.avgCarbs} g
-                </div>
-              </div>
-            </div>
-
-            <DailyBriefingCard compact />
-
-            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
-              <div className="text-[15px] font-semibold text-ink">
-                84-Micronutrient DRI Coverage (%)
-              </div>
-              <InteractiveTelemetryChart
-                data={microTrendData}
-                height={165}
-                mode="bar"
-                primaryColor="var(--color-carbs)"
-                barColor="var(--color-carbs)"
-                primaryLabel="DRI"
-                barLabel="Coverage"
-                unit="%"
-                referenceLine={80}
-                referenceLabel="80% DRI"
-                yAxisRight
-              />
-            </div>
-          </>
-        )}
-      </div>
+      {subScreen === 'nutrition' && (
+        <>
+          <Ground tone="surface-2" seed={0.7} title="Average day">
+            <MacroFigures
+              figures={[
+                { id: 'protein', eaten: summaryStats.avgProtein, goal: userDoc.macroTargets.proteinG },
+                { id: 'fat', eaten: summaryStats.avgFat, goal: userDoc.macroTargets.fatG },
+                { id: 'carbs', eaten: summaryStats.avgCarbs, goal: userDoc.macroTargets.carbsG },
+              ]}
+            />
+          </Ground>
+          <Ground tone="surface-1" seed={3.1} label="Today in short">
+            <DailyBriefingCard />
+          </Ground>
+          <Ground
+            tone="deep"
+            seed={5}
+            last
+            title="Vitamins and minerals"
+            subtitle="Share of your daily needs, last 14 days"
+            bleed
+          >
+            {nutrientChart}
+          </Ground>
+        </>
+      )}
 
       <ChartAveragingSheet
         open={averagingSheetOpen}

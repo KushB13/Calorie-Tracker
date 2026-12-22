@@ -1,5 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Dumbbell, Pencil, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
+import { Pencil, Search, Trash2 } from 'lucide-react';
+import { Crest } from '@/components/strata/Ground';
+import { Row, Rows } from '@/components/strata/Rows';
+import { InvertedToggleSwitch } from '@/components/ui/InvertedToggleSwitch';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import {
   EXERCISE_LIBRARY,
@@ -36,7 +39,7 @@ const EQUIPMENT_CHOICES: { id: EquipmentId; label: string }[] = [
   { id: 'dumbbells', label: 'Dumbbells' },
   { id: 'adjustable_bench', label: 'Bench' },
   { id: 'cables_machines', label: 'Cables' },
-  { id: 'pullup_bar', label: 'Pull-Up Bar' },
+  { id: 'pullup_bar', label: 'Pull-up bar' },
   { id: 'kettlebell', label: 'Kettlebell' },
   { id: 'resistance_bands', label: 'Bands' },
   { id: 'bodyweight', label: 'Bodyweight' },
@@ -184,24 +187,19 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
     <BottomSheetModal
       open={open}
       onClose={onClose}
-      title={swapForExerciseId ? 'Smart Exercise Swap' : `Exercise Library (${allExercises.length})`}
+      title={swapForExerciseId ? 'Swap exercise' : 'Exercises'}
       subtitle={
         filterByGym
-          ? 'Filtered to equipment in your active Gym Profile'
-          : 'Showing full 126+ exercise library'
+          ? `${filtered.length} that fit your equipment`
+          : `${filtered.length} of ${allExercises.length}`
       }
-      maxWidthClass="md:max-w-2xl"
     >
-      <div className="space-y-3.5">
-        {/* Smart Swap Recommendations */}
+      <div className="space-y-5">
         {smartSwaps.length > 0 && (
-          <div className="p-3 rounded-2xl bg-goal/70 border border-trend/35 space-y-2">
-            <div className="flex items-center gap-1.5 text-[12px] font-semibold text-trend">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Recommended Pattern &amp; Muscle Matches</span>
-            </div>
-            <div className="grid grid-cols-1 gap-2">
-              {smartSwaps.map((ex) => (
+          <section aria-label="Closest matches">
+            <h3 className="text-[16px] font-semibold text-ink">Closest matches</h3>
+            <div className="-mx-5 mt-5">
+              {smartSwaps.map((ex, i) => (
                 <button
                   key={ex.id}
                   type="button"
@@ -209,99 +207,77 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                     onSelectExercise(ex);
                     onClose();
                   }}
-                  className="p-2.5 rounded-xl bg-canvas hover:bg-surface-2 border border-edge text-left cursor-pointer transition-colors"
+                  className={`relative block w-full px-5 pt-1.5 pb-5 text-left text-on-ink cursor-pointer active:!transform-none ${
+                    i % 2 ? 'bg-strength-alt' : 'bg-strength'
+                  }`}
                 >
-                  <div className="text-[13px] font-medium text-ink">{ex.name}</div>
-                  <div className="text-[12px] text-ink-dim capitalize">
-                    {ex.primaryMuscle} • {ex.movementPattern} • {ex.defaultRepRange[0]}–
-                    {ex.defaultRepRange[1]} reps
-                  </div>
+                  <Crest tone={i % 2 ? 'strength-alt' : 'strength'} seed={i * 1.6 + 0.8} height={14} />
+                  <span className="block text-[17px] font-bold leading-snug">{ex.name}</span>
+                  <span className="block text-[14px] font-medium">
+                    {ex.primaryMuscle}, {ex.defaultRepRange[0]} to {ex.defaultRepRange[1]} reps
+                  </span>
                 </button>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
-        {/* Search + Gym Filter + Custom Toggle */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[160px]">
-            <Search className="w-4 h-4 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="space-y-3">
+          <div className="relative">
+            <Search
+              className="w-[18px] h-[18px] text-ink-dim absolute left-4 top-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            />
             <input
               type="text"
-              placeholder="Search exercises..."
+              aria-label="Search exercises"
+              placeholder="Search exercises"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inset border border-edge text-[13px] text-ink placeholder:text-ink-faint"
+              className="mf-field w-full !pl-11"
             />
           </div>
-          <button
-            type="button"
-            onClick={() => setFilterByGym((v) => !v)}
-            className={`h-10 px-3 rounded-xl border text-[12px] font-medium cursor-pointer transition-colors ${
-              filterByGym
-                ? 'bg-ink border-ink text-on-ink font-semibold'
-                : 'bg-surface-inset border-edge text-ink-dim'
-            }`}
-          >
-            {filterByGym ? 'Gym Gear' : 'All Gear'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (showCustomForm && editingExerciseId) {
+          <div className="flex gap-2">
+            <button
+              type="button"
+              aria-pressed={filterByGym}
+              onClick={() => setFilterByGym((v) => !v)}
+              className="mf-press mf-chip flex-1"
+            >
+              Fits my gym
+            </button>
+            <button
+              type="button"
+              aria-expanded={showCustomForm}
+              onClick={() => {
+                const closing = showCustomForm;
                 resetCustomForm();
-                setShowCustomForm(false);
-              } else {
-                resetCustomForm();
-                setShowCustomForm((v) => !v);
-              }
-            }}
-            className="h-10 px-3 rounded-xl bg-surface-inset hover:bg-surface-2 border border-edge text-[12px] text-calories inline-flex items-center gap-1 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Custom</span>
-          </button>
+                setShowCustomForm(!closing);
+              }}
+              className="mf-press mf-chip flex-1"
+            >
+              {showCustomForm ? 'Cancel' : 'Make your own'}
+            </button>
+          </div>
         </div>
 
-        {/* Custom Exercise Form */}
         {showCustomForm && (
-          <form
-            onSubmit={handleSaveCustom}
-            className="p-3.5 rounded-xl bg-surface-inset border border-edge space-y-3"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="type-micro-label text-calories">
-                {editingExerciseId ? 'Edit custom exercise' : 'New custom exercise'}
-              </div>
-              {editingExerciseId && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    resetCustomForm();
-                    setShowCustomForm(false);
-                  }}
-                  className="min-h-[36px] px-2.5 text-[12.5px] text-ink-dim hover:text-ink cursor-pointer"
-                >
-                  Cancel
-                </button>
-              )}
-            </div>
-
+          <form onSubmit={handleSaveCustom} className="space-y-4 mf-card-enter">
+            <h3 className="mf-bed-title">{editingExerciseId ? 'Edit your exercise' : 'Your own exercise'}</h3>
             <input
               type="text"
-              placeholder="Exercise Name (e.g. Cable Y-Raise)"
+              placeholder="Name, like Cable Y raise"
               aria-label="Custom exercise name"
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
-              className="w-full h-10 px-3 rounded-lg bg-canvas border border-edge text-[13px] text-ink placeholder:text-ink-faint"
+              className="mf-field w-full"
             />
-
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
               <select
                 aria-label="Primary muscle"
                 value={customMuscle}
                 onChange={(e) => setCustomMuscle(e.target.value as MuscleGroup)}
-                className="h-9 px-2.5 rounded-lg bg-canvas border border-edge text-[12px] text-ink capitalize"
+                className="mf-field w-full"
               >
                 {MUSCLE_FILTERS.filter((m) => m.id !== 'all').map((m) => (
                   <option key={m.id} value={m.id}>
@@ -313,7 +289,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 aria-label="Movement pattern"
                 value={customPattern}
                 onChange={(e) => setCustomPattern(e.target.value as MovementPattern)}
-                className="h-9 px-2.5 rounded-lg bg-canvas border border-edge text-[12px] text-ink capitalize"
+                className="mf-field w-full capitalize"
               >
                 {(['push', 'pull', 'squat', 'hinge', 'carry', 'core'] as const).map((p) => (
                   <option key={p} value={p}>
@@ -322,200 +298,170 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 ))}
               </select>
             </div>
-
-            {/* Equipment Multi-Select */}
-            <div className="space-y-1.5">
-              <div className="text-[12px] font-semibold text-ink-dim">
-                Equipment
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {EQUIPMENT_CHOICES.map((eq) => {
-                  const selected = customEquipment.includes(eq.id);
-                  return (
-                    <button
-                      key={eq.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggleEquipmentChip(eq.id)}
-                      className={`px-3 py-1.5 min-h-[36px] rounded-full text-[12.5px] font-medium cursor-pointer border transition-colors ${
-                        selected
-                          ? 'bg-ink border-ink text-on-ink font-semibold'
-                          : 'bg-canvas border-edge text-ink-dim hover:text-ink'
-                      }`}
-                    >
-                      {eq.label}
-                    </button>
-                  );
-                })}
+            <div>
+              <h4 className="mb-2 text-[14px] text-ink-dim">What you need for it</h4>
+              <div className="flex flex-wrap gap-2">
+                {EQUIPMENT_CHOICES.map((eq) => (
+                  <button
+                    key={eq.id}
+                    type="button"
+                    aria-pressed={customEquipment.includes(eq.id)}
+                    onClick={() => toggleEquipmentChip(eq.id)}
+                    className="mf-press mf-chip"
+                  >
+                    {eq.label}
+                  </button>
+                ))}
               </div>
             </div>
-
-            {/* Rep Range + Rest Time */}
-            <div className="grid grid-cols-3 gap-2">
-              <label className="space-y-1">
-                <span className="block text-[12px] text-ink-dim">Min Reps</span>
+            <div className="grid grid-cols-3 gap-3">
+              <label>
+                <span className="block mb-1.5 text-[14px] text-ink-dim">Fewest reps</span>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={1}
                   max={50}
                   value={customMinReps}
                   onChange={(e) => setCustomMinReps(Math.max(1, Number(e.target.value) || 1))}
-                  className="w-full h-9 px-2.5 rounded-lg bg-canvas border border-edge nums text-[13px] text-ink"
+                  className="mf-field w-full nums"
                 />
               </label>
-              <label className="space-y-1">
-                <span className="block text-[12px] text-ink-dim">Max Reps</span>
+              <label>
+                <span className="block mb-1.5 text-[14px] text-ink-dim">Most reps</span>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={1}
                   max={60}
                   value={customMaxReps}
                   onChange={(e) => setCustomMaxReps(Math.max(1, Number(e.target.value) || 1))}
-                  className="w-full h-9 px-2.5 rounded-lg bg-canvas border border-edge nums text-[13px] text-ink"
+                  className="mf-field w-full nums"
                 />
               </label>
-              <label className="space-y-1">
-                <span className="block text-[12px] text-ink-dim">Rest (s)</span>
+              <label>
+                <span className="block mb-1.5 text-[14px] text-ink-dim">Rest (sec)</span>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={15}
                   max={600}
                   value={customRestSec}
                   onChange={(e) => setCustomRestSec(Math.max(15, Number(e.target.value) || 90))}
-                  className="w-full h-9 px-2.5 rounded-lg bg-canvas border border-edge nums text-[13px] text-ink"
+                  className="mf-field w-full nums"
                 />
               </label>
             </div>
-
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-4 gap-2">
               {REST_PRESETS.map((sec) => (
                 <button
                   key={sec}
                   type="button"
+                  aria-pressed={customRestSec === sec}
                   onClick={() => setCustomRestSec(sec)}
-                  className={`px-3 py-1.5 min-h-[36px] rounded-full text-[12.5px] nums font-medium cursor-pointer border ${
-                    customRestSec === sec
-                      ? 'bg-ink border-ink text-on-ink font-semibold'
-                      : 'bg-canvas border-edge text-ink-dim hover:text-ink'
-                  }`}
+                  className="mf-press mf-chip px-0 nums"
                 >
                   {sec}s
                 </button>
               ))}
             </div>
-
-            <label className="flex items-center justify-between px-3 py-2 rounded-lg bg-canvas border border-hairline cursor-pointer">
-              <span className="text-[12.5px] text-ink font-medium">Compound Movement</span>
-              <input
-                type="checkbox"
-                checked={customIsCompound}
-                onChange={(e) => setCustomIsCompound(e.target.checked)}
-                className="w-4 h-4 accent-white rounded cursor-pointer"
-              />
-            </label>
-
+            <Row
+              title="Works more than one joint"
+              detail="Like squats, presses and rows"
+              action={
+                <InvertedToggleSwitch
+                  checked={customIsCompound}
+                  label="Works more than one joint"
+                  onChange={() => setCustomIsCompound(!customIsCompound)}
+                />
+              }
+            />
             <input
               type="text"
-              placeholder="Coaching cues (optional)"
+              placeholder="Notes on form (optional)"
               aria-label="Coaching cues"
               value={customCues}
               onChange={(e) => setCustomCues(e.target.value)}
-              className="w-full h-9 px-3 rounded-lg bg-canvas border border-edge text-[12.5px] text-ink placeholder:text-ink-faint"
+              className="mf-field w-full"
             />
-
-            <button
-              type="submit"
-              className="w-full h-10 mf-btn-white text-[13px] cursor-pointer"
-            >
-              {editingExerciseId ? 'Save Changes' : 'Save & Add Exercise'}
+            <button type="submit" className="mf-press mf-btn-white w-full h-[52px]">
+              {editingExerciseId ? 'Save changes' : 'Save and add'}
             </button>
           </form>
         )}
 
-        {/* Muscle Filter Pills */}
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
+        <div className="-mx-5 px-5 flex gap-2 overflow-x-auto no-scrollbar">
           {MUSCLE_FILTERS.map((m) => (
             <button
               key={m.id}
               type="button"
+              aria-pressed={muscle === m.id}
               onClick={() => setMuscle(m.id)}
-              className={`shrink-0 px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
-                muscle === m.id
-                  ? 'bg-ink text-on-ink font-semibold'
-                  : 'bg-surface-inset text-ink-dim hover:text-ink'
-              }`}
+              className="mf-press mf-chip shrink-0"
             >
               {m.label}
             </button>
           ))}
         </div>
 
-        {/* Exercise List */}
-        <div className="max-h-[340px] overflow-y-auto space-y-1.5 pr-1">
-          {filtered.map((ex) => (
-            <div
-              key={ex.id}
-              className="p-2.5 rounded-xl bg-surface-inset hover:bg-surface-2 border border-hairline flex items-center justify-between gap-2 transition-colors"
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectExercise(ex);
-                  onClose();
-                }}
-                className="min-w-0 flex-1 text-left cursor-pointer"
-              >
-                <div className="type-row-title truncate flex items-center gap-1.5">
-                  <span className="truncate">{ex.name}</span>
-                  {ex.isCustom && (
-                    <span className="px-2 py-0.5 rounded-full bg-calories/20 text-calories text-[12px] font-medium shrink-0">
-                      Custom
+        {filtered.length === 0 ? (
+          <p className="py-6 text-[15px] text-ink-dim">
+            Nothing matches. Turn off “Fits my gym”, or make your own.
+          </p>
+        ) : (
+          <Rows>
+            {filtered.map((ex) => (
+              <div key={ex.id} className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectExercise(ex);
+                    onClose();
+                  }}
+                  className="min-w-0 flex-1 min-h-[64px] py-2.5 text-left cursor-pointer"
+                >
+                  <span className="block text-[16px] font-semibold text-ink leading-snug">{ex.name}</span>
+                  <span className="block mt-0.5 text-[14px] text-ink-dim leading-snug">
+                    <span className="inline-block first-letter:uppercase">
+                      {[ex.primaryMuscle, ...ex.secondaryMuscles].join(', ')}
                     </span>
-                  )}
-                </div>
-                <div className="text-[12px] text-ink-dim capitalize">
-                  {ex.primaryMuscle}
-                  {ex.secondaryMuscles.length > 0 ? ` (+${ex.secondaryMuscles.join(', ')})` : ''} •{' '}
-                  {ex.movementPattern} • {ex.defaultRepRange[0]}–{ex.defaultRepRange[1]}r
-                </div>
-              </button>
-
-              {ex.isCustom ? (
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleEditCustom(ex)}
-                    aria-label={`Edit ${ex.name}`}
-                    className="w-9 h-9 rounded-full bg-surface-3 hover:bg-edge-strong text-ink flex items-center justify-center cursor-pointer"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      deleteCustomExercise(ex.id);
-                      if (editingExerciseId === ex.id) {
-                        resetCustomForm();
-                        setShowCustomForm(false);
-                      }
-                    }}
-                    aria-label={`Delete ${ex.name}`}
-                    className="w-9 h-9 rounded-full bg-surface-3 hover:bg-edge-strong text-ink-dim hover:text-ink flex items-center justify-center cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ) : (
-                <div className="shrink-0 flex items-center gap-2">
-                  <span className="text-[12px] nums text-trend">
-                    {ex.defaultRepRange[0]}–{ex.defaultRepRange[1]}r
+                    {ex.isCustom ? ', made by you' : ''}
                   </span>
-                  <Dumbbell className="w-3.5 h-3.5 text-ink-faint" />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+                </button>
+                {ex.isCustom ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleEditCustom(ex)}
+                      aria-label={`Edit ${ex.name}`}
+                      className="mf-press mf-chip mf-chip-icon"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        deleteCustomExercise(ex.id);
+                        if (editingExerciseId === ex.id) {
+                          resetCustomForm();
+                          setShowCustomForm(false);
+                        }
+                      }}
+                      aria-label={`Delete ${ex.name}`}
+                      className="mf-press mf-chip mf-chip-icon"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </>
+                ) : (
+                  <span className="shrink-0 text-[15px] font-semibold nums text-ink-dim">
+                    {ex.defaultRepRange[0]}–{ex.defaultRepRange[1]}
+                  </span>
+                )}
+              </div>
+            ))}
+          </Rows>
+        )}
       </div>
     </BottomSheetModal>
   );

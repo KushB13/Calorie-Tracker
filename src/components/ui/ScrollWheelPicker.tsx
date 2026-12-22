@@ -162,15 +162,13 @@ export function ScrollWheelPicker<T extends string | number = string | number>({
       onWheel={handleWheel}
       onKeyDown={handleKeyDown}
       style={{ touchAction: 'none' }}
-      className={`relative rounded-2xl bg-canvas-alt border transition-colors select-none overflow-hidden overscroll-none ${
-        dragging
-          ? 'border-ink/45 cursor-grabbing'
-          : 'border-hairline hover:border-edge-strong cursor-grab'
+      className={`relative select-none overflow-hidden overscroll-none ${
+        dragging ? 'cursor-grabbing' : 'cursor-grab'
       } ${compact ? 'py-1' : 'py-2'}`}
     >
       {/* Center Highlight Band */}
       <div
-        className="pointer-events-none absolute left-1.5 right-1.5 top-1/2 -translate-y-1/2 rounded-xl border-y border-edge-strong bg-surface-inset/75"
+        className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-[14px] bg-ink/12"
         style={{ height: ITEM_HEIGHT_PX }}
       />
 
@@ -199,12 +197,12 @@ export function ScrollWheelPicker<T extends string | number = string | number>({
               } ${
                 isCenter
                   ? compact
-                    ? 'text-[17px] font-semibold text-ink'
-                    : 'text-[20px] font-semibold text-ink'
+                    ? 'text-[19px] font-bold text-ink'
+                    : 'text-[24px] font-bold text-ink'
                   : Math.abs(offset) === 1
                     ? compact
-                      ? 'text-[14px] text-ink-faint'
-                      : 'text-[16px] text-ink-faint'
+                      ? 'text-[15px] text-ink-dim'
+                      : 'text-[17px] text-ink-faint'
                     : compact
                       ? 'text-[12px] text-ink-faint'
                       : 'text-[14px] text-ink-faint'

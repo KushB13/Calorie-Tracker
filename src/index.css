@@ -27,7 +27,7 @@
     box-shadow: 0 0 0 2px var(--border-focus);
   }
 
-  /* Global tactile press detent for every button (docs/design.md §5.1) */
+  /* Global tactile press detent for every button (docs/design.md) */
   button:not(:disabled) {
     transition-property: transform, translate, scale, rotate, background-color, border-color,
       color, opacity;
@@ -58,12 +58,89 @@
   }
 }
 
-/* Screen titles and headline numbers: the wide, heavy cut of Mona Sans */
-.mf-display-title {
-  font-stretch: 116%;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  color: var(--color-ink);
+@layer components {
+  /* The one big number or name a screen is about */
+  .mf-hero {
+    font-stretch: 118%;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 0.92;
+    color: var(--color-ink);
+  }
+
+  /* Heading of a ground section */
+  .mf-bed-title {
+    font-size: 22px;
+    line-height: 1.15;
+    font-stretch: 114%;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    color: var(--color-ink);
+  }
+
+  /* Quiet button that works on every ground tone */
+  .mf-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--color-ink) 11%, transparent);
+    color: var(--color-ink);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .mf-chip:hover {
+    background-color: color-mix(in srgb, var(--color-ink) 17%, transparent);
+  }
+  .mf-chip[aria-pressed='true'],
+  .mf-chip[aria-selected='true'] {
+    background-color: var(--color-ink);
+    color: var(--color-on-ink);
+  }
+  /* Every text, number and date field */
+  .mf-field {
+    height: 48px;
+    padding: 0 14px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-edge-strong);
+    background-color: color-mix(in srgb, var(--color-shade) 30%, transparent);
+    color: var(--color-ink);
+    font-size: 16px;
+  }
+  .mf-field::placeholder {
+    color: var(--color-ink-faint);
+  }
+  textarea.mf-field {
+    height: auto;
+    padding: 12px 14px;
+    line-height: 1.45;
+  }
+
+  /* A chip that opens the phone's own picker */
+  .mf-select {
+    appearance: none;
+    padding-right: 34px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--color-ink) 50%),
+      linear-gradient(-45deg, transparent 50%, var(--color-ink) 50%);
+    background-position: right 19px center, right 14px center;
+    background-size: 5.5px 5.5px;
+    background-repeat: no-repeat;
+  }
+  .mf-select option {
+    background-color: var(--color-surface-1);
+    color: var(--color-ink);
+  }
+
+  .mf-chip-icon {
+    width: 40px;
+    padding: 0;
+    flex: none;
+  }
 }
 
 /* Numbers people read. Mona Sans's fixed-width digits have slab 1s and slashed 0s, which look
@@ -76,39 +153,9 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-.type-card-title {
-  font-size: 17px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  color: var(--color-ink);
-}
-
-.type-row-title {
-  font-size: 16px;
-  font-weight: 550;
-  color: var(--color-ink);
-}
-
 .type-subtext {
   font-size: 14px;
   color: var(--color-ink-dim);
-}
-
-.type-micro-label {
-  font-size: 13px;
-  font-weight: 550;
-  color: var(--color-ink-dim);
-}
-
-.obsidian-glass {
-  background: var(--bg-glass);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-}
-
-.obsidian-card {
-  background-color: var(--color-surface-1);
-  border-radius: var(--radius-card);
 }
 
 .mf-btn-white {
@@ -227,17 +274,6 @@
   }
 }
 
-@keyframes barGrowY {
-  from {
-    transform: scaleY(0.15);
-    opacity: 0.4;
-  }
-  to {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-}
-
 @keyframes checkInHalo {
   0% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ink) 28%, transparent);
@@ -272,6 +308,21 @@
 @keyframes strataRise {
   from {
     transform: translateY(100%);
+  }
+}
+
+/* One layer pouring in: it starts tucked under the layer below and rises to its place */
+@keyframes layerPour {
+  from {
+    transform: translateY(var(--from, 100%));
+  }
+}
+
+/* A dotted suggestion settling on top of the day */
+@keyframes ghostSettle {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
   }
 }
 
@@ -332,11 +383,6 @@
   animation: bubblePop 0.22s var(--ease-out-snappy) backwards;
 }
 
-.mf-bar-grow {
-  transform-origin: bottom;
-  animation: barGrowY var(--dur-data) var(--ease-data-flow) var(--stagger, 0ms) both;
-}
-
 .mf-checkin-pulse {
   animation: checkInHalo 3.2s ease-in-out infinite;
 }
@@ -352,6 +398,14 @@
 
 .mf-strata-rise {
   animation: strataRise var(--dur-data) var(--ease-data-flow) backwards;
+}
+
+.mf-layer-pour {
+  animation: layerPour var(--dur-data) var(--ease-data-flow) var(--stagger, 0ms) backwards;
+}
+
+.mf-ghost-in {
+  animation: ghostSettle 420ms var(--ease-out-snappy) var(--stagger, 0ms) backwards;
 }
 
 .mf-layer-stack {
@@ -373,9 +427,10 @@
   .mf-rir-pop,
   .mf-card-enter,
   .mf-bubble-in,
-  .mf-bar-grow,
   .mf-checkin-pulse,
   .mf-strata-rise,
+  .mf-layer-pour,
+  .mf-ghost-in,
   .mf-layer-stack {
     animation: none !important;
   }

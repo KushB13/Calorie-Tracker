@@ -40,6 +40,11 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-037](#ll-037-a-new-screen-opens-halfway-down) | A new screen opens halfway down | UI |
+| [LL-036](#ll-036-short-sleep-does-not-slow-the-plan) | Short sleep does not slow the plan | Onboarding |
+| [LL-035](#ll-035-daily-burn-differs-between-screens) | Daily burn differs between screens | Analytics |
+| [LL-034](#ll-034-rest-timer-covers-the-workout-header) | Rest timer covers the workout header | Fitness |
+| [LL-033](#ll-033-start-workout-opens-the-wrong-session) | Start workout opens the wrong session | Fitness |
 | [LL-032](#ll-032-coach-says-done-but-todays-calories-dont-change) | Coach says done but today's calories don't change | AI |
 | [LL-031](#ll-031-coach-shows-different-calories-left-from-dashboard) | Coach shows different calories left from Dashboard | AI |
 | [LL-030](#ll-030-coach-chat-survives-signing-out) | Coach chat survives signing out | AI / Privacy |
@@ -75,6 +80,59 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-037: A new screen opens halfway down
+
+- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM)
+- **Area:** UI (`src/App.tsx`, `src/components/layout/useScreenScroll.ts`)
+- **Symptoms:** opening Trends from low down on Plan, or changing tab after scrolling, showed the
+  middle of the next screen. Tapping the current tab inside a deeper screen did nothing.
+- **Root cause:** all screens share the page's one scroll position and nothing reset it. The deeper
+  screen was only closed when the tab changed.
+- **Fix:** `useScreenScroll` starts each screen at its top and restores the tab's position on the way
+  back. The bottom bar always closes the deeper screen.
+- **How to spot it:** scroll down on Plan, open Weight trend, and look for its title.
+- **Prevention:** the browser test "a new screen starts at its top".
+
+## LL-036: Short sleep does not slow the plan
+
+- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM)
+- **Area:** Setup (`src/lib/onboardingEngine.ts`)
+- **Symptoms:** someone who answered that they sleep under 6 hours got the same pace of weight loss as everyone else, with no note about recovery.
+- **Root cause:** the question saves `<6`, but the plan compared it with `<6h`. The existing test used `<6h` too, so it passed.
+- **Fix:** the plan accepts both values.
+- **How to spot it:** answer "Under 6 hours" with a fast pace and low stress. The pace in the plan should be at most 0.65% a week.
+- **Prevention:** `onboardingEngine.test.ts` takes the answer from the question's own options instead of typing it in. Do the same for any test that depends on an option's value.
+
+## LL-035: Daily burn differs between screens
+
+- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM)
+- **Area:** Analytics (`src/components/analytics/AnalyticsScreen.tsx`)
+- **Symptoms:** Trends showed a slightly different daily burn from Today and Plan on the same day.
+- **Root cause:** Trends took the last point of the smoothed history, while the other screens called `computeAdaptiveTDEE` directly.
+- **Fix:** Trends makes the same call with the same 14 days for its main number. The history is only used for the chart.
+- **How to spot it:** compare "Daily burn" on Today with the number at the top of Trends, Burn.
+- **Prevention:** `strata.test.ts` checks that both screens show the same number.
+
+## LL-034: Rest timer covers the workout header
+
+- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM)
+- **Area:** Fitness (`src/components/layout/AppShell.tsx`)
+- **Symptoms:** while resting between sets, a floating timer sat on top of the elapsed time and the Finish button.
+- **Root cause:** the timer was pinned to the top of the screen, which the workout header also uses.
+- **Fix:** it is now a draining bar above the bottom bar, in the same block, so the two can't overlap.
+- **How to spot it:** finish a set and check that Finish can still be seen and tapped.
+- **Prevention:** the browser test "fitness covers cardio step save" checks that the timer is below the header.
+
+## LL-033: Start workout opens the wrong session
+
+- **Seen:** 2026-12-22 · Found during the redesign · Fixed in PR [#PRNUM](https://github.com/KushB13/Calorie-Tracker/pull/PRNUM)
+- **Area:** Fitness (`src/components/fitness/FitnessScreen.tsx`, `src/lib/fitnessEngine.ts`)
+- **Symptoms:** **Start workout** in the `+` menu always opened the first session of the plan, whatever day it was.
+- **Root cause:** it used `splitDays[0]`.
+- **Fix:** `pickPlannedDay` picks the session for today, or else the next one coming up. The Train screen uses it too, so both agree.
+- **How to spot it:** on a day whose session isn't the first in the plan, start from the `+` menu and check the name.
+- **Prevention:** `strata.test.ts` covers today, the next session, the weekend and plans without weekdays.
 
 ## LL-032: Coach says done but today's calories don't change
 

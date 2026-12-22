@@ -25,11 +25,12 @@ export const DEFAULT_DASHBOARD_CONFIG: DashboardConfig = {
     { id: 'macro_split', visible: true },
     { id: 'tape_measurements', visible: true },
     { id: 'strength_split', visible: true },
-    { id: 'micros_84', visible: true },
+    // Off to begin with: Today already has a vitamins and minerals section
+    { id: 'micros_84', visible: false },
     { id: 'energy_balance', visible: true },
   ],
   nutritionBars: [
-    { id: 'calories', visible: true, mode: 'consumed' },
+    { id: 'calories', visible: true, mode: 'remaining' },
     { id: 'protein', visible: true, mode: 'consumed' },
     { id: 'fat', visible: true, mode: 'consumed' },
     { id: 'carbs', visible: true, mode: 'consumed' },

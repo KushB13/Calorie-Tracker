@@ -168,12 +168,12 @@ describe('Active Workout Logger Parity (#24)', () => {
         onClose: () => {},
       })
     );
-    expect(detailHtml).toContain('Delete Workout');
+    expect(detailHtml).toContain('Delete workout');
 
     const cardioHtml = renderToStaticMarkup(
       React.createElement(CardioLoggerModal, { open: true, onClose: () => {} })
     );
-    expect(cardioHtml).toContain('Logged Cardio Sessions');
+    expect(cardioHtml).toContain('aria-label="Add cardio"');
 
     const libHtml = renderToStaticMarkup(
       React.createElement(ExerciseLibraryModal, {
@@ -183,6 +183,6 @@ describe('Active Workout Logger Parity (#24)', () => {
         onSelectExercise: () => {},
       })
     );
-    expect(libHtml).toContain('Exercise Library');
+    expect(libHtml).toContain('aria-label="Search exercises"');
   });
 });

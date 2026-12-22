@@ -22,7 +22,7 @@
 | **Client State** | Zustand 5 (`useAppStore`, `useCoachStore`, `useToastStore`) | Reactive in-memory workspace state + optimistic persistence |
 | **Backend / Auth / DB** | Firebase 11 (Auth + Cloud Firestore) | Google & Email/Password auth; offline-first Firestore with `persistentLocalCache` + `persistentMultipleTabManager` |
 | **Barcode Scanning** | `html5-qrcode` + native `BarcodeDetector` | Live camera barcode scanning |
-| **Icons** | Custom SVG (`ObsidianIcons`, `ObsidianLogo`) + `lucide-react` | Monochrome chrome and semantic duotone badges |
+| **Icons** | `lucide-react` + `CoachMark` | Quiet, single-colour icons |
 | **AI & Nutrition APIs** | Google Gemini REST (`generativelanguage.googleapis.com`), USDA FoodData Central, Open Food Facts | 3-channel AI coaching/parsing, lab-grade micronutrient lookup, barcode lookup |
 | **Testing & CI** | Vitest 3 (`src/__tests__/`) + Playwright (`e2e/smoke.spec.ts`) + GitHub Actions | Unit tests, typecheck, production build, Chromium smoke tests |
 | **Hosting** | Vercel (`vercel.json` disables auto Git builds; deployed only from GitHub Actions on `main`) | Production static hosting |
@@ -55,19 +55,22 @@ Calorie-Tracker/
 │   │   ├── AuthGate.tsx          # Google/Email Auth + Demo Sandbox entry + onboarding gate
 │   │   ├── analytics/            # AnalyticsScreen, BodyHealthScoreCard, TrendForecastCard
 │   │   ├── coach/                # CoachButton, CoachSheet, useCoachConversation, DayStrata, CoachTelemetryCard
-│   │   ├── fitness/              # FitnessScreen, ActiveWorkoutLogger, SplitArchitectModal, Readiness, etc.
-│   │   ├── hub/                  # HubScreen (Dashboard), DailyBriefingCard
-│   │   ├── layout/               # AppShell (bottom nav, toast, Food Log search bar), QuickActionDock
-│   │   ├── nutrition/            # NutritionScreen (Food Log), FoodLoggerSheet, BarcodeScanner, MicronutrientPanel, WeeklyCheckInModal, GapCloserModal
-│   │   ├── onboarding/           # OnboardingWizard, BlueprintSummary
-│   │   ├── profile/              # ProfileLabScreen (More/Profile), WeighInModal
-│   │   ├── strategy/             # StrategyScreen (Coached/Collaborative/Manual + Check-In ring)
-│   │   └── ui/                   # Reusable primitives (BottomSheetModal, HorizontalRulerDial, ScrollWheelPicker, InteractiveTelemetryChart, MacroRing, etc.)
+│   │   ├── fitness/              # FitnessScreen (Train), SessionStrata, MuscleSets, TrainingBlock, ActiveWorkoutLogger, etc.
+│   │   ├── hub/                  # HubScreen (Today), CustomizeDashboardScreen, NextLayerSheet, HabitGrains, MacroFigures
+│   │   ├── layout/               # AppShell (bottom bar, toast, rest timer, food search bar), QuickActionDock, ScreenHeader
+│   │   ├── nutrition/            # NutritionScreen (Food), FoodLoggerSheet, BarcodeScanner, MicronutrientPanel, WeeklyCheckInModal, GapCloserModal
+│   │   ├── onboarding/           # OnboardingWizard, ChoiceLayers, SetupLayers, BlueprintSummary
+│   │   ├── profile/              # ProfileLabScreen, WeighInModal
+│   │   ├── strata/               # The layer drawings every screen is made of: Ground, DayFace, StrataStream, WeekPlan, Rows, etc.
+│   │   ├── strategy/             # StrategyScreen (Plan), CheckInCountdownHero, GoalEditorModal
+│   │   └── ui/                   # Reusable primitives (BottomSheetModal, HorizontalRulerDial, ScrollWheelPicker, InteractiveTelemetryChart, SegmentedControl, etc.)
 │   ├── data/                     # Static datasets: exercises.ts (120+), micronutrients.ts (84 DRI), starterFoods.ts (60+ whole foods)
 │   ├── lib/                      # Pure domain engines & Firebase init (no UI)
 │   │   ├── adaptiveEngine.ts     # EMA trend weight (alpha=0.13) & rolling TDEE
 │   │   ├── buddyEngine.ts        # Coach offline replies and app map (name predates Coach)
 │   │   ├── strataEngine.ts       # Turns a day's food into the layers drawn on screen
+│   │   ├── strataShapes.ts       # The wave shapes every layer is drawn with
+│   │   ├── nextLayerEngine.ts    # Coach's next-meal idea, picked from the person's own past meals
 │   │   ├── coachActionExecutor.ts# Live plan read/write mutations + Undo snapshots
 │   │   ├── demoSeeder.ts         # 14-day realistic Demo Sandbox dataset generator
 │   │   ├── firebase.ts           # Firebase initialization + persistentLocalCache

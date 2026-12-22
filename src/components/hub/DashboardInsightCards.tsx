@@ -1,151 +1,94 @@
-import React from 'react';
-import { Footprints, Ruler } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { StrataStream, type StreamBand, type StreamDay } from '@/components/strata/StrataStream';
 import type {
   CloserLookMacroRow,
   StepsDayPoint,
   TapeMeasurementGroup,
 } from '@/lib/dashboardConfig';
-import { formatShortDate } from '@/utils/date';
+import { formatWeekdayShort } from '@/utils/date';
 
-export const Steps7DayCard: React.FC<{
+const STEP_BAND: StreamBand[] = [{ id: 'steps', color: 'expenditure' }];
+
+/** What opens under each "Your numbers" row on Today. */
+export const StepsDetail: React.FC<{
   days: StepsDayPoint[];
-  averageSteps: number;
   stepGoal: number;
   onLogSteps: () => void;
-}> = ({ days, averageSteps, stepGoal, onLogSteps }) => {
-  const maxVal = Math.max(stepGoal, ...days.map((d) => d.steps), 1000);
-  const goalPct = Math.min(100, Math.round((stepGoal / maxVal) * 100));
-
+}> = ({ days, stepGoal, onLogSteps }) => {
+  const stream = useMemo<StreamDay[]>(
+    () =>
+      days.map((d) => ({
+        key: d.date,
+        label: d.dayLetter,
+        description: `${formatWeekdayShort(d.date)}, ${d.steps.toLocaleString()} steps`,
+        values: [d.steps],
+        target: stepGoal,
+        top: d.steps >= 1000 ? `${(d.steps / 1000).toFixed(1)}k` : String(d.steps),
+      })),
+    [days, stepGoal]
+  );
   return (
-    <section
-      aria-label="7-Day Steps"
-      className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <div className="text-[15.5px] font-semibold text-ink">7-Day Steps</div>
-          <div className="text-[12.5px] nums text-ink-dim mt-0.5">
-            Avg {averageSteps.toLocaleString()} / day • Goal {stepGoal.toLocaleString()}
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={onLogSteps}
-          className="mf-press min-h-[36px] px-3.5 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-        >
-          <Footprints className="w-3.5 h-3.5 text-expenditure" aria-hidden="true" />
-          <span>Log</span>
-        </button>
+    <div className="space-y-4">
+      <div className="-mx-5">
+        <StrataStream label="Steps by day" bands={STEP_BAND} days={stream} height={110} />
       </div>
-
-      <div className="relative pt-2">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 border-t border-dashed border-expenditure/60"
-          style={{ bottom: `calc(24px + ${(goalPct / 100) * 80}px)` }}
-        />
-        <div className="grid grid-cols-7 gap-2 items-end h-[108px]">
-          {days.map((d) => {
-            const hPct = Math.max(4, Math.min(100, Math.round((d.steps / maxVal) * 100)));
-            return (
-              <div key={d.date} className="flex flex-col items-center gap-1.5">
-                <div className="w-full h-[80px] flex items-end justify-center">
-                  <div
-                    title={`${d.steps.toLocaleString()} steps`}
-                    className="w-4 rounded-t-[4px] bg-expenditure transition-all duration-300"
-                    style={{
-                      height: d.steps > 0 ? `${hPct}%` : '4px',
-                      opacity: d.steps > 0 ? 0.92 : 0.25,
-                    }}
-                  />
-                </div>
-                <span className="text-[12px] font-medium text-ink-dim">{d.dayLetter}</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+      <button type="button" onClick={onLogSteps} className="mf-press mf-chip">
+        Log steps
+      </button>
+    </div>
   );
 };
 
-export const CloserLookMacrosCard: React.FC<{ rows: CloserLookMacroRow[] }> = ({ rows }) => (
-  <section
-    aria-label="Closer Look at Your Macros"
-    className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3"
-  >
-    <div className="text-[15.5px] font-semibold text-ink">Closer Look at Your Macros</div>
-    {rows.length === 0 ? (
-      <div className="text-[13px] text-ink-dim">Log meals to compare daily macro splits.</div>
-    ) : (
-      <div className="space-y-3">
-        {rows.map((row) => (
-          <div key={row.date} className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2 text-[12.5px] nums">
-              <span className="font-medium text-ink">{row.label}</span>
-              <span className="text-ink-dim">
-                {row.proteinPct}% P • {row.fatPct}% F • {row.carbsPct}% C
+export const MacroSplitDetail: React.FC<{ rows: CloserLookMacroRow[] }> = ({ rows }) =>
+  rows.length === 0 ? (
+    <p className="text-[14px] text-ink-dim">Log a day of food to see how it splits.</p>
+  ) : (
+    <div className="space-y-3">
+      {rows.map((row) => (
+        <div key={row.date} className="grid grid-cols-[92px_minmax(0,1fr)] items-center gap-3">
+          <span className="text-[14px] text-ink-dim whitespace-nowrap">{row.label}</span>
+          <div
+            role="img"
+            aria-label={`Protein ${row.proteinPct}%, fat ${row.fatPct}%, carbs ${row.carbsPct}%`}
+            className="h-8 rounded-[8px] overflow-hidden flex text-[12px] font-bold text-on-ink nums"
+          >
+            {(
+              [
+                ['protein', row.proteinPct],
+                ['fat', row.fatPct],
+                ['carbs', row.carbsPct],
+              ] as const
+            ).map(([macro, pct]) => (
+              <span
+                key={macro}
+                className="flex items-center justify-center overflow-hidden"
+                style={{ width: `${pct}%`, backgroundColor: `var(--color-${macro})` }}
+              >
+                {pct >= 14 ? `${pct}%` : ''}
               </span>
-            </div>
-            <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-surface-2">
-              <div
-                style={{ width: `${row.proteinPct}%`, backgroundColor: 'var(--color-protein)' }}
-                title={`Protein ${row.proteinPct}%`}
-              />
-              <div
-                style={{ width: `${row.fatPct}%`, backgroundColor: 'var(--color-fat)' }}
-                title={`Fat ${row.fatPct}%`}
-              />
-              <div
-                style={{ width: `${row.carbsPct}%`, backgroundColor: 'var(--color-carbs)' }}
-                title={`Carbs ${row.carbsPct}%`}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-    )}
-  </section>
-);
-
-export const TapeMeasurementsCard: React.FC<{
-  groups: TapeMeasurementGroup[];
-  latestDate: string | null;
-  onLogMeasurement: () => void;
-}> = ({ groups, latestDate, onLogMeasurement }) => (
-  <section
-    aria-label="Tape Measurements"
-    className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3"
-  >
-    <div className="flex items-center justify-between gap-2">
-      <div>
-        <div className="text-[15.5px] font-semibold text-ink">Tape Measurements</div>
-        <div className="text-[12px] text-ink-dim">
-          {latestDate ? `Updated ${formatShortDate(latestDate)}` : 'No tape logs yet'}
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={onLogMeasurement}
-        className="mf-press min-h-[36px] px-3.5 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-      >
-        <Ruler className="w-3.5 h-3.5 text-carbs" aria-hidden="true" />
-        <span>Log</span>
-      </button>
-    </div>
-
-    <div className="grid grid-cols-3 gap-2">
-      {groups.map((g) => (
-        <div key={g.id} className="p-2.5 rounded-xl bg-canvas border border-hairline">
-          <div className="text-[12px] font-medium text-ink-dim">{g.label}</div>
-          <div className="text-[14px] font-bold nums text-ink mt-0.5">
-            {g.latestText}
-          </div>
-          <div className="text-[12px] nums text-ink-dim mt-0.5">
-            {g.deltaText ?? '—'}
+            ))}
           </div>
         </div>
       ))}
     </div>
-  </section>
+  );
+
+export const TapeDetail: React.FC<{
+  groups: TapeMeasurementGroup[];
+  onLogMeasurement: () => void;
+}> = ({ groups, onLogMeasurement }) => (
+  <div className="space-y-4">
+    <div className="grid grid-cols-3 gap-3">
+      {groups.map((g) => (
+        <div key={g.id}>
+          <div className="text-[14px] text-ink-dim">{g.label}</div>
+          <div className="mt-0.5 text-[20px] font-bold nums text-ink">{g.latestText}</div>
+          <div className="text-[14px] nums text-ink-dim">{g.deltaText ?? 'First entry'}</div>
+        </div>
+      ))}
+    </div>
+    <button type="button" onClick={onLogMeasurement} className="mf-press mf-chip">
+      Log measurements
+    </button>
+  </div>
 );

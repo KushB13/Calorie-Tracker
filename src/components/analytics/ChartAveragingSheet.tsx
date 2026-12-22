@@ -10,9 +10,9 @@ export interface ChartAveragingSheetProps {
 }
 
 const OPTIONS: { id: ChartAveraging; code: string; title: string; desc: string }[] = [
-  { id: 'daily', code: 'D', title: 'D — Daily', desc: 'Show every individual day' },
-  { id: 'weekly', code: 'W', title: 'W — Weekly', desc: 'Average points by Monday–Sunday week' },
-  { id: 'monthly', code: 'M', title: 'M — Monthly', desc: 'Average points by calendar month' },
+  { id: 'daily', code: 'D', title: 'Daily', desc: 'Every day on its own' },
+  { id: 'weekly', code: 'W', title: 'Weekly', desc: 'One average for each week, Monday to Sunday' },
+  { id: 'monthly', code: 'M', title: 'Monthly', desc: 'One average for each month' },
 ];
 
 export const ChartAveragingSheet: React.FC<ChartAveragingSheetProps> = ({
@@ -25,10 +25,10 @@ export const ChartAveragingSheet: React.FC<ChartAveragingSheetProps> = ({
     <BottomSheetModal
       open={open}
       onClose={onClose}
-      title="Chart Averaging"
-      subtitle="Group data points over time"
+      title="Smooth the chart"
+      subtitle="Averages make the direction easier to see"
     >
-      <div className="space-y-2.5" role="radiogroup" aria-label="Chart averaging period">
+      <div className="divide-y divide-ink/10" role="radiogroup" aria-label="Chart averaging period">
         {OPTIONS.map((opt) => {
           const selected = value === opt.id;
           return (
@@ -41,15 +41,11 @@ export const ChartAveragingSheet: React.FC<ChartAveragingSheetProps> = ({
                 onSelect(opt.id);
                 onClose();
               }}
-              className={`w-full min-h-[54px] px-4 py-3 rounded-[14px] flex items-center justify-between gap-3 text-left cursor-pointer transition-colors ${
-                selected
-                  ? 'bg-surface-1 border-2 border-ink'
-                  : 'bg-canvas-alt border-[1.5px] border-edge-strong hover:border-edge-bright'
-              }`}
+              className="w-full min-h-[64px] py-3 flex items-center justify-between gap-3 text-left cursor-pointer"
             >
               <div>
-                <div className="text-[15.5px] font-semibold text-ink">{opt.title}</div>
-                <div className="text-[12.5px] text-ink-dim mt-0.5">{opt.desc}</div>
+                <div className="text-[16px] font-semibold text-ink">{opt.title}</div>
+                <div className="text-[14px] text-ink-dim mt-0.5">{opt.desc}</div>
               </div>
               <span
                 aria-hidden="true"
@@ -57,7 +53,7 @@ export const ChartAveragingSheet: React.FC<ChartAveragingSheetProps> = ({
                   selected ? 'bg-ink' : 'border-[1.5px] border-edge-bright'
                 }`}
               >
-                {selected && <span className="w-2 h-2 rounded-full bg-deep" />}
+                {selected && <span className="w-2 h-2 rounded-full bg-on-ink" />}
               </span>
             </button>
           );

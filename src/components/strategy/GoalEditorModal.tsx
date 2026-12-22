@@ -13,12 +13,13 @@ export interface GoalEditorModalProps {
   onClose: () => void;
 }
 
-const GOAL_OPTIONS: { id: PrimaryGoal; label: string }[] = [
-  { id: 'fat_loss', label: 'Lose Weight' },
-  { id: 'maintenance', label: 'Maintain' },
-  { id: 'muscle_gain', label: 'Gain Weight' },
-  { id: 'body_recomp', label: 'Body Recomp' },
-  { id: 'athletic', label: 'Athletic' },
+/** The one set of goal names, used wherever a goal is shown or chosen. */
+export const GOAL_OPTIONS: { id: PrimaryGoal; label: string }[] = [
+  { id: 'fat_loss', label: 'Lose weight' },
+  { id: 'maintenance', label: 'Stay where I am' },
+  { id: 'muscle_gain', label: 'Gain weight' },
+  { id: 'body_recomp', label: 'Lose fat, keep muscle' },
+  { id: 'athletic', label: 'Perform better' },
 ];
 
 function getRateBounds(goal: PrimaryGoal): { min: number; max: number; step: number; fallback: number } {
@@ -116,19 +117,19 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({ open, mode, on
     <BottomSheetModal
       open={open}
       onClose={onClose}
-      title={mode === 'new' ? 'New Goal' : 'Edit Goal'}
+      title={mode === 'new' ? 'New goal' : 'Edit goal'}
       subtitle={
         mode === 'new'
-          ? 'Set a fresh direction and recalculate safe targets'
-          : 'Adjust target weight, pace, or weekly check-in day'
+          ? 'Your targets are worked out again from today'
+          : 'Change your goal weight, pace or check-in day'
       }
     >
-      <form onSubmit={handleSave} className="space-y-4">
+      <form onSubmit={handleSave} className="space-y-7">
         <div className="space-y-2">
-          <div className="text-[12px] font-semibold text-ink-dim">
-            Primary Goal
+          <div className="text-[15px] font-semibold text-ink">
+            I want to
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="flex flex-wrap gap-2">
             {GOAL_OPTIONS.map((opt) => {
               const active = goal === opt.id;
               return (
@@ -136,11 +137,8 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({ open, mode, on
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectGoal(opt.id)}
-                  className={`min-h-[40px] px-3 rounded-xl text-[13px] font-semibold border text-left cursor-pointer transition-colors ${
-                    active
-                      ? 'bg-ink text-on-ink border-ink'
-                      : 'bg-surface-1 border-edge text-ink-soft hover:text-ink'
-                  }`}
+                  aria-pressed={active}
+                  className="mf-press mf-chip"
                 >
                   {opt.label}
                 </button>
@@ -151,7 +149,7 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({ open, mode, on
 
         {showWeightAndPace && (
           <>
-            <div className="p-3 rounded-2xl bg-surface-1 border border-hairline">
+            <div>
               <HorizontalRulerDial
                 compact
                 label="Target weight"
@@ -165,16 +163,16 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({ open, mode, on
               />
             </div>
 
-            <div className="p-3 rounded-2xl bg-surface-1 border border-hairline">
+            <div>
               <HorizontalRulerDial
                 compact
-                label="Weekly pace (% body weight)"
+                label="Pace, in % of your weight a week"
                 value={weeklyRateAbs}
                 onChange={setWeeklyRateAbs}
                 min={rateBounds.min}
                 max={rateBounds.max}
                 step={rateBounds.step}
-                unit="% BW/wk"
+                unit="%"
                 accentColor="var(--color-trend)"
               />
             </div>
@@ -182,8 +180,8 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({ open, mode, on
         )}
 
         <div className="space-y-2">
-          <div className="text-[12px] font-semibold text-ink-dim">
-            Weekly Check-In Day
+          <div className="text-[15px] font-semibold text-ink">
+            Check in every week on
           </div>
           <div className="grid grid-cols-7 gap-1">
             {CHECKIN_DAYS.map((day) => {
@@ -193,11 +191,8 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({ open, mode, on
                   key={day}
                   type="button"
                   onClick={() => setCheckInDay(day)}
-                  className={`min-h-[36px] rounded-full text-[12.5px] font-semibold text-center cursor-pointer transition-colors ${
-                    active
-                      ? 'bg-ink text-on-ink'
-                      : 'bg-surface-1 border border-edge text-ink-dim hover:text-ink'
-                  }`}
+                  aria-pressed={active}
+                  className="mf-press mf-chip !px-0"
                 >
                   {day.slice(0, 3)}
                 </button>
@@ -206,8 +201,8 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({ open, mode, on
           </div>
         </div>
 
-        <button type="submit" className="w-full h-11 mf-btn-white text-[14px] cursor-pointer">
-          {mode === 'new' ? 'Save New Goal' : 'Save Goal Changes'}
+        <button type="submit" className="w-full h-[52px] mf-btn-white text-[17px] cursor-pointer">
+          {mode === 'new' ? 'Start this goal' : 'Save changes'}
         </button>
       </form>
     </BottomSheetModal>

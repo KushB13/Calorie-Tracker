@@ -148,6 +148,7 @@ describe('strategyEngine and CheckInCountdownHero', () => {
       })
     );
     expect(readyHtml).toContain('Check in</span>');
+    expect(readyHtml).toContain('aria-label="Check in, it&#x27;s time"');
     expect(readyHtml).toContain('it&#x27;s time');
 
     const countdownHtml = renderToStaticMarkup(
@@ -166,8 +167,9 @@ describe('strategyEngine and CheckInCountdownHero', () => {
     );
     expect(countdownHtml).toContain('2 days');
     expect(countdownHtml).toContain('until check-in');
-    expect(countdownHtml).toContain('Goal');
-    expect(countdownHtml).toContain('Check-In');
+    expect(countdownHtml).toContain('aria-label="2 days until check-in"');
+    // The sun sits as high as the week is done: 71% here
+    expect(countdownHtml).toContain('translateY(40px)');
     expect(countdownHtml).toContain('Sunday');
   });
 });

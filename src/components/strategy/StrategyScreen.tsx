@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { Clock, MoreVertical, Pencil, Plus, ShieldCheck } from 'lucide-react';
-import { CoachButton } from '@/components/coach/CoachButton';
+import { TabHeader } from '@/components/layout/ScreenHeader';
+import { Ground } from '@/components/strata/Ground';
+import { LevelBar } from '@/components/strata/Notes';
+import { Row, Rows } from '@/components/strata/Rows';
+import { WeekPlan } from '@/components/strata/WeekPlan';
 import { useAppStore } from '@/store/useAppStore';
-import { MacroColumnsGrid } from '@/components/ui/MacroColumnsGrid';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { HorizontalRulerDial } from '@/components/ui/HorizontalRulerDial';
-import { ObsidianOptionIcon } from '@/components/ui/ObsidianIcons';
 import { WeeklyCheckInModal } from '@/components/nutrition/WeeklyCheckInModal';
 import { SplitArchitectModal } from '@/components/fitness/SplitArchitectModal';
 import { CheckInCountdownHero } from '@/components/strategy/CheckInCountdownHero';
@@ -13,7 +14,8 @@ import { GoalEditorModal } from '@/components/strategy/GoalEditorModal';
 import { computeAdaptiveTDEE, reconcileSafeMacroTargets } from '@/lib/adaptiveEngine';
 import { computeCheckInCountdown } from '@/lib/strategyEngine';
 import { formatShortDate } from '@/utils/date';
-import type { ProgramMode } from '@/types';
+import { displayWeightValue, weightUnitLabel } from '@/utils/units';
+import type { PrimaryGoal, ProgramMode } from '@/types';
 
 export interface StrategyScreenProps {
   onOpenProfile: () => void;
@@ -22,13 +24,21 @@ export interface StrategyScreenProps {
 
 type TuneChannel = 'calories' | 'proteinG' | 'fatG' | 'carbsG';
 
-/**
- * STRATEGY screen:
- * - Wide extended display "STRATEGY" header + circular ⋮ button
- * - Hero centered pure-white circular "CHECK IN / it's time" button
- * - "In Progress" dark section with Coached Program card & 7-day stacked blue/coral/yellow/green macro columns
- * - Direct gesture-isolated HorizontalRulerDial macro adjusters in Collaborative & Manual modes
- */
+const GOAL_NAMES: Record<PrimaryGoal, string> = {
+  fat_loss: 'Lose weight',
+  maintenance: 'Stay where you are',
+  muscle_gain: 'Gain weight',
+  body_recomp: 'Lose fat, keep muscle',
+  athletic: 'Perform better',
+};
+
+const MODE_NOTES: Record<ProgramMode, string> = {
+  coached: 'Coach updates them at every check-in',
+  collaborative: 'Coach suggests, and you can change them',
+  manual: 'Only you change them',
+};
+
+/** Plan: the next check-in, the goal, and the targets for the week. */
 export const StrategyScreen: React.FC<StrategyScreenProps> = ({
   onOpenProfile,
   onOpenAnalytics,
@@ -65,20 +75,13 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
     [userDoc, dailyLogs, biometrics, selectedDate]
   );
 
-  const modeTitle =
-    userDoc.programMode === 'coached'
-      ? 'Coached Program'
-      : userDoc.programMode === 'collaborative'
-        ? 'Collaborative Program'
-        : 'Manual Program';
-
   const handleTuneMacro = (field: TuneChannel, val: number) => {
     const { macroTargets, floorCapped, safetyFloorKcal } = reconcileSafeMacroTargets(userDoc, {
       [field]: val,
     });
     setFloorNotice(
       floorCapped
-        ? `Physiological safety floor active: minimum ${safetyFloorKcal} kcal/day preserved.`
+        ? `That is the lowest safe target for you: ${safetyFloorKcal} calories.`
         : null
     );
     saveUserDocument({ ...userDoc, macroTargets });
@@ -88,20 +91,13 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 4);
 
-  const allDates = [
-    ...Object.keys(checkIns),
-    ...Object.keys(dailyLogs),
-    ...Object.keys(biometrics),
-  ].sort();
-  const programStartDate = allDates[0] || selectedDate;
-
   const tuneMeta: Record<
     TuneChannel,
     { label: string; unit: string; min: number; max: number; step: number; color: string; val: number }
   > = {
     calories: {
-      label: 'Daily Calories',
-      unit: 'kcal',
+      label: 'Calories',
+      unit: 'cal',
       min: userDoc.macroTargets.safetyFloorKcal || 1200,
       max: 5000,
       step: 10,
@@ -109,7 +105,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
       val: userDoc.macroTargets.calories,
     },
     proteinG: {
-      label: 'Protein Target',
+      label: 'Protein',
       unit: 'g',
       min: Math.max(50, Math.round(userDoc.profile.currentWeightKg * 1.1)),
       max: 320,
@@ -118,7 +114,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
       val: userDoc.macroTargets.proteinG,
     },
     fatG: {
-      label: 'Fat Target',
+      label: 'Fat',
       unit: 'g',
       min: 30,
       max: 180,
@@ -127,7 +123,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
       val: userDoc.macroTargets.fatG,
     },
     carbsG: {
-      label: 'Carbs Target',
+      label: 'Carbs',
       unit: 'g',
       min: 20,
       max: 650,
@@ -139,248 +135,173 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
 
   const activeTune = tuneMeta[activeChannel];
 
+  const openGoal = (mode: 'new' | 'edit') => {
+    setGoalModalMode(mode);
+    setGoalModalOpen(true);
+  };
+
+  const { profile, activePlan, macroTargets } = userDoc;
+  const unit = profile.unitSystem;
+  const inUnit = (kg: number) => `${displayWeightValue(kg, unit, 1)} ${weightUnitLabel(unit)}`;
+
   return (
-    <div className="min-h-dvh flex flex-col">
-      {/* Upper Matte Charcoal Stage with Goal Action Bar & Dual-Ring Check-In Hero */}
-      <div className="bg-canvas px-4 pt-5 pb-7">
-        <header className="flex items-center justify-between min-h-[54px] gap-2 mb-4">
-          <h1 className="mf-display-title text-[27px] leading-tight">Strategy</h1>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenProfile}
-              aria-label="Program & Profile Settings"
-              className="mf-press w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge flex items-center justify-center text-ink cursor-pointer"
-            >
-              <MoreVertical className="w-5 h-5" />
-            </button>
-            <CoachButton />
-          </div>
-        </header>
+    <div className="min-h-dvh flex flex-col bg-canvas">
+      <TabHeader title="Plan" />
 
-        {/* Horizontal Scrollable Goal Action Bar (docs/design.md §8) */}
-        <div
-          role="group"
-          aria-label="Goal and check-in actions"
-          className="flex items-center gap-2 overflow-x-auto pb-1 mb-5"
-        >
-          <button
-            type="button"
-            onClick={() => setCheckInOpen(true)}
-            className="mf-press h-[38px] px-3.5 rounded-full bg-surface-inset hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Clock className="w-3.5 h-3.5 text-ink-soft" aria-hidden="true" />
-            <span>Check In Early</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setGoalModalMode('new');
-              setGoalModalOpen(true);
-            }}
-            className="mf-press h-[38px] px-3.5 rounded-full bg-surface-inset hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 text-ink-soft" aria-hidden="true" />
-            <span>New Goal</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setGoalModalMode('edit');
-              setGoalModalOpen(true);
-            }}
-            className="mf-press h-[38px] px-3.5 rounded-full bg-surface-inset hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Pencil className="w-3.5 h-3.5 text-ink-soft" aria-hidden="true" />
-            <span>Edit Goal</span>
-          </button>
-        </div>
-
-        {/* Dual-Ring Concentric Check-In Countdown Hero / Ready CHECK IN Circle */}
+      <div className="pt-3">
         <CheckInCountdownHero
           countdown={countdown}
-          checkInDay={userDoc.activePlan.checkInDay}
+          checkInDay={activePlan.checkInDay}
           onOpenCheckIn={() => setCheckInOpen(true)}
         />
       </div>
 
-      {/* Lower Deep Dark Section — "In Progress" */}
-      <div className="flex-1 bg-deep border-t border-hairline px-4 pt-5 pb-6 space-y-5">
-        <div className="flex items-center justify-between px-1">
-          <h2 className="text-[18px] font-bold tracking-[-0.015em] text-ink">In Progress</h2>
-          <button
-            type="button"
-            onClick={onOpenAnalytics}
-            className="min-h-[36px] px-1 text-[14px] font-medium text-ink underline underline-offset-4 whitespace-nowrap cursor-pointer"
-          >
-            Weight Trend
-          </button>
-        </div>
-
-        {/* Coached Program Card with 7-Day Stacked Macro Columns */}
-        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="text-[18px] font-semibold text-ink">{modeTitle}</div>
-              <div className="text-[12.5px] text-ink-dim mt-0.5">
-                {formatShortDate(programStartDate)} – Active • TDEE{' '}
-                <span className="nums text-ink-soft">
-                  {adaptive.estimatedTDEE.toLocaleString()} kcal
-                </span>
-              </div>
-            </div>
-            <span className="min-h-[36px] inline-flex items-center px-3.5 rounded-full bg-surface-2 text-[13px] font-medium text-ink-soft shrink-0">
-              {userDoc.activePlan.checkInDay}s
-            </span>
-          </div>
-
-          <MacroColumnsGrid
-            macroTargets={userDoc.macroTargets}
-            calorieCyclingEnabled={userDoc.activePlan.calorieCyclingEnabled}
-            splitDays={userDoc.activePlan.splitDays}
-          />
-        </div>
-
-        {/* Program Mode Switcher (Coached / Collaborative / Manual) + Direct Drag Macro Adjuster */}
-        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3.5">
-          <div className="flex items-center justify-between">
-            <div className="text-[14px] font-semibold text-ink">Program Style</div>
-            <span className="text-[12px] text-ink-dim">
-              {userDoc.programMode === 'coached'
-                ? 'Auto weekly check-ins'
-                : 'Swipe rulers to tune live'}
-            </span>
-          </div>
-          <SegmentedControl<ProgramMode>
-            fullWidth
-            size="sm"
-            value={userDoc.programMode}
-            onChange={updateProgramMode}
-            options={[
-              { value: 'coached', label: 'Coached' },
-              { value: 'collaborative', label: 'Collaborative' },
-              { value: 'manual', label: 'Manual' },
-            ]}
-          />
-
-          {(userDoc.programMode === 'collaborative' || userDoc.programMode === 'manual') && (
-            <div className="space-y-3 pt-1">
-              {/* 4 Macro Channel Selector Pills */}
-              <div className="grid grid-cols-4 gap-1.5">
-                {(
-                  [
-                    { id: 'calories', short: 'Kcal', val: userDoc.macroTargets.calories, color: 'var(--color-calories)' },
-                    { id: 'proteinG', short: 'Pro', val: `${userDoc.macroTargets.proteinG}g`, color: 'var(--color-protein)' },
-                    { id: 'fatG', short: 'Fat', val: `${userDoc.macroTargets.fatG}g`, color: 'var(--color-fat)' },
-                    { id: 'carbsG', short: 'Carb', val: `${userDoc.macroTargets.carbsG}g`, color: 'var(--color-carbs)' },
-                  ] as const
-                ).map((ch) => {
-                  const selected = activeChannel === ch.id;
-                  return (
-                    <button
-                      key={ch.id}
-                      type="button"
-                      onClick={() => setActiveChannel(ch.id)}
-                      className={`p-2 rounded-xl border text-center cursor-pointer transition-all ${
-                        selected
-                          ? 'bg-surface-inset border-2 border-ink'
-                          : 'bg-canvas border-edge hover:border-edge-strong'
-                      }`}
-                    >
-                      <div className="text-[12px] text-ink-dim">
-                        {ch.short}
-                      </div>
-                      <div
-                        className="text-[13px] font-bold nums mt-0.5"
-                        style={{ color: ch.color }}
-                      >
-                        {ch.val}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Gesture-Isolated Direct Hold-and-Swipe Ruler (Zero White Range Bar) */}
-              <div className="p-3 rounded-2xl bg-canvas border border-hairline">
-                <HorizontalRulerDial
-                  compact
-                  label={activeTune.label}
-                  value={activeTune.val}
-                  onChange={(nextVal) => handleTuneMacro(activeChannel, nextVal)}
-                  min={activeTune.min}
-                  max={activeTune.max}
-                  step={activeTune.step}
-                  unit={activeTune.unit}
-                  accentColor={activeTune.color}
-                />
-              </div>
-
-              {floorNotice && (
-                <div className="p-2.5 rounded-xl bg-info text-[12px] text-ink">
-                  {floorNotice}
-                </div>
-              )}
-            </div>
-          )}
-
-          {userDoc.macroTargets.safetyFloorKcal && (
-            <div className="flex items-center gap-2 text-[12px] text-ink-dim pt-1">
-              <ShieldCheck className="w-4 h-4 text-carbs shrink-0" />
+      <Ground tone="surface-2" seed={0.9} title={GOAL_NAMES[activePlan.goal]}>
+        {profile.goalWeightKg ? (
+          <>
+            <LevelBar pct={countdown.goalProgressPct} color="trend" label="Goal progress" className="h-3" />
+            <div className="mt-2.5 flex justify-between gap-3 text-[14px] text-ink-dim nums">
+              <span>{countdown.goalProgressPct}% of the way</span>
               <span>
-                Calorie floor protected at {userDoc.macroTargets.safetyFloorKcal} kcal/day
+                {inUnit(profile.currentWeightKg)} now, {inUnit(profile.goalWeightKg)} goal
               </span>
             </div>
+          </>
+        ) : (
+          <p className="text-[15px] text-ink-dim nums">{inUnit(profile.currentWeightKg)} now</p>
+        )}
+        <div role="group" aria-label="Goal and check-in actions" className="mt-5 flex flex-wrap gap-2">
+          <button type="button" onClick={() => openGoal('edit')} className="mf-press mf-chip px-3.5">
+            Edit goal
+          </button>
+          <button type="button" onClick={() => openGoal('new')} className="mf-press mf-chip px-3.5">
+            New goal
+          </button>
+          {!countdown.isCheckInReady && (
+            <button type="button" onClick={() => setCheckInOpen(true)} className="mf-press mf-chip px-3.5">
+              Check in early
+            </button>
           )}
         </div>
+      </Ground>
 
-        {/* Split & Program Architect */}
-        <button
-          type="button"
-          onClick={() => setSplitArchitectOpen(true)}
-          className="obsidian-card mf-press w-full p-4 hover:bg-surface-inset flex items-center justify-between gap-3 text-left cursor-pointer"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <ObsidianOptionIcon name="split_architect" />
-            <div className="min-w-0">
-              <div className="text-[15.5px] font-semibold text-ink truncate">
-                Split &amp; Program Architect
-              </div>
-              <div className="text-[12px] text-ink-dim truncate">
-                {userDoc.activePlan.splitName} • Rebuild for equipment &amp; focus
-              </div>
+      <Ground
+        tone="surface-1"
+        seed={2.3}
+        title="Your week of food"
+        subtitle={
+          activePlan.calorieCyclingEnabled ? 'More on training days, less on rest days' : 'The same every day'
+        }
+        bleed
+      >
+        <WeekPlan
+          macroTargets={macroTargets}
+          calorieCyclingEnabled={activePlan.calorieCyclingEnabled}
+          splitDays={activePlan.splitDays}
+        />
+      </Ground>
+
+      <Ground tone="canvas-alt" seed={3.8} title="Who sets the targets" subtitle={MODE_NOTES[userDoc.programMode]}>
+        <SegmentedControl<ProgramMode>
+          fullWidth
+          size="sm"
+          value={userDoc.programMode}
+          onChange={updateProgramMode}
+          options={[
+            { value: 'coached', label: 'Coach' },
+            { value: 'collaborative', label: 'Together' },
+            { value: 'manual', label: 'Me' },
+          ]}
+        />
+
+        {userDoc.programMode !== 'coached' && (
+          <div className="mt-5 mf-card-enter">
+            <div className="grid grid-cols-4 gap-2" role="group" aria-label="Target to change">
+              {(Object.keys(tuneMeta) as TuneChannel[]).map((id) => {
+                const selected = activeChannel === id;
+                const meta = tuneMeta[id];
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setActiveChannel(id)}
+                    className={`mf-press h-[60px] rounded-[16px] text-center cursor-pointer ${
+                      selected ? 'text-on-ink' : 'bg-ink/8 text-ink'
+                    }`}
+                    style={selected ? { backgroundColor: meta.color } : undefined}
+                  >
+                    <span className="block text-[17px] font-extrabold nums">
+                      {meta.val}
+                      {id === 'calories' ? '' : 'g'}
+                    </span>
+                    <span className="block text-[13px] font-medium">{meta.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-5">
+              <HorizontalRulerDial
+                compact
+                label={activeTune.label}
+                value={activeTune.val}
+                onChange={(nextVal) => handleTuneMacro(activeChannel, nextVal)}
+                min={activeTune.min}
+                max={activeTune.max}
+                step={activeTune.step}
+                unit={activeTune.unit}
+                accentColor={activeTune.color}
+              />
             </div>
           </div>
-          <span className="min-h-[36px] inline-flex items-center px-3.5 rounded-full bg-ink text-on-ink text-[13px] font-semibold shrink-0">
-            Design
-          </span>
-        </button>
-
-        {/* Recent Check-In Snapshots */}
-        {recentCheckIns.length > 0 && (
-          <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-2.5">
-            <div className="text-[14px] font-semibold text-ink">Check-In History</div>
-            {recentCheckIns.map((ci) => (
-              <div
-                key={ci.date}
-                className="flex items-center justify-between text-[12px] nums py-1.5 border-b border-hairline last:border-0"
-              >
-                <span className="text-ink-soft">{formatShortDate(ci.date)}</span>
-                <span className="text-trend">
-                  {ci.previousTDEE} → {ci.newTDEE} kcal
-                </span>
-                <span
-                  className={`capitalize font-medium ${
-                    ci.status === 'accepted' ? 'text-carbs' : 'text-ink-dim'
-                  }`}
-                >
-                  {ci.status}
-                </span>
-              </div>
-            ))}
-          </div>
         )}
-      </div>
+        {(floorNotice || macroTargets.safetyFloorKcal) && (
+          <p className="mt-4 text-[14px] text-ink-dim leading-snug nums" role={floorNotice ? 'status' : undefined}>
+            {floorNotice ?? `Your target never goes below ${macroTargets.safetyFloorKcal} calories.`}
+          </p>
+        )}
+      </Ground>
+
+      <Ground tone="deep" seed={5.1} last label="More about your plan" className="!pt-3">
+        <Rows>
+          <Row
+            title="Weight trend"
+            detail={`Daily burn is about ${adaptive.estimatedTDEE.toLocaleString('en-US')} calories`}
+            onClick={onOpenAnalytics}
+          />
+          <Row
+            title="Training plan"
+            detail={activePlan.splitName}
+            ariaLabel={`Change training plan, ${activePlan.splitName}`}
+            onClick={() => setSplitArchitectOpen(true)}
+          />
+          <Row title="Profile and settings" onClick={onOpenProfile} />
+        </Rows>
+
+        {recentCheckIns.length > 0 && (
+          <>
+            <h2 className="mf-bed-title mt-9 mb-2">Past check-ins</h2>
+            <Rows>
+              {recentCheckIns.map((ci) => (
+                <Row
+                  key={ci.date}
+                  title={formatShortDate(ci.date)}
+                  detail={ci.status === 'accepted' ? 'Took the new targets' : 'Kept the same targets'}
+                  value={
+                    <>
+                      {ci.newTDEE.toLocaleString('en-US')}
+                      <span className="block text-[13px] font-medium text-ink-dim">
+                        {ci.newTDEE - ci.previousTDEE >= 0 ? '+' : '−'}
+                        {Math.abs(ci.newTDEE - ci.previousTDEE)} burn
+                      </span>
+                    </>
+                  }
+                />
+              ))}
+            </Rows>
+          </>
+        )}
+      </Ground>
 
       <WeeklyCheckInModal open={checkInOpen} onClose={() => setCheckInOpen(false)} />
       <GoalEditorModal

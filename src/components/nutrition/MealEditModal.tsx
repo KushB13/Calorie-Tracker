@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Sparkles, Trash2 } from 'lucide-react';
+import { FoodCore } from '@/components/strata/FoodCore';
+import { FoldRow } from '@/components/strata/Rows';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import {
@@ -11,6 +12,7 @@ import {
   servingQuantityToGrams,
   type ServingUnitId,
 } from '@/lib/nutritionEngine';
+import { MEAL_LABELS } from '@/lib/strataEngine';
 import { formatHourLabel } from '@/utils/date';
 import type { FoodItem, MealEntry } from '@/types';
 
@@ -39,7 +41,6 @@ const MealEditForm: React.FC<{
   onDelete: (mealId: string) => void;
   onClose: () => void;
 }> = ({ meal, groupThumbnailUrl, sourceFood, onSave, onDelete, onClose }) => {
-  const [aiDetailsOpen, setAiDetailsOpen] = useState(false);
   const thumbnailUrl = meal.photoThumbnailUrl || groupThumbnailUrl;
   const hasAiDetails = Boolean(
     meal.mealGroupTitle || meal.aiExplanation || meal.foodScore || thumbnailUrl
@@ -100,23 +101,37 @@ const MealEditForm: React.FC<{
   };
 
   return (
-    <div className="space-y-4">
-      {/* Serving Unit Pills */}
-      <div className="space-y-2">
-        <div className="text-[12px] font-semibold text-ink-dim">
-          Serving Unit
+    <div className="space-y-7">
+      <FoodCore
+        calories={preview.calories}
+        proteinG={preview.proteinG}
+        fatG={preview.fatG}
+        carbsG={preview.carbsG}
+      />
+
+      <div>
+        <div className="flex items-end gap-3">
+          <NumericKeypadStepper
+            label="How much"
+            value={qty}
+            onChange={setQty}
+            step={activeUnitOpt.step}
+            min={activeUnitOpt.decimals === 0 ? 1 : 0.1}
+            max={activeUnitOpt.id === 'g' ? 2500 : 100}
+            decimals={activeUnitOpt.decimals}
+          />
+          <span className="pb-4 text-[15px] text-ink-dim nums">
+            {activeUnitOpt.id === 'g' ? 'grams' : `${computedGrams}g`}
+          </span>
         </div>
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="mt-3 -mx-5 px-5 flex gap-2 overflow-x-auto no-scrollbar">
           {unitOptions.map((opt) => (
             <button
               key={opt.id}
               type="button"
+              aria-pressed={unit === opt.id}
               onClick={() => handleUnitChange(opt.id)}
-              className={`shrink-0 px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
-                unit === opt.id
-                  ? 'bg-ink text-on-ink font-semibold'
-                  : 'bg-surface-inset text-ink-dim hover:text-ink'
-              }`}
+              className="mf-press mf-chip shrink-0"
             >
               {opt.shortLabel}
             </button>
@@ -124,76 +139,29 @@ const MealEditForm: React.FC<{
         </div>
       </div>
 
-      {/* Quantity Stepper */}
-      <div className="space-y-1.5">
-        <NumericKeypadStepper
-          label={`Quantity (${activeUnitOpt.shortLabel})`}
-          value={qty}
-          onChange={setQty}
-          step={activeUnitOpt.step}
-          min={activeUnitOpt.decimals === 0 ? 1 : 0.1}
-          max={activeUnitOpt.id === 'g' ? 2500 : 100}
-          unit={activeUnitOpt.shortLabel}
-          decimals={activeUnitOpt.decimals}
-        />
-        <div className="text-[12px] nums text-ink-dim px-0.5">
-          Equals <strong className="text-ink">{computedGrams}g</strong> ({preview.servingLabel})
-        </div>
-      </div>
-
-      {/* Live 4-Macro Preview */}
-      <div className="grid grid-cols-4 gap-2 text-center nums">
-        {[
-          { l: 'Calories', v: `${preview.calories}`, c: 'var(--color-calories)' },
-          { l: 'Protein', v: `${preview.proteinG}g`, c: 'var(--color-protein)' },
-          { l: 'Fat', v: `${preview.fatG}g`, c: 'var(--color-fat)' },
-          { l: 'Carbs', v: `${preview.carbsG}g`, c: 'var(--color-carbs)' },
-        ].map((m) => (
-          <div key={m.l} className="py-2 rounded-xl bg-surface-1 border border-hairline">
-            <div className="text-[12px] text-ink-faint">{m.l}</div>
-            <div className="text-[14px] font-bold mt-0.5" style={{ color: m.c }}>
-              {m.v}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Meal Slot */}
-      <div className="space-y-2">
-        <div className="text-[12px] font-semibold text-ink-dim">
-          Meal Slot
-        </div>
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <div>
+        <h3 className="mb-2.5 text-[16px] font-semibold text-ink">Meal</h3>
+        <div className="flex flex-wrap gap-2">
           {MEAL_SLOTS.map((slot) => (
             <button
               key={slot}
               type="button"
+              aria-pressed={mealSlot === slot}
               onClick={() => setMealSlot(slot)}
-              className={`shrink-0 px-3 py-1.5 min-h-[36px] rounded-full text-[13px] capitalize cursor-pointer ${
-                mealSlot === slot
-                  ? 'bg-ink text-on-ink font-semibold'
-                  : 'bg-surface-inset text-ink-dim hover:text-ink'
-              }`}
+              className="mf-press mf-chip"
             >
-              {slot.replace('_', ' ')}
+              {MEAL_LABELS[slot]}
             </button>
           ))}
         </div>
-      </div>
-
-      {/* Logged Hour */}
-      <div className="space-y-1.5">
-        <label
-          htmlFor="edit-meal-hour"
-          className="block text-[12px] font-semibold text-ink-dim"
-        >
-          Logged Time
+        <label htmlFor="edit-meal-hour" className="block mt-5 mb-1.5 text-[14px] text-ink-dim">
+          Time
         </label>
         <select
           id="edit-meal-hour"
           value={loggedHour}
           onChange={(e) => setLoggedHour(Number(e.target.value))}
-          className="w-full h-11 px-3.5 rounded-xl bg-surface-inset border border-edge nums text-[13.5px] text-ink cursor-pointer"
+          className="mf-field w-full nums cursor-pointer"
         >
           {Array.from({ length: 24 }).map((_, h) => (
             <option key={h} value={h}>
@@ -203,90 +171,45 @@ const MealEditForm: React.FC<{
         </select>
       </div>
 
-      {/* Expandable AI Scan Details */}
       {hasAiDetails && (
-        <div className="rounded-2xl bg-surface-1 border border-hairline overflow-hidden">
-          <button
-            type="button"
-            aria-expanded={aiDetailsOpen}
-            onClick={() => setAiDetailsOpen((prev) => !prev)}
-            className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-surface-2/60 transition-colors"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <Sparkles className="w-4 h-4 text-calories shrink-0" aria-hidden="true" />
-              <span className="text-[13px] font-semibold text-ink truncate">
-                AI Scan Details
-                {meal.foodScore ? ` • ${meal.foodScore.score}/100` : ''}
-              </span>
-            </div>
-            {aiDetailsOpen ? (
-              <ChevronUp className="w-4 h-4 text-ink-dim shrink-0" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-ink-dim shrink-0" />
+        <FoldRow
+          title="What the photo showed"
+          value={meal.foodScore ? `${meal.foodScore.score} of 100` : undefined}
+        >
+          <div className="space-y-3">
+            {thumbnailUrl && (
+              <img
+                src={thumbnailUrl}
+                alt={meal.mealGroupTitle || meal.name}
+                className="w-full aspect-video object-cover rounded-[16px]"
+              />
             )}
-          </button>
-
-          {aiDetailsOpen && (
-            <div className="px-3.5 pb-3.5 pt-2 border-t border-hairline space-y-2.5">
-              {meal.mealGroupTitle && (
-                <div className="text-[14px] font-semibold text-ink">
-                  {meal.mealGroupTitle}
-                </div>
-              )}
-              {thumbnailUrl && (
-                <div className="aspect-video rounded-xl bg-canvas border border-hairline overflow-hidden">
-                  <img
-                    src={thumbnailUrl}
-                    alt={meal.mealGroupTitle || meal.name}
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-              )}
-              {meal.aiExplanation && (
-                <p className="text-[13px] text-ink-soft leading-[1.45]">
-                  {meal.aiExplanation}
-                </p>
-              )}
-              {meal.foodScore && (() => {
-                const s = meal.foodScore.score;
-                const color =
-                  s >= 82 ? 'var(--color-carbs)' : s >= 66 ? 'var(--color-calories)' : s >= 48 ? 'var(--color-fat)' : 'var(--color-trend)';
-                return (
-                  <div className="p-3 rounded-xl bg-canvas border border-hairline space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-semibold text-ink">
-                        {meal.foodScore.grade}
-                      </span>
-                      <span
-                        className="text-[13px] font-bold nums"
-                        style={{ color }}
-                      >
-                        {s}/100
-                      </span>
-                    </div>
-                    <p className="text-[12.5px] text-ink-soft leading-[1.4]">
-                      {meal.foodScore.why}
-                    </p>
-                  </div>
-                );
-              })()}
-            </div>
-          )}
-        </div>
+            {meal.mealGroupTitle && (
+              <p className="text-[16px] font-semibold text-ink">{meal.mealGroupTitle}</p>
+            )}
+            {meal.aiExplanation && (
+              <p className="text-[15px] text-ink-soft leading-[1.45]">{meal.aiExplanation}</p>
+            )}
+            {meal.foodScore && (
+              <p className="text-[15px] text-ink-soft leading-[1.45]">
+                <span className="font-semibold text-ink">{meal.foodScore.grade}. </span>
+                {meal.foodScore.why}
+              </p>
+            )}
+          </div>
+        </FoldRow>
       )}
 
-      {/* Actions */}
-      <div className="flex items-center gap-2 pt-2">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => {
             onDelete(meal.id);
             onClose();
           }}
-          className="h-11 px-4 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          className="mf-press mf-chip h-[52px] shrink-0"
         >
-          <Trash2 className="w-4 h-4 text-ink-dim" />
-          <span>Delete</span>
+          Delete
         </button>
         <button
           type="button"
@@ -294,10 +217,9 @@ const MealEditForm: React.FC<{
             onSave(preview);
             onClose();
           }}
-          className="flex-1 h-11 mf-btn-white text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          className="mf-press mf-btn-white flex-1 h-[52px]"
         >
-          <Check className="w-4 h-4 stroke-[2.5]" />
-          <span>Save Changes</span>
+          Save changes
         </button>
       </div>
     </div>
@@ -315,8 +237,8 @@ export const MealEditModal: React.FC<MealEditModalProps> = ({
   <BottomSheetModal
     open={Boolean(meal)}
     onClose={onClose}
-    title={meal ? `Edit ${meal.name}` : 'Edit Meal'}
-    subtitle={meal ? `Logged at ${formatHourLabel(meal.loggedHour)} • ${meal.servingLabel}` : undefined}
+    title={meal ? meal.name : 'Edit food'}
+    subtitle={meal ? `${formatHourLabel(meal.loggedHour)}, ${meal.servingLabel}` : undefined}
   >
     {meal && (
       <MealEditForm

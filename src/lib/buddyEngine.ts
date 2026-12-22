@@ -8,7 +8,7 @@
  * - `buildOfflineBuddyReply` answers common questions from live telemetry so Coach
  *   still helps when VITE_GEMINI_CHAT_API_KEY is unset or rate-limited.
  *
- * Adherence-neutral: never shames exceeded targets or missed days (docs/design.md §1).
+ * Adherence-neutral: never shames exceeded targets or missed days (docs/design.md).
  */
 
 export type BuddyDestination =

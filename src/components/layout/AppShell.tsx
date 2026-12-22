@@ -1,15 +1,15 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Apple,
   Barcode,
   Dumbbell,
-  LayoutGrid,
+  Layers,
   Plus,
   Route,
   Search,
-  Timer,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import { Crest } from '@/components/strata/Ground';
 import { Toast } from '@/components/ui/Toast';
 import type { NavTab } from '@/types';
 import type { QuickActionType } from '@/components/layout/QuickActionDock';
@@ -17,6 +17,7 @@ import type { QuickActionType } from '@/components/layout/QuickActionDock';
 export interface AppShellProps {
   children: React.ReactNode;
   onQuickAction: (action: QuickActionType) => void;
+  onSelectTab: (tab: NavTab) => void;
   hideSearchPillBar?: boolean;
   showStrategyBadge?: boolean;
 }
@@ -48,16 +49,16 @@ const NavButton: React.FC<{
 
 /**
  * App frame, the same on phones and in the centred 430px web frame: rest timer pill, the food
- * search bar on Food Log only, confirmations, and the 5-slot bottom bar (docs/design.md §7).
+ * search bar on Food Log only, confirmations, and the 5-slot bottom bar (docs/design.md).
  */
 export const AppShell: React.FC<AppShellProps> = ({
   children,
   onQuickAction,
+  onSelectTab,
   hideSearchPillBar = false,
   showStrategyBadge = true,
 }) => {
   const activeTab = useAppStore((s) => s.activeTab);
-  const setActiveTab = useAppStore((s) => s.setActiveTab);
   const openQuickDock = useAppStore((s) => s.openQuickDock);
   const quickDockOpen = useAppStore((s) => s.quickDockOpen);
   const restTimerRunning = useAppStore((s) => s.restTimerRunning);
@@ -71,6 +72,11 @@ export const AppShell: React.FC<AppShellProps> = ({
     return () => window.clearInterval(id);
   }, [restTimerRunning, tickRestTimer]);
 
+  // How long this rest was when it started, so the bar can drain
+  const [restTotal, setRestTotal] = useState(0);
+  if (restTimerRunning && restTimerSeconds > restTotal) setRestTotal(restTimerSeconds);
+  if (!restTimerRunning && restTotal !== 0) setRestTotal(0);
+
   const formatTimer = (sec: number) => {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -81,32 +87,12 @@ export const AppShell: React.FC<AppShellProps> = ({
   // never duplicated onto screens where food search isn't the primary action.
   const showSearchPillBar = !hideSearchPillBar && activeTab === 'nutrition';
 
-  const navClick = (tab: NavTab) => setActiveTab(tab);
 
   return (
     <div className="mf-mobile-shell flex flex-col bg-canvas text-ink">
-      {/* Live Rest Timer Pill (Floating top-right inside frame when active) */}
-      {restTimerRunning && (
-        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-40 w-full max-w-[400px] px-3 pointer-events-none flex justify-end">
-          <div className="pointer-events-auto bg-surface-inset/95 border border-edge-strong rounded-full pl-3.5 pr-1 py-0.5 shadow-xl flex items-center gap-2 mf-bubble-in">
-            <Timer className="w-3.5 h-3.5 text-carbs" />
-            <span className="nums-fixed text-[12px] font-semibold text-ink">
-              {formatTimer(restTimerSeconds)}
-            </span>
-            <button
-              type="button"
-              onClick={stopRestTimer}
-              className="min-h-[36px] px-3 rounded-full hover:bg-surface-3 text-[12.5px] font-medium text-ink-dim hover:text-ink inline-flex items-center justify-center cursor-pointer transition-colors"
-            >
-              Skip
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Main Scrollable Screen Content */}
       <main
-        className={`flex-1 w-full ${showSearchPillBar ? 'pb-[144px]' : 'pb-[88px]'}`}
+        className={`flex-1 w-full bg-deep ${showSearchPillBar ? 'pb-[144px]' : 'pb-[88px]'}`}
       >
         {children}
       </main>
@@ -115,25 +101,50 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Fixed Bottom Dock (Anchored cleanly to the 430px mobile shell on both Mobile & Web) */}
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30">
+        {restTimerRunning && (
+          <div className="px-3.5 pb-4">
+            <div
+              role="timer"
+              aria-label="Rest"
+              className="relative h-[52px] rounded-[18px] bg-surface-3 overflow-hidden flex items-center justify-between pl-4 pr-1.5 mf-bubble-in"
+            >
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 origin-left bg-strength/35"
+                style={{
+                  transform: `scaleX(${restTotal ? restTimerSeconds / restTotal : 0})`,
+                  transition: 'transform 1s linear',
+                }}
+              />
+              <span className="relative text-[17px] font-bold text-ink">
+                Rest <span className="nums-fixed">{formatTimer(restTimerSeconds)}</span>
+              </span>
+              <button type="button" onClick={stopRestTimer} className="relative mf-press mf-chip">
+                Skip
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Food search and barcode */}
         {showSearchPillBar && (
           <div
-            className="px-3.5 pb-2.5 pt-2 flex items-center bg-gradient-to-t from-deep via-deep/90 to-transparent"
+            className="px-3.5 pb-4 pt-2 flex items-center"
           >
-            <div className="flex-1 h-[46px] rounded-full bg-surface-inset border border-edge pl-4 pr-1 flex items-center justify-between gap-2 transition-colors hover:border-edge-strong">
+            <div className="flex-1 h-[46px] rounded-full bg-ink text-on-ink pl-4 pr-1 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => onQuickAction('search_usda')}
-                className="flex-1 self-stretch flex items-center gap-2.5 text-left text-ink-dim hover:text-ink cursor-pointer transition-colors"
+                className="flex-1 self-stretch flex items-center gap-2.5 text-left cursor-pointer"
               >
-                <Search className="w-[18px] h-[18px] text-ink-soft shrink-0" />
-                <span className="text-[14px] text-ink-faint">Search for a food</span>
+                <Search className="w-[18px] h-[18px] shrink-0" />
+                <span className="text-[16px] text-on-ink-dim">Search for a food</span>
               </button>
               <button
                 type="button"
                 onClick={() => onQuickAction('scan_barcode')}
                 aria-label="Scan barcode"
-                className="w-10 h-10 rounded-full flex items-center justify-center text-ink-soft hover:text-ink hover:bg-surface-2 cursor-pointer transition-colors"
+                className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-on-ink/10 cursor-pointer"
               >
                 <Barcode className="w-5 h-5" />
               </button>
@@ -141,26 +152,27 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         )}
 
-        <nav aria-label="Primary Navigation" className="bg-deep pb-safe">
+        <nav aria-label="Primary Navigation" className="relative bg-deep pb-safe">
+          <Crest tone="deep" seed={5} height={12} />
           <div className="px-2 h-[68px] grid grid-cols-5 items-center">
             <NavButton
-              label="Dashboard"
-              icon={LayoutGrid}
+              label="Today"
+              icon={Layers}
               active={activeTab === 'hub'}
-              onClick={() => navClick('hub')}
+              onClick={() => onSelectTab('hub')}
             />
             <NavButton
-              label="Food Log"
+              label="Food"
               icon={Apple}
               active={activeTab === 'nutrition'}
-              onClick={() => navClick('nutrition')}
+              onClick={() => onSelectTab('nutrition')}
             />
 
             <div className="flex items-center justify-center">
               <button
                 type="button"
                 onClick={() => openQuickDock(null)}
-                aria-label="Open Quick Capture Dock"
+                aria-label="Log something"
                 aria-expanded={quickDockOpen}
                 className="w-14 h-14 rounded-[18px] bg-accent text-on-ink flex items-center justify-center active:scale-95 cursor-pointer"
               >
@@ -175,16 +187,16 @@ export const AppShell: React.FC<AppShellProps> = ({
             </div>
 
             <NavButton
-              label="Fitness"
+              label="Train"
               icon={Dumbbell}
               active={activeTab === 'fitness'}
-              onClick={() => navClick('fitness')}
+              onClick={() => onSelectTab('fitness')}
             />
             <NavButton
-              label="Strategy"
+              label="Plan"
               icon={Route}
               active={activeTab === 'analytics'}
-              onClick={() => navClick('analytics')}
+              onClick={() => onSelectTab('analytics')}
               badge={
                 showStrategyBadge && (
                   <span

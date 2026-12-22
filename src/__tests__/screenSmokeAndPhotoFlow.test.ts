@@ -27,6 +27,7 @@ vi.mock('zustand', async (importOriginal) => {
 });
 
 import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { parseLocalDateKey } from '@/utils/date';
 import { useAppStore } from '@/store/useAppStore';
 import { useCoachStore } from '@/store/useCoachStore';
 import { analyzeFoodPhoto } from '@/services/aiService';
@@ -175,7 +176,8 @@ describe('Full App Screen Smoke & AI Photo Meal Logging Verification', () => {
         onOpenProfile: () => {},
       })
     );
-    expect(nutritionHtml).toContain('>Food Log</h1>');
-    expect(hubHtml).toContain('>Dashboard</h1>');
+    expect(nutritionHtml).toContain('>Food</h1>');
+    const weekday = parseLocalDateKey(selectedDate).toLocaleDateString('en-US', { weekday: 'long' });
+    expect(hubHtml).toContain(`>${weekday}</h1>`);
   });
 });

@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Plus, RefreshCw, Sparkles } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { FoodCore } from '@/components/strata/FoodCore';
+import { Crest } from '@/components/strata/Ground';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { useAppStore } from '@/store/useAppStore';
 import { getTargetMacrosForDate } from '@/lib/adaptiveEngine';
+import { mealSlotForHour } from '@/lib/nutritionEngine';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
 import { createMealEntryFromFood } from '@/services/foodService';
 import {
@@ -17,10 +20,7 @@ export interface GapCloserModalProps {
   onClose: () => void;
 }
 
-/**
- * Feature #3: One-Tap "Close Today's Gaps" Meal & Micronutrient Builder.
- * Exclusively uses VITE_GEMINI_NUTRITION_API_KEY and strictly obeys docs/design.md.
- */
+/** Three meals that fit the calories, macros and nutrients still open today. One tap logs all of it. */
 export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
   const selectedDate = useAppStore((s) => s.selectedDate);
@@ -30,7 +30,6 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
 
   const [suggestions, setSuggestions] = useState<GapCloserSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
-  const [usedGemini, setUsedGemini] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [loggedId, setLoggedId] = useState<string | null>(null);
 
@@ -93,7 +92,6 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
       allergies: userDoc.profile.allergies,
     });
     setSuggestions(res.suggestions);
-    setUsedGemini(res.usedGemini);
     setApiError(res.apiError || null);
     setLoading(false);
   }, [
@@ -130,7 +128,7 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
 
   const handleLogCombo = (combo: GapCloserSuggestion) => {
     const hour = new Date().getHours();
-    const slot = hour < 11 ? 'breakfast' : hour < 15 ? 'lunch' : hour < 20 ? 'dinner' : 'snack';
+    const slot = mealSlotForHour(hour);
     combo.items.forEach((it) => {
       addMealEntry(
         selectedDate,
@@ -156,177 +154,92 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
     <BottomSheetModal
       open={open}
       onClose={onClose}
-      title="Gap Closer"
-      subtitle="Closes remaining macros & low-DRI micronutrients in 1 tap"
+      title="Meal ideas"
+      subtitle="Made to fit what you have left today"
       headerRight={
         <button
           type="button"
           onClick={() => void loadSuggestions()}
           disabled={loading}
-          aria-label="Regenerate meal suggestions"
-          className="w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink-soft hover:text-ink cursor-pointer disabled:opacity-50"
+          aria-label="Get other ideas"
+          className="mf-press mf-chip mf-chip-icon disabled:opacity-50"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-carbs' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>
       }
     >
-      <div className="space-y-4">
-        {/* Remaining Macro Strip */}
-        <div className="p-3.5 rounded-2xl bg-surface-1 border border-hairline space-y-2.5">
-          <div className="flex items-center justify-between text-[12px] font-semibold text-ink-dim">
-            <span>Remaining Today</span>
-            {userDoc.profile.strictNoMeatFishEggs && (
-              <span className="text-carbs nums">Lacto-Veg Safe</span>
-            )}
-          </div>
-          <div className="grid grid-cols-4 gap-2 text-center nums">
-            {[
-              { label: 'Calories', val: `${remKcal}`, color: 'var(--color-calories)' },
-              { label: 'Protein', val: `${remP}g`, color: 'var(--color-protein)' },
-              { label: 'Fat', val: `${remF}g`, color: 'var(--color-fat)' },
-              { label: 'Carbs', val: `${remC}g`, color: 'var(--color-carbs)' },
-            ].map((m) => (
-              <div
-                key={m.label}
-                className="py-2 rounded-xl bg-canvas-alt border border-hairline"
-              >
-                <div className="text-[12px] text-ink-faint">{m.label}</div>
-                <div className="text-[14px] font-bold mt-0.5" style={{ color: m.color }}>
-                  {m.val}
-                </div>
-              </div>
-            ))}
-          </div>
-
+      <div className="space-y-6">
+        <div>
+          <p className="flex items-baseline gap-2.5">
+            <span className="mf-hero nums text-[56px]">{remKcal.toLocaleString('en-US')}</span>
+            <span className="text-[17px] text-ink-dim">calories left</span>
+          </p>
+          <p className="mt-2 text-[15px] text-ink-dim nums">
+            <span className="font-bold text-protein">{remP}g</span> protein,{' '}
+            <span className="font-bold text-fat">{remF}g</span> fat and{' '}
+            <span className="font-bold text-carbs">{remC}g</span> carbs to go
+          </p>
           {lowestMicros.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              <span className="text-[12px] text-ink-faint">Low DRI:</span>
-              {lowestMicros.slice(0, 4).map((m) => (
-                <span
-                  key={m.key}
-                  className="px-2 py-0.5 rounded-full bg-canvas-alt border border-hairline text-[12px] nums text-ink-soft"
-                >
-                  {m.name} {m.percentOfDri}%
-                </span>
-              ))}
-            </div>
+            <p className="mt-1 text-[15px] text-ink-dim">
+              Low on {lowestMicros.slice(0, 3).map((m) => m.name).join(', ')}
+            </p>
           )}
         </div>
 
         {apiError && !loading && (
-          <AiErrorBanner
-            message={apiError}
-            onRetry={() => void loadSuggestions()}
-            retrying={loading}
-          />
+          <AiErrorBanner message={apiError} onRetry={() => void loadSuggestions()} retrying={loading} />
         )}
 
-        {/* AI Meal Suggestions */}
         {loading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map((n) => (
-              <div
-                key={n}
-                className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-2.5 animate-pulse"
-              >
-                <div className="h-4 w-2/3 rounded bg-surface-2" />
-                <div className="h-3 w-full rounded bg-surface-2" />
-                <div className="h-9 w-full rounded-xl bg-surface-2" />
+          <div role="status" aria-label="Looking for meals" className="-mx-5 pt-4 space-y-8">
+            {[0, 1, 2].map((n) => (
+              <div key={n} className="relative h-14 bg-surface-2 animate-pulse">
+                <Crest tone="surface-2" seed={n * 2 + 1} height={14} />
               </div>
             ))}
           </div>
         ) : (
-          <div className="space-y-3">
-            {suggestions.map((combo) => {
+          <div className="divide-y divide-ink/10">
+            {suggestions.map((combo, i) => {
               const isLogged = loggedId === combo.id;
               return (
-                <div
-                  key={combo.id}
-                  className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-carbs shrink-0" />
-                        <h3 className="text-[14.5px] font-semibold text-ink truncate">
-                          {combo.title}
-                        </h3>
-                      </div>
-                      <p className="text-[12px] text-ink-dim mt-1 leading-relaxed">
-                        {combo.rationale}
-                      </p>
-                    </div>
+                <article key={combo.id} className="py-7 first:pt-0 last:pb-0">
+                  <div className="flex items-baseline justify-between gap-4 mb-3">
+                    <h3 className="text-[19px] font-bold text-ink leading-snug">{combo.title}</h3>
+                    <span className="text-[19px] font-extrabold nums text-ink shrink-0">
+                      {combo.totalCalories}
+                    </span>
                   </div>
-
-                  {/* Exact Macro Summary */}
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-canvas-alt border border-hairline nums text-[12px]">
-                    <span className="font-bold text-calories">{combo.totalCalories} kcal</span>
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-protein">{combo.totalProteinG}P</span>
-                      <span className="text-fat">{combo.totalFatG}F</span>
-                      <span className="text-carbs">{combo.totalCarbsG}C</span>
-                    </div>
-                  </div>
-
-                  {/* Ingredients + Boosted Micros */}
-                  <div className="space-y-1">
+                  <FoodCore
+                    compact
+                    seed={i * 1.8 + 1}
+                    calories={combo.totalCalories}
+                    proteinG={combo.totalProteinG}
+                    fatG={combo.totalFatG}
+                    carbsG={combo.totalCarbsG}
+                  />
+                  <ul className="mt-4 space-y-1.5 text-[15px]">
                     {combo.items.map((it, idx) => (
-                      <div
-                        key={`${it.food.id}_${idx}`}
-                        className="flex items-center justify-between text-[12px] text-ink-soft"
-                      >
-                        <span className="truncate">{it.food.name}</span>
-                        <span className="nums text-ink-faint shrink-0 ml-2">
-                          {it.grams}g
-                        </span>
-                      </div>
+                      <li key={`${it.food.id}_${idx}`} className="flex justify-between gap-3">
+                        <span className="min-w-0 truncate text-ink-soft">{it.food.name}</span>
+                        <span className="nums text-ink-dim shrink-0">{it.grams}g</span>
+                      </li>
                     ))}
-                  </div>
-
-                  {combo.microsBoosted.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {combo.microsBoosted.map((m) => (
-                        <span
-                          key={m}
-                          className="px-2 py-0.5 rounded-full bg-surface-2 text-[12px] nums text-carbs"
-                        >
-                          + {m}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
+                  </ul>
+                  <p className="mt-3 text-[15px] text-ink-dim leading-[1.45]">{combo.rationale}</p>
                   <button
                     type="button"
                     onClick={() => handleLogCombo(combo)}
                     disabled={Boolean(loggedId)}
-                    className={`w-full h-10 rounded-xl text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                      isLogged
-                        ? 'bg-carbs text-on-ink'
-                        : 'mf-btn-white'
+                    className={`mf-press mt-4 w-full h-12 ${
+                      isLogged ? 'rounded-full bg-carbs text-on-ink text-[15px] font-bold' : 'mf-chip'
                     }`}
                   >
-                    {isLogged ? (
-                      <>
-                        <Check className="w-4 h-4 stroke-[2.5]" />
-                        <span>Logged to Food Log</span>
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="w-4 h-4 stroke-[2.5]" />
-                        <span>Log Entire Meal</span>
-                      </>
-                    )}
+                    {isLogged ? 'Added to today' : 'Add this meal'}
                   </button>
-                </div>
+                </article>
               );
             })}
-
-            <div className="text-center text-[12px] nums text-ink-dim">
-              {usedGemini
-                ? 'Tailored to your live macro & micronutrient gaps'
-                : 'Generated from verified 84-micronutrient whole-food library'}
-            </div>
           </div>
         )}
       </div>

@@ -9,6 +9,7 @@ import type {
   UnitSystem,
   WorkoutSession,
   WorkoutSet,
+  SplitDayPlan,
 } from '@/types';
 import { EXERCISE_BY_ID, EXERCISE_LIBRARY, getSwapAlternatives } from '@/data/exercises';
 import { getLocalDateWindow } from '@/utils/date';
@@ -368,7 +369,7 @@ export function computeWeeklyMuscleVolume(
 }
 
 // ----------------------------------------------------------------------------
-// Target Muscles strip (docs/design.md §8 FITNESS)
+// Target Muscles strip (docs/design.md)
 // ----------------------------------------------------------------------------
 
 export interface TargetMuscleSummary {
@@ -416,7 +417,7 @@ export function computeTargetMuscles(
 }
 
 // ----------------------------------------------------------------------------
-// Multi-week RIR progression cards (docs/design.md §8 FITNESS)
+// Multi-week RIR progression cards (docs/design.md)
 // ----------------------------------------------------------------------------
 
 /** Planned RIR taper across a 3-week block: moderate → hard → near failure. */
@@ -760,6 +761,12 @@ export function resolveExerciseById(
   customExercises?: Record<string, ExerciseDefinition>
 ): ExerciseDefinition | undefined {
   return customExercises?.[id] ?? EXERCISE_BY_ID[id];
+}
+
+/** The session for this weekday, or else the next one coming up. */
+export function pickPlannedDay(days: SplitDayPlan[], weekday: number): SplitDayPlan | undefined {
+  const wait = (d: SplitDayPlan) => (typeof d.dayOfWeek === 'number' ? (d.dayOfWeek - weekday + 7) % 7 : 7);
+  return [...days].sort((a, b) => wait(a) - wait(b))[0];
 }
 
 export function resolveSplitExercises(

@@ -10,7 +10,7 @@ import {
   SAFETY_CALORIE_FLOOR_MALE,
 } from '@/lib/onboardingEngine';
 
-describe('onboardingEngine — MacroFactor + Extended Branching DAG & Guardrails', () => {
+describe('onboardingEngine — question branching & Guardrails', () => {
   it('defines 45+ total DAG nodes and 30+ active visible questions on standard paths', () => {
     expect(ALL_ONBOARDING_NODES.length).toBeGreaterThanOrEqual(44);
     const defaultVisible = getVisibleOnboardingNodes({
@@ -23,7 +23,6 @@ describe('onboardingEngine — MacroFactor + Extended Branching DAG & Guardrails
     const ids = ALL_ONBOARDING_NODES.map((n) => n.id);
     expect(ids).toEqual(
       expect.arrayContaining([
-        'healthSyncEnabled',
         'sex',
         'birthDate',
         'heightCm',
@@ -56,6 +55,8 @@ describe('onboardingEngine — MacroFactor + Extended Branching DAG & Guardrails
         'weighInFrequency',
       ])
     );
+    // Setup must not offer a health app sync, because there is none (PRD, out of scope)
+    expect(ids).not.toContain('healthSyncEnabled');
     expect(ageFromBirthDate('1996-06-15')).toBeGreaterThanOrEqual(28);
   });
 
@@ -208,7 +209,7 @@ describe('onboardingEngine — MacroFactor + Extended Branching DAG & Guardrails
     expect(teenDoc.priorityMicronutrients).toEqual(
       expect.arrayContaining(['calcium', 'vitamin_d', 'iron'])
     );
-    expect(teenDoc.activePlan.safetyNote).toContain('Youth growth guardrail');
+    expect(teenDoc.activePlan.safetyNote).toContain('You are 14 and still growing, so you lose slowly');
 
     const seniorDoc = buildUserDocumentFromOnboarding('u5', 'Raj', 'raj@test.com', {
       sex: 'male',
@@ -223,7 +224,7 @@ describe('onboardingEngine — MacroFactor + Extended Branching DAG & Guardrails
     expect(seniorDoc.priorityMicronutrients).toEqual(
       expect.arrayContaining(['vitamin_d', 'calcium', 'vitamin_b12'])
     );
-    expect(seniorDoc.activePlan.safetyNote).toContain('Healthy-aging calibration');
+    expect(seniorDoc.activePlan.safetyNote).toContain('At 72, protein is set higher to keep muscle');
   });
 
   it('factors sleep, stress, lifting experience, and joint considerations into the compiled plan', () => {
@@ -240,7 +241,19 @@ describe('onboardingEngine — MacroFactor + Extended Branching DAG & Guardrails
       jointConsiderations: ['knees', 'shoulders'],
     });
     expect(doc.activePlan.weeklyRatePctBW).toBeLessThanOrEqual(0.65);
-    expect(doc.activePlan.safetyNote).toContain('Recovery-aware pacing');
-    expect(doc.activePlan.safetyNote).toContain('Joint-friendly progression');
+    expect(doc.activePlan.safetyNote).toContain('the pace is a little slower to protect muscle');
+    // LL-036: the answer setup really saves is '<6', and it has to slow the pace on its own
+    const shortSleeper = buildUserDocumentFromOnboarding('u7', 'Priya', 'priya@test.com', {
+      sex: 'female',
+      age: 30,
+      heightCm: 165,
+      currentWeightKg: 62,
+      primaryGoal: 'fat_loss',
+      fatLossRatePct: 1.0,
+      sleepHours: ALL_ONBOARDING_NODES.find((n) => n.id === 'sleepHours')!.getOptions!({})[0].value,
+      stressLevel: 'low',
+    });
+    expect(shortSleeper.activePlan.weeklyRatePctBW).toBeLessThanOrEqual(0.65);
+    expect(doc.activePlan.safetyNote).toContain('Go easy on: knees, shoulders');
   });
 });

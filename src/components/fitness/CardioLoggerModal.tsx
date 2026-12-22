@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Footprints, HeartPulse, Trash2 } from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Row, Rows } from '@/components/strata/Rows';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import { useAppStore } from '@/store/useAppStore';
 import {
@@ -10,6 +12,17 @@ import {
 } from '@/lib/fitnessEngine';
 import { formatShortDate } from '@/utils/date';
 import type { CardioEntry } from '@/types';
+
+const CARDIO_NAME: Record<CardioEntry['modality'], string> = {
+  incline_walk: 'Incline walk',
+  indoor_cycling: 'Cycling',
+  running: 'Running',
+  rowing: 'Rowing',
+  elliptical: 'Elliptical',
+  pickup_sports: 'Sports',
+  hiit: 'Intervals',
+  yoga_mobility: 'Yoga',
+};
 
 export interface CardioLoggerModalProps {
   open: boolean;
@@ -97,154 +110,103 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
   };
 
   return (
-    <BottomSheetModal
-      open={open}
-      onClose={onClose}
-      title="Cardio & Daily Steps (NEAT)"
-      subtitle={`MET-based expenditure for ${dateLabel}`}
-    >
-      <div className="space-y-4">
-        {/* Daily Steps Updater */}
-        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
-            <Footprints className="w-4 h-4 text-carbs" />
-            <span>Daily Step Count</span>
-          </div>
-          <div className="flex items-center justify-between gap-2.5">
-            <NumericKeypadStepper
-              value={steps}
-              onChange={(n) => {
-                setSteps(n);
-                if (stepsSaved) setStepsSaved(false);
-              }}
-              step={500}
-              min={0}
-              max={60000}
-              unit="steps"
-              decimals={0}
-            />
-            <button
-              type="button"
-              onClick={handleSaveSteps}
-              className={`h-11 px-4 text-[13px] rounded-full font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors ${
-                stepsSaved ? 'bg-carbs text-on-ink' : 'mf-btn-white'
-              }`}
-            >
-              {stepsSaved && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
-              <span>{stepsSaved ? 'Saved' : 'Save'}</span>
+    <BottomSheetModal open={open} onClose={onClose} title="Cardio and steps" subtitle={dateLabel}>
+      <div className="space-y-8">
+        <section aria-label="Steps">
+          <h3 className="text-[16px] font-semibold text-ink mb-2.5">Steps</h3>
+          <div className="flex items-center gap-2">
+            <div className="flex-1 min-w-0 [&_.inline-flex]:w-full">
+              <NumericKeypadStepper
+                value={steps}
+                onChange={(n) => {
+                  setSteps(n);
+                  if (stepsSaved) setStepsSaved(false);
+                }}
+                step={500}
+                min={0}
+                max={60000}
+                unit="steps"
+                decimals={0}
+              />
+            </div>
+            <button type="button" onClick={handleSaveSteps} className="mf-press mf-chip h-[52px] shrink-0">
+              {stepsSaved && <Check className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />}
+              {stepsSaved ? 'Saved' : 'Save steps'}
             </button>
           </div>
-        </div>
+        </section>
 
-        {/* Dedicated Cardio Session Logger */}
-        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
-            <HeartPulse className="w-4 h-4 text-calories" />
-            <span>Log Cardio Session</span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5">
+        <section aria-label="Add cardio">
+          <h3 className="text-[16px] font-semibold text-ink mb-2.5">What did you do?</h3>
+          <div className="flex flex-wrap gap-2">
             {(Object.keys(CARDIO_MODALITIES) as CardioEntry['modality'][]).map((key) => (
               <button
                 key={key}
                 type="button"
+                aria-pressed={modality === key}
                 onClick={() => setModality(key)}
-                className={`p-2.5 min-h-[36px] rounded-xl border text-left text-[12px] cursor-pointer transition-colors ${
-                  modality === key
-                    ? 'bg-surface-2 border-ink text-ink font-medium'
-                    : 'bg-canvas border-hairline text-ink-dim hover:text-ink'
-                }`}
+                className="mf-press mf-chip"
               >
-                {CARDIO_MODALITIES[key].label}
+                {CARDIO_NAME[key]}
               </button>
             ))}
           </div>
-
-          <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
+          <h3 className="mt-6 mb-2.5 text-[16px] font-semibold text-ink">How hard?</h3>
+          <SegmentedControl<CardioEntry['intensity']>
+            fullWidth
+            size="sm"
+            value={intensity}
+            onChange={setIntensity}
+            options={[
+              { value: 'low', label: 'Easy' },
+              { value: 'moderate', label: 'Steady' },
+              { value: 'vigorous', label: 'Hard' },
+            ]}
+          />
+          <div className="mt-6 flex items-end justify-between gap-4">
             <NumericKeypadStepper
-              label="Duration (min)"
+              label="Minutes"
               value={durationMinutes}
               onChange={setDurationMinutes}
               step={5}
               min={5}
               max={240}
-              unit="min"
               decimals={0}
             />
-            <div className="flex gap-1.5">
-              {(['low', 'moderate', 'vigorous'] as const).map((int) => (
-                <button
-                  key={int}
-                  type="button"
-                  onClick={() => setIntensity(int)}
-                  className={`px-3 py-2 min-h-[36px] rounded-xl border text-[12px] capitalize cursor-pointer transition-colors ${
-                    intensity === int
-                      ? 'bg-ink border-ink text-on-ink font-semibold'
-                      : 'bg-canvas border-hairline text-ink-dim'
-                  }`}
-                >
-                  {int}
-                </button>
-              ))}
-            </div>
+            <p className="text-right">
+              <span className="block mf-hero nums text-[36px]">{preview.estimatedCaloriesBurned}</span>
+              <span className="block mt-1 text-[14px] text-ink-dim">calories burned, about</span>
+            </p>
           </div>
-
-          <div className="p-3 rounded-xl bg-canvas border border-hairline flex items-center justify-between text-[12px] nums">
-            <span className="text-ink-dim">MET {preview.metValue} • Estimated Burn</span>
-            <span className="text-carbs font-bold">
-              ~{preview.estimatedCaloriesBurned} kcal
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleLogCardio}
-            className="w-full h-11 mf-btn-white text-[14px] cursor-pointer"
-          >
-            Add Cardio Session
+          <button type="button" onClick={handleLogCardio} className="mf-press mf-btn-white mt-5 w-full h-[52px]">
+            Add cardio
           </button>
-        </div>
+        </section>
 
-        {/* Logged Cardio Sessions for Selected Date */}
-        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-semibold text-ink">
-              Logged Cardio Sessions ({loggedSessions.length})
-            </span>
-            <span className="text-[12px] nums text-ink-dim">
-              {loggedSessions.reduce((sum, c) => sum + c.durationMinutes, 0)}m total
-            </span>
-          </div>
-          {loggedSessions.length === 0 ? (
-            <div className="text-[12.5px] text-ink-dim">
-              No cardio sessions logged for {dateLabel} yet.
-            </div>
-          ) : (
-            <div className="space-y-2">
+        {loggedSessions.length > 0 && (
+          <section aria-label="Logged cardio">
+            <h3 className="text-[16px] font-semibold text-ink">Logged</h3>
+            <Rows>
               {loggedSessions.map((c) => (
-                <div
+                <Row
                   key={c.id}
-                  className="px-3 py-2.5 rounded-xl bg-canvas border border-hairline flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="text-[13.5px] font-medium text-ink truncate">{c.label}</div>
-                    <div className="text-[12px] nums text-ink-dim capitalize">
-                      {c.durationMinutes} min • {c.intensity} • ~{c.estimatedCaloriesBurned} kcal
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => removeCardioSession(selectedDate, c.id)}
-                    aria-label={`Delete ${c.label}`}
-                    className="w-9 h-9 rounded-full bg-surface-inset hover:bg-surface-3 text-ink-dim hover:text-ink flex items-center justify-center shrink-0 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+                  title={CARDIO_NAME[c.modality] ?? c.label}
+                  detail={`${c.durationMinutes} minutes, about ${c.estimatedCaloriesBurned} calories`}
+                  action={
+                    <button
+                      type="button"
+                      onClick={() => removeCardioSession(selectedDate, c.id)}
+                      aria-label={`Delete ${c.label}`}
+                      className="mf-press mf-chip mf-chip-icon"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  }
+                />
               ))}
-            </div>
-          )}
-        </div>
+            </Rows>
+          </section>
+        )}
       </div>
     </BottomSheetModal>
   );
