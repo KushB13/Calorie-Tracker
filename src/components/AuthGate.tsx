@@ -53,7 +53,33 @@ const BRAND_LAYERS = [
 
 const SIGN_IN_NOT_SET_UP = 'Sign-in is not set up on this copy of the app.';
 
-function formatFirebaseAuthError(err: unknown): string {
+const REDIRECT_PENDING_KEY = 'obsidian_auth_redirect_pending';
+const REDIRECT_DROPPED_MESSAGE =
+  'Your browser didn’t finish Google sign-in after coming back. Allow popups or third-party cookies for this site and try again, or sign in with your email.';
+
+function setRedirectPending(pending: boolean): void {
+  try {
+    if (pending) {
+      window.sessionStorage.setItem(REDIRECT_PENDING_KEY, '1');
+    } else {
+      window.sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+    }
+  } catch {
+    // sessionStorage unavailable — ignore
+  }
+}
+
+function consumeRedirectPending(): boolean {
+  try {
+    const pending = window.sessionStorage.getItem(REDIRECT_PENDING_KEY) === '1';
+    if (pending) window.sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+    return pending;
+  } catch {
+    return false;
+  }
+}
+
+export function formatFirebaseAuthError(err: unknown): string {
   const code =
     typeof err === 'object' && err !== null && 'code' in err
       ? String((err as { code?: unknown }).code)
@@ -65,6 +91,8 @@ function formatFirebaseAuthError(err: unknown): string {
       return 'That email and password don’t match. Check them and try again.';
     case 'auth/email-already-in-use':
       return 'There is already an account with this email. Choose Sign in above.';
+    case 'auth/account-exists-with-different-credential':
+      return 'An account already exists with this email using a password. Choose Sign in and use your email and password.';
     case 'auth/weak-password':
       return 'Your password needs at least 6 characters.';
     case 'auth/invalid-email':
@@ -73,6 +101,12 @@ function formatFirebaseAuthError(err: unknown): string {
       return 'Too many tries. Wait a minute, then try again.';
     case 'auth/popup-closed-by-user':
       return 'The Google window closed before you finished. Try again.';
+    case 'auth/cancelled-popup-request':
+      return 'Another Google sign-in window is already open. Finish or close it and try again.';
+    case 'auth/popup-blocked':
+      return 'Your browser blocked the Google window. Allow popups for this site and try again.';
+    case 'auth/web-storage-unsupported':
+      return 'Your browser is blocking storage needed for sign-in. Enable cookies for this site or try another browser.';
     case 'auth/unauthorized-domain':
       return 'Google sign-in is not turned on for this web address yet. Use your email for now.';
     case 'auth/operation-not-allowed':
@@ -121,9 +155,18 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
     }
 
     // Complete any pending redirect sign-in cleanly without breaking popup flow
-    void getRedirectResult(auth).catch((err) => {
-      setFeedback(formatFirebaseAuthError(err));
-    });
+    void getRedirectResult(auth)
+      .then((result) => {
+        const hadPendingRedirect = consumeRedirectPending();
+        if (result?.user || auth.currentUser) return;
+        if (hadPendingRedirect) {
+          setFeedback(REDIRECT_DROPPED_MESSAGE);
+        }
+      })
+      .catch((err) => {
+        consumeRedirectPending();
+        setFeedback(formatFirebaseAuthError(err));
+      });
 
     const unsubAuth = onAuthStateChanged(auth, (fbUser) => {
       if (unsubWorkspaceRef.current) {
@@ -136,6 +179,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
         return;
       }
 
+      setRedirectPending(false);
       setWorkspaceReady(false);
       setAuthSession({
         authMode: 'firebase',
@@ -197,9 +241,11 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
           : '';
       if (code === 'auth/popup-blocked') {
         try {
+          setRedirectPending(true);
           await signInWithRedirect(auth, googleProvider);
           return;
         } catch (redirectErr) {
+          setRedirectPending(false);
           setFeedback(formatFirebaseAuthError(redirectErr));
         }
       } else {

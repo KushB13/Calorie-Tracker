@@ -24,12 +24,33 @@ const DEFAULT_FIREBASE_CONFIG = {
   measurementId: 'G-TDQHL90196',
 };
 
+export function resolveAuthDomain(
+  configuredAuthDomain: string | undefined,
+  hostname?: string,
+  useSameOriginAuth?: boolean
+): string {
+  const fallback = configuredAuthDomain || DEFAULT_FIREBASE_CONFIG.authDomain;
+  if (
+    useSameOriginAuth &&
+    hostname &&
+    hostname !== 'localhost' &&
+    hostname !== '127.0.0.1' &&
+    !hostname.endsWith('.firebaseapp.com') &&
+    !hostname.endsWith('.web.app')
+  ) {
+    return hostname;
+  }
+  return fallback;
+}
+
 const firebaseConfig = {
   apiKey:
     (import.meta.env.VITE_FIREBASE_API_KEY as string | undefined) || DEFAULT_FIREBASE_CONFIG.apiKey,
-  authDomain:
-    (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined) ||
-    DEFAULT_FIREBASE_CONFIG.authDomain,
+  authDomain: resolveAuthDomain(
+    import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
+    typeof window !== 'undefined' ? window.location.hostname : undefined,
+    import.meta.env.VITE_FIREBASE_SAME_ORIGIN_AUTH === 'true'
+  ),
   projectId:
     (import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined) ||
     DEFAULT_FIREBASE_CONFIG.projectId,
