@@ -6,6 +6,7 @@ import type {
   MacroTargets,
   PrimaryGoal,
   ProgramMode,
+  StartingPoint,
   TrainingMode,
   UnitSystem,
   UserDocument,
@@ -983,7 +984,8 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
     stage: 'program',
     domain: 'nutrition_rules',
     inputType: 'single_select',
-    visibleIf: () => true,
+    // Losing weight always gets the most, to protect muscle
+    visibleIf: (s) => s.primaryGoal !== 'fat_loss',
     title: () => 'How much protein do you want?',
     subtitle: () => '',
     getOptions: () => [
@@ -992,7 +994,7 @@ export const ALL_ONBOARDING_NODES: OnboardingNode[] = [
       { value: 'high', label: 'High', description: 'Good for building muscle' },
       { value: 'extra_high', label: 'Very high', description: 'Keeps you full while losing weight' },
     ],
-    getDefault: (s) => (s.primaryGoal === 'fat_loss' ? 'extra_high' : 'high'),
+    getDefault: () => 'high',
   },
   {
     id: 'calorieFloorPreference',
@@ -1340,6 +1342,31 @@ export function rebuildTrainingWeek(doc: UserDocument, rawAnswers: OnboardingAns
   };
 }
 
+const PROTEIN_WHY: Record<string, string> = {
+  low: 'You asked for less protein',
+  moderate: 'You asked for a middle amount',
+  high: 'You asked for plenty, which helps build muscle',
+  extra_high: 'You asked for a lot, which helps you stay full',
+};
+
+const CARB_FAT_WHY: Record<string, string> = {
+  balanced: 'You chose a normal mix',
+  higher_carb: 'You chose less fat and more carbs',
+  higher_fat: 'You chose fewer carbs and more fat',
+  keto: 'You chose keto, so almost no carbs',
+};
+
+function explainCalories(goal: PrimaryGoal, ratePct: number, gap: number): string {
+  if (goal === 'fat_loss') return `Less than you burn, to lose about ${ratePct}% of your weight a week`;
+  if (goal === 'muscle_gain') return `More than you burn, to gain about ${ratePct}% of your weight a week`;
+  if (goal === 'athletic') return 'A little more than you burn, to fuel training and games';
+  if (goal === 'body_recomp' && gap < 0) return 'Just under what you burn, to lose fat and keep muscle';
+  if (gap === 0) return 'The same as you burn, so your weight stays steady';
+  return gap < 0
+    ? 'Just under what you burn, to reach your weight slowly'
+    : 'Just over what you burn, to reach your weight slowly';
+}
+
 /** Steps to aim for. It is kept apart from the steps the calorie estimate counts as normal. */
 function stepGoalFor(focus: unknown, normal: number): number {
   if (focus === 'add_1500') return normal + 1500;
@@ -1425,6 +1452,41 @@ export function buildUserDocumentFromOnboarding(
       weightHistoryAdj +
       trendAdj
   );
+
+  const otherBurn = [
+    {
+      title: 'Exercise',
+      detail: exerciseBonus >= cardioBonus ? 'From how often you exercise' : 'From your cardio minutes',
+      kcal: Math.max(exerciseBonus, cardioBonus),
+    },
+    { title: 'Experience', detail: 'You have trained for a while, so your workouts burn more', kcal: experienceBonus },
+    { title: 'Growing', detail: 'Your body needs extra while it grows', kcal: youthGrowthBonus },
+    { title: 'You used to weigh more', detail: 'A body that has lost weight burns a little less', kcal: weightHistoryAdj },
+    {
+      title: 'Your last month',
+      detail:
+        trendAdj < 0
+          ? 'You were gaining, so you probably burn a bit less than average'
+          : 'You were losing, so you probably burn a bit more than average',
+      kcal: trendAdj,
+    },
+  ].filter((part) => part.kcal !== 0);
+  const burn = [
+    {
+      title: 'Your body at rest',
+      detail:
+        formula === 'katch_mcardle'
+          ? 'From your weight and body fat, with the Katch-McArdle formula'
+          : 'From your sex, age, height and weight, with the Mifflin-St Jeor formula',
+      kcal: bmrKcal,
+    },
+    {
+      title: 'Moving through the day',
+      detail: 'From how active you are on a normal day',
+      kcal: initialTDEE - bmrKcal - otherBurn.reduce((sum, part) => sum + part.kcal, 0),
+    },
+    ...otherBurn,
+  ];
 
   const baseSafetyFloor = getCalorieSafetyFloor(sex, bmrKcal, age);
   const safetyFloorKcal =
@@ -1607,6 +1669,23 @@ export function buildUserDocumentFromOnboarding(
     '10k+': 14000,
   };
 
+  const startingPoint: StartingPoint = {
+    goal: primaryGoal,
+    burn,
+    calories: targetCalories,
+    proteinG,
+    carbsG,
+    fatG,
+    caloriesWhy: safetyFloorApplied
+      ? 'As low as is safe for you, so you lose a little slower than you asked'
+      : explainCalories(primaryGoal, weeklyRatePctBW, targetCalories - initialTDEE),
+    proteinWhy:
+      primaryGoal === 'fat_loss'
+        ? 'High, to protect your muscle while you lose weight'
+        : (PROTEIN_WHY[String(answers.proteinPreference)] ?? PROTEIN_WHY.high),
+    carbFatWhy: CARB_FAT_WHY[String(answers.carbFatRatio)] ?? CARB_FAT_WHY.balanced,
+  };
+
   const activePlan: ActivePlan = {
     goal: primaryGoal,
     bmrFormula: formula,
@@ -1619,6 +1698,7 @@ export function buildUserDocumentFromOnboarding(
     splitName: trainingPlan.splitName,
     splitDays: trainingPlan.splitDays,
     trainingReasons: trainingPlan.reasons,
+    startingPoint,
     checkInDay: String(answers.checkInDay || 'Monday'),
     dietBreakCadenceWeeks:
       answers.dietBreakCadenceWeeks && !Number.isNaN(Number(answers.dietBreakCadenceWeeks))

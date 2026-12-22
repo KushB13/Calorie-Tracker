@@ -30,6 +30,7 @@ import type { ExerciseDefinition, LoggedExercise, SplitDayPlan, WorkoutSession }
 export interface FitnessScreenProps {
   externalTrigger?: 'start_coach' | 'solo' | 'cardio' | null;
   onClearExternalTrigger?: () => void;
+  onOpenWhyPlan?: () => void;
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -51,6 +52,7 @@ const CARBS_AROUND_TRAINING: Record<string, string> = {
 export const FitnessScreen: React.FC<FitnessScreenProps> = ({
   externalTrigger,
   onClearExternalTrigger,
+  onOpenWhyPlan,
 }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
   const selectedDate = useAppStore((s) => s.selectedDate);
@@ -270,6 +272,9 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
                 Change plan
               </button>
             </div>
+            <Rows className="mt-3">
+              <Row title="Why this plan" detail="What each of your answers did" onClick={onOpenWhyPlan} />
+            </Rows>
             {fuel && (
               <p className="mt-6 text-[15px] text-ink-soft leading-[1.45]">
                 <span className="font-bold text-ink">Carbs around training. </span>

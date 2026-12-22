@@ -21,6 +21,16 @@ _Nothing yet._
 
 ## 2026-12-22
 
+### Added ([#69](https://github.com/KushB13/Calorie-Tracker/pull/69))
+- **Why this plan** ([#66](https://github.com/KushB13/Calorie-Tracker/issues/66)): a page that shows where every number and workout comes from. Open it from Plan or Train. Your burn is added up part by part, and each target says which answer or check-in set it.
+- **Change food answers** on that page. You see your new numbers next to the old ones before anything is saved, and you can undo it. What the app learned at check-ins stays.
+
+### Changed ([#69](https://github.com/KushB13/Calorie-Tracker/pull/69))
+- Setup no longer asks how much protein you want if you're losing weight. The answer did nothing there, because losing weight always gets a high amount to protect muscle.
+
+### Fixed ([#69](https://github.com/KushB13/Calorie-Tracker/pull/69))
+- Weekly check-ins now keep the calorie minimum from setup, including the higher one for people under 18 ([`LL-044`](LESSONS-LEARNED.md)).
+
 ### Added ([#68](https://github.com/KushB13/Calorie-Tracker/pull/68))
 - **Coach fine-tunes your plan with AI** ([#65](https://github.com/KushB13/Calorie-Tracker/issues/65)). At the end of setup, and under Change plan on Train, AI reads your answers and suggests up to four exercise swaps, with reasons, and three tips. It can only pick swaps the app already checked for your gear and sore joints, and never changes your calories. You can turn its changes off. If it's slow or fails, the app's own plan stands.
 - Coach's chat, the day summary, recovery notes, weekly check-in, meal ideas and the AI planner now know your setup answers. Your name, email and date of birth are left out of that list.

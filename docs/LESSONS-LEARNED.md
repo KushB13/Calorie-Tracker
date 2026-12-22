@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-044](#ll-044-check-in-lowers-the-calorie-minimum) | Check-in lowers the calorie minimum | Nutrition / safety |
 | [LL-043](#ll-043-saved-ai-notes-ignore-changed-setup-answers) | Saved AI notes ignore changed setup answers | AI |
 | [LL-042](#ll-042-ai-planner-offers-exercises-you-have-no-gear-for) | AI planner offers exercises you have no gear for | Fitness / AI |
 | [LL-041](#ll-041-removed-profile-details-come-back-after-a-reload) | Removed profile details come back after a reload | Sync |
@@ -86,6 +87,18 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-044: Check-in lowers the calorie minimum
+
+- **Seen:** 2026-12-22 · Issue [#66](https://github.com/KushB13/Calorie-Tracker/issues/66) · Fixed in PR [#69](https://github.com/KushB13/Calorie-Tracker/pull/69) (found by reading the code)
+- **Area:** Nutrition / safety (`generateWeeklyCheckIn` in `src/lib/adaptiveEngine.ts`)
+- **Symptoms:** a check-in could suggest fewer calories than the minimum setup promised, and saved that
+  lower minimum. It affected people under 18 and anyone who chose "A bit more" as their minimum.
+- **Root cause:** the check-in worked the minimum out again without the person's age or saved minimum.
+- **Fix:** it uses `resolveSafetyFloor`, like every other place that changes targets.
+- **How to spot it:** compare "The least you eat" before and after taking a check-in.
+- **Prevention:** never call `getCalorieSafetyFloor` directly for a saved plan. `planExplanation.test.ts`
+  checks a teenager's check-in.
 
 ## LL-043: Saved AI notes ignore changed setup answers
 

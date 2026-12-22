@@ -9,6 +9,7 @@ import { CustomizeDashboardScreen } from '@/components/hub/CustomizeDashboardScr
 import { NutritionScreen } from '@/components/nutrition/NutritionScreen';
 import type { LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
 import { FitnessScreen } from '@/components/fitness/FitnessScreen';
+import { WhyPlanScreen } from '@/components/strategy/WhyPlanScreen';
 import { StrategyScreen } from '@/components/strategy/StrategyScreen';
 import { AnalyticsScreen } from '@/components/analytics/AnalyticsScreen';
 import type { AnalyticsSubScreen } from '@/lib/analyticsEngine';
@@ -46,7 +47,7 @@ export const App: React.FC = () => {
     useState<AnalyticsSubScreen>('weight_trend');
   // Dedicated drill-in sub-views ("< Weight Trend", "< Profile", "< Customize Dashboard")
   const [drillInView, setDrillInView] = useState<
-    'none' | 'weight_trend' | 'profile' | 'customize_dashboard'
+    'none' | 'weight_trend' | 'profile' | 'customize_dashboard' | 'why_plan'
   >('none');
 
   const openAnalytics = (view: AnalyticsSubScreen = 'weight_trend') => {
@@ -200,6 +201,8 @@ export const App: React.FC = () => {
                 />
               ) : drillInView === 'customize_dashboard' ? (
                 <CustomizeDashboardScreen onBack={() => setDrillInView('none')} />
+              ) : drillInView === 'why_plan' ? (
+                <WhyPlanScreen onBack={() => setDrillInView('none')} />
               ) : drillInView === 'profile' ? (
                 <ProfileLabScreen
                   onBack={() => setDrillInView('none')}
@@ -228,12 +231,14 @@ export const App: React.FC = () => {
                   )}
                   {activeTab === 'fitness' && (
                     <FitnessScreen
+                      onOpenWhyPlan={() => setDrillInView('why_plan')}
                       externalTrigger={fitnessTrigger}
                       onClearExternalTrigger={() => setFitnessTrigger(null)}
                     />
                   )}
                   {activeTab === 'analytics' && (
                     <StrategyScreen
+                      onOpenWhyPlan={() => setDrillInView('why_plan')}
                       onOpenProfile={() => setDrillInView('profile')}
                       onOpenAnalytics={() => openAnalytics('weight_trend')}
                     />

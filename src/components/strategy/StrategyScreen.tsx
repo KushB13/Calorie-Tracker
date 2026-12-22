@@ -18,6 +18,7 @@ import { displayWeightValue, weightUnitLabel } from '@/utils/units';
 import type { PrimaryGoal, ProgramMode } from '@/types';
 
 export interface StrategyScreenProps {
+  onOpenWhyPlan?: () => void;
   onOpenProfile: () => void;
   onOpenAnalytics: () => void;
 }
@@ -40,6 +41,7 @@ const MODE_NOTES: Record<ProgramMode, string> = {
 
 /** Plan: the next check-in, the goal, and the targets for the week. */
 export const StrategyScreen: React.FC<StrategyScreenProps> = ({
+  onOpenWhyPlan,
   onOpenProfile,
   onOpenAnalytics,
 }) => {
@@ -264,6 +266,11 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
 
       <Ground tone="deep" seed={5.1} last label="More about your plan" className="!pt-3">
         <Rows>
+          <Row
+            title="Why this plan"
+            detail="Where your numbers and workouts come from"
+            onClick={onOpenWhyPlan}
+          />
           <Row
             title="Weight trend"
             detail={`Daily burn is about ${adaptive.estimatedTDEE.toLocaleString('en-US')} calories`}

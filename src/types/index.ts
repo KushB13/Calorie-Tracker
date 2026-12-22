@@ -105,6 +105,20 @@ export interface PlanReason {
   detail: string;
 }
 
+/** How setup worked out the first numbers, kept so the app can explain them later. */
+export interface StartingPoint {
+  goal: PrimaryGoal;
+  /** Adds up to `initialTDEE` */
+  burn: (PlanReason & { kcal: number })[];
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  caloriesWhy: string;
+  proteinWhy: string;
+  carbFatWhy: string;
+}
+
 export interface ActivePlan {
   goal: PrimaryGoal;
   bmrFormula: 'katch_mcardle' | 'mifflin_st_jeor';
@@ -119,6 +133,7 @@ export interface ActivePlan {
   trainingReasons?: PlanReason[];
   /** Short advice the AI wrote from the setup answers, already checked by the app */
   coachTips?: PlanReason[];
+  startingPoint?: StartingPoint;
   checkInDay: string;
   dietBreakCadenceWeeks?: number;
   safetyNote?: string;

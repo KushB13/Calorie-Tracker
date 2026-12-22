@@ -198,10 +198,7 @@ export function generateWeeklyCheckIn(params: {
   const tdeeDelta = newTDEE - previousTDEE;
 
   // Recompute target calories from newTDEE while honoring safety floors
-  const safetyFloorKcal = getCalorieSafetyFloor(
-    userDoc.profile.sex,
-    userDoc.activePlan.bmrKcal
-  );
+  const safetyFloorKcal = resolveSafetyFloor(userDoc);
 
   let targetCalories = userDoc.macroTargets.calories + tdeeDelta;
   if (userDoc.activePlan.goal === 'fat_loss') {
