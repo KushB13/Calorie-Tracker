@@ -18,9 +18,9 @@ const WEEKDAYS = [
 ];
 
 /**
- * MacroFactor's signature 7-day stacked colored macro columns:
- * Sky Blue pill (#5B9DF9) for calories, Coral (#F5805B) for Protein,
- * Golden Yellow (#F8D053) for Fat, Mint Green (#50B87F) for Carbs.
+ * 7-day stacked colored macro columns:
+ * Sky Blue pill for calories, Coral for Protein,
+ * Golden Yellow for Fat, Mint Green for Carbs.
  */
 export const MacroColumnsGrid: React.FC<MacroColumnsGridProps> = ({
   macroTargets,
@@ -70,36 +70,36 @@ export const MacroColumnsGrid: React.FC<MacroColumnsGridProps> = ({
           style={{ ['--stagger' as string]: `${idx * 32}ms` }}
         >
           {/* Sky-Blue Calorie Pill */}
-          <div className="w-full py-1 px-0.5 rounded-full bg-[#5B9DF9] text-[#121212] tabular-telemetry text-[12px] tracking-[-0.025em] font-bold text-center whitespace-nowrap overflow-hidden">
+          <div className="w-full py-1 px-0.5 rounded-full bg-calories text-on-ink nums text-[12px] tracking-[-0.025em] font-bold text-center whitespace-nowrap overflow-hidden">
             {col.kcal}
           </div>
 
-          {/* Protein Block (#F5805B) */}
+          {/* Protein Block */}
           <div
-            className="w-full px-0.5 rounded-[4px] bg-[#F5805B] text-[#121212] tabular-telemetry text-[12px] tracking-[-0.025em] font-semibold flex items-center justify-center whitespace-nowrap overflow-hidden mf-bar-grow"
+            className="w-full px-0.5 rounded-[4px] bg-protein text-on-ink nums text-[12px] tracking-[-0.025em] font-semibold flex items-center justify-center whitespace-nowrap overflow-hidden mf-bar-grow"
             style={{ height: col.pHeight, animationDelay: `${idx * 30}ms` }}
           >
             {col.protein}P
           </div>
 
-          {/* Fat Block (#F8D053) */}
+          {/* Fat Block */}
           <div
-            className="w-full px-0.5 rounded-[4px] bg-[#F8D053] text-[#121212] tabular-telemetry text-[12px] tracking-[-0.025em] font-semibold flex items-center justify-center whitespace-nowrap overflow-hidden mf-bar-grow"
+            className="w-full px-0.5 rounded-[4px] bg-fat text-on-ink nums text-[12px] tracking-[-0.025em] font-semibold flex items-center justify-center whitespace-nowrap overflow-hidden mf-bar-grow"
             style={{ height: col.fHeight, animationDelay: `${idx * 30 + 40}ms` }}
           >
             {col.fat}F
           </div>
 
-          {/* Carbs Block (#50B87F) */}
+          {/* Carbs Block */}
           <div
-            className="w-full px-0.5 rounded-[4px] bg-[#50B87F] text-[#121212] tabular-telemetry text-[12px] tracking-[-0.025em] font-semibold flex items-center justify-center whitespace-nowrap overflow-hidden mf-bar-grow"
+            className="w-full px-0.5 rounded-[4px] bg-carbs text-on-ink nums text-[12px] tracking-[-0.025em] font-semibold flex items-center justify-center whitespace-nowrap overflow-hidden mf-bar-grow"
             style={{ height: col.cHeight, animationDelay: `${idx * 30 + 80}ms` }}
           >
             {col.carbs}C
           </div>
 
           {/* Weekday Label */}
-          <span className="text-[12px] text-[#B0B0B0] font-medium pt-0.5">{col.label}</span>
+          <span className="text-[12px] text-ink-dim font-medium pt-0.5">{col.label}</span>
         </div>
       ))}
     </div>

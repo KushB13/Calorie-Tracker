@@ -825,8 +825,8 @@ export function executeOmniCoachCommand(
           reply: `${row.definition.name} (${formatShortDate(live.dateKey)}): ${row.intake.toLocaleString(undefined, { maximumFractionDigits: 1 })} / ${row.target} ${row.definition.unit} (${row.percentOfDri}% of your ${userDoc.profile.age}y ${userDoc.profile.sex} DRI).\n\n${contribText}\n\n${row.definition.description}`,
           changes: [],
           references: [
-            { label: row.definition.shortName, value: `${row.percentOfDri}% DRI`, accent: '#50B87F' },
-            { label: '84 Micros Avg', value: `${live.microReport.overallCoveragePct}%`, accent: '#5B9DF9' },
+            { label: row.definition.shortName, value: `${row.percentOfDri}% DRI`, accent: 'var(--color-carbs)' },
+            { label: '84 Micros Avg', value: `${live.microReport.overallCoveragePct}%`, accent: 'var(--color-calories)' },
           ],
         };
       }
@@ -848,8 +848,8 @@ export function executeOmniCoachCommand(
       reply: `Your 84-micronutrient lab coverage for ${formatShortDate(live.dateKey)} is ${live.microReport.overallCoveragePct}% overall.\n\nPinned Priorities:\n${pinnedSummary || '• None pinned yet'}\n\nLowest today: ${lowestSummary}.\n${foodHint}`,
       changes: [],
       references: [
-        { label: '84 Micros', value: `${live.microReport.overallCoveragePct}% DRI`, accent: '#50B87F' },
-        { label: 'Pinned', value: `${live.pinnedMicroRows.length} tracked`, accent: '#5B9DF9' },
+        { label: '84 Micros', value: `${live.microReport.overallCoveragePct}% DRI`, accent: 'var(--color-carbs)' },
+        { label: 'Pinned', value: `${live.pinnedMicroRows.length} tracked`, accent: 'var(--color-calories)' },
       ],
     };
   }
@@ -878,10 +878,10 @@ export function executeOmniCoachCommand(
       reply: `Food Log for ${formatShortDate(live.dateKey)}:\nConsumed: ${live.totals.calories} / ${live.targetMacros.calories} kcal (${Math.round(live.totals.proteinG)}P / ${Math.round(live.totals.carbsG)}C / ${Math.round(live.totals.fatG)}F)\n${remLine}\n\nLogged Meals:\n${mealsList}\n\n${suggestion}`,
       changes: [],
       references: [
-        { label: 'Calories', value: `${live.totals.calories}/${live.targetMacros.calories}`, accent: '#5B9DF9' },
-        { label: 'Protein', value: `${Math.round(live.totals.proteinG)}/${live.targetMacros.proteinG}g`, accent: '#F5805B' },
-        { label: 'Carbs', value: `${Math.round(live.totals.carbsG)}/${live.targetMacros.carbsG}g`, accent: '#50B87F' },
-        { label: 'Fat', value: `${Math.round(live.totals.fatG)}/${live.targetMacros.fatG}g`, accent: '#F8D053' },
+        { label: 'Calories', value: `${live.totals.calories}/${live.targetMacros.calories}`, accent: 'var(--color-calories)' },
+        { label: 'Protein', value: `${Math.round(live.totals.proteinG)}/${live.targetMacros.proteinG}g`, accent: 'var(--color-protein)' },
+        { label: 'Carbs', value: `${Math.round(live.totals.carbsG)}/${live.targetMacros.carbsG}g`, accent: 'var(--color-carbs)' },
+        { label: 'Fat', value: `${Math.round(live.totals.fatG)}/${live.targetMacros.fatG}g`, accent: 'var(--color-fat)' },
       ],
     };
   }
@@ -895,9 +895,9 @@ export function executeOmniCoachCommand(
       reply: `Weight & Expenditure Telemetry:\n• Latest Scale Weight: ${formatWeight(live.latestWeightKg, unitSystem)}\n• EMA Trend Weight: ${formatWeight(live.latestTrendKg, unitSystem)} (${live.trendDeltaKg >= 0 ? '+' : ''}${wtDeltaDisp} ${wtUnit} over window)\n• Adaptive TDEE: ${live.adaptive.estimatedTDEE} kcal/day (${live.adaptive.confidenceScore}% confidence across ${live.adaptive.loggedDaysCount} intake days & ${live.adaptive.weighInDaysCount} weigh-ins)\n• ${checkInText}`,
       changes: [],
       references: [
-        { label: 'EMA Trend', value: formatWeight(live.latestTrendKg, unitSystem), accent: '#A882F6' },
-        { label: 'TDEE', value: `${live.adaptive.estimatedTDEE} kcal`, accent: '#E87E5D' },
-        { label: 'Confidence', value: `${live.adaptive.confidenceScore}%`, accent: '#5B9DF9' },
+        { label: 'EMA Trend', value: formatWeight(live.latestTrendKg, unitSystem), accent: 'var(--color-trend)' },
+        { label: 'TDEE', value: `${live.adaptive.estimatedTDEE} kcal`, accent: 'var(--color-expenditure)' },
+        { label: 'Confidence', value: `${live.adaptive.confidenceScore}%`, accent: 'var(--color-calories)' },
       ],
     };
   }
@@ -929,9 +929,9 @@ export function executeOmniCoachCommand(
       reply: `Fitness & Movement Telemetry:\n• Active Split: ${userDoc.activePlan.splitName} (${userDoc.profile.weeklyLiftingDays} days/wk) • Gym: ${live.activeGym?.name || 'Default'} (${live.activeGym?.equipment.length || 0} gear items)\n• Weekly Volume: ${live.weeklyHardSets} hard sets (${live.optimalMuscles.length} muscle groups in optimal MEV–MRV)\n• Today Activity: ${live.todaySteps.toLocaleString()} / ${userDoc.expenditureModifiers.baselineSteps.toLocaleString()} steps • ${live.todayCardioMins}m cardio • ${live.todayWaterMl} ml water\n\nRecent Sessions:\n${recentStr}\n\n${needSets}\n${prText}`,
       changes: [],
       references: [
-        { label: 'Hard Sets', value: `${live.weeklyHardSets}/wk`, accent: '#A882F6' },
-        { label: 'Steps', value: live.todaySteps.toLocaleString(), accent: '#50B87F' },
-        { label: 'Water', value: `${live.todayWaterMl} ml`, accent: '#5B9DF9' },
+        { label: 'Hard Sets', value: `${live.weeklyHardSets}/wk`, accent: 'var(--color-trend)' },
+        { label: 'Steps', value: live.todaySteps.toLocaleString(), accent: 'var(--color-carbs)' },
+        { label: 'Water', value: `${live.todayWaterMl} ml`, accent: 'var(--color-calories)' },
       ],
     };
   }
@@ -945,10 +945,10 @@ export function executeOmniCoachCommand(
       reply: `Full Live Snapshot for ${userDoc.profile.displayName} (${formatShortDate(live.dateKey)}):\n• Goal: ${GOAL_LABELS[userDoc.activePlan.goal]} (${userDoc.programMode}) • Age ${userDoc.profile.age} • Target Weight: ${goalWtStr}\n• Nutrition: ${live.totals.calories}/${live.targetMacros.calories} kcal (${Math.round(live.totals.proteinG)}/${live.targetMacros.proteinG}P • ${Math.round(live.totals.carbsG)}/${live.targetMacros.carbsG}C • ${Math.round(live.totals.fatG)}/${live.targetMacros.fatG}F)\n• Weight & TDEE: EMA ${formatWeight(live.latestTrendKg, unitSystem)} (${live.trendDeltaKg >= 0 ? '+' : ''}${wtDeltaDisp} ${wtUnit}) • TDEE ${live.adaptive.estimatedTDEE} kcal\n• 84 Micronutrients: ${live.microReport.overallCoveragePct}% daily DRI coverage\n• Fitness: ${userDoc.activePlan.splitName} • ${live.weeklyHardSets} hard sets/wk • ${live.todaySteps.toLocaleString()} steps • ${live.todayWaterMl} ml water${userDoc.activePlan.safetyNote ? `\n• Coach Note: ${userDoc.activePlan.safetyNote}` : ''}`,
       changes: [],
       references: [
-        { label: 'Today', value: `${live.totals.calories}/${live.targetMacros.calories} kcal`, accent: '#5B9DF9' },
-        { label: 'EMA Trend', value: formatWeight(live.latestTrendKg, unitSystem), accent: '#A882F6' },
-        { label: '84 Micros', value: `${live.microReport.overallCoveragePct}%`, accent: '#50B87F' },
-        { label: 'Hard Sets', value: `${live.weeklyHardSets}/wk`, accent: '#F8D053' },
+        { label: 'Today', value: `${live.totals.calories}/${live.targetMacros.calories} kcal`, accent: 'var(--color-calories)' },
+        { label: 'EMA Trend', value: formatWeight(live.latestTrendKg, unitSystem), accent: 'var(--color-trend)' },
+        { label: '84 Micros', value: `${live.microReport.overallCoveragePct}%`, accent: 'var(--color-carbs)' },
+        { label: 'Hard Sets', value: `${live.weeklyHardSets}/wk`, accent: 'var(--color-fat)' },
       ],
     };
   }
@@ -959,9 +959,9 @@ export function executeOmniCoachCommand(
     reply: `I have full access to your live Dashboard, Food Log (${live.totals.calories}/${live.targetMacros.calories} kcal), 84 Micronutrients (${live.microReport.overallCoveragePct}% DRI), Weight Trend (${formatWeight(live.latestTrendKg, unitSystem)}), Workouts (${live.weeklyHardSets} hard sets/wk), and Profile.\n\nAsk me anything or tell me to customize:\n• "How am I doing today?" or "What did I eat today?"\n• "What micronutrients am I low on?" or "Check my Vitamin D"\n• "How is my weight trend & TDEE?" or "Which muscles need more sets?"\n• "Set calories to 2350 and protein to 180g"\n• "Switch goal to lose weight and goal weight to ${Math.max(110, curLb - 8)} lb"\n• "Switch split to Push Pull Legs 5 days a week"`,
     changes: [],
     references: [
-      { label: 'Calories', value: `${live.totals.calories}/${live.targetMacros.calories}`, accent: '#5B9DF9' },
-      { label: 'EMA', value: formatWeight(live.latestTrendKg, unitSystem), accent: '#A882F6' },
-      { label: '84 Micros', value: `${live.microReport.overallCoveragePct}%`, accent: '#50B87F' },
+      { label: 'Calories', value: `${live.totals.calories}/${live.targetMacros.calories}`, accent: 'var(--color-calories)' },
+      { label: 'EMA', value: formatWeight(live.latestTrendKg, unitSystem), accent: 'var(--color-trend)' },
+      { label: '84 Micros', value: `${live.microReport.overallCoveragePct}%`, accent: 'var(--color-carbs)' },
     ],
   };
 }

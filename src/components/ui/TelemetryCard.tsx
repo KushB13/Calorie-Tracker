@@ -37,7 +37,7 @@ export const TelemetryCard: React.FC<TelemetryCardProps> = ({
         'obsidian-card text-left w-full mf-card-enter transition-colors duration-200',
         paddingMap[padding],
         interactive || onClick
-          ? 'mf-press cursor-pointer hover:bg-[#262626] active:bg-[#2B2B2B]'
+          ? 'mf-press cursor-pointer hover:bg-surface-inset active:bg-surface-2'
           : '',
         className,
       ]

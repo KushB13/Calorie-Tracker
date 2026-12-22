@@ -14,7 +14,7 @@
 
 ## How AI Assistants Should Use This Roadmap
 
-1. **Build from Active Sprint (Phase 4) first.** Read the linked GitHub Issue in full before writing code.
+1. **Build from the Active Sprint (Strata Redesign) first, then Phase 4.** Read the linked GitHub Issue in full before writing code.
 2. **One issue = one branch = one PR.** Do not bundle multiple roadmap items into a single PR.
 3. **Do not jump ahead** to Phase 5 items or build anything listed under *Out of Scope* in [`docs/PRD.md`](PRD.md) unless the repository owner opens/approves an issue for it.
 4. **Update this file** when a phase milestone ships (move completed items to *Shipped* or mark them `[x]` with their PR link).
@@ -54,7 +54,22 @@ Completed and merged on `main`:
 
 ---
 
-## Phase 4: Active Sprint — Remaining Competitor Parity & Polish
+## Active Sprint: Strata Redesign
+
+Owner-approved visual overhaul. Build in this order, one issue and PR each. Rules are in [`docs/design.md`](design.md).
+
+- [x] **Foundation: tokens, typeface, motion, shared components:** ([Issue #53](https://github.com/KushB13/Calorie-Tracker/issues/53) · [PR #61](https://github.com/KushB13/Calorie-Tracker/pull/61))
+- [ ] **Coach (replaces Pixel Buddy):** ([Issue #56](https://github.com/KushB13/Calorie-Tracker/issues/56))
+- [ ] **Dashboard and navigation:** ([Issue #54](https://github.com/KushB13/Calorie-Tracker/issues/54))
+- [ ] **Food Log and logging:** ([Issue #55](https://github.com/KushB13/Calorie-Tracker/issues/55))
+- [ ] **Fitness and live workout:** ([Issue #57](https://github.com/KushB13/Calorie-Tracker/issues/57))
+- [ ] **Strategy, analytics and profile:** ([Issue #58](https://github.com/KushB13/Calorie-Tracker/issues/58))
+- [ ] **Sign-in and setup:** ([Issue #59](https://github.com/KushB13/Calorie-Tracker/issues/59))
+- [ ] **Loading, empty states, accessibility and speed:** ([Issue #60](https://github.com/KushB13/Calorie-Tracker/issues/60))
+
+---
+
+## Phase 4: Up Next — Remaining Competitor Parity & Polish
 
 Backed by open GitHub Issues from the full application & competitor audit:
 

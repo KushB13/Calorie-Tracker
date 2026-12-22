@@ -146,15 +146,15 @@ export const BuddyRoamer: React.FC<BuddyRoamerProps> = ({
   };
 
   // Walk on a dedicated dock ledge directly above the search bar / nav. The ledge fades into the
-  // #121212 dock and AppShell reserves matching bottom padding, so the buddy never overlaps
+  // dock and AppShell reserves matching bottom padding, so the buddy never overlaps
   // scroll content, buttons or chart labels (docs/design.md §7, §11.2).
-  const bottomOffsetClass = aboveSearchBar ? 'bottom-[126px]' : 'bottom-[64px]';
+  const bottomOffsetClass = aboveSearchBar ? 'bottom-[130px]' : 'bottom-[68px]';
 
   return (
     <div
       ref={trackRef}
       aria-hidden={false}
-      className={`fixed ${bottomOffsetClass} left-1/2 -translate-x-1/2 w-full max-w-[430px] h-[58px] z-[25] pointer-events-none select-none transition-[bottom] duration-200 bg-gradient-to-t from-[#121212] via-[#121212]/95 to-[#121212]/0`}
+      className={`fixed ${bottomOffsetClass} left-1/2 -translate-x-1/2 w-full max-w-[430px] h-[58px] z-[25] pointer-events-none select-none transition-[bottom] duration-200 bg-gradient-to-t from-deep via-deep/95 to-deep/0`}
     >
       <div
         className="absolute bottom-0"
@@ -177,7 +177,7 @@ export const BuddyRoamer: React.FC<BuddyRoamerProps> = ({
           >
             <div
               role="status"
-              className="mf-bubble-in max-w-[calc(min(100vw,430px)-24px)] truncate whitespace-nowrap px-3.5 py-1.5 rounded-full bg-[#222222] border border-[#343434] text-[13px] font-medium text-white shadow-lg flex items-center gap-1.5"
+              className="mf-bubble-in max-w-[calc(min(100vw,430px)-24px)] truncate whitespace-nowrap px-3.5 py-1.5 rounded-full bg-surface-1 border border-edge text-[13px] font-medium text-ink shadow-lg flex items-center gap-1.5"
             >
               <span
                 className="w-1.5 h-1.5 rounded-full shrink-0"
@@ -193,12 +193,12 @@ export const BuddyRoamer: React.FC<BuddyRoamerProps> = ({
           onClick={handleTapBuddy}
           aria-label={`Chat with ${def.name} your pixel buddy`}
           title={`Tap to chat with ${def.name}`}
-          className="pointer-events-auto relative group p-1 rounded-2xl cursor-pointer focus-visible:ring-2 focus-visible:ring-white/60 active:scale-95 transition-transform"
+          className="pointer-events-auto relative group p-1 rounded-2xl cursor-pointer focus-visible:ring-2 focus-visible:ring-ink/60 active:scale-95 transition-transform"
         >
           {/* Subtle hover/focus matte halo — stays invisible at rest so the buddy blends cleanly */}
           <span
             aria-hidden="true"
-            className="absolute inset-0 rounded-2xl bg-[#222222]/0 group-hover:bg-[#222222]/80 border border-transparent group-hover:border-[#343434] transition-colors"
+            className="absolute inset-0 rounded-2xl bg-surface-1/0 group-hover:bg-surface-1/80 border border-transparent group-hover:border-edge transition-colors"
           />
           <span className="relative block">
             <PixelBuddy

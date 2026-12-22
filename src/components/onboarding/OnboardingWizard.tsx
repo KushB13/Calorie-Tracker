@@ -42,7 +42,7 @@ const STAGE_TITLES: Record<OnboardingStage, string> = {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** Visual 9-level anatomical torso SVG matching MacroFactor Screenshot 13 */
+/** Visual 9-level anatomical torso SVG  */
 const BodyFatTorsoIllustration: React.FC<{ levelIndex: number }> = ({ levelIndex }) => {
   const waistWidth = 34 + levelIndex * 3.1;
   const xLeft = 50 - waistWidth / 2;
@@ -54,21 +54,21 @@ const BodyFatTorsoIllustration: React.FC<{ levelIndex: number }> = ({ levelIndex
     <svg viewBox="0 0 100 95" className="w-full h-24" aria-hidden="true">
       <path
         d="M 22 10 L 8 78 L 19 80 L 29 30 Z M 78 10 L 92 78 L 81 80 L 71 30 Z"
-        fill="#9B9B9B"
+        fill="var(--color-edge-bright)"
       />
       <path
         d={`M 24 8 Q 50 4 76 8 L ${Math.min(86, xRight + 6)} 44 Q ${xRight + 2} 70 ${xRight} 92 L ${xLeft} 92 Q ${xLeft - 2} 70 ${Math.max(14, xLeft - 6)} 44 Z`}
-        fill="#A4A4A4"
+        fill="var(--color-ink-faint)"
       />
       <path
         d="M 32 30 Q 41 34 48 30 M 52 30 Q 59 34 68 30"
-        stroke="#525252"
+        stroke="var(--color-edge-strong)"
         strokeWidth="1.8"
         fill="none"
         strokeLinecap="round"
       />
       {showSixPack && (
-        <g stroke="#555555" strokeWidth="1.5" fill="none" strokeLinecap="round">
+        <g stroke="var(--color-edge-strong)" strokeWidth="1.5" fill="none" strokeLinecap="round">
           <line x1="50" y1="34" x2="50" y2="70" />
           <path d="M 41 43 H 48 M 52 43 H 59" />
           <path d="M 41 53 H 48 M 52 53 H 59" />
@@ -78,7 +78,7 @@ const BodyFatTorsoIllustration: React.FC<{ levelIndex: number }> = ({ levelIndex
       {showVLines && (
         <path
           d="M 35 66 L 44 80 M 65 66 L 56 80"
-          stroke="#555555"
+          stroke="var(--color-edge-strong)"
           strokeWidth="1.4"
           fill="none"
         />
@@ -86,7 +86,7 @@ const BodyFatTorsoIllustration: React.FC<{ levelIndex: number }> = ({ levelIndex
       {levelIndex >= 6 && (
         <path
           d="M 34 64 Q 50 74 66 64"
-          stroke="#5E5E5E"
+          stroke="var(--color-edge)"
           strokeWidth="1.6"
           fill="none"
         />
@@ -216,7 +216,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     ];
 
     return (
-      <div className="mf-mobile-shell flex flex-col bg-[#1B1B1B] text-white">
+      <div className="mf-mobile-shell flex flex-col bg-canvas-alt text-ink">
         <header className="flex items-center justify-between px-4 h-12">
           {stageIntro === 'basics' && !onCancel ? (
             <div className="w-10 h-10" />
@@ -225,7 +225,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               type="button"
               onClick={handleBackNavigation}
               aria-label="Back"
-              className="w-10 h-10 flex items-center justify-start text-white cursor-pointer"
+              className="w-10 h-10 flex items-center justify-start text-ink cursor-pointer"
             >
               <ChevronLeft className="w-6 h-6" />
             </button>
@@ -237,19 +237,19 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           <div className="mb-4">
             <ObsidianLogo size={48} />
           </div>
-          <h1 className="mf-display-title text-[25px] leading-[1.16] tracking-[0.02em]">
-            LET&apos;S GET
+          <h1 className="mf-display-title text-[34px] leading-[1.05]">
+            Let&apos;s get
             <br />
-            STARTED
+            started
           </h1>
-          <p className="text-[15px] text-[#DCDCDC] mt-2.5">Your personalized program awaits</p>
+          <p className="text-[15px] text-ink-soft mt-2.5">Your personalized program awaits</p>
 
           {/* 3-Step Vertical Timeline */}
           <div className="relative mt-9 pl-12 space-y-8">
-            <div className="absolute left-[17px] top-4 bottom-4 w-[2px] bg-[#343434]" />
+            <div className="absolute left-[17px] top-4 bottom-4 w-[2px] bg-surface-3" />
             {activeNum > 1 && (
               <div
-                className="absolute left-[17px] top-4 w-[2px] bg-white transition-all"
+                className="absolute left-[17px] top-4 w-[2px] bg-ink transition-all"
                 style={{ height: activeNum === 2 ? '36%' : '76%' }}
               />
             )}
@@ -262,21 +262,21 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   <div
                     className={`absolute -left-12 top-0 w-9 h-9 rounded-full flex items-center justify-center text-[15px] font-semibold ${
                       completed || isCurrent
-                        ? 'bg-white text-[#121212]'
-                        : 'bg-[#2B2B2B] border border-[#444444] text-[#B0B0B0]'
+                        ? 'bg-ink text-on-ink'
+                        : 'bg-surface-2 border border-edge-strong text-ink-dim'
                     }`}
                   >
                     {completed ? <Check className="w-4 h-4 stroke-[2.8]" /> : st.num}
                   </div>
                   <div
                     className={`text-[17px] font-semibold ${
-                      isCurrent || completed ? 'text-white' : 'text-[#8E8E8E]'
+                      isCurrent || completed ? 'text-ink' : 'text-ink-faint'
                     }`}
                   >
                     {st.name}
                   </div>
                   {isCurrent && (
-                    <p className="text-[14px] text-[#DCDCDC] leading-relaxed mt-1.5">{st.desc}</p>
+                    <p className="text-[14px] text-ink-soft leading-relaxed mt-1.5">{st.desc}</p>
                   )}
                 </div>
               );
@@ -315,52 +315,52 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     const uLbl = unitSystem === 'metric' ? 'kg' : 'lb';
 
     return (
-      <div className="mf-mobile-shell flex flex-col bg-[#1B1B1B] text-white">
-        <header className="bg-[#1B1B1B]">
+      <div className="mf-mobile-shell flex flex-col bg-canvas-alt text-ink">
+        <header className="bg-canvas-alt">
           <div className="flex items-center justify-between px-4 h-12">
             <button
               type="button"
               onClick={handleBackNavigation}
               aria-label="Back"
-              className="w-10 h-10 flex items-center justify-start text-white cursor-pointer"
+              className="w-10 h-10 flex items-center justify-start text-ink cursor-pointer"
             >
               <ChevronLeft className="w-6 h-6" />
             </button>
             <span className="text-[16px] font-semibold">Set New Goal</span>
             <div className="w-10" />
           </div>
-          <div className="mx-4 h-[3px] rounded-full bg-white" />
+          <div className="mx-4 h-[3px] rounded-full bg-ink" />
         </header>
 
         <main className="flex-1 px-5 pt-6 space-y-4">
           <h1 className="text-[24px] font-bold tracking-[-0.02em]">Goal summary</h1>
 
-          <div className="p-4 rounded-2xl bg-[#33274D] flex items-center justify-between">
-            <span className="text-[17px] font-semibold text-white">
+          <div className="p-4 rounded-2xl bg-goal flex items-center justify-between">
+            <span className="text-[17px] font-semibold text-ink">
               {goalLabelMap[blueprint.activePlan.goal]}
             </span>
-            <span className="text-[17px] font-bold tabular-telemetry text-white">
+            <span className="text-[17px] font-bold nums text-ink">
               {goalDisp} {uLbl}
             </span>
           </div>
 
-          <div className="rounded-2xl bg-[#222222] border border-[#2A2A2A] overflow-hidden">
-            <div className="px-4 py-3 bg-[#2B2B2B] flex items-center justify-between">
-              <span className="text-[15.5px] font-semibold text-white">Target Range</span>
-              <span className="text-[15px] tabular-telemetry font-semibold text-white">
+          <div className="rounded-2xl bg-surface-1 border border-hairline overflow-hidden">
+            <div className="px-4 py-3 bg-surface-2 flex items-center justify-between">
+              <span className="text-[15.5px] font-semibold text-ink">Target Range</span>
+              <span className="text-[15px] nums font-semibold text-ink">
                 {(goalDisp - 1.5).toFixed(1)} – {(goalDisp + 1.5).toFixed(1)} {uLbl}
               </span>
             </div>
-            <p className="p-4 text-[13.5px] text-[#DCDCDC] leading-relaxed">
+            <p className="p-4 text-[13.5px] text-ink-soft leading-relaxed">
               Your coaching engine is dynamic and continuously adjusts weekly targets to guide your
               smoothed EMA trend weight cleanly into your target zone without punitive penalties.
             </p>
           </div>
 
-          <div className="rounded-2xl bg-[#222222] border border-[#2A2A2A] overflow-hidden">
-            <div className="px-4 py-3 bg-[#2B2B2B] flex items-center justify-between">
-              <span className="text-[15.5px] font-semibold text-white">Initial Approach</span>
-              <span className="text-[14.5px] font-semibold text-[#5B9DF9]">
+          <div className="rounded-2xl bg-surface-1 border border-hairline overflow-hidden">
+            <div className="px-4 py-3 bg-surface-2 flex items-center justify-between">
+              <span className="text-[15.5px] font-semibold text-ink">Initial Approach</span>
+              <span className="text-[14.5px] font-semibold text-calories">
                 {blueprint.activePlan.goal === 'fat_loss'
                   ? `-${blueprint.activePlan.weeklyRatePctBW}% BW/wk`
                   : blueprint.activePlan.goal === 'muscle_gain'
@@ -368,7 +368,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     : 'Dynamic Adaptive'}
               </span>
             </div>
-            <p className="p-4 text-[13.5px] text-[#DCDCDC] leading-relaxed">
+            <p className="p-4 text-[13.5px] text-ink-soft leading-relaxed">
               Starting trend weight is {curDisp} {uLbl}. Initial energy target is{' '}
               {blueprint.macroTargets.calories.toLocaleString()} kcal/day (TDEE ~
               {blueprint.activePlan.initialTDEE.toLocaleString()} kcal), updated every{' '}
@@ -422,28 +422,28 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const handleBack = handleBackNavigation;
 
   return (
-    <div className="mf-mobile-shell flex flex-col bg-[#1B1B1B] text-white">
-      {/* MacroFactor Top Bar + Stage Progress Track */}
-      <header className="sticky top-0 z-20 bg-[#1B1B1B]/95 backdrop-blur-md">
+    <div className="mf-mobile-shell flex flex-col bg-canvas-alt text-ink">
+      {/* Top Bar + Stage Progress Track */}
+      <header className="sticky top-0 z-20 bg-canvas-alt/95 backdrop-blur-md">
         <div className="flex items-center justify-between px-4 h-12">
           <button
             type="button"
             onClick={handleBack}
             aria-label="Back"
-            className="w-10 h-10 flex items-center justify-start text-white cursor-pointer"
+            className="w-10 h-10 flex items-center justify-start text-ink cursor-pointer"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
-          <span className="text-[16px] font-semibold text-white">
+          <span className="text-[16px] font-semibold text-ink">
             {STAGE_TITLES[currentNode.stage]}
           </span>
-          <span className="text-[12px] tabular-telemetry text-[#B0B0B0] w-12 text-right">
+          <span className="text-[12px] nums text-ink-dim w-12 text-right">
             {safeIdx + 1}/{visibleNodes.length}
           </span>
         </div>
-        <div className="mx-4 h-[3px] rounded-full bg-[var(--bg-surface-3)] overflow-hidden">
+        <div className="mx-4 h-[3px] rounded-full bg-surface-3 overflow-hidden">
           <div
-            className="h-full rounded-full bg-white transition-all duration-300"
+            className="h-full rounded-full bg-ink transition-all duration-300"
             style={{ width: `${stageProgressPct}%` }}
           />
         </div>
@@ -454,19 +454,19 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         {/* Dynamic Maintenance Purple Range Banner */}
         {currentNode.id === 'targetTrendWeightKg' && (
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-[#33274D]">
-              <div className="text-[20px] font-bold tabular-telemetry text-white">
+            <div className="p-4 rounded-2xl bg-goal">
+              <div className="text-[20px] font-bold nums text-ink">
                 {blueprint.activePlan.initialTDEE - 75} – {blueprint.activePlan.initialTDEE + 75} kcal
               </div>
-              <div className="text-[13px] text-white/80 mt-0.5">
+              <div className="text-[13px] text-ink/80 mt-0.5">
                 initial dynamic calorie range
               </div>
             </div>
             <div>
-              <h2 className="text-[19px] font-bold text-white mb-2">
+              <h2 className="text-[19px] font-bold text-ink mb-2">
                 What is dynamic maintenance?
               </h2>
-              <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] text-[13.5px] text-[#DCDCDC] leading-relaxed">
+              <div className="p-4 rounded-2xl bg-surface-1 border border-hairline text-[13.5px] text-ink-soft leading-relaxed">
                 {currentNode.subtitle(answers)}
               </div>
             </div>
@@ -474,11 +474,11 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         )}
 
         <div>
-          <h1 className="text-[24px] font-bold leading-[1.22] tracking-[-0.02em] text-white">
+          <h1 className="text-[24px] font-bold leading-[1.22] tracking-[-0.02em] text-ink">
             {currentNode.title(answers)}
           </h1>
           {currentNode.subtitle(answers) && currentNode.id !== 'targetTrendWeightKg' && (
-            <p className="text-[14px] text-[#B0B0B0] leading-relaxed mt-2">
+            <p className="text-[14px] text-ink-dim leading-relaxed mt-2">
               {currentNode.subtitle(answers)}
             </p>
           )}
@@ -486,10 +486,10 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
         {/* 1. HEALTH SYNC CARD */}
         {currentNode.inputType === 'health_sync' && (
-          <div className="p-5 rounded-2xl border-2 border-white bg-[#222222] space-y-4">
+          <div className="p-5 rounded-2xl border-2 border-ink bg-surface-1 space-y-4">
             <div className="flex items-center justify-between">
-              <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center">
-                <Heart className="w-7 h-7 text-[#F5805B] fill-[#F5805B]" />
+              <div className="w-12 h-12 rounded-xl bg-ink flex items-center justify-center">
+                <Heart className="w-7 h-7 text-protein fill-protein" />
               </div>
               <InvertedToggleSwitch
                 checked={Boolean(currentVal)}
@@ -498,8 +498,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               />
             </div>
             <div>
-              <div className="text-[17px] font-bold text-white">Health</div>
-              <p className="text-[14px] text-[#B0B0B0] mt-1 leading-relaxed">
+              <div className="text-[17px] font-bold text-ink">Health</div>
+              <p className="text-[14px] text-ink-dim mt-1 leading-relaxed">
                 Sync your steps, weight, calories, macros, and micronutrients with Apple Health /
                 Health Connect
               </p>
@@ -507,7 +507,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           </div>
         )}
 
-        {/* 2. RADIO SINGLE SELECT CARDS (Duotone MacroFactor SVG badges + crisp design.md borders) */}
+        {/* 2. RADIO SINGLE SELECT CARDS (Duotone SVG badges + crisp design.md borders) */}
         {currentNode.inputType === 'single_select' && (
           <div className="space-y-3" role="radiogroup" aria-label={currentNode.title(answers)}>
             {options.map((opt) => {
@@ -521,30 +521,30 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   onClick={() => setAnswer(currentNode.id, opt.value)}
                   className={`w-full text-left px-4 py-3.5 rounded-[14px] transition-all cursor-pointer flex items-center justify-between gap-3.5 ${
                     selected
-                      ? 'bg-[#222222] border-2 border-white'
-                      : 'bg-[#1B1B1B] border-[1.5px] border-[#444444] hover:border-[#666666] hover:bg-[var(--bg-surface-1)]'
+                      ? 'bg-surface-1 border-2 border-ink'
+                      : 'bg-canvas-alt border-[1.5px] border-edge-strong hover:border-edge-bright hover:bg-surface-1'
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <ObsidianOptionIcon name={opt.icon} selected={selected} />
                     <div className="min-w-0">
-                      <div className="text-[15.5px] font-semibold text-white leading-snug">
+                      <div className="text-[15.5px] font-semibold text-ink leading-snug">
                         {opt.label}
                       </div>
                       {opt.description && (
-                        <p className="text-[13px] text-[#B0B0B0] leading-snug mt-0.5">
+                        <p className="text-[13px] text-ink-dim leading-snug mt-0.5">
                           {opt.description}
                         </p>
                       )}
                     </div>
                   </div>
-                  {/* MacroFactor Radio Dot */}
+                  {/* Radio Dot */}
                   <div
                     className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center ${
-                      selected ? 'bg-white' : 'border-2 border-[#666666]'
+                      selected ? 'bg-ink' : 'border-2 border-edge-bright'
                     }`}
                   >
-                    {selected && <span className="w-2 h-2 rounded-full bg-[#121212]" />}
+                    {selected && <span className="w-2 h-2 rounded-full bg-deep" />}
                   </div>
                 </button>
               );
@@ -570,14 +570,14 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   onClick={toggle}
                   className={`px-3.5 py-3 rounded-[14px] text-left text-[13.5px] transition-all cursor-pointer flex items-center justify-between gap-2 ${
                     selected
-                      ? 'bg-[#222222] text-white border-2 border-white font-semibold'
-                      : 'bg-[#1B1B1B] border-[1.5px] border-[#444444] text-[#DCDCDC] hover:border-[#666666]'
+                      ? 'bg-surface-1 text-ink border-2 border-ink font-semibold'
+                      : 'bg-canvas-alt border-[1.5px] border-edge-strong text-ink-soft hover:border-edge-bright'
                   }`}
                 >
                   <span className="leading-snug">{opt.label}</span>
                   <span
                     className={`w-5 h-5 rounded-full shrink-0 flex items-center justify-center ${
-                      selected ? 'bg-white text-[#121212]' : 'border border-[#666666]'
+                      selected ? 'bg-ink text-on-ink' : 'border border-edge-bright'
                     }`}
                   >
                     {selected && <Check className="w-3 h-3 stroke-[3]" />}
@@ -633,9 +633,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 />
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-[#222222] border border-[#2A2A2A] flex items-center justify-between text-[13px]">
-                <span className="text-[#B0B0B0]">Calculated Age</span>
-                <span className="tabular-telemetry font-semibold text-white">
+              <div className="p-3.5 rounded-2xl bg-surface-1 border border-hairline flex items-center justify-between text-[13px]">
+                <span className="text-ink-dim">Calculated Age</span>
+                <span className="nums font-semibold text-ink">
                   {clamped.age} years
                   {clamped.age < 18
                     ? ' • Youth growth-safe mode'
@@ -644,7 +644,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                       : ''}
                 </span>
               </div>
-              <p className="text-center text-[12px] text-[#B0B0B0]">
+              <p className="text-center text-[12px] text-ink-dim">
                 Drag wheels up/down or tap adjacent values
               </p>
             </div>
@@ -689,7 +689,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 />
               )}
 
-              <p className="text-center text-[12px] text-[#B0B0B0]">
+              <p className="text-center text-[12px] text-ink-dim">
                 Drag wheel up/down or tap to adjust
               </p>
             </div>
@@ -725,13 +725,13 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 max={unitSystem === 'imperial' ? 450 : 205}
                 step={unitSystem === 'imperial' ? 0.5 : 0.2}
                 unit={unitSystem === 'imperial' ? 'lb' : 'kg'}
-                accentColor={isPurple ? '#A882F6' : '#50B87F'}
+                accentColor={isPurple ? 'var(--color-trend)' : 'var(--color-carbs)'}
               />
             </div>
           );
         })()}
 
-        {/* 7. 3x3 VISUAL BODY FAT TORSO GRID (#222222 matte surfaces per docs/design.md) */}
+        {/* 7. 3x3 VISUAL BODY FAT TORSO GRID */}
         {currentNode.inputType === 'body_fat_grid' && (
           <div className="space-y-3" role="radiogroup" aria-label={currentNode.title(answers)}>
             <div className="grid grid-cols-3 gap-2.5">
@@ -744,18 +744,18 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setAnswer(currentNode.id, opt.value)}
-                    className={`relative rounded-xl overflow-hidden bg-[#222222] pt-2 pb-1.5 transition-all cursor-pointer flex flex-col items-center ${
+                    className={`relative rounded-xl overflow-hidden bg-surface-1 pt-2 pb-1.5 transition-all cursor-pointer flex flex-col items-center ${
                       selected
-                        ? 'border-2 border-white'
-                        : 'border-[1.5px] border-[#444444] hover:border-[#666666]'
+                        ? 'border-2 border-ink'
+                        : 'border-[1.5px] border-edge-strong hover:border-edge-bright'
                     }`}
                   >
                     <BodyFatTorsoIllustration levelIndex={idx} />
                     <span
-                      className={`-mt-4 mb-0.5 px-2.5 py-0.5 rounded-lg text-[12px] tabular-telemetry font-semibold border ${
+                      className={`-mt-4 mb-0.5 px-2.5 py-0.5 rounded-lg text-[12px] nums font-semibold border ${
                         selected
-                          ? 'bg-white text-[#121212] border-white'
-                          : 'bg-[#1B1B1B] text-white border-[#444444]'
+                          ? 'bg-ink text-on-ink border-ink'
+                          : 'bg-canvas-alt text-ink border-edge-strong'
                       }`}
                     >
                       {opt.label}
@@ -771,8 +771,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               onClick={() => setAnswer(currentNode.id, 'unknown')}
               className={`w-full py-3.5 rounded-[14px] border text-[13.5px] font-semibold cursor-pointer transition-colors ${
                 currentVal === 'unknown'
-                  ? 'border-2 border-white bg-[#222222] text-white'
-                  : 'border-[1.5px] border-[#444444] bg-[#1B1B1B] text-[#B0B0B0] hover:border-[#666666]'
+                  ? 'border-2 border-ink bg-surface-1 text-ink'
+                  : 'border-[1.5px] border-edge-strong bg-canvas-alt text-ink-dim hover:border-edge-bright'
               }`}
             >
               I don&apos;t know (Use Mifflin-St Jeor equation)
@@ -786,10 +786,10 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           const unitStr = currentNode.unit ? currentNode.unit(answers) : '';
           const accent =
             currentNode.stage === 'goal'
-              ? '#A882F6'
+              ? 'var(--color-trend)'
               : currentNode.domain === 'cardio_neat'
-                ? '#50B87F'
-                : '#5B9DF9';
+                ? 'var(--color-carbs)'
+                : 'var(--color-calories)';
 
           return (
             <div className="pt-2">
@@ -823,20 +823,20 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   onClick={() => setAnswer(currentNode.id, opt.val)}
                   className={`w-full px-4 py-3.5 rounded-[14px] flex items-center justify-between cursor-pointer transition-all ${
                     selected
-                      ? 'border-2 border-white bg-[#222222]'
-                      : 'border-[1.5px] border-[#444444] bg-[#1B1B1B] hover:border-[#666666]'
+                      ? 'border-2 border-ink bg-surface-1'
+                      : 'border-[1.5px] border-edge-strong bg-canvas-alt hover:border-edge-bright'
                   }`}
                 >
                   <div className="flex items-center gap-3.5">
                     <ObsidianOptionIcon name={opt.icon} selected={selected} />
-                    <span className="text-[15.5px] font-semibold text-white">{opt.label}</span>
+                    <span className="text-[15.5px] font-semibold text-ink">{opt.label}</span>
                   </div>
                   <div
                     className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                      selected ? 'bg-white' : 'border-2 border-[#666666]'
+                      selected ? 'bg-ink' : 'border-2 border-edge-bright'
                     }`}
                   >
-                    {selected && <span className="w-2 h-2 rounded-full bg-[#121212]" />}
+                    {selected && <span className="w-2 h-2 rounded-full bg-deep" />}
                   </div>
                 </button>
               );
@@ -844,17 +844,17 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           </div>
         )}
 
-        {/* Deep Navy Info Callout Box (#163360) */}
+        {/* Deep Navy Info Callout Box */}
         {infoBox && (
-          <div className="p-4 rounded-2xl bg-[#163360] text-white text-[13.5px] leading-relaxed flex items-start gap-3">
-            <Info className="w-5 h-5 shrink-0 mt-0.5 text-white" />
+          <div className="p-4 rounded-2xl bg-info text-ink text-[13.5px] leading-relaxed flex items-start gap-3">
+            <Info className="w-5 h-5 shrink-0 mt-0.5 text-ink" />
             <p>{infoBox}</p>
           </div>
         )}
       </main>
 
       {/* Pinned Full-Width Pure-White "Next" Button */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-gradient-to-t from-[#1B1B1B] via-[#1B1B1B] to-transparent px-5 pt-4 pb-6 z-20">
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-gradient-to-t from-canvas-alt via-canvas-alt to-transparent px-5 pt-4 pb-6 z-20">
         <button
           type="button"
           onClick={handleNext}

@@ -14,7 +14,7 @@ export interface MacroRingProps {
 
 /**
  * Animated circular SVG telemetry ring with adherence-neutral overflow.
- * When value > target, the excess arc renders in calm muted slate-cyan (#475569 / #334155)
+ * When value > target, the excess arc renders in calm muted slate-cyan
  * with neutral "+value" telemetry — never red warning colors.
  */
 export const MacroRing: React.FC<MacroRingProps> = ({
@@ -73,7 +73,7 @@ export const MacroRing: React.FC<MacroRingProps> = ({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgba(255,255,255,0.08)"
+          stroke="var(--color-surface-3)"
           strokeWidth={strokeWidth}
         />
 
@@ -90,7 +90,6 @@ export const MacroRing: React.FC<MacroRingProps> = ({
           strokeDashoffset={baseOffset}
           style={{
             transition: 'stroke-dashoffset 450ms cubic-bezier(0.22, 1, 0.36, 1)',
-            filter: `drop-shadow(0 0 6px ${color}33)`,
           }}
         />
 
@@ -101,7 +100,7 @@ export const MacroRing: React.FC<MacroRingProps> = ({
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="#525252"
+            stroke="var(--color-edge-strong)"
             strokeWidth={strokeWidth}
             strokeLinecap="round"
             strokeDasharray={circumference}
@@ -118,15 +117,15 @@ export const MacroRing: React.FC<MacroRingProps> = ({
         style={{ padding: strokeWidth + 4 }}
       >
         <span
-          className={`font-bold tracking-tight tabular-telemetry leading-none ${
+          className={`font-bold tracking-tight nums leading-none ${
             size >= 130 ? 'text-[26px]' : size >= 92 ? 'text-[17px]' : 'text-[14px]'
-          } ${isOver ? 'text-[#B0B0B0]' : 'text-white'}`}
+          } ${isOver ? 'text-ink-dim' : 'text-ink'}`}
         >
           {centerPrimary}
         </span>
         {size >= 96 && (
           <span
-            className={`mt-1 font-semibold uppercase text-[#B0B0B0] leading-none max-w-full truncate ${labelClass}`}
+            className={`mt-1 font-semibold text-ink-dim leading-none max-w-full truncate ${labelClass}`}
           >
             {centerSub}
           </span>

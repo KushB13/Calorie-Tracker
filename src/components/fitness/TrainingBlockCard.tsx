@@ -27,10 +27,10 @@ export const TrainingBlockCard: React.FC<{
 
   return (
     <section aria-label="Training Block" className="space-y-3">
-      <h2 className="px-0.5 text-[18px] font-bold tracking-[-0.015em] text-white">Training Block</h2>
+      <h2 className="px-0.5 text-[18px] font-bold tracking-[-0.015em] text-ink">Training Block</h2>
 
       {splitDays.length > 1 && (
-        <div role="tablist" aria-label="Split days" className="flex gap-4 overflow-x-auto -mx-4 px-4 border-b border-[var(--border-hairline)]">
+        <div role="tablist" aria-label="Split days" className="flex gap-4 overflow-x-auto -mx-4 px-4 border-b border-hairline">
           {splitDays.map((day) => {
             const active = day.id === activeDay.id;
             return (
@@ -41,7 +41,7 @@ export const TrainingBlockCard: React.FC<{
                 aria-selected={active}
                 onClick={() => setActiveDayId(day.id)}
                 className={`shrink-0 h-[42px] text-[14px] font-semibold whitespace-nowrap border-b-2 -mb-px cursor-pointer transition-colors ${
-                  active ? 'text-white border-white' : 'text-[#7A7A7A] border-transparent hover:text-[#B0B0B0]'
+                  active ? 'text-ink border-ink' : 'text-ink-faint border-transparent hover:text-ink-dim'
                 }`}
               >
                 {day.name}
@@ -52,7 +52,7 @@ export const TrainingBlockCard: React.FC<{
       )}
 
       {exercises.length === 0 ? (
-        <p className="px-0.5 text-[14px] text-[#B0B0B0]">No exercises planned for this day.</p>
+        <p className="px-0.5 text-[14px] text-ink-dim">No exercises planned for this day.</p>
       ) : (
         <ul className="space-y-4">
           {exercises.map((exDef) => {
@@ -60,12 +60,12 @@ export const TrainingBlockCard: React.FC<{
             return (
               <li key={exDef.id} data-testid="training-block-exercise" className="space-y-2.5">
                 <div>
-                  <div className="text-[15.5px] font-bold text-white">{exDef.name}</div>
+                  <div className="text-[15.5px] font-bold text-ink">{exDef.name}</div>
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {muscles.map((m) => (
                       <span
                         key={m}
-                        className="h-7 px-2.5 rounded-full bg-[var(--bg-surface-2)] text-[12px] font-medium text-[#DCDCDC] inline-flex items-center"
+                        className="h-7 px-2.5 rounded-full bg-surface-2 text-[12px] font-medium text-ink-soft inline-flex items-center"
                       >
                         {VOLUME_LANDMARKS_CONFIG[m].label}
                       </span>
@@ -80,20 +80,20 @@ export const TrainingBlockCard: React.FC<{
                       <div
                         key={week.week}
                         data-testid="rir-week-card"
-                        className="snap-start shrink-0 w-[168px] p-3 rounded-2xl bg-[var(--bg-surface-1)] border border-[var(--border-hairline)] space-y-2"
+                        className="snap-start shrink-0 w-[168px] p-3 rounded-2xl bg-surface-1 border border-hairline space-y-2"
                       >
-                        <div className="text-[13px] font-semibold text-white">Week {week.week}</div>
+                        <div className="text-[13px] font-semibold text-ink">Week {week.week}</div>
                         {week.sets.map((set) => (
                           <div key={set.setNumber} className="flex items-center gap-2.5">
-                            <span className="w-6 h-6 rounded-full bg-[var(--bg-surface-2)] text-[12px] font-bold text-white tabular-telemetry flex items-center justify-center">
+                            <span className="w-6 h-6 rounded-full bg-surface-2 text-[12px] font-bold text-ink nums flex items-center justify-center">
                               {set.setNumber}
                             </span>
-                            <span className="flex-1 text-[13.5px] text-[#DCDCDC] tabular-telemetry">
+                            <span className="flex-1 text-[13.5px] text-ink-soft nums">
                               {set.repRange[0]}–{set.repRange[1]} reps
                             </span>
                             <span
                               aria-label={`${week.rir} RIR`}
-                              className="w-[22px] h-[22px] rounded-full text-[12px] font-bold tabular-telemetry flex items-center justify-center"
+                              className="w-[22px] h-[22px] rounded-full text-[12px] font-bold nums flex items-center justify-center"
                               style={{ backgroundColor: badge.background, color: badge.ink }}
                             >
                               {week.rir}

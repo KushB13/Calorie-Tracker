@@ -1,86 +1,83 @@
 /* ============================================================================
- * MACROFACTOR MOBILE-FIRST DESIGN SYSTEM TOKENS
- * Matte Neutral Charcoal Chrome + High-Contrast Semantic Telemetry Channels
+ * STRATA DESIGN TOKENS (docs/design.md)
+ * The only place in the app where a colour, font, radius or timing is defined.
+ * `static` emits every variable, so SVG fills and inline styles can use them too.
  * ============================================================================ */
 
+@theme static {
+  /* Ground: dark aubergine stone, from deepest to most raised */
+  --color-outer: #120A16;
+  --color-deep: #1A101F;
+  --color-canvas: #231629;
+  --color-canvas-alt: #281A2F;
+  --color-surface-1: #2F2037;
+  --color-surface-inset: #35253E;
+  --color-surface-2: #3C2B46;
+  --color-surface-3: #493654;
+  --color-shade: #0E0712;
+
+  /* Edges: hairline and edge divide, edge-strong outlines, edge-bright marks controls (3:1) */
+  --color-hairline: #3D2D48;
+  --color-edge: #4A3856;
+  --color-edge-strong: #6B5578;
+  --color-edge-bright: #9A83AB;
+
+  /* Ink: every step is readable (4.5:1) on every surface above */
+  --color-ink: #FBF4F7;
+  --color-ink-soft: #E6D9E8;
+  --color-ink-dim: #CDBBD1;
+  --color-ink-faint: #BBA7C1;
+  --color-on-ink: #231629;
+  --color-on-ink-dim: #6B5175;
+
+  /* The one action accent: the central + button and nothing else */
+  --color-accent: #FF7A66;
+
+  /* Food layers */
+  --color-calories: #E9D3F5;
+  --color-protein: #FF7A66;
+  --color-fat: #FFC857;
+  --color-carbs: #4FCB9E;
+
+  /* Body and training */
+  --color-trend: #B79BFF;
+  --color-scale-raw: #8B6FD0;
+  --color-expenditure: #7CC5F5;
+  --color-habit-weigh: #4FCB9E;
+  --color-strength: #B79BFF;
+  --color-pr: #FFC857;
+  --color-rir-1: #FF5C5C;
+  --color-rir-2: #FF9A3D;
+  --color-rir-3: #FFC857;
+
+  /* Callouts */
+  --color-info: #1F3A5C;
+  --color-goal: #43306B;
+
+  /* Above-target amounts: calm, never red */
+  --color-overflow-bg: #493654;
+  --color-overflow-accent: #8F78A0;
+
+  /* One typeface. Width and weight do the work that extra families used to. */
+  --font-sans: 'Mona Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
 :root {
-  /* Surface Elevation & Border Tokens */
-  --bg-outer-web: #0A0A0A;
-  --bg-canvas: #181818;
-  --bg-canvas-alt: #1B1B1B;
-  --bg-deep: #121212;
-  --bg-surface-1: #222222;
-  --bg-surface-2: #2B2B2B;
-  --bg-surface-3: #343434;
-  --bg-glass: rgba(18, 18, 18, 0.92);
-  --border-hairline: #2A2A2A;
-  --border-card: #444444;
-  --border-selected: #FFFFFF;
-  --border-focus: rgba(255, 255, 255, 0.45);
-  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --bg-glass: color-mix(in srgb, var(--color-deep) 92%, transparent);
+  --border-focus: var(--color-ink);
 
-  /* Text Hierarchy */
-  --text-hero: #FFFFFF;
-  --text-primary: #FFFFFF;
-  --text-title: #F5F5F5;
-  --text-body: #DCDCDC;
-  --text-row: #F5F5F5;
-  --text-secondary: #B0B0B0;
-  --text-muted: #7A7A7A;
-  --text-micro: #B0B0B0;
+  --radius-card: 20px;
+  --radius-control: 14px;
 
-  /* Pure White Monochrome Primary CTA */
-  --cta-bg: #FFFFFF;
-  --cta-text: #121212;
-  --cta-disabled-bg: #2A2A2A;
-  --cta-disabled-text: #6E6E6E;
-
-  /* Exact MacroFactor Semantic Nutrition Colors */
-  --color-calories: #5B9DF9;
-  --color-protein: #F5805B;
-  --color-fat: #F8D053;
-  --color-carbs: #50B87F;
-
-  /* Telemetry, Fitness & Banner Colors */
-  --color-trend: #A882F6;
-  --color-scale-raw: #5C3F99;
-  --color-expenditure: #E87E5D;
-  --color-habit-weigh: #50B87F;
-  --color-ruler-green: #50B87F;
-  --color-strength: #A882F6;
-  --color-cardio: #50B87F;
-  --color-pr: #F8D053;
-
-  /* Strength RIR Intensity Badges */
-  --color-rir-1: #EF4444;
-  --color-rir-2: #F59E0B;
-  --color-rir-3: #F8D053;
-
-  /* Contextual Banners */
-  --color-info-navy: #163360;
-  --color-goal-purple: #33274D;
-
-  /* Adherence-Neutral Overflow Palette (Never red shame states) */
-  --color-overflow-bg: #343434;
-  --color-overflow-accent: #525252;
-  --color-overflow-text: #B0B0B0;
-
-  /* Typography */
-  --font-display: 'Unbounded', 'Inter', system-ui, sans-serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace;
-
-  /* Radii */
-  --radius-card: 16px;
-  --radius-control: 12px;
-  --radius-pill: 9999px;
-  /* Motion: Canonical Timing & Easing Tokens (docs/design.md §5) */
+  /* Motion (docs/design.md §5) */
   --ease-out-snappy: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring-subtle: cubic-bezier(0.34, 1.36, 0.64, 1);
   --ease-data-flow: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --dur-tap: 120ms;
-  --dur-ui: 220ms;
-  --dur-sheet: 280ms;
-  --dur-data: 420ms;
-  --ease-telemetry: var(--ease-out-snappy);
+  --dur-ui: 240ms;
+  --dur-sheet: 420ms;
+  --dur-sheet-exit: 200ms;
+  --dur-data: 700ms;
 }

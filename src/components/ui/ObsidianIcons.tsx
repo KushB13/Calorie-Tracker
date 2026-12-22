@@ -6,16 +6,16 @@ export interface ObsidianIconProps {
   size?: 'sm' | 'md';
 }
 
-const BLUE = '#5B9DF9';
-const CORAL = '#F5805B';
-const GOLD = '#F8D053';
-const MINT = '#50B87F';
-const PURPLE = '#A882F6';
+const BLUE = 'var(--color-calories)';
+const CORAL = 'var(--color-protein)';
+const GOLD = 'var(--color-fat)';
+const MINT = 'var(--color-carbs)';
+const PURPLE = 'var(--color-trend)';
 
 /**
  * Custom duotone SVG icon badges strictly adhering to docs/design.md:
- * Matte charcoal rounded containers (#262626, border-[#343434]) with soft translucent
- * duotone fills and crisp strokes exclusively in MacroFactor's 5 semantic colors.
+ * Matte charcoal rounded containers with soft translucent
+ * duotone fills and crisp strokes exclusively in the 5 semantic colors.
  */
 export const ObsidianOptionIcon: React.FC<ObsidianIconProps> = ({
   name,
@@ -29,8 +29,8 @@ export const ObsidianOptionIcon: React.FC<ObsidianIconProps> = ({
 
   const badgeClass = `${boxSize} shrink-0 flex items-center justify-center border transition-colors ${
     selected
-      ? 'bg-[var(--bg-surface-2)] border-white/30'
-      : 'bg-[#262626] border-[#343434]'
+      ? 'bg-surface-2 border-ink/30'
+      : 'bg-surface-inset border-edge'
   }`;
 
   const renderSvg = (): React.ReactNode => {
@@ -60,8 +60,8 @@ export const ObsidianOptionIcon: React.FC<ObsidianIconProps> = ({
       case 'x':
         return (
           <svg width={svgSize} height={svgSize} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" fill="#9E9E9E" fillOpacity="0.16" stroke="#B3B3B3" strokeWidth="1.8" />
-            <path d="M9 9L15 15M15 9L9 15" stroke="#D4D4D4" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="12" cy="12" r="9" fill="var(--color-ink-faint)" fillOpacity="0.16" stroke="var(--color-ink-dim)" strokeWidth="1.8" />
+            <path d="M9 9L15 15M15 9L9 15" stroke="var(--color-ink-soft)" strokeWidth="2" strokeLinecap="round" />
           </svg>
         );
       case 'help':
@@ -124,7 +124,7 @@ export const ObsidianOptionIcon: React.FC<ObsidianIconProps> = ({
       case 'cal2':
       case 'cal3': {
         const level = Number(name.slice(3));
-        const col = level === 0 ? '#9E9E9E' : level === 1 ? BLUE : level === 2 ? MINT : GOLD;
+        const col = level === 0 ? 'var(--color-ink-faint)' : level === 1 ? BLUE : level === 2 ? MINT : GOLD;
         const dots = level === 0 ? 0 : level === 1 ? 2 : level === 2 ? 4 : 6;
         return (
           <svg width={svgSize} height={svgSize} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -143,7 +143,7 @@ export const ObsidianOptionIcon: React.FC<ObsidianIconProps> = ({
                 cx={cx}
                 cy={cy}
                 r="1.2"
-                fill={idx < dots ? col : '#4A4A4A'}
+                fill={idx < dots ? col : 'var(--color-edge-strong)'}
               />
             ))}
           </svg>
@@ -154,12 +154,12 @@ export const ObsidianOptionIcon: React.FC<ObsidianIconProps> = ({
       case 'sig2':
       case 'sig3': {
         const bars = Number(name.slice(3));
-        const col = bars === 0 ? '#9E9E9E' : bars === 1 ? BLUE : bars === 2 ? PURPLE : GOLD;
+        const col = bars === 0 ? 'var(--color-ink-faint)' : bars === 1 ? BLUE : bars === 2 ? PURPLE : GOLD;
         return (
           <svg width={svgSize} height={svgSize} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="4" y="14" width="3.8" height="6" rx="1.4" fill={bars >= 1 ? col : '#3B3B3B'} />
-            <rect x="10.1" y="10" width="3.8" height="10" rx="1.4" fill={bars >= 2 ? col : '#3B3B3B'} />
-            <rect x="16.2" y="5" width="3.8" height="15" rx="1.4" fill={bars >= 3 ? col : '#3B3B3B'} />
+            <rect x="4" y="14" width="3.8" height="6" rx="1.4" fill={bars >= 1 ? col : 'var(--color-surface-3)'} />
+            <rect x="10.1" y="10" width="3.8" height="10" rx="1.4" fill={bars >= 2 ? col : 'var(--color-surface-3)'} />
+            <rect x="16.2" y="5" width="3.8" height="15" rx="1.4" fill={bars >= 3 ? col : 'var(--color-surface-3)'} />
           </svg>
         );
       }
@@ -227,11 +227,11 @@ export const ObsidianOptionIcon: React.FC<ObsidianIconProps> = ({
         return (
           <svg width={svgSize} height={svgSize} viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <line x1="4" y1="7" x2="20" y2="7" stroke={BLUE} strokeWidth="1.8" strokeLinecap="round" />
-            <circle cx="9" cy="7" r="2.3" fill="#242424" stroke={BLUE} strokeWidth="2" />
+            <circle cx="9" cy="7" r="2.3" fill="var(--color-surface-1)" stroke={BLUE} strokeWidth="2" />
             <line x1="4" y1="12" x2="20" y2="12" stroke={PURPLE} strokeWidth="1.8" strokeLinecap="round" />
-            <circle cx="15" cy="12" r="2.3" fill="#242424" stroke={PURPLE} strokeWidth="2" />
+            <circle cx="15" cy="12" r="2.3" fill="var(--color-surface-1)" stroke={PURPLE} strokeWidth="2" />
             <line x1="4" y1="17" x2="20" y2="17" stroke={MINT} strokeWidth="1.8" strokeLinecap="round" />
-            <circle cx="11" cy="17" r="2.3" fill="#242424" stroke={MINT} strokeWidth="2" />
+            <circle cx="11" cy="17" r="2.3" fill="var(--color-surface-1)" stroke={MINT} strokeWidth="2" />
           </svg>
         );
       case 'alert':
@@ -281,7 +281,7 @@ export const ObsidianOptionIcon: React.FC<ObsidianIconProps> = ({
       case 'balance':
         return (
           <svg width={svgSize} height={svgSize} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="12" cy="12" r="8" stroke="#3C3C3C" strokeWidth="3.2" />
+            <circle cx="12" cy="12" r="8" stroke="var(--color-surface-3)" strokeWidth="3.2" />
             <path d="M12 4 A8 8 0 0 1 20 12" stroke={CORAL} strokeWidth="3.2" strokeLinecap="round" />
             <path d="M20 12 A8 8 0 0 1 12 20" stroke={GOLD} strokeWidth="3.2" strokeLinecap="round" />
             <path d="M12 20 A8 8 0 0 1 4 12" stroke={MINT} strokeWidth="3.2" strokeLinecap="round" />
@@ -325,7 +325,7 @@ export const ObsidianOptionIcon: React.FC<ObsidianIconProps> = ({
                 width="3.2"
                 height={5 + idx * 3}
                 rx="1.2"
-                fill={idx < tier ? CORAL : '#3C3C3C'}
+                fill={idx < tier ? CORAL : 'var(--color-surface-3)'}
                 fillOpacity={idx < tier ? 0.95 : 1}
               />
             ))}
@@ -353,7 +353,7 @@ export const ObsidianOptionIcon: React.FC<ObsidianIconProps> = ({
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-            <circle cx="16.8" cy="9" r="1.8" fill="#1B1B1B" stroke={GOLD} strokeWidth="1.6" />
+            <circle cx="16.8" cy="9" r="1.8" fill="var(--color-canvas-alt)" stroke={GOLD} strokeWidth="1.6" />
           </svg>
         );
       case 'vitality':
@@ -369,7 +369,7 @@ export const ObsidianOptionIcon: React.FC<ObsidianIconProps> = ({
             />
             <path
               d="M7.5 11.5H9.8L11.1 8.8L12.9 14L14.2 11.5H16.5"
-              stroke="#FFFFFF"
+              stroke="var(--color-ink)"
               strokeWidth="1.6"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -390,8 +390,8 @@ export const ObsidianOptionIcon: React.FC<ObsidianIconProps> = ({
               fill={PURPLE}
               fillOpacity="0.18"
             />
-            <circle cx="12.5" cy="12" r="2.2" fill="#1B1B1B" stroke={PURPLE} strokeWidth="1.8" />
-            <circle cx="20" cy="7.5" r="2.2" fill="#1B1B1B" stroke={BLUE} strokeWidth="1.8" />
+            <circle cx="12.5" cy="12" r="2.2" fill="var(--color-canvas-alt)" stroke={PURPLE} strokeWidth="1.8" />
+            <circle cx="20" cy="7.5" r="2.2" fill="var(--color-canvas-alt)" stroke={BLUE} strokeWidth="1.8" />
           </svg>
         );
       case 'micronutrients':

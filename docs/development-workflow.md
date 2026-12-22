@@ -194,7 +194,7 @@ Rules:
 - Run the fast checks locally before pushing (`typecheck`, `test`, `build`), and let GitHub CI run the full `test:e2e` suite (fix any CI failure and update affected docs on the PR).
 - Add a `docs/CHANGELOG.md` entry in every PR, and link the PR's issue with `Closes #<number>`.
 - Search `docs/LESSONS-LEARNED.md` before fixing a bug, and add or update an entry when you fix one.
-- Keep UI work consistent with **`docs/design.md`** (tokens, 12px text floor, 36px tap targets, Unbounded/Inter/JetBrains Mono only).
+- Keep UI work consistent with **`docs/design.md`** (colour tokens only, 12px text floor, 36px tap targets, Mona Sans only).
 - Keep the canonical metric storage rule: persist `kg`, `cm`, `ml`; convert only at display.
 - Write clear commit messages in the imperative mood ("Add…", "Fix…", "Update…").
 - Ask before making a change that is large, risky, or touches data/auth/AI-key handling.
@@ -210,7 +210,7 @@ Rules:
 - Don't mix unrelated changes into one PR.
 - Don't add new dependencies without a reason stated in the PR description.
 - Don't delete or rename files other features depend on without checking every usage first.
-- Don't use native `<input type="range">` sliders or fonts outside the 3-font lock (see `docs/design.md`).
+- Don't use native `<input type="range">` sliders, hard-coded colours, or fonts other than Mona Sans (see `docs/design.md`).
 - Don't leave debug code, `console.log` spam, commented-out blocks or temporary files in a PR.
 
 ---

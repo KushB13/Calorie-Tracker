@@ -125,7 +125,7 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({ open, mode, on
     >
       <form onSubmit={handleSave} className="space-y-4">
         <div className="space-y-2">
-          <div className="text-[12px] font-semibold uppercase tracking-wider text-[#B0B0B0]">
+          <div className="text-[12px] font-semibold text-ink-dim">
             Primary Goal
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -138,8 +138,8 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({ open, mode, on
                   onClick={() => handleSelectGoal(opt.id)}
                   className={`min-h-[40px] px-3 rounded-xl text-[13px] font-semibold border text-left cursor-pointer transition-colors ${
                     active
-                      ? 'bg-white text-[#121212] border-white'
-                      : 'bg-[#222222] border-[#343434] text-[#DCDCDC] hover:text-white'
+                      ? 'bg-ink text-on-ink border-ink'
+                      : 'bg-surface-1 border-edge text-ink-soft hover:text-ink'
                   }`}
                 >
                   {opt.label}
@@ -151,38 +151,38 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({ open, mode, on
 
         {showWeightAndPace && (
           <>
-            <div className="p-3 rounded-2xl bg-[#222222] border border-[#2A2A2A]">
+            <div className="p-3 rounded-2xl bg-surface-1 border border-hairline">
               <HorizontalRulerDial
                 compact
-                label="TARGET WEIGHT"
+                label="Target weight"
                 value={dispGoalWeight}
                 onChange={(nextDisp) => setGoalWeightKg(parseWeightInputToKg(nextDisp, unitSystem))}
                 min={unitSystem === 'imperial' ? 80 : 35}
                 max={unitSystem === 'imperial' ? 400 : 185}
                 step={unitSystem === 'imperial' ? 0.5 : 0.2}
                 unit={unitLabel}
-                accentColor="#50B87F"
+                accentColor="var(--color-carbs)"
               />
             </div>
 
-            <div className="p-3 rounded-2xl bg-[#222222] border border-[#2A2A2A]">
+            <div className="p-3 rounded-2xl bg-surface-1 border border-hairline">
               <HorizontalRulerDial
                 compact
-                label="WEEKLY PACE (% BODY WEIGHT)"
+                label="Weekly pace (% body weight)"
                 value={weeklyRateAbs}
                 onChange={setWeeklyRateAbs}
                 min={rateBounds.min}
                 max={rateBounds.max}
                 step={rateBounds.step}
                 unit="% BW/wk"
-                accentColor="#A882F6"
+                accentColor="var(--color-trend)"
               />
             </div>
           </>
         )}
 
         <div className="space-y-2">
-          <div className="text-[12px] font-semibold uppercase tracking-wider text-[#B0B0B0]">
+          <div className="text-[12px] font-semibold text-ink-dim">
             Weekly Check-In Day
           </div>
           <div className="grid grid-cols-7 gap-1">
@@ -195,8 +195,8 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({ open, mode, on
                   onClick={() => setCheckInDay(day)}
                   className={`min-h-[36px] rounded-full text-[12.5px] font-semibold text-center cursor-pointer transition-colors ${
                     active
-                      ? 'bg-white text-[#121212]'
-                      : 'bg-[#222222] border border-[#343434] text-[#B0B0B0] hover:text-white'
+                      ? 'bg-ink text-on-ink'
+                      : 'bg-surface-1 border border-edge text-ink-dim hover:text-ink'
                   }`}
                 >
                   {day.slice(0, 3)}

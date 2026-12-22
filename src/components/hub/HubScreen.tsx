@@ -59,7 +59,7 @@ export interface HubScreenProps {
   onOpenCustomize?: () => void;
 }
 
-/** Mini sparkline with MacroFactor hollow circle nodes for Insights cards (Screenshot 29) */
+/** Mini sparkline with hollow circle nodes for Insights cards */
 const MiniInsightSparkline: React.FC<{
   values: number[];
   color: string;
@@ -68,7 +68,7 @@ const MiniInsightSparkline: React.FC<{
   bandHigh?: number[];
 }> = ({ values, color, showBand = false, bandLow, bandHigh }) => {
   if (values.length === 0) {
-    return <div className="h-11 flex items-center text-[12px] text-[#B0B0B0]">No data yet</div>;
+    return <div className="h-11 flex items-center text-[12px] text-ink-dim">No data yet</div>;
   }
   const w = 148;
   const h = 44;
@@ -110,7 +110,7 @@ const MiniInsightSparkline: React.FC<{
           cx={p.x}
           cy={p.y}
           r={3.1}
-          fill="#222222"
+          fill="var(--color-surface-1)"
           stroke={color}
           strokeWidth="2"
         />
@@ -120,7 +120,7 @@ const MiniInsightSparkline: React.FC<{
 };
 
 /**
- * Exact MacroFactor DASHBOARD screen (Screenshot 29):
+ * DASHBOARD screen:
  * - Wide extended display "DASHBOARD" header + circular sliders/settings button
  * - 7-day x 4-row vertical bar "Weekly Nutrition" matrix with crisp white selected-day box
  * - Centered pure-white pill "Consumed | Remaining" switcher + 3-page carousel dots
@@ -165,8 +165,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const todayEyebrow = useMemo(
     () =>
       parseLocalDateKey(todayKey)
-        .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-        .toUpperCase(),
+        .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
     [todayKey]
   );
   const habits = useMemo(
@@ -341,7 +340,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const weeklyHardSets = Math.round(weeklyVolume.reduce((s, m) => s + m.completedSets, 0));
   const weeklyHardSetsTarget = Math.max(24, userDoc.profile.weeklyLiftingDays * 16);
 
-  // MacroFactor 4-row vertical bar channels ordered & toggled by dashboardConfig
+  // 4-row vertical bar channels ordered & toggled by dashboardConfig
   const channelMap: Record<
     NutritionBarId,
     {
@@ -355,7 +354,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   > = {
     calories: {
       key: 'calories',
-      color: '#5B9DF9',
+      color: 'var(--color-calories)',
       value: totals.calories,
       target: targets.calories,
       short: '',
@@ -363,7 +362,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
     },
     protein: {
       key: 'protein',
-      color: '#F5805B',
+      color: 'var(--color-protein)',
       value: Math.round(totals.proteinG),
       target: targets.proteinG,
       short: 'P',
@@ -371,7 +370,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
     },
     fat: {
       key: 'fat',
-      color: '#F8D053',
+      color: 'var(--color-fat)',
       value: Math.round(totals.fatG),
       target: targets.fatG,
       short: 'F',
@@ -379,7 +378,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
     },
     carbs: {
       key: 'carbs',
-      color: '#50B87F',
+      color: 'var(--color-carbs)',
       value: Math.round(totals.carbsG),
       target: targets.carbsG,
       short: 'C',
@@ -409,7 +408,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         title: 'Scale Weigh-In',
         sub: bio.emaTrendWeightKg ? `Trend ${formatWeight(bio.emaTrendWeightKg, unitSystem)}` : 'Logged',
         metric: formatWeight(bio.scaleWeightKg, unitSystem),
-        color: '#A882F6',
+        color: 'var(--color-trend)',
         onClick: () => onQuickAction('log_weight'),
       });
     }
@@ -421,7 +420,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         title: m.name,
         sub: `${m.servingLabel} • ${Math.round(m.proteinG)}P ${Math.round(m.fatG)}F ${Math.round(m.carbsG)}C`,
         metric: `${m.calories} kcal`,
-        color: '#5B9DF9',
+        color: 'var(--color-calories)',
         onClick: () => setActiveTab('nutrition'),
       });
     }
@@ -437,7 +436,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         title: w.splitDayName,
         sub: `${w.hardSetsCount} hard sets • ${w.durationMinutes} min`,
         metric: formatVolume(w.totalVolumeKg, unitSystem),
-        color: '#A882F6',
+        color: 'var(--color-trend)',
         onClick: () => setActiveTab('fitness'),
       });
     }
@@ -446,14 +445,14 @@ export const HubScreen: React.FC<HubScreenProps> = ({
 
   return (
     <div className="min-h-dvh flex flex-col">
-      {/* UPPER MATTE CHARCOAL DASHBOARD HERO (#181818) */}
-      <div className="bg-[var(--bg-canvas)] px-4 pt-5 pb-5">
+      {/* UPPER MATTE CHARCOAL DASHBOARD HERO */}
+      <div className="bg-canvas px-4 pt-5 pb-5">
         <header className="flex items-center justify-between mb-5 px-0.5 gap-2">
           <div>
-            <div className="text-[12px] font-semibold tracking-[0.04em] text-[#B0B0B0] tabular-telemetry">
+            <div className="text-[12px] font-semibold text-ink-dim nums">
               {todayEyebrow}
             </div>
-            <h1 className="mf-display-title text-[21px]">DASHBOARD</h1>
+            <h1 className="mf-display-title text-[27px] leading-tight">Dashboard</h1>
           </div>
           <div className="flex items-center gap-2">
             {onOpenCustomize && (
@@ -461,7 +460,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                 type="button"
                 onClick={onOpenCustomize}
                 aria-label="Customize Dashboard"
-                className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-white cursor-pointer"
+                className="mf-press w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge flex items-center justify-center text-ink cursor-pointer"
               >
                 <SlidersHorizontal className="w-4 h-4" />
               </button>
@@ -470,25 +469,25 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               type="button"
               onClick={onOpenProfile}
               aria-label="Open Profile & Preferences"
-              className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-white font-semibold text-[13px] cursor-pointer"
+              className="mf-press w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge flex items-center justify-center text-ink font-semibold text-[13px] cursor-pointer"
             >
               {(userDoc.profile.displayName || 'A').charAt(0).toUpperCase()}
             </button>
           </div>
         </header>
 
-        {/* HERO: MacroFactor "Weekly Nutrition" 7-Day Vertical Bar Matrix */}
+        {/* HERO: "Weekly Nutrition" 7-Day Vertical Bar Matrix */}
         {activePrimaryId === 'weekly_nutrition' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between px-0.5">
-              <h2 className="text-[19px] font-bold text-white">Weekly Nutrition</h2>
-              <span className="text-[12px] tabular-telemetry text-[#B0B0B0]">
+              <h2 className="text-[19px] font-bold text-ink">Weekly Nutrition</h2>
+              <span className="text-[12px] nums text-ink-dim">
                 {formatShortDate(selectedDate)}
               </span>
             </div>
 
             {channels.length === 0 ? (
-              <div className="p-4 rounded-2xl bg-[#262626] border border-[#343434] text-[13px] text-[#B0B0B0]">
+              <div className="p-4 rounded-2xl bg-surface-inset border border-edge text-[13px] text-ink-dim">
                 All nutrition bars are hidden. Open Customize Dashboard to re-enable them.
               </div>
             ) : (
@@ -513,19 +512,19 @@ export const HubScreen: React.FC<HubScreenProps> = ({
 
                     const dayBarMap: Record<NutritionBarId, { color: string; ratio: number }> = {
                       calories: {
-                        color: '#5B9DF9',
+                        color: 'var(--color-calories)',
                         ratio: dayTotals.calories / Math.max(1, dayTargets.calories),
                       },
                       protein: {
-                        color: '#F5805B',
+                        color: 'var(--color-protein)',
                         ratio: dayTotals.proteinG / Math.max(1, dayTargets.proteinG),
                       },
                       fat: {
-                        color: '#F8D053',
+                        color: 'var(--color-fat)',
                         ratio: dayTotals.fatG / Math.max(1, dayTargets.fatG),
                       },
                       carbs: {
-                        color: '#50B87F',
+                        color: 'var(--color-carbs)',
                         ratio: dayTotals.carbsG / Math.max(1, dayTargets.carbsG),
                       },
                     };
@@ -544,8 +543,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                         onClick={() => setSelectedDate(dateKey)}
                         className={`flex flex-col items-center py-2 px-1 rounded-[12px] transition-all cursor-pointer ${
                           active
-                            ? 'border-[1.5px] border-white bg-[#232323]/60'
-                            : 'border-[1.5px] border-transparent hover:bg-[#232323]/30'
+                            ? 'border-[1.5px] border-ink bg-surface-1/60'
+                            : 'border-[1.5px] border-transparent hover:bg-surface-1/30'
                         }`}
                       >
                         <div className="flex flex-col gap-2.5 w-full items-center">
@@ -555,7 +554,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                             return (
                               <div
                                 key={bi}
-                                className="relative w-[18px] h-[36px] rounded-[3px] bg-[var(--bg-surface-2)] overflow-hidden flex items-end justify-center"
+                                className="relative w-[18px] h-[36px] rounded-[3px] bg-surface-2 overflow-hidden flex items-end justify-center"
                               >
                                 <div
                                   className="w-[7px] rounded-t-[2px] transition-all duration-300"
@@ -568,7 +567,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                                 <div
                                   className="absolute bottom-[78%] inset-x-[3px] h-[2px] rounded-full z-10 pointer-events-none"
                                   style={{
-                                    backgroundColor: hitTarget ? '#FFFFFF' : 'rgba(255,255,255,0.55)',
+                                    backgroundColor: hitTarget ? 'var(--color-ink)' : 'var(--color-ink-dim)',
                                   }}
                                 />
                               </div>
@@ -577,7 +576,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                         </div>
                         <span
                           className={`text-[12px] mt-2 font-medium ${
-                            active ? 'text-white font-semibold' : 'text-[#8E8E8E]'
+                            active ? 'text-ink font-semibold' : 'text-ink-faint'
                           }`}
                         >
                           {formatWeekdayShort(dateKey).slice(0, 1)}
@@ -587,8 +586,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                   })}
                 </div>
 
-                {/* Right-Side Aligned Numeric Telemetry Column (Screenshot 29) */}
-                <div className="w-[82px] shrink-0 flex flex-col justify-between py-2 pb-7 text-left tabular-telemetry">
+                {/* Right-Side Aligned Numeric Telemetry Column */}
+                <div className="w-[82px] shrink-0 flex flex-col justify-between py-2 pb-7 text-left nums">
                   {channels.map((ch) => {
                     const shown =
                       ch.mode === 'consumed'
@@ -597,14 +596,14 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                     const isOver = ch.mode === 'remaining' && ch.value > ch.target;
                     return (
                       <div key={ch.key} className="leading-tight">
-                        <div className="flex items-center gap-1 text-[16px] font-semibold text-white">
+                        <div className="flex items-center gap-1 text-[16px] font-semibold text-ink">
                           <span>
                             {isOver ? `+${ch.value - ch.target}` : shown}
                             {ch.short ? ` ${ch.short}` : ''}
                           </span>
-                          {ch.isCal && <Flame className="w-3.5 h-3.5 text-white fill-white/10" />}
+                          {ch.isCal && <Flame className="w-3.5 h-3.5 text-ink fill-ink/10" />}
                         </div>
-                        <div className="text-[12px] text-[#8E8E8E]">
+                        <div className="text-[12px] text-ink-faint">
                           {ch.mode === 'consumed'
                             ? `of ${ch.target}`
                             : isOver
@@ -618,7 +617,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               </div>
             )}
 
-            {/* Centered MacroFactor Pure-White Pill "Consumed | Remaining" Toggle */}
+            {/* Centered Pure-White Pill "Consumed | Remaining" Toggle */}
             <div className="flex justify-center pt-1">
               <SegmentedControl
                 value={effectiveDisplayMode}
@@ -636,26 +635,26 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         {activePrimaryId === 'training_pulse' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-[19px] font-bold text-white">Training &amp; Movement</h2>
-              <span className="text-[12px] tabular-telemetry text-[#A882F6]">
+              <h2 className="text-[19px] font-bold text-ink">Training &amp; Movement</h2>
+              <span className="text-[12px] nums text-trend">
                 {weeklyHardSets}/{weeklyHardSetsTarget} sets/wk
               </span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#262626] border border-[#343434] space-y-3">
+            <div className="p-4 rounded-2xl bg-surface-inset border border-edge space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-[12px] uppercase tracking-wider text-[#B0B0B0]">
-                    {todayWorkouts.length > 0 ? 'COMPLETED TODAY' : "TODAY'S SPLIT"}
+                  <div className="text-[12px] text-ink-dim">
+                    {todayWorkouts.length > 0 ? 'Completed today' : "Today's split"}
                   </div>
-                  <div className="text-[17px] font-bold text-white mt-0.5">
+                  <div className="text-[17px] font-bold text-ink mt-0.5">
                     {todayWorkouts.length > 0
                       ? todayWorkouts[0].splitDayName
                       : scheduledSplit
                         ? scheduledSplit.name
                         : 'Active Recovery / Steps'}
                   </div>
-                  <div className="text-[12.5px] text-[#B0B0B0] mt-0.5">
+                  <div className="text-[12.5px] text-ink-dim mt-0.5">
                     {todayWorkouts.length > 0
                       ? `${formatVolume(todayWorkouts[0].totalVolumeKg, unitSystem)} • ${todayWorkouts[0].hardSetsCount} hard sets`
                       : scheduledSplit
@@ -664,7 +663,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                   </div>
                 </div>
                 {todayWorkouts[0]?.prsHit.length > 0 && (
-                  <span className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-full bg-[#F8D053]/15 border border-[#F8D053]/35 text-[#F8D053] text-[12px] font-semibold tabular-telemetry">
+                  <span className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-full bg-fat/15 border border-fat/35 text-fat text-[12px] font-semibold nums">
                     <Award className="w-3.5 h-3.5" /> {todayWorkouts[0].prsHit.length} PR
                   </span>
                 )}
@@ -682,9 +681,9 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => onQuickAction('log_cardio')}
-                  className="h-10 rounded-xl bg-[#2E2E2E] hover:bg-[#343434] text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="h-10 rounded-xl bg-surface-2 hover:bg-surface-3 text-ink text-[13px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Footprints className="w-4 h-4 text-[#50B87F]" />
+                  <Footprints className="w-4 h-4 text-carbs" />
                   <span>{(selectedLog?.steps || 0).toLocaleString()} steps</span>
                 </button>
               </div>
@@ -696,26 +695,26 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         {activePrimaryId === 'micronutrients' && (
           <div className="space-y-3.5">
             <div className="flex items-center justify-between">
-              <h2 className="text-[19px] font-bold text-white">84 Micronutrients</h2>
-              <span className="text-[13px] tabular-telemetry font-semibold text-[#50B87F]">
+              <h2 className="text-[19px] font-bold text-ink">84 Micronutrients</h2>
+              <span className="text-[13px] nums font-semibold text-carbs">
                 {microReport.overallCoveragePct}% DRI Avg
               </span>
             </div>
             <div className="space-y-2.5">
               {priorityMicroRows.map((row) => (
                 <div key={row.definition.key} className="space-y-1">
-                  <div className="flex justify-between text-[12.5px] tabular-telemetry">
-                    <span className="text-[#F5F5F5]">{row.definition.name}</span>
-                    <span className="tabular-telemetry text-[#B0B0B0]">
+                  <div className="flex justify-between text-[12.5px] nums">
+                    <span className="text-ink">{row.definition.name}</span>
+                    <span className="nums text-ink-dim">
                       {row.intake} / {row.target} {row.definition.unit} ({row.percentOfDri}%)
                     </span>
                   </div>
-                  <div className="h-1.5 w-full rounded-full bg-[#2E2E2E] overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-surface-2 overflow-hidden">
                     <div
                       className="h-full rounded-full"
                       style={{
                         width: `${Math.min(100, row.percentOfDri)}%`,
-                        backgroundColor: row.percentOfDri >= 80 ? '#50B87F' : '#5B9DF9',
+                        backgroundColor: row.percentOfDri >= 80 ? 'var(--color-carbs)' : 'var(--color-calories)',
                       }}
                     />
                   </div>
@@ -726,8 +725,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         )}
       </div>
 
-      {/* LOWER DEEP DARK SECTION (#121212): Carousel Dots + Insights & Analytics + Activity Feed */}
-      <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-3 pb-6 space-y-5">
+      {/* LOWER DEEP DARK SECTION: Carousel Dots + Insights & Analytics + Activity Feed */}
+      <div className="flex-1 bg-deep border-t border-hairline px-4 pt-3 pb-6 space-y-5">
         {/* Carousel Page Indicator Dots matching enabled primaryFocus widgets */}
         {visiblePrimaryWidgets.length > 1 && (
           <div className="flex items-center justify-center">
@@ -743,7 +742,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                 <span
                   aria-hidden="true"
                   className={`w-2 h-2 rounded-full transition-colors ${
-                    safeHeroIdx === idx ? 'bg-white' : 'bg-[#444444]'
+                    safeHeroIdx === idx ? 'bg-ink' : 'bg-edge-strong'
                   }`}
                 />
               </button>
@@ -753,7 +752,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
 
         {/* Habits (docs/design.md §8 Dashboard Lower Stage): 30-day heatmaps from logged data */}
         <div className="space-y-3">
-          <h2 className="px-0.5 text-[18px] font-bold tracking-[-0.015em] text-white">Habits</h2>
+          <h2 className="px-0.5 text-[18px] font-bold tracking-[-0.015em] text-ink">Habits</h2>
           <div className="grid grid-cols-2 gap-3">
             <HabitHeatmapCard
               title="Weigh-In"
@@ -782,12 +781,12 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         {/* Insights & Analytics Header + Close Gaps + See All */}
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2 px-0.5">
-            <h2 className="text-[18px] font-bold tracking-[-0.015em] text-white whitespace-nowrap">Insights &amp; Analytics</h2>
+            <h2 className="text-[18px] font-bold tracking-[-0.015em] text-ink whitespace-nowrap">Insights &amp; Analytics</h2>
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setGapCloserOpen(true)}
-                className="px-3.5 py-1.5 min-h-[36px] whitespace-nowrap rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-3.5 py-1.5 min-h-[36px] whitespace-nowrap rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Close Gaps</span>
@@ -795,7 +794,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenAnalytics('weight_trend')}
-                className="min-h-[36px] px-1 whitespace-nowrap text-[14px] font-medium text-white underline underline-offset-4 cursor-pointer"
+                className="min-h-[36px] px-1 whitespace-nowrap text-[14px] font-medium text-ink underline underline-offset-4 cursor-pointer"
               >
                 See All
               </button>
@@ -818,25 +817,25 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                     key={id}
                     type="button"
                     onClick={() => onOpenAnalytics('expenditure')}
-                    className="p-3.5 rounded-2xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2A2A2A] text-left flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
+                    className="p-3.5 rounded-2xl bg-surface-1 hover:bg-surface-2 border border-hairline text-left flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
                   >
                     <div>
-                      <div className="text-[15.5px] font-medium text-white">Expenditure</div>
-                      <div className="text-[12px] text-[#B0B0B0]">Last 7 Days</div>
+                      <div className="text-[15.5px] font-medium text-ink">Expenditure</div>
+                      <div className="text-[12px] text-ink-dim">Last 7 Days</div>
                     </div>
                     <MiniInsightSparkline
                       values={expenditureSparkValues}
                       bandLow={expenditureSparkLow}
                       bandHigh={expenditureSparkHigh}
-                      color="#E87E5D"
+                      color="var(--color-expenditure)"
                       showBand
                     />
                     <div className="flex items-center justify-between pt-1">
-                      <span className="text-[16px] font-bold tabular-telemetry text-white">
+                      <span className="text-[16px] font-bold nums text-ink">
                         {adaptive.estimatedTDEE}{' '}
-                        <span className="text-[12px] font-normal text-[#B0B0B0]">kcal</span>
+                        <span className="text-[12px] font-normal text-ink-dim">kcal</span>
                       </span>
-                      <ChevronRight className="w-4 h-4 text-[#8E8E8E]" />
+                      <ChevronRight className="w-4 h-4 text-ink-faint" />
                     </div>
                   </button>
                 );
@@ -847,23 +846,23 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                     key={id}
                     type="button"
                     onClick={() => onOpenAnalytics('weight_trend')}
-                    className="p-3.5 rounded-2xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2A2A2A] text-left flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
+                    className="p-3.5 rounded-2xl bg-surface-1 hover:bg-surface-2 border border-hairline text-left flex flex-col justify-between gap-2.5 cursor-pointer transition-colors"
                   >
                     <div>
-                      <div className="text-[15.5px] font-medium text-white">Weight Trend</div>
-                      <div className="text-[12px] text-[#B0B0B0]">Last 7 Days</div>
+                      <div className="text-[15.5px] font-medium text-ink">Weight Trend</div>
+                      <div className="text-[12px] text-ink-dim">Last 7 Days</div>
                     </div>
-                    <MiniInsightSparkline values={weightSparkValues} color="#A882F6" />
+                    <MiniInsightSparkline values={weightSparkValues} color="var(--color-trend)" />
                     <div className="flex items-center justify-between pt-1">
-                      <span className="text-[16px] font-bold tabular-telemetry text-white">
+                      <span className="text-[16px] font-bold nums text-ink">
                         {latestEma
                           ? displayWeightValue(latestEma.emaTrendWeightKg, unitSystem, 1)
                           : displayWeightValue(userDoc.profile.currentWeightKg, unitSystem, 1)}{' '}
-                        <span className="text-[12px] font-normal text-[#B0B0B0]">
+                        <span className="text-[12px] font-normal text-ink-dim">
                           {weightUnitLabel(unitSystem)}
                         </span>
                       </span>
-                      <ChevronRight className="w-4 h-4 text-[#8E8E8E]" />
+                      <ChevronRight className="w-4 h-4 text-ink-faint" />
                     </div>
                   </button>
                 );
@@ -874,20 +873,20 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                     key={id}
                     type="button"
                     onClick={() => setActiveTab('fitness')}
-                    className="p-3.5 rounded-2xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2A2A2A] text-left flex flex-col justify-between gap-2 cursor-pointer transition-colors"
+                    className="p-3.5 rounded-2xl bg-surface-1 hover:bg-surface-2 border border-hairline text-left flex flex-col justify-between gap-2 cursor-pointer transition-colors"
                   >
                     <div>
-                      <div className="text-[15px] font-medium text-white">Strength Split</div>
-                      <div className="text-[12px] text-[#B0B0B0] truncate">
+                      <div className="text-[15px] font-medium text-ink">Strength Split</div>
+                      <div className="text-[12px] text-ink-dim truncate">
                         {scheduledSplit ? scheduledSplit.name : 'Recovery Day'}
                       </div>
                     </div>
                     <div className="flex items-center justify-between pt-1">
-                      <span className="text-[15px] font-bold tabular-telemetry text-[#A882F6]">
+                      <span className="text-[15px] font-bold nums text-trend">
                         {weeklyHardSets}{' '}
-                        <span className="text-[12px] font-normal text-[#B0B0B0]">sets/wk</span>
+                        <span className="text-[12px] font-normal text-ink-dim">sets/wk</span>
                       </span>
-                      <ChevronRight className="w-4 h-4 text-[#8E8E8E]" />
+                      <ChevronRight className="w-4 h-4 text-ink-faint" />
                     </div>
                   </button>
                 );
@@ -897,18 +896,18 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                   key={id}
                   type="button"
                   onClick={() => setActiveTab('nutrition')}
-                  className="p-3.5 rounded-2xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2A2A2A] text-left flex flex-col justify-between gap-2 cursor-pointer transition-colors"
+                  className="p-3.5 rounded-2xl bg-surface-1 hover:bg-surface-2 border border-hairline text-left flex flex-col justify-between gap-2 cursor-pointer transition-colors"
                 >
                   <div>
-                    <div className="text-[15px] font-medium text-white">84 Micros</div>
-                    <div className="text-[12px] text-[#B0B0B0]">DRI Coverage</div>
+                    <div className="text-[15px] font-medium text-ink">84 Micros</div>
+                    <div className="text-[12px] text-ink-dim">DRI Coverage</div>
                   </div>
                   <div className="flex items-center justify-between pt-1">
-                    <span className="text-[15px] font-bold tabular-telemetry text-[#50B87F]">
+                    <span className="text-[15px] font-bold nums text-carbs">
                       {microReport.overallCoveragePct}%{' '}
-                      <span className="text-[12px] font-normal text-[#B0B0B0]">today</span>
+                      <span className="text-[12px] font-normal text-ink-dim">today</span>
                     </span>
-                    <ChevronRight className="w-4 h-4 text-[#8E8E8E]" />
+                    <ChevronRight className="w-4 h-4 text-ink-faint" />
                   </div>
                 </button>
               );
@@ -942,12 +941,12 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               return (
                 <div
                   key={id}
-                  className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3"
+                  className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div>
-                      <div className="text-[15.5px] font-semibold text-white">Energy Balance</div>
-                      <div className="text-[12px] text-[#B0B0B0]">
+                      <div className="text-[15.5px] font-semibold text-ink">Energy Balance</div>
+                      <div className="text-[12px] text-ink-dim">
                         14-Day Intake vs. {energyMode === 'targets' ? 'Daily Target' : 'Expenditure'}
                       </div>
                     </div>
@@ -963,29 +962,29 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                   </div>
 
                   <div className="grid grid-cols-3 gap-2">
-                    <div className="px-2.5 py-2 rounded-xl bg-[#262626] border border-[#2A2A2A]">
-                      <div className="text-[12px] uppercase tracking-wider text-[#8E8E8E]">Avg Intake</div>
-                      <div className="text-[14px] font-bold tabular-telemetry text-[#5B9DF9]">
+                    <div className="px-2.5 py-2 rounded-xl bg-surface-inset border border-hairline">
+                      <div className="text-[12px] text-ink-faint">Avg Intake</div>
+                      <div className="text-[14px] font-bold nums text-calories">
                         {energyBalance.avgIntake > 0 ? `${energyBalance.avgIntake}` : '—'}{' '}
-                        <span className="text-[12px] font-normal text-[#8E8E8E]">kcal</span>
+                        <span className="text-[12px] font-normal text-ink-faint">kcal</span>
                       </div>
                     </div>
-                    <div className="px-2.5 py-2 rounded-xl bg-[#262626] border border-[#2A2A2A]">
-                      <div className="text-[12px] uppercase tracking-wider text-[#8E8E8E]">
+                    <div className="px-2.5 py-2 rounded-xl bg-surface-inset border border-hairline">
+                      <div className="text-[12px] text-ink-faint">
                         {energyMode === 'targets' ? 'Avg Target' : 'Est. TDEE'}
                       </div>
-                      <div className="text-[14px] font-bold tabular-telemetry text-[#E87E5D]">
+                      <div className="text-[14px] font-bold nums text-expenditure">
                         {energyBalance.avgBaseline}{' '}
-                        <span className="text-[12px] font-normal text-[#8E8E8E]">kcal</span>
+                        <span className="text-[12px] font-normal text-ink-faint">kcal</span>
                       </div>
                     </div>
-                    <div className="px-2.5 py-2 rounded-xl bg-[#262626] border border-[#2A2A2A]">
-                      <div className="text-[12px] uppercase tracking-wider text-[#8E8E8E]">Net Delta</div>
-                      <div className="text-[14px] font-bold tabular-telemetry text-white">
+                    <div className="px-2.5 py-2 rounded-xl bg-surface-inset border border-hairline">
+                      <div className="text-[12px] text-ink-faint">Net Delta</div>
+                      <div className="text-[14px] font-bold nums text-ink">
                         {energyBalance.loggedDays > 0
                           ? `${energyBalance.avgDelta > 0 ? '+' : ''}${energyBalance.avgDelta}`
                           : '—'}{' '}
-                        <span className="text-[12px] font-normal text-[#8E8E8E]">kcal</span>
+                        <span className="text-[12px] font-normal text-ink-faint">kcal</span>
                       </div>
                     </div>
                   </div>
@@ -994,8 +993,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                     data={energyBalance.points}
                     height={154}
                     mode="combo"
-                    barColor="#5B9DF9"
-                    secondaryColor="#E87E5D"
+                    barColor="var(--color-calories)"
+                    secondaryColor="var(--color-expenditure)"
                     barLabel="Intake"
                     secondaryLabel={energyMode === 'targets' ? 'Target' : 'TDEE'}
                     unit=" kcal"
@@ -1036,7 +1035,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
 
             if (blocks.length === 0) {
               return (
-                <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] text-[13px] text-[#B0B0B0]">
+                <div className="p-4 rounded-2xl bg-surface-1 border border-hairline text-[13px] text-ink-dim">
                   All insight cards are hidden. Tap the sliders icon above to customize your Dashboard.
                 </div>
               );
@@ -1059,17 +1058,17 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             const sessionVolumeKg = todayWorkouts.reduce((acc, w) => acc + w.totalVolumeKg, 0);
 
             return (
-              <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
+              <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-[#262626] border border-[#343434] flex items-center justify-center shrink-0">
-                      <Dumbbell className="w-4 h-4 text-[#A882F6]" />
+                    <div className="w-9 h-9 rounded-xl bg-surface-inset border border-edge flex items-center justify-center shrink-0">
+                      <Dumbbell className="w-4 h-4 text-trend" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[14.5px] font-semibold text-white truncate">
+                      <div className="text-[14.5px] font-semibold text-ink truncate">
                         Post-Workout Fueling Status
                       </div>
-                      <div className="text-[12px] text-[#B0B0B0] truncate">
+                      <div className="text-[12px] text-ink-dim truncate">
                         {todayWorkouts[0].splitDayName} • {formatVolume(sessionVolumeKg, unitSystem)} lifted
                       </div>
                     </div>
@@ -1077,7 +1076,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => onQuickAction('search_usda')}
-                    className="px-3 py-1.5 min-h-[36px] rounded-full bg-white text-[#121212] text-[13px] font-semibold shrink-0 cursor-pointer hover:bg-[#EAEAEA] transition-colors"
+                    className="px-3 py-1.5 min-h-[36px] rounded-full bg-ink text-on-ink text-[13px] font-semibold shrink-0 cursor-pointer hover:bg-ink-soft transition-colors"
                   >
                     + Refuel
                   </button>
@@ -1086,36 +1085,36 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-[12px]">
-                      <span className="font-medium text-[#F5F5F5]">Protein</span>
-                      <span className="tabular-telemetry text-[#F5805B]">
+                      <span className="font-medium text-ink">Protein</span>
+                      <span className="nums text-protein">
                         {Math.round(totals.proteinG)}/{targets.proteinG}g
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-[#2B2B2B] overflow-hidden">
+                    <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#F5805B] transition-all duration-300"
+                        className="h-full rounded-full bg-protein transition-all duration-300"
                         style={{ width: `${proteinPct}%` }}
                       />
                     </div>
-                    <div className="text-[12px] text-[#8E8E8E]">
+                    <div className="text-[12px] text-ink-faint">
                       {proteinLeft > 0 ? `${proteinLeft}g left for MPS` : 'Protein target met'}
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-[12px]">
-                      <span className="font-medium text-[#F5F5F5]">Glycogen Carbs</span>
-                      <span className="tabular-telemetry text-[#50B87F]">
+                      <span className="font-medium text-ink">Glycogen Carbs</span>
+                      <span className="nums text-carbs">
                         {Math.round(totals.carbsG)}/{targets.carbsG}g
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-[#2B2B2B] overflow-hidden">
+                    <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#50B87F] transition-all duration-300"
+                        className="h-full rounded-full bg-carbs transition-all duration-300"
                         style={{ width: `${carbsPct}%` }}
                       />
                     </div>
-                    <div className="text-[12px] text-[#8E8E8E]">
+                    <div className="text-[12px] text-ink-faint">
                       {carbsLeft > 0 ? `${carbsLeft}g left for refill` : 'Glycogen target met'}
                     </div>
                   </div>
@@ -1128,21 +1127,21 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         {/* Today's Unified Activity Feed */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between px-0.5">
-            <h3 className="text-[16px] font-semibold text-white">
+            <h3 className="text-[16px] font-semibold text-ink">
               Timeline • {formatShortDate(selectedDate)}
             </h3>
             <button
               type="button"
               onClick={() => onQuickAction('log_weight')}
-              className="min-h-[36px] px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white whitespace-nowrap cursor-pointer"
+              className="min-h-[36px] px-3.5 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink whitespace-nowrap cursor-pointer"
             >
               + Weigh-In
             </button>
           </div>
 
-          <div className="rounded-2xl bg-[#222222] border border-[#2A2A2A] divide-y divide-[#2A2A2A]">
+          <div className="rounded-2xl bg-surface-1 border border-hairline divide-y divide-hairline">
             {timelineEvents.length === 0 ? (
-              <div className="p-6 text-center text-[13px] text-[#8E8E8E]">
+              <div className="p-6 text-center text-[13px] text-ink-faint">
                 No entries logged for {formatShortDate(selectedDate)} yet.
               </div>
             ) : (
@@ -1151,10 +1150,10 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                   key={ev.id}
                   type="button"
                   onClick={ev.onClick}
-                  className="w-full px-3.5 py-3 hover:bg-[#252525] transition-colors flex items-center justify-between gap-2.5 text-left cursor-pointer"
+                  className="w-full px-3.5 py-3 hover:bg-surface-1 transition-colors flex items-center justify-between gap-2.5 text-left cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-11 text-[12px] tabular-telemetry text-[#8E8E8E] shrink-0">
+                    <span className="w-11 text-[12px] nums text-ink-faint shrink-0">
                       {ev.time}
                     </span>
                     <span
@@ -1162,11 +1161,11 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                       style={{ backgroundColor: ev.color }}
                     />
                     <div className="min-w-0">
-                      <div className="text-[13.5px] font-medium text-white truncate">{ev.title}</div>
-                      <div className="text-[12px] text-[#8E8E8E] truncate">{ev.sub}</div>
+                      <div className="text-[13.5px] font-medium text-ink truncate">{ev.title}</div>
+                      <div className="text-[12px] text-ink-faint truncate">{ev.sub}</div>
                     </div>
                   </div>
-                  <span className="text-[12.5px] tabular-telemetry font-semibold text-[#F5F5F5] shrink-0">
+                  <span className="text-[12.5px] nums font-semibold text-ink shrink-0">
                     {ev.metric}
                   </span>
                 </button>

@@ -22,7 +22,7 @@ export interface StrategyScreenProps {
 type TuneChannel = 'calories' | 'proteinG' | 'fatG' | 'carbsG';
 
 /**
- * Exact MacroFactor STRATEGY screen (Screenshot 21):
+ * STRATEGY screen:
  * - Wide extended display "STRATEGY" header + circular ⋮ button
  * - Hero centered pure-white circular "CHECK IN / it's time" button
  * - "In Progress" dark section with Coached Program card & 7-day stacked blue/coral/yellow/green macro columns
@@ -104,7 +104,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
       min: userDoc.macroTargets.safetyFloorKcal || 1200,
       max: 5000,
       step: 10,
-      color: '#5B9DF9',
+      color: 'var(--color-calories)',
       val: userDoc.macroTargets.calories,
     },
     proteinG: {
@@ -113,7 +113,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
       min: Math.max(50, Math.round(userDoc.profile.currentWeightKg * 1.1)),
       max: 320,
       step: 2,
-      color: '#F5805B',
+      color: 'var(--color-protein)',
       val: userDoc.macroTargets.proteinG,
     },
     fatG: {
@@ -122,7 +122,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
       min: 30,
       max: 180,
       step: 2,
-      color: '#F8D053',
+      color: 'var(--color-fat)',
       val: userDoc.macroTargets.fatG,
     },
     carbsG: {
@@ -131,7 +131,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
       min: 20,
       max: 650,
       step: 5,
-      color: '#50B87F',
+      color: 'var(--color-carbs)',
       val: userDoc.macroTargets.carbsG,
     },
   };
@@ -140,15 +140,15 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
 
   return (
     <div className="min-h-dvh flex flex-col">
-      {/* Upper Matte Charcoal Stage (#181818) with Goal Action Bar & Dual-Ring Check-In Hero */}
-      <div className="bg-[var(--bg-canvas)] px-5 pt-5 pb-7">
+      {/* Upper Matte Charcoal Stage with Goal Action Bar & Dual-Ring Check-In Hero */}
+      <div className="bg-canvas px-5 pt-5 pb-7">
         <header className="flex items-center justify-between mb-4">
-          <h1 className="mf-display-title text-[21px]">STRATEGY</h1>
+          <h1 className="mf-display-title text-[27px] leading-tight">Strategy</h1>
           <button
             type="button"
             onClick={onOpenProfile}
             aria-label="Program & Profile Settings"
-            className="w-10 h-10 rounded-full bg-[#2B2B2B] hover:bg-[#343434] flex items-center justify-center text-white cursor-pointer"
+            className="w-10 h-10 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink cursor-pointer"
           >
             <MoreVertical className="w-5 h-5" />
           </button>
@@ -163,9 +163,9 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
           <button
             type="button"
             onClick={() => setCheckInOpen(true)}
-            className="mf-press h-[38px] px-3.5 rounded-full bg-[#262626] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
+            className="mf-press h-[38px] px-3.5 rounded-full bg-surface-inset hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Clock className="w-3.5 h-3.5 text-[#DCDCDC]" aria-hidden="true" />
+            <Clock className="w-3.5 h-3.5 text-ink-soft" aria-hidden="true" />
             <span>Check In Early</span>
           </button>
           <button
@@ -174,9 +174,9 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
               setGoalModalMode('new');
               setGoalModalOpen(true);
             }}
-            className="mf-press h-[38px] px-3.5 rounded-full bg-[#262626] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
+            className="mf-press h-[38px] px-3.5 rounded-full bg-surface-inset hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 text-[#DCDCDC]" aria-hidden="true" />
+            <Plus className="w-3.5 h-3.5 text-ink-soft" aria-hidden="true" />
             <span>New Goal</span>
           </button>
           <button
@@ -185,9 +185,9 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
               setGoalModalMode('edit');
               setGoalModalOpen(true);
             }}
-            className="mf-press h-[38px] px-3.5 rounded-full bg-[#262626] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
+            className="mf-press h-[38px] px-3.5 rounded-full bg-surface-inset hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Pencil className="w-3.5 h-3.5 text-[#DCDCDC]" aria-hidden="true" />
+            <Pencil className="w-3.5 h-3.5 text-ink-soft" aria-hidden="true" />
             <span>Edit Goal</span>
           </button>
         </div>
@@ -200,32 +200,32 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
         />
       </div>
 
-      {/* Lower Deep Dark Section (#121212) — "In Progress" */}
-      <div className="flex-1 bg-[#121212] border-t border-[#262626] px-4 pt-5 pb-6 space-y-5">
+      {/* Lower Deep Dark Section — "In Progress" */}
+      <div className="flex-1 bg-deep border-t border-hairline px-4 pt-5 pb-6 space-y-5">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-[18px] font-bold tracking-[-0.015em] text-white">In Progress</h2>
+          <h2 className="text-[18px] font-bold tracking-[-0.015em] text-ink">In Progress</h2>
           <button
             type="button"
             onClick={onOpenAnalytics}
-            className="min-h-[36px] px-1 text-[14px] font-medium text-white underline underline-offset-4 whitespace-nowrap cursor-pointer"
+            className="min-h-[36px] px-1 text-[14px] font-medium text-ink underline underline-offset-4 whitespace-nowrap cursor-pointer"
           >
             Weight Trend
           </button>
         </div>
 
         {/* Coached Program Card with 7-Day Stacked Macro Columns */}
-        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-4">
+        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-[18px] font-semibold text-white">{modeTitle}</div>
-              <div className="text-[12.5px] text-[#B0B0B0] mt-0.5">
+              <div className="text-[18px] font-semibold text-ink">{modeTitle}</div>
+              <div className="text-[12.5px] text-ink-dim mt-0.5">
                 {formatShortDate(programStartDate)} – Active • TDEE{' '}
-                <span className="tabular-telemetry text-[#DCDCDC]">
+                <span className="nums text-ink-soft">
                   {adaptive.estimatedTDEE.toLocaleString()} kcal
                 </span>
               </div>
             </div>
-            <span className="min-h-[36px] inline-flex items-center px-3.5 rounded-full bg-[#2B2B2B] text-[13px] font-medium text-[#DCDCDC] shrink-0">
+            <span className="min-h-[36px] inline-flex items-center px-3.5 rounded-full bg-surface-2 text-[13px] font-medium text-ink-soft shrink-0">
               {userDoc.activePlan.checkInDay}s
             </span>
           </div>
@@ -238,10 +238,10 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
         </div>
 
         {/* Program Mode Switcher (Coached / Collaborative / Manual) + Direct Drag Macro Adjuster */}
-        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3.5">
+        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3.5">
           <div className="flex items-center justify-between">
-            <div className="text-[14px] font-semibold text-white">Program Style</div>
-            <span className="text-[12px] text-[#B0B0B0]">
+            <div className="text-[14px] font-semibold text-ink">Program Style</div>
+            <span className="text-[12px] text-ink-dim">
               {userDoc.programMode === 'coached'
                 ? 'Auto weekly check-ins'
                 : 'Swipe rulers to tune live'}
@@ -265,10 +265,10 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
               <div className="grid grid-cols-4 gap-1.5">
                 {(
                   [
-                    { id: 'calories', short: 'Kcal', val: userDoc.macroTargets.calories, color: '#5B9DF9' },
-                    { id: 'proteinG', short: 'Pro', val: `${userDoc.macroTargets.proteinG}g`, color: '#F5805B' },
-                    { id: 'fatG', short: 'Fat', val: `${userDoc.macroTargets.fatG}g`, color: '#F8D053' },
-                    { id: 'carbsG', short: 'Carb', val: `${userDoc.macroTargets.carbsG}g`, color: '#50B87F' },
+                    { id: 'calories', short: 'Kcal', val: userDoc.macroTargets.calories, color: 'var(--color-calories)' },
+                    { id: 'proteinG', short: 'Pro', val: `${userDoc.macroTargets.proteinG}g`, color: 'var(--color-protein)' },
+                    { id: 'fatG', short: 'Fat', val: `${userDoc.macroTargets.fatG}g`, color: 'var(--color-fat)' },
+                    { id: 'carbsG', short: 'Carb', val: `${userDoc.macroTargets.carbsG}g`, color: 'var(--color-carbs)' },
                   ] as const
                 ).map((ch) => {
                   const selected = activeChannel === ch.id;
@@ -279,15 +279,15 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
                       onClick={() => setActiveChannel(ch.id)}
                       className={`p-2 rounded-xl border text-center cursor-pointer transition-all ${
                         selected
-                          ? 'bg-[#262626] border-2 border-white'
-                          : 'bg-[#181818] border-[#343434] hover:border-[#444444]'
+                          ? 'bg-surface-inset border-2 border-ink'
+                          : 'bg-canvas border-edge hover:border-edge-strong'
                       }`}
                     >
-                      <div className="text-[12px] uppercase tracking-wider text-[#B0B0B0]">
+                      <div className="text-[12px] text-ink-dim">
                         {ch.short}
                       </div>
                       <div
-                        className="text-[13px] font-bold tabular-telemetry mt-0.5"
+                        className="text-[13px] font-bold nums mt-0.5"
                         style={{ color: ch.color }}
                       >
                         {ch.val}
@@ -298,7 +298,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
               </div>
 
               {/* Gesture-Isolated Direct Hold-and-Swipe Ruler (Zero White Range Bar) */}
-              <div className="p-3 rounded-2xl bg-[#181818] border border-[#2A2A2A]">
+              <div className="p-3 rounded-2xl bg-canvas border border-hairline">
                 <HorizontalRulerDial
                   compact
                   label={activeTune.label}
@@ -313,7 +313,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
               </div>
 
               {floorNotice && (
-                <div className="p-2.5 rounded-xl bg-[#163360] text-[12px] text-white">
+                <div className="p-2.5 rounded-xl bg-info text-[12px] text-ink">
                   {floorNotice}
                 </div>
               )}
@@ -321,8 +321,8 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
           )}
 
           {userDoc.macroTargets.safetyFloorKcal && (
-            <div className="flex items-center gap-2 text-[12px] text-[#B0B0B0] pt-1">
-              <ShieldCheck className="w-4 h-4 text-[#50B87F] shrink-0" />
+            <div className="flex items-center gap-2 text-[12px] text-ink-dim pt-1">
+              <ShieldCheck className="w-4 h-4 text-carbs shrink-0" />
               <span>
                 Calorie floor protected at {userDoc.macroTargets.safetyFloorKcal} kcal/day
               </span>
@@ -334,40 +334,40 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
         <button
           type="button"
           onClick={() => setSplitArchitectOpen(true)}
-          className="obsidian-card mf-press w-full p-4 hover:bg-[#272727] flex items-center justify-between gap-3 text-left cursor-pointer"
+          className="obsidian-card mf-press w-full p-4 hover:bg-surface-inset flex items-center justify-between gap-3 text-left cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
             <ObsidianOptionIcon name="split_architect" />
             <div className="min-w-0">
-              <div className="text-[15.5px] font-semibold text-white truncate">
+              <div className="text-[15.5px] font-semibold text-ink truncate">
                 Split &amp; Program Architect
               </div>
-              <div className="text-[12px] text-[#B0B0B0] truncate">
+              <div className="text-[12px] text-ink-dim truncate">
                 {userDoc.activePlan.splitName} • Rebuild for equipment &amp; focus
               </div>
             </div>
           </div>
-          <span className="min-h-[36px] inline-flex items-center px-3.5 rounded-full bg-white text-[#121212] text-[13px] font-semibold shrink-0">
+          <span className="min-h-[36px] inline-flex items-center px-3.5 rounded-full bg-ink text-on-ink text-[13px] font-semibold shrink-0">
             Design
           </span>
         </button>
 
         {/* Recent Check-In Snapshots */}
         {recentCheckIns.length > 0 && (
-          <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5">
-            <div className="text-[14px] font-semibold text-white">Check-In History</div>
+          <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-2.5">
+            <div className="text-[14px] font-semibold text-ink">Check-In History</div>
             {recentCheckIns.map((ci) => (
               <div
                 key={ci.date}
-                className="flex items-center justify-between text-[12px] tabular-telemetry py-1.5 border-b border-[#2A2A2A] last:border-0"
+                className="flex items-center justify-between text-[12px] nums py-1.5 border-b border-hairline last:border-0"
               >
-                <span className="text-[#DCDCDC]">{formatShortDate(ci.date)}</span>
-                <span className="text-[#A882F6]">
+                <span className="text-ink-soft">{formatShortDate(ci.date)}</span>
+                <span className="text-trend">
                   {ci.previousTDEE} → {ci.newTDEE} kcal
                 </span>
                 <span
                   className={`capitalize font-medium ${
-                    ci.status === 'accepted' ? 'text-[#50B87F]' : 'text-[#B0B0B0]'
+                    ci.status === 'accepted' ? 'text-carbs' : 'text-ink-dim'
                   }`}
                 >
                   {ci.status}

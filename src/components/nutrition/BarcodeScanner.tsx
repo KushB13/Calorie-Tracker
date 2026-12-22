@@ -110,27 +110,27 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3">
+      <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Barcode className="w-4 h-4 text-[#50B87F]" />
-            <span className="text-[13px] font-semibold text-white">
+            <Barcode className="w-4 h-4 text-carbs" />
+            <span className="text-[13px] font-semibold text-ink">
               Live Camera Barcode Scanner
             </span>
           </div>
           <button
             type="button"
             onClick={cameraActive ? stopCamera : startCamera}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-full bg-[#2B2B2B] hover:bg-[#343434] text-[13px] text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-full bg-surface-2 hover:bg-surface-3 text-[13px] text-ink cursor-pointer"
           >
-            {cameraActive ? <CameraOff className="w-3.5 h-3.5" /> : <Camera className="w-3.5 h-3.5 text-white" />}
+            {cameraActive ? <CameraOff className="w-3.5 h-3.5" /> : <Camera className="w-3.5 h-3.5 text-ink" />}
             <span>{cameraActive ? 'Stop Camera' : 'Start Camera'}</span>
           </button>
         </div>
 
         <div
           id={regionId}
-          className={`w-full rounded-xl overflow-hidden bg-[#121212] border border-[#2A2A2A] ${
+          className={`w-full rounded-xl overflow-hidden bg-deep border border-hairline ${
             cameraActive ? 'min-h-[210px]' : 'h-0 border-0'
           }`}
         />
@@ -152,7 +152,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
               setManualCode(e.target.value);
               if (notFoundBarcode) setNotFoundBarcode(null);
             }}
-            className="flex-1 h-10 px-3.5 rounded-xl bg-[#1B1B1B] border border-[#343434] tabular-telemetry text-[13px] text-white placeholder:text-[#9E9E9E]"
+            className="flex-1 h-10 px-3.5 rounded-xl bg-canvas-alt border border-edge nums text-[13px] text-ink placeholder:text-ink-faint"
           />
           <button
             type="submit"
@@ -165,7 +165,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
         </form>
 
         {statusMsg && (
-          <div className="p-3 rounded-xl bg-[#163360] text-[12.5px] text-white space-y-2.5">
+          <div className="p-3 rounded-xl bg-info text-[12.5px] text-ink space-y-2.5">
             <div>{statusMsg}</div>
             {notFoundBarcode && onCreateCustomFoodWithBarcode && (
               <button
@@ -182,17 +182,17 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
 
       {/* Quick Pantry Staples */}
       <div>
-        <div className="type-micro-label mb-2">QUICK PANTRY BARCODE LOOKUPS</div>
+        <div className="type-micro-label mb-2">Quick pantry lookups</div>
         <div className="grid grid-cols-2 gap-2">
           {QUICK_LOOKUP_UPCS.map((btn) => (
             <button
               key={btn.code}
               type="button"
               onClick={() => void handleLookup(btn.code)}
-              className="p-2.5 rounded-xl bg-[#222222] hover:bg-[#2B2B2B] border border-[#2A2A2A] text-left cursor-pointer transition-colors"
+              className="p-2.5 rounded-xl bg-surface-1 hover:bg-surface-2 border border-hairline text-left cursor-pointer transition-colors"
             >
-              <div className="text-[12px] font-medium text-white">{btn.label}</div>
-              <div className="text-[12px] tabular-telemetry text-[#8E8E8E]">{btn.code}</div>
+              <div className="text-[12px] font-medium text-ink">{btn.label}</div>
+              <div className="text-[12px] nums text-ink-faint">{btn.code}</div>
             </button>
           ))}
         </div>

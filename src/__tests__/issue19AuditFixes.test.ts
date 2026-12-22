@@ -291,7 +291,7 @@ describe('Issue #19 audit bug fixes', () => {
         onOpenWeighIn: () => {},
       })
     );
-    expect(html).toContain('PROFILE');
-    expect(html).not.toContain('h-8 px-2.5 rounded-full bg-white');
+    expect(html).toContain('>Profile</h1>');
+    expect(html).not.toContain('h-8 px-2.5 rounded-full bg-ink');
   });
 });

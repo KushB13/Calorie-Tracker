@@ -17,8 +17,7 @@ export interface SegmentedControlProps<T extends string> {
 }
 
 /**
- * MacroFactor-style rounded pill switcher (#262626 track, sliding pure white #FFFFFF active thumb
- * with crisp #121212 text) used for Consumed/Remaining, Pounds/Kilograms, 1W..All.
+ * Pill switcher with a sliding thumb, used for Consumed/Remaining, Pounds/Kilograms, 1W..All.
  */
 export function SegmentedControl<T extends string>({
   options,
@@ -69,7 +68,7 @@ export function SegmentedControl<T extends string>({
       ref={listRef}
       role="tablist"
       className={[
-        'relative inline-flex items-center p-1 rounded-full bg-[#262626] border border-[#343434]',
+        'relative inline-flex items-center p-1 rounded-full bg-surface-inset border border-edge',
         fullWidth ? 'w-full' : '',
         className,
       ]
@@ -79,7 +78,7 @@ export function SegmentedControl<T extends string>({
       {showSlidingThumb && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-[#FFFFFF] shadow-sm transition-[transform,width] duration-[220ms]"
+          className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-ink shadow-sm transition-[transform,width] duration-[220ms]"
           style={{
             transform: `translate3d(${thumb.left}px, 0, 0)`,
             width: thumb.width,
@@ -107,9 +106,9 @@ export function SegmentedControl<T extends string>({
               size === 'sm' ? 'px-3 py-1.5 text-[13px]' : 'px-4 py-2 text-[13px]',
               active
                 ? showSlidingThumb
-                  ? 'text-[#121212] font-semibold'
-                  : 'bg-[#FFFFFF] text-[#121212] font-semibold shadow-sm'
-                : 'text-[#B0B0B0] hover:text-[#FFFFFF]',
+                  ? 'text-on-ink font-semibold'
+                  : 'bg-ink text-on-ink font-semibold shadow-sm'
+                : 'text-ink-dim hover:text-ink',
             ]
               .filter(Boolean)
               .join(' ')}
@@ -117,8 +116,8 @@ export function SegmentedControl<T extends string>({
             <span>{opt.label}</span>
             {opt.badge && (
               <span
-                className={`text-[12px] tabular-telemetry px-1.5 rounded-full ${
-                  active ? 'bg-black/10 text-[#121212]' : 'bg-white/10 text-[#B0B0B0]'
+                className={`text-[12px] nums px-1.5 rounded-full ${
+                  active ? 'bg-shade/10 text-on-ink' : 'bg-ink/10 text-ink-dim'
                 }`}
               >
                 {opt.badge}

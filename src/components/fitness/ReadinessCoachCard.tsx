@@ -202,10 +202,10 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
 
   const accent =
     assessment?.status === 'deload'
-      ? '#A882F6'
+      ? 'var(--color-trend)'
       : assessment?.status === 'push'
-        ? '#50B87F'
-        : '#5B9DF9';
+        ? 'var(--color-carbs)'
+        : 'var(--color-calories)';
 
   const statusLabel =
     assessment?.status === 'deload'
@@ -221,7 +221,7 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <ObsidianOptionIcon name="readiness" />
-          <h3 className="text-[16px] font-semibold text-white leading-snug line-clamp-2 min-w-0">
+          <h3 className="text-[16px] font-semibold text-ink leading-snug line-clamp-2 min-w-0">
             {assessment ? assessment.headline : 'Evaluating recovery load...'}
           </h3>
         </div>
@@ -231,9 +231,9 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
           onClick={() => void runAssessment(true)}
           disabled={loading}
           aria-label="Refresh Readiness Assessment"
-          className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] flex items-center justify-center text-[#DCDCDC] hover:text-white cursor-pointer disabled:opacity-50 shrink-0"
+          className="mf-press w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge flex items-center justify-center text-ink-soft hover:text-ink cursor-pointer disabled:opacity-50 shrink-0"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#5B9DF9]' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-calories' : ''}`} />
         </button>
       </div>
 
@@ -249,23 +249,23 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
           )}
 
           {/* Horizontal 0-100 Readiness Gauge Bar */}
-          <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#2A2A2A] space-y-2">
+          <div className="p-3 rounded-xl bg-canvas-alt border border-hairline space-y-2">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-[13.5px] font-semibold" style={{ color: accent }}>
                 {statusLabel}
               </span>
-              <span className="text-[16px] tabular-telemetry font-bold text-white">
+              <span className="text-[16px] nums font-bold text-ink">
                 {readinessScore}
-                <span className="text-[12px] font-normal text-[#8E8E8E]">/100</span>
+                <span className="text-[12px] font-normal text-ink-faint">/100</span>
               </span>
             </div>
-            <div className="h-2.5 rounded-full bg-[#262626] overflow-hidden">
+            <div className="h-2.5 rounded-full bg-surface-inset overflow-hidden">
               <div
                 className="h-full rounded-full mf-bar-grow transition-all duration-300"
                 style={{ width: `${Math.max(6, readinessScore)}%`, backgroundColor: accent }}
               />
             </div>
-            <div className="flex items-center justify-between text-[12.5px] tabular-telemetry text-[#B0B0B0]">
+            <div className="flex items-center justify-between text-[12.5px] nums text-ink-dim">
               <span>{metrics.weeklyHardSets} hard sets / 7d</span>
               <span>
                 {assessment.deficitDepthKcal > 0
@@ -275,7 +275,7 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
             </div>
           </div>
 
-          <p className="text-[14px] text-[#DCDCDC] leading-relaxed">{assessment.guidance}</p>
+          <p className="text-[14px] text-ink-soft leading-relaxed">{assessment.guidance}</p>
 
           {(assessment.status === 'deload' || deloadActive) && (
             <div className="flex items-center gap-2">
@@ -285,8 +285,8 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
                 disabled={deloadActive}
                 className={`mf-press flex-1 h-11 rounded-full text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-default ${
                   deloadActive
-                    ? 'bg-[#50B87F] text-[#121212]'
-                    : 'bg-white text-[#121212] hover:opacity-90'
+                    ? 'bg-carbs text-on-ink'
+                    : 'bg-ink text-on-ink hover:opacity-90'
                 }`}
               >
                 {deloadActive ? (
@@ -302,7 +302,7 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
                 <button
                   type="button"
                   onClick={handleUndoDeload}
-                  className="mf-press h-11 px-4 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="mf-press h-11 px-4 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Undo</span>

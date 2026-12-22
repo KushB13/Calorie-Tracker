@@ -37,7 +37,7 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
   max,
   step = 0.5,
   unit,
-  accentColor = '#50B87F',
+  accentColor = 'var(--color-carbs)',
   label,
   compact = false,
   formatValue,
@@ -217,12 +217,12 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
       {/* Numeric Readout */}
       <div className="text-center space-y-0.5">
         {label && (
-          <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#B0B0B0]">
+          <div className="text-[12px] font-semibold text-ink-dim">
             {label}
           </div>
         )}
         <div
-          className={`font-bold tabular-telemetry text-white tracking-tight ${
+          className={`font-bold nums text-ink tracking-tight ${
             compact ? 'text-[22px]' : 'text-[32px]'
           }`}
         >
@@ -249,20 +249,20 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
         style={{ touchAction: 'none' }}
         className={`relative ${
           compact ? 'h-16' : 'h-24'
-        } rounded-2xl bg-[#222222]/85 border transition-colors overflow-hidden flex items-end justify-center overscroll-none ${
+        } rounded-2xl bg-surface-1/85 border transition-colors overflow-hidden flex items-end justify-center overscroll-none ${
           dragging
-            ? 'border-white/50 cursor-grabbing'
-            : 'border-[#2A2A2A] hover:border-[#444444] cursor-grab'
+            ? 'border-ink/50 cursor-grabbing'
+            : 'border-hairline hover:border-edge-strong cursor-grab'
         }`}
       >
         {/* Subtle Edge Vignette Fades */}
         <div
           className="pointer-events-none absolute inset-y-0 left-0 w-14 z-10"
-          style={{ background: 'linear-gradient(90deg, #222222 15%, transparent)' }}
+          style={{ background: 'linear-gradient(90deg, var(--color-surface-1) 15%, transparent)' }}
         />
         <div
           className="pointer-events-none absolute inset-y-0 right-0 w-14 z-10"
-          style={{ background: 'linear-gradient(270deg, #222222 15%, transparent)' }}
+          style={{ background: 'linear-gradient(270deg, var(--color-surface-1) 15%, transparent)' }}
         />
 
         {/* Fixed Glowing Center Needle */}
@@ -270,7 +270,7 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
           className="pointer-events-none absolute top-1.5 bottom-0 left-1/2 -translate-x-1/2 w-[3px] rounded-full z-20"
           style={{
             backgroundColor: accentColor,
-            boxShadow: `0 0 12px ${accentColor}77`,
+            boxShadow: `0 0 12px color-mix(in srgb, ${accentColor} 45%, transparent)`,
           }}
         />
         <div
@@ -301,7 +301,7 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
             return (
               <div key={idx} className="flex flex-col items-center w-[2px] shrink-0">
                 {showNumber && (
-                  <span className="text-[12px] tabular-telemetry text-[#B0B0B0] mb-2 leading-none whitespace-nowrap">
+                  <span className="text-[12px] nums text-ink-dim mb-2 leading-none whitespace-nowrap">
                     {step >= 0.5 ? Math.round(tickVal) : Number(tickVal.toFixed(1))}
                   </span>
                 )}
@@ -324,10 +324,10 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
                       offset === 0
                         ? accentColor
                         : isMajor
-                          ? '#8A8A8A'
+                          ? 'var(--color-edge-bright)'
                           : isMid
-                            ? '#565656'
-                            : '#3A3A3A',
+                            ? 'var(--color-edge-strong)'
+                            : 'var(--color-edge)',
                   }}
                 />
               </div>
@@ -337,24 +337,24 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
       </div>
 
       {/* Subtle Hold-and-Swipe Hint + Compact Fine-Nudge Pills (Zero Native Range Bar) */}
-      <div className="flex items-center justify-between gap-2 px-0.5 text-[12px] tabular-telemetry text-[#8E8E8E]">
+      <div className="flex items-center justify-between gap-2 px-0.5 text-[12px] nums text-ink-faint">
         <button
           type="button"
           onClick={() => emitValue(safeVal - step)}
           aria-label={`Decrease by ${step} ${unit}`}
-          className="px-3 py-1.5 min-h-[36px] rounded-full bg-[#262626] hover:bg-[#343434] border border-[#343434] text-[#F5F5F5] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          className="px-3 py-1.5 min-h-[36px] rounded-full bg-surface-inset hover:bg-surface-3 border border-edge text-ink whitespace-nowrap shrink-0 cursor-pointer transition-colors"
         >
           − {step}
           {unit ? ` ${unit}` : ''}
         </button>
-        <span className="text-[12px] text-[#B0B0B0] whitespace-nowrap truncate">
+        <span className="text-[12px] text-ink-dim whitespace-nowrap truncate">
           {compact ? 'Swipe ruler' : 'Hold & swipe ruler'}
         </span>
         <button
           type="button"
           onClick={() => emitValue(safeVal + step)}
           aria-label={`Increase by ${step} ${unit}`}
-          className="px-3 py-1.5 min-h-[36px] rounded-full bg-[#262626] hover:bg-[#343434] border border-[#343434] text-[#F5F5F5] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          className="px-3 py-1.5 min-h-[36px] rounded-full bg-surface-inset hover:bg-surface-3 border border-edge text-ink whitespace-nowrap shrink-0 cursor-pointer transition-colors"
         >
           + {step}
           {unit ? ` ${unit}` : ''}

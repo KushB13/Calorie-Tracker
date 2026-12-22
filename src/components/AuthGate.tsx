@@ -286,41 +286,41 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
 
   if (authMode === 'initializing' || !workspaceReady) {
     return (
-      <div className="mf-mobile-shell flex flex-col items-center justify-center p-6 bg-[#1B1B1B]">
+      <div className="mf-mobile-shell flex flex-col items-center justify-center p-6 bg-canvas-alt">
         <div className="mb-4 animate-pulse">
           <ObsidianLogo size={56} />
         </div>
-        <div className="mf-display-title text-[12px] text-[#B0B0B0]">SYNCING</div>
+        <div className="mf-display-title text-[15px] text-ink-dim">Loading your data</div>
       </div>
     );
   }
 
   if (authMode === 'unauthenticated') {
     return (
-      <div className="mf-mobile-shell flex flex-col min-h-dvh bg-[#121212] text-white">
-        {/* UPPER MATTE CHARCOAL HERO STAGE (#1B1B1B — matches DASHBOARD, STRATEGY) */}
-        <div className="bg-[#1B1B1B] px-5 pt-8 pb-6 space-y-5 border-b border-[#262626]">
+      <div className="mf-mobile-shell flex flex-col min-h-dvh bg-deep text-ink">
+        {/* UPPER MATTE CHARCOAL HERO STAGE */}
+        <div className="bg-canvas-alt px-5 pt-8 pb-6 space-y-5 border-b border-hairline">
           <div className="flex items-center gap-3.5">
             <ObsidianLogo size={56} />
             <div className="min-w-0">
-              <h1 className="mf-display-title text-[24px] leading-[1.12]">OBSIDIAN</h1>
-              <p className="text-[14px] text-[#B0B0B0] leading-snug mt-1">
+              <h1 className="mf-display-title text-[34px] leading-[1.05]">Obsidian</h1>
+              <p className="text-[14px] text-ink-dim leading-snug mt-1">
                 Nutrition, strength, and 84 micronutrients in one calm system.
               </p>
             </div>
           </div>
 
-          {/* 4-Color MacroFactor Semantic Data Channel Strip */}
+          {/* 4-Color Semantic Data Channel Strip */}
           <div className="grid grid-cols-4 gap-1.5">
             {[
-              { label: 'KCAL', color: '#5B9DF9' },
-              { label: 'PRO', color: '#F5805B' },
-              { label: 'FAT', color: '#F8D053' },
-              { label: 'CARB', color: '#50B87F' },
+              { label: 'Calories', color: 'var(--color-calories)' },
+              { label: 'Protein', color: 'var(--color-protein)' },
+              { label: 'Fat', color: 'var(--color-fat)' },
+              { label: 'Carbs', color: 'var(--color-carbs)' },
             ].map((m) => (
               <div
                 key={m.label}
-                className="py-1.5 rounded-lg text-center text-[12px] tabular-telemetry font-bold text-[#121212]"
+                className="py-1.5 rounded-lg text-center text-[12px] nums font-bold text-on-ink"
                 style={{ backgroundColor: m.color }}
               >
                 {m.label}
@@ -328,7 +328,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
             ))}
           </div>
 
-          {/* MacroFactor White-Pill Create Account / Sign In Switcher */}
+          {/* White-Pill Create Account / Sign In Switcher */}
           <SegmentedControl<'signin' | 'signup'>
             fullWidth
             size="md"
@@ -344,14 +344,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
           />
         </div>
 
-        {/* LOWER DEEP DARK AUTH STAGE (#121212) */}
-        <div className="flex-1 bg-[#121212] px-5 pt-6 pb-8 flex flex-col gap-5">
-          <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-4">
+        {/* LOWER DEEP DARK AUTH STAGE */}
+        <div className="flex-1 bg-deep px-5 pt-6 pb-8 flex flex-col gap-5">
+          <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-4">
             <div className="space-y-0.5">
-              <h2 className="text-[18px] font-bold text-white">
+              <h2 className="text-[18px] font-bold text-ink">
                 {emailMode === 'signin' ? 'Welcome back' : 'Start your program'}
               </h2>
-              <p className="text-[13.5px] text-[#B0B0B0]">
+              <p className="text-[13.5px] text-ink-dim">
                 {emailMode === 'signin'
                   ? 'Sign in to access your targets and telemetry.'
                   : 'Create an account to build your macro and training plan.'}
@@ -370,11 +370,11 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
             </button>
 
             <div className="flex items-center gap-3">
-              <div className="h-px flex-1 bg-[#2E2E2E]" />
-              <span className="text-[12px] tabular-telemetry uppercase tracking-wider text-[#8E8E8E]">
+              <div className="h-px flex-1 bg-surface-2" />
+              <span className="text-[12px] nums text-ink-faint">
                 or with email
               </span>
-              <div className="h-px flex-1 bg-[#2E2E2E]" />
+              <div className="h-px flex-1 bg-surface-2" />
             </div>
 
             {/* Email & Password Form */}
@@ -382,10 +382,10 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
               {emailMode === 'signup' && (
                 <div className="space-y-1">
                   <label htmlFor="auth-display-name" className="type-micro-label block">
-                    DISPLAY NAME
+                    Display name
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-[#8E8E8E] absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                    <User className="w-4 h-4 text-ink-faint absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                     <input
                       id="auth-display-name"
                       type="text"
@@ -393,7 +393,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
                       placeholder="Your name"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
-                      className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[14px] text-white placeholder:text-[#9E9E9E]"
+                      className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-canvas-alt border border-edge text-[14px] text-ink placeholder:text-ink-faint"
                     />
                   </div>
                 </div>
@@ -401,10 +401,10 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
 
               <div className="space-y-1">
                 <label htmlFor="auth-email" className="type-micro-label block">
-                  EMAIL
+                  Email
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-[#8E8E8E] absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  <Mail className="w-4 h-4 text-ink-faint absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
                     id="auth-email"
                     type="email"
@@ -413,7 +413,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[14px] text-white placeholder:text-[#9E9E9E]"
+                    className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-canvas-alt border border-edge text-[14px] text-ink placeholder:text-ink-faint"
                   />
                 </div>
               </div>
@@ -421,21 +421,21 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <label htmlFor="auth-password" className="type-micro-label block">
-                    PASSWORD
+                    Password
                   </label>
                   {emailMode === 'signin' && (
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void handleForgotPassword()}
-                      className="text-[12px] text-[#5B9DF9] hover:text-white cursor-pointer transition-colors"
+                      className="text-[12px] text-calories hover:text-ink cursor-pointer transition-colors"
                     >
                       Forgot password?
                     </button>
                   )}
                 </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[#8E8E8E] absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  <Lock className="w-4 h-4 text-ink-faint absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
                     id="auth-password"
                     type={showPassword ? 'text' : 'password'}
@@ -445,13 +445,13 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
                     placeholder="At least 6 characters"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#1B1B1B] border border-[#343434] text-[14px] text-white placeholder:text-[#9E9E9E]"
+                    className="w-full h-11 pl-10 pr-10 rounded-xl bg-canvas-alt border border-edge text-[14px] text-ink placeholder:text-ink-faint"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-[#8E8E8E] hover:text-white cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-ink-faint hover:text-ink cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -477,7 +477,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
               <div
                 role="alert"
                 aria-live="assertive"
-                className="p-3 rounded-xl bg-[#163360] text-[13px] text-white leading-relaxed"
+                className="p-3 rounded-xl bg-info text-[13px] text-ink leading-relaxed"
               >
                 {feedback}
               </div>
@@ -487,7 +487,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
               <div
                 role="alert"
                 aria-live="polite"
-                className="p-3 rounded-xl bg-[#163360] text-[13px] text-white leading-relaxed"
+                className="p-3 rounded-xl bg-info text-[13px] text-ink leading-relaxed"
               >
                 Firebase environment variables are not configured. Add your `VITE_FIREBASE_*` keys
                 to `.env.local` and restart the server.

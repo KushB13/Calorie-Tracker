@@ -47,7 +47,7 @@ function guardErrors(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   return async () => {
-    await expect(page.getByText('VIEW RECOVERED')).toHaveCount(0);
+    await expect(page.getByText('This screen hit a problem')).toHaveCount(0);
     expect(errors, `Uncaught page errors:\n${errors.join('\n')}`).toEqual([]);
   };
 }
@@ -71,17 +71,17 @@ test('onboarding questionnaire starts and advances', async ({ page }) => {
 });
 
 const tabs: { state: BootState; heading: string }[] = [
-  { state: 'hub', heading: 'DASHBOARD' },
-  { state: 'nutrition', heading: 'FOOD LOG' },
-  { state: 'fitness', heading: 'FITNESS' },
-  { state: 'analytics', heading: 'STRATEGY' },
+  { state: 'hub', heading: 'Dashboard' },
+  { state: 'nutrition', heading: 'Food Log' },
+  { state: 'fitness', heading: 'Fitness' },
+  { state: 'analytics', heading: 'Strategy' },
 ];
 
 for (const { state, heading } of tabs) {
   test(`${heading} tab renders`, async ({ page }) => {
     const check = guardErrors(page);
     await boot(page, state);
-    await expect(page.getByText(heading, { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Primary Navigation' })).toBeVisible();
     await check();
   });
@@ -92,13 +92,13 @@ test('bottom nav switches between all tabs', async ({ page }) => {
   await boot(page, 'hub');
   const nav = page.getByRole('navigation', { name: 'Primary Navigation' });
   for (const [label, heading] of [
-    ['Food Log', 'FOOD LOG'],
-    ['Fitness', 'FITNESS'],
-    ['Strategy', 'STRATEGY'],
-    ['Dashboard', 'DASHBOARD'],
+    ['Food Log', 'Food Log'],
+    ['Fitness', 'Fitness'],
+    ['Strategy', 'Strategy'],
+    ['Dashboard', 'Dashboard'],
   ] as const) {
     await nav.getByRole('button', { name: label }).click();
-    await expect(page.getByText(heading, { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
   }
   await check();
 });
@@ -109,13 +109,13 @@ test('food search bar appears only on Food Log', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Primary Navigation' });
   const searchBar = page.getByRole('button', { name: 'Search for a food' });
   for (const [label, heading, shown] of [
-    ['Dashboard', 'DASHBOARD', false],
-    ['Food Log', 'FOOD LOG', true],
-    ['Fitness', 'FITNESS', false],
-    ['Strategy', 'STRATEGY', false],
+    ['Dashboard', 'Dashboard', false],
+    ['Food Log', 'Food Log', true],
+    ['Fitness', 'Fitness', false],
+    ['Strategy', 'Strategy', false],
   ] as const) {
     await nav.getByRole('button', { name: label }).click();
-    await expect(page.getByText(heading, { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
     if (shown) {
       await expect(searchBar, `search bar should show on ${label}`).toBeVisible();
     } else {
@@ -129,8 +129,7 @@ test('dashboard shows the date heading and habit heatmaps', async ({ page }) => 
   const check = guardErrors(page);
   await boot(page, 'hub');
   const today = new Date()
-    .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-    .toUpperCase();
+    .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   await expect(page.getByText(today, { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Habits', exact: true })).toBeVisible();
   for (const habit of ['Weigh-In', 'Food Logging', 'Training']) {
@@ -291,12 +290,12 @@ test('deep analytics sub-screens switch between Weight Trend, Expenditure, and N
   const check = guardErrors(page);
   await boot(page, 'hub');
   await page.getByRole('button', { name: 'See All' }).click();
-  await expect(page.getByText('WEIGHT TREND', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Weight trend', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Toggle Y-axis bounds' }).click();
 
   await page.getByRole('tab', { name: 'Expenditure', exact: true }).click();
-  await expect(page.getByText('EXPENDITURE', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Expenditure', exact: true })).toBeVisible();
   await expect(page.getByText('Expenditure Changes')).toBeVisible();
   await expect(page.getByText('3-day')).toBeVisible();
   await expect(page.getByText('7-day')).toBeVisible();
@@ -308,7 +307,7 @@ test('deep analytics sub-screens switch between Weight Trend, Expenditure, and N
   await expect(page.getByRole('button', { name: 'Chart averaging' })).toContainText('W');
 
   await page.getByRole('tab', { name: 'Nutrition', exact: true }).click();
-  await expect(page.getByText('NUTRITION', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nutrition', exact: true })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Nutrition stacked bars chart' })).toBeVisible();
   await check();
 });
@@ -323,7 +322,7 @@ test('dashboard shows Steps, Macros, Tape cards and Customize Dashboard persists
   await expect(page.getByText('Tape Measurements')).toBeVisible();
 
   await page.getByRole('button', { name: 'Customize Dashboard' }).click();
-  await expect(page.getByText('CUSTOMIZE DASHBOARD', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Customize dashboard', exact: true })).toBeVisible();
 
   const stepsToggle = page.getByRole('switch', { name: 'Toggle 7-Day Steps' });
   await expect(stepsToggle).toHaveAttribute('aria-checked', 'true');
@@ -331,7 +330,7 @@ test('dashboard shows Steps, Macros, Tape cards and Customize Dashboard persists
   await expect(stepsToggle).toHaveAttribute('aria-checked', 'false');
 
   await page.getByRole('button', { name: 'Save dashboard layout' }).click();
-  await expect(page.getByText('DASHBOARD', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
   await expect(page.getByText('7-Day Steps')).toHaveCount(0);
   await check();
 });
@@ -360,7 +359,7 @@ test('food log supports in-place meal edit, favorites, multi-unit servings, and 
   await page.getByPlaceholder('Search for a food').fill('Rolled Oats');
   await page.getByRole('button', { name: /Rolled Oats/ }).first().click();
   await page.getByRole('button', { name: 'oz', exact: true }).click();
-  await expect(page.getByText(/PORTION \(OZ\)/)).toBeVisible();
+  await expect(page.getByText(/Portion \(oz\)/)).toBeVisible();
   await page.getByRole('button', { name: 'Add to Food Log' }).click();
 
   // Missing barcode lookup offers Create Custom Food CTA prefilling the barcode
@@ -437,7 +436,7 @@ test('profile drill-in opens from Dashboard', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
   await page.getByRole('button', { name: 'Open Profile & Preferences' }).click();
-  await expect(page.getByText('PROFILE', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
   await check();
 });
 
@@ -445,7 +444,7 @@ test('weight trend analytics opens from Dashboard', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
   await page.getByRole('button', { name: 'See All' }).click();
-  await expect(page.getByText('WEIGHT TREND', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Weight trend', exact: true })).toBeVisible();
   await check();
 });
 
@@ -558,7 +557,7 @@ test('pixel buddy chat supports 5-avatar switcher, roam toggle, offline live edi
   // 5-avatar switcher
   await page.getByRole('button', { name: '5 Avatars' }).click();
   await page.getByRole('button', { name: /^Mochi\b/ }).first().click();
-  await expect(page.getByRole('heading', { name: 'MOCHI', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mochi', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
 
   // Send offline live edit command and undo it
@@ -575,7 +574,7 @@ test('pixel buddy chat supports 5-avatar switcher, roam toggle, offline live edi
   const goToBtn = page.getByRole('button', { name: /^Go to / }).last();
   await expect(goToBtn).toBeVisible();
   await goToBtn.click();
-  await expect(page.getByText('FOOD LOG', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Food Log', exact: true })).toBeVisible();
   await check();
 });
 
@@ -585,10 +584,10 @@ test('profile lab covers tabs, unit toggle guarding goalWeightKg, macro editing,
   const check = guardErrors(page);
   await boot(page, 'hub');
   await page.getByRole('button', { name: 'Open Profile & Preferences' }).click();
-  await expect(page.getByText('PROFILE', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
 
   // Edit macro & verify save
-  const proteinInput = page.getByLabel('PROTEIN (G)');
+  const proteinInput = page.getByLabel('Protein (g)');
   await proteinInput.fill('175');
   await page.getByRole('button', { name: 'Save Goals & Macros' }).click();
 
@@ -622,7 +621,7 @@ test('profile lab covers tabs, unit toggle guarding goalWeightKg, macro editing,
 
   // Training tab
   await page.getByRole('tab', { name: 'Training', exact: true }).click();
-  await expect(page.getByLabel('DAILY STEP GOAL')).toBeVisible();
+  await expect(page.getByLabel('Daily step goal')).toBeVisible();
 
   // Data tab: JSON export download event
   await page.getByRole('tab', { name: 'Data', exact: true }).click();
@@ -707,19 +706,19 @@ test('dashboard supports carousel switch, Consumed/Remaining, Energy Balance tog
   // Weigh-In modal save
   await page.getByRole('button', { name: '+ Weigh-In' }).click();
   await expect(page.getByRole('dialog', { name: 'Log Weigh-In' })).toBeVisible();
-  await page.getByLabel('NOTES').fill('Playwright morning check');
+  await page.getByLabel('Notes').fill('Playwright morning check');
   await page.getByRole('button', { name: 'Save Weigh-In' }).click();
   await expect(page.getByRole('dialog', { name: 'Log Weigh-In' })).toHaveCount(0);
 
   // Customize Dashboard reorder arrows & nutrition bar mode
   await page.getByRole('button', { name: 'Customize Dashboard' }).click();
-  await expect(page.getByText('CUSTOMIZE DASHBOARD', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Customize dashboard', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^Move .* left$/ }).nth(1).click();
   const calMode = page.getByLabel('Calories display mode');
   await calMode.click();
   await expect(calMode).toHaveText('remaining');
   await page.getByRole('button', { name: 'Save dashboard layout' }).click();
-  await expect(page.getByText('DASHBOARD', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
   await check();
 });
 
@@ -729,7 +728,7 @@ test('analytics covers range pills, Monthly averaging, Strength e1RM lift select
   const check = guardErrors(page);
   await boot(page, 'hub');
   await page.getByRole('button', { name: 'See All' }).click();
-  await expect(page.getByText('WEIGHT TREND', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Weight trend', exact: true })).toBeVisible();
 
   for (const range of ['1W', '3M', '6M', '1Y', 'All'] as const) {
     const tab = page.getByRole('tab', { name: range, exact: true });
@@ -839,7 +838,7 @@ test('fitness covers cardio step save, deload undo, warmup generator, plate calc
 
   // Finish workout -> returns to Fitness history
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'FITNESS' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fitness', exact: true })).toBeVisible();
   await check();
 });
 
@@ -911,7 +910,7 @@ test('onboarding completes full Basics -> Goal -> Program flow and stageIntro Ba
 
   expect(sawGoalIntro).toBe(true);
   expect(sawProgramIntro).toBe(true);
-  await expect(page.getByText('DASHBOARD', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
   await check();
 });
 
@@ -1010,5 +1009,30 @@ test('reduced motion disables CSS animations and keyboard navigates dialogs, tab
     await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
   expect(foundWheel).toBe(true);
+  await check();
+});
+
+test('bottom sheet follows a drag, then slides away', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await page.getByRole('button', { name: 'Open Quick Capture Dock' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Quick Capture' });
+  const handle = dialog.getByTestId('sheet-drag-handle');
+  await expect(handle).toBeVisible();
+  await dialog.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))
+  );
+
+  const start = (await handle.boundingBox())!;
+  const x = start.x + start.width / 2;
+  const y = start.y + start.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 60, { steps: 4 });
+  // Before LL-029 the finished entry animation pinned the sheet in place here.
+  await expect.poll(async () => (await handle.boundingBox())!.y - start.y).toBeCloseTo(60, 0);
+  await page.mouse.move(x, y + 160, { steps: 4 });
+  await page.mouse.up();
+  await expect(dialog).toHaveCount(0);
   await check();
 });

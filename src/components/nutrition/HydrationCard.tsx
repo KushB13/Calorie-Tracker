@@ -69,16 +69,16 @@ export const HydrationCard: React.FC = () => {
   return (
     <section
       aria-label="Daily Hydration"
-      className="p-3.5 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-3"
+      className="p-3.5 rounded-2xl bg-surface-1 border border-hairline space-y-3"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <Droplets className="w-4 h-4 text-[#5B9DF9] shrink-0" aria-hidden="true" />
-          <span className="text-[15px] font-semibold text-white">Hydration</span>
+          <Droplets className="w-4 h-4 text-calories shrink-0" aria-hidden="true" />
+          <span className="text-[15px] font-semibold text-ink">Hydration</span>
         </div>
-        <span className="text-[13px] font-semibold tabular-telemetry text-white whitespace-nowrap">
+        <span className="text-[13px] font-semibold nums text-ink whitespace-nowrap">
           {formatWater(progress.currentMl, unitSystem)}{' '}
-          <span className="text-[#B0B0B0] font-medium">
+          <span className="text-ink-dim font-medium">
             / {formatWater(progress.targetMl, unitSystem)}
           </span>
         </span>
@@ -91,17 +91,17 @@ export const HydrationCard: React.FC = () => {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label="Daily hydration goal progress"
-          className="h-2 rounded-full bg-[#2B2B2B] overflow-hidden"
+          className="h-2 rounded-full bg-surface-2 overflow-hidden"
         >
           <div
-            className="h-full rounded-full bg-[#5B9DF9] transition-[width] duration-[400ms]"
+            className="h-full rounded-full bg-calories transition-[width] duration-[400ms]"
             style={{
               width: `${progress.pct}%`,
               transitionTimingFunction: 'var(--ease-data-flow)',
             }}
           />
         </div>
-        <div className="flex items-center justify-between text-[12px] tabular-telemetry text-[#B0B0B0]">
+        <div className="flex items-center justify-between text-[12px] nums text-ink-dim">
           <span>{progress.pct}% of daily goal</span>
           <span>
             {progress.remainingMl > 0
@@ -117,7 +117,7 @@ export const HydrationCard: React.FC = () => {
           onClick={() => updateWaterMl(selectedDate, -stepMl)}
           disabled={progress.currentMl <= 0}
           aria-label={`Remove ${formatWater(stepMl, unitSystem)}`}
-          className="mf-press w-9 h-9 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] disabled:opacity-40 text-white inline-flex items-center justify-center cursor-pointer disabled:cursor-not-allowed shrink-0"
+          className="mf-press w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge disabled:opacity-40 text-ink inline-flex items-center justify-center cursor-pointer disabled:cursor-not-allowed shrink-0"
         >
           <Minus className="w-4 h-4" />
         </button>
@@ -127,7 +127,7 @@ export const HydrationCard: React.FC = () => {
             key={preset.id}
             type="button"
             onClick={() => updateWaterMl(selectedDate, preset.deltaMl)}
-            className="mf-press min-h-[36px] px-3 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold tabular-telemetry text-white cursor-pointer whitespace-nowrap"
+            className="mf-press min-h-[36px] px-3 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold nums text-ink cursor-pointer whitespace-nowrap"
           >
             {preset.label}
           </button>
@@ -139,8 +139,8 @@ export const HydrationCard: React.FC = () => {
           aria-expanded={customOpen}
           className={`mf-press min-h-[36px] px-3 rounded-full border text-[13px] font-semibold cursor-pointer whitespace-nowrap transition-colors ${
             customOpen
-              ? 'bg-white text-[#121212] border-white'
-              : 'bg-[#2B2B2B] hover:bg-[#343434] border-[#343434] text-white'
+              ? 'bg-ink text-on-ink border-ink'
+              : 'bg-surface-2 hover:bg-surface-3 border-edge text-ink'
           }`}
         >
           Custom
@@ -148,7 +148,7 @@ export const HydrationCard: React.FC = () => {
       </div>
 
       {customOpen && (
-        <div className="pt-2.5 border-t border-[#2A2A2A] space-y-2.5">
+        <div className="pt-2.5 border-t border-hairline space-y-2.5">
           <form onSubmit={handleAddCustom} className="flex items-center gap-2">
             <input
               type="number"
@@ -159,7 +159,7 @@ export const HydrationCard: React.FC = () => {
               aria-label={`Custom water amount (${unitLabel})`}
               value={customDraft}
               onChange={(e) => setCustomDraft(e.target.value)}
-              className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-[#181818] border border-[#343434] text-[14px] tabular-telemetry text-white placeholder:text-[#9E9E9E]"
+              className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-canvas border border-edge text-[14px] nums text-ink placeholder:text-ink-faint"
             />
             <button
               type="submit"
@@ -180,11 +180,11 @@ export const HydrationCard: React.FC = () => {
               aria-label={`Daily water goal (${unitLabel})`}
               value={goalDraft}
               onChange={(e) => setGoalDraft(e.target.value)}
-              className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-[#181818] border border-[#343434] text-[14px] tabular-telemetry text-white placeholder:text-[#9E9E9E]"
+              className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-canvas border border-edge text-[14px] nums text-ink placeholder:text-ink-faint"
             />
             <button
               type="submit"
-              className="mf-press h-10 px-3.5 rounded-full bg-[#2B2B2B] hover:bg-[#343434] border border-[#343434] text-[13px] font-semibold text-white cursor-pointer whitespace-nowrap shrink-0"
+              className="mf-press h-10 px-3.5 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink cursor-pointer whitespace-nowrap shrink-0"
             >
               Save Goal
             </button>

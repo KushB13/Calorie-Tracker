@@ -12,9 +12,9 @@ function formatSets(sets: number): string {
  */
 export const TargetMusclesStrip: React.FC<{ muscles: TargetMuscleSummary[] }> = ({ muscles }) => (
   <section aria-label="Target Muscles" className="space-y-3">
-    <h2 className="px-0.5 text-[18px] font-bold tracking-[-0.015em] text-white">Target Muscles</h2>
+    <h2 className="px-0.5 text-[18px] font-bold tracking-[-0.015em] text-ink">Target Muscles</h2>
     {muscles.length === 0 ? (
-      <p className="px-0.5 text-[14px] text-[#B0B0B0]">
+      <p className="px-0.5 text-[14px] text-ink-dim">
         No training logged in the last 7 days.
       </p>
     ) : (
@@ -23,15 +23,15 @@ export const TargetMusclesStrip: React.FC<{ muscles: TargetMuscleSummary[] }> = 
           <li
             key={m.muscle}
             data-testid="target-muscle-card"
-            className="snap-start shrink-0 flex items-center gap-3 pl-2.5 pr-4 py-2.5 rounded-2xl bg-[var(--bg-surface-1)] border border-[var(--border-hairline)]"
+            className="snap-start shrink-0 flex items-center gap-3 pl-2.5 pr-4 py-2.5 rounded-2xl bg-surface-1 border border-hairline"
           >
             <MuscleSilhouette muscle={m.muscle} />
             <div className="min-w-[88px]">
-              <div className="text-[15px] font-semibold text-white">{m.label}</div>
-              <div className="text-[12.5px] text-[#B0B0B0] tabular-telemetry">
+              <div className="text-[15px] font-semibold text-ink">{m.label}</div>
+              <div className="text-[12.5px] text-ink-dim nums">
                 {m.exerciseCount} {m.exerciseCount === 1 ? 'exercise' : 'exercises'}
               </div>
-              <div className="text-[12.5px] text-[#B0B0B0] tabular-telemetry">
+              <div className="text-[12.5px] text-ink-dim nums">
                 {formatSets(m.weeklySets)} sets
               </div>
             </div>

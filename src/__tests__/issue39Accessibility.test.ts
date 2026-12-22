@@ -179,7 +179,10 @@ describe('Issue #39 — Accessibility, reduced motion & keyboard navigation', ()
     expect(profile).toContain('htmlFor="profile-goal-weight"');
 
     const appShell = readRel('components/layout/AppShell.tsx');
-    expect(appShell).toContain("aria-current={activeTab === 'hub' ? 'page' : undefined}");
+    expect(appShell).toContain("aria-current={active ? 'page' : undefined}");
+    for (const tab of ['hub', 'nutrition', 'fitness', 'analytics']) {
+      expect(appShell).toContain(`active={activeTab === '${tab}'}`);
+    }
     expect(appShell).toContain('role="img"');
 
     const auth = readRel('components/AuthGate.tsx');

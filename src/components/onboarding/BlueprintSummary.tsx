@@ -11,7 +11,7 @@ export interface BlueprintSummaryProps {
 }
 
 /**
- * Exact MacroFactor "Your macro program is ready" summary screen (Screenshots 24 & 26):
+ * "Your macro program is ready" summary screen:
  * 7-day stacked colored macro columns (blue kcal pill, coral P, yellow F, mint C)
  * followed by the numbered "How was your program designed?" vertical timeline & white "Done" CTA.
  */
@@ -41,29 +41,29 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
   };
 
   return (
-    <div className="mf-mobile-shell flex flex-col bg-[#1B1B1B] text-white">
+    <div className="mf-mobile-shell flex flex-col bg-canvas-alt text-ink">
       {/* Sticky Top Header */}
-      <header className="sticky top-0 z-20 bg-[#1B1B1B]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-20 bg-canvas-alt/95 backdrop-blur-md">
         <div className="flex items-center justify-between px-4 h-12">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back"
-            className="w-10 h-10 flex items-center justify-start text-white cursor-pointer"
+            className="w-10 h-10 flex items-center justify-start text-ink cursor-pointer"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
-          <span className="text-[16px] font-medium text-white">Set New Program</span>
+          <span className="text-[16px] font-medium text-ink">Set New Program</span>
           <div className="w-10" />
         </div>
         {/* 100% Full White Progress Bar */}
-        <div className="mx-4 h-[3px] rounded-full bg-white" />
+        <div className="mx-4 h-[3px] rounded-full bg-ink" />
       </header>
 
       {/* Scrollable Body */}
       <main className="flex-1 px-5 pt-6 pb-28 space-y-7">
         <div>
-          <h1 className="text-[24px] font-bold tracking-tight text-white mb-5">
+          <h1 className="text-[24px] font-bold tracking-tight text-ink mb-5">
             Your macro program is ready
           </h1>
 
@@ -77,12 +77,12 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
 
         {/* Guardrails Note */}
         {(activePlan.safetyNote || profile.strictNoMeatFishEggs) && (
-          <div className="p-3.5 rounded-xl bg-[#163360] text-white text-[13px] leading-relaxed flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5 text-white" />
+          <div className="p-3.5 rounded-xl bg-info text-ink text-[13px] leading-relaxed flex items-start gap-3">
+            <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5 text-ink" />
             <div className="space-y-1">
               {activePlan.safetyNote && <p>{activePlan.safetyNote}</p>}
               {profile.strictNoMeatFishEggs && (
-                <p className="text-white/90">
+                <p className="text-ink/90">
                   Lacto-vegetarian guardrail active: dairy allowed; zero meat, fish, or eggs across
                   food search & AI meal parsers.
                 </p>
@@ -91,24 +91,24 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
           </div>
         )}
 
-        {/* "How was your program designed?" Vertical Numbered Timeline (Screenshots 24 & 26) */}
+        {/* "How was your program designed?" Vertical Numbered Timeline */}
         <div className="space-y-5">
-          <h2 className="text-[18px] font-medium text-white">How was your program designed?</h2>
+          <h2 className="text-[18px] font-medium text-ink">How was your program designed?</h2>
 
           <div className="relative pl-12 space-y-6">
             {/* Vertical Line */}
-            <div className="absolute left-[15px] top-3 bottom-3 w-[1.5px] bg-[#343434]" />
+            <div className="absolute left-[15px] top-3 bottom-3 w-[1.5px] bg-surface-3" />
 
             {/* Step 1: Estimated Expenditure */}
             <div className="relative">
-              <div className="absolute -left-12 top-0 w-8 h-8 rounded-full bg-white text-[#121212] text-[14px] font-semibold flex items-center justify-center">
+              <div className="absolute -left-12 top-0 w-8 h-8 rounded-full bg-ink text-on-ink text-[14px] font-semibold flex items-center justify-center">
                 1
               </div>
-              <div className="text-[16px] font-medium text-white">Estimated Expenditure</div>
-              <div className="text-[16px] font-semibold tabular-telemetry text-[#5B9DF9] mt-0.5">
+              <div className="text-[16px] font-medium text-ink">Estimated Expenditure</div>
+              <div className="text-[16px] font-semibold nums text-calories mt-0.5">
                 {activePlan.initialTDEE.toLocaleString()} kcal
               </div>
-              <p className="text-[13.5px] text-[#DCDCDC] leading-relaxed mt-1.5">
+              <p className="text-[13.5px] text-ink-soft leading-relaxed mt-1.5">
                 As you log meals and weigh-ins, your estimated energy expenditure will be
                 continuously refined. Based on your onboarding data (
                 {activePlan.bmrFormula === 'katch_mcardle' ? 'Katch-McArdle' : 'Mifflin-St Jeor'}),
@@ -119,14 +119,14 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
 
             {/* Step 2: Average Target */}
             <div className="relative">
-              <div className="absolute -left-12 top-0 w-8 h-8 rounded-full bg-white text-[#121212] text-[14px] font-semibold flex items-center justify-center">
+              <div className="absolute -left-12 top-0 w-8 h-8 rounded-full bg-ink text-on-ink text-[14px] font-semibold flex items-center justify-center">
                 2
               </div>
-              <div className="text-[16px] font-medium text-white">Average Target</div>
-              <div className="text-[16px] font-semibold tabular-telemetry text-[#50B87F] mt-0.5">
+              <div className="text-[16px] font-medium text-ink">Average Target</div>
+              <div className="text-[16px] font-semibold nums text-carbs mt-0.5">
                 {macroTargets.calories.toLocaleString()} kcal
               </div>
-              <p className="text-[13.5px] text-[#DCDCDC] leading-relaxed mt-1.5">
+              <p className="text-[13.5px] text-ink-soft leading-relaxed mt-1.5">
                 Your goal is {goalPhraseMap[activePlan.goal] || 'steady progression'}, so your daily
                 average Calorie target is {macroTargets.calories.toLocaleString()} kcal
                 {activePlan.calorieCyclingEnabled
@@ -138,14 +138,14 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
 
             {/* Step 3: Target Protein */}
             <div className="relative">
-              <div className="absolute -left-12 top-0 w-8 h-8 rounded-full bg-white text-[#121212] text-[14px] font-semibold flex items-center justify-center">
+              <div className="absolute -left-12 top-0 w-8 h-8 rounded-full bg-ink text-on-ink text-[14px] font-semibold flex items-center justify-center">
                 3
               </div>
-              <div className="text-[16px] font-medium text-white">Target Protein</div>
-              <div className="text-[16px] font-semibold tabular-telemetry text-[#F5805B] mt-0.5">
+              <div className="text-[16px] font-medium text-ink">Target Protein</div>
+              <div className="text-[16px] font-semibold nums text-protein mt-0.5">
                 {proteinPerLb} g/lb ({macroTargets.proteinG}g/day)
               </div>
-              <p className="text-[13.5px] text-[#DCDCDC] leading-relaxed mt-1.5">
+              <p className="text-[13.5px] text-ink-soft leading-relaxed mt-1.5">
                 Given your goal and training profile, consuming {proteinPerLb} g/lb of body weight
                 in protein supports muscle retention, hypertrophy, and satiety.
               </p>
@@ -153,14 +153,14 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
 
             {/* Step 4: Diet Type & Training Split */}
             <div className="relative">
-              <div className="absolute -left-12 top-0 w-8 h-8 rounded-full bg-white text-[#121212] text-[14px] font-semibold flex items-center justify-center">
+              <div className="absolute -left-12 top-0 w-8 h-8 rounded-full bg-ink text-on-ink text-[14px] font-semibold flex items-center justify-center">
                 4
               </div>
-              <div className="text-[16px] font-medium text-white">Diet Type & Training Split</div>
-              <div className="text-[16px] font-semibold text-[#F8D053] mt-0.5">
+              <div className="text-[16px] font-medium text-ink">Diet Type & Training Split</div>
+              <div className="text-[16px] font-semibold text-fat mt-0.5">
                 {dietName} • {activePlan.splitName}
               </div>
-              <p className="text-[13.5px] text-[#DCDCDC] leading-relaxed mt-1.5">
+              <p className="text-[13.5px] text-ink-soft leading-relaxed mt-1.5">
                 We distributed your remaining Calorie budget between carbs ({macroTargets.carbsG}g)
                 and fat ({macroTargets.fatG}g) in accordance with the {dietName} diet, paired with{' '}
                 {activePlan.splitDays.length > 0
@@ -174,8 +174,8 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
 
         {/* What's Next */}
         <div className="space-y-1.5 pt-2">
-          <h3 className="text-[20px] font-semibold text-white">What's Next</h3>
-          <p className="text-[13.5px] text-[#B0B0B0] leading-relaxed">
+          <h3 className="text-[20px] font-semibold text-ink">What's Next</h3>
+          <p className="text-[13.5px] text-ink-dim leading-relaxed">
             We'll monitor your Calorie intake and changes in body weight to refine and improve your
             estimated expenditure each {activePlan.checkInDay}—completely adherence-neutral, never
             punitive.
@@ -184,7 +184,7 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({
       </main>
 
       {/* Fixed Bottom Pure-White "Done" CTA */}
-      <div className="sticky bottom-0 left-0 right-0 px-5 pt-3 pb-6 bg-gradient-to-t from-[#1B1B1B] via-[#1B1B1B] to-transparent">
+      <div className="sticky bottom-0 left-0 right-0 px-5 pt-3 pb-6 bg-gradient-to-t from-canvas-alt via-canvas-alt to-transparent">
         <button
           type="button"
           onClick={onConfirm}

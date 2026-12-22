@@ -107,42 +107,42 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
       subtitle={`Adherence-Neutral Review • ${proposal.date}`}
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#222222] border border-[#2A2A2A]">
+        <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-surface-1 border border-hairline">
           <MacroRing
             value={proposal.confidenceScore}
             target={100}
             size={96}
             strokeWidth={7}
-            color="#A882F6"
+            color="var(--color-trend)"
             label="confidence"
             showRemaining={false}
           />
           <div className="space-y-1 flex-1 min-w-0">
-            <div className="text-[14px] font-semibold text-white">Adaptive Expenditure Update</div>
-            <p className="text-[12px] text-[#B0B0B0] leading-relaxed">{proposal.rationale}</p>
-            <div className="text-[12px] tabular-telemetry text-[#8E8E8E]">
+            <div className="text-[14px] font-semibold text-ink">Adaptive Expenditure Update</div>
+            <p className="text-[12px] text-ink-dim leading-relaxed">{proposal.rationale}</p>
+            <div className="text-[12px] nums text-ink-faint">
               {proposal.loggedDaysCount} intake days • {proposal.weighInDaysCount} weigh-ins
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <div className="p-3 rounded-xl bg-[#222222] border border-[#2A2A2A]">
-            <div className="text-[12px] uppercase text-[#B0B0B0] mb-1">Expenditure</div>
-            <div className="flex items-center gap-1.5 tabular-telemetry flex-wrap">
-              <span className="text-[13px] text-[#B0B0B0]">{proposal.previousTDEE}</span>
-              <ArrowRight className="w-3 h-3 text-[#7A7A7A]" />
-              <span className="text-[16px] font-bold text-[#E87E5D]">{proposal.newTDEE} kcal</span>
+          <div className="p-3 rounded-xl bg-surface-1 border border-hairline">
+            <div className="text-[12px] text-ink-dim mb-1">Expenditure</div>
+            <div className="flex items-center gap-1.5 nums flex-wrap">
+              <span className="text-[13px] text-ink-dim">{proposal.previousTDEE}</span>
+              <ArrowRight className="w-3 h-3 text-ink-faint" />
+              <span className="text-[16px] font-bold text-expenditure">{proposal.newTDEE} kcal</span>
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-[#222222] border border-[#2A2A2A]">
-            <div className="text-[12px] uppercase text-[#B0B0B0] mb-1">Daily Target</div>
-            <div className="flex items-center gap-1.5 tabular-telemetry">
-              <span className="text-[16px] font-bold text-[#5B9DF9]">
+          <div className="p-3 rounded-xl bg-surface-1 border border-hairline">
+            <div className="text-[12px] text-ink-dim mb-1">Daily Target</div>
+            <div className="flex items-center gap-1.5 nums">
+              <span className="text-[16px] font-bold text-calories">
                 {proposal.deltaCalories >= 0 ? '+' : ''}
                 {proposal.deltaCalories} kcal
               </span>
-              <span className="text-[12px] text-[#B0B0B0]">
+              <span className="text-[12px] text-ink-dim">
                 ({proposal.newMacroTargets.calories})
               </span>
             </div>
@@ -151,16 +151,16 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
 
         <div className="grid grid-cols-3 gap-2">
           {[
-            { label: 'Protein', prev: proposal.previousMacroTargets.proteinG, next: proposal.newMacroTargets.proteinG, color: '#F5805B' },
-            { label: 'Fat', prev: proposal.previousMacroTargets.fatG, next: proposal.newMacroTargets.fatG, color: '#F8D053' },
-            { label: 'Carbs', prev: proposal.previousMacroTargets.carbsG, next: proposal.newMacroTargets.carbsG, color: '#50B87F' },
+            { label: 'Protein', prev: proposal.previousMacroTargets.proteinG, next: proposal.newMacroTargets.proteinG, color: 'var(--color-protein)' },
+            { label: 'Fat', prev: proposal.previousMacroTargets.fatG, next: proposal.newMacroTargets.fatG, color: 'var(--color-fat)' },
+            { label: 'Carbs', prev: proposal.previousMacroTargets.carbsG, next: proposal.newMacroTargets.carbsG, color: 'var(--color-carbs)' },
           ].map((m) => (
-            <div key={m.label} className="p-3 rounded-xl bg-[#222222] border border-[#2A2A2A] text-center">
-              <div className="text-[12px] uppercase text-[#B0B0B0]">{m.label}</div>
-              <div className="text-[15px] font-bold tabular-telemetry mt-0.5" style={{ color: m.color }}>
+            <div key={m.label} className="p-3 rounded-xl bg-surface-1 border border-hairline text-center">
+              <div className="text-[12px] text-ink-dim">{m.label}</div>
+              <div className="text-[15px] font-bold nums mt-0.5" style={{ color: m.color }}>
                 {m.next}g
               </div>
-              <div className="text-[12px] tabular-telemetry text-[#8E8E8E]">
+              <div className="text-[12px] nums text-ink-faint">
                 {m.next - m.prev >= 0 ? '+' : ''}
                 {m.next - m.prev}g
               </div>
@@ -169,12 +169,12 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
         </div>
 
         {/* Executive Brief (deterministic numbers untouched) */}
-        <div className="p-4 rounded-2xl bg-[#222222] border border-[#2A2A2A] space-y-2.5">
-          <div className="type-micro-label text-[#A882F6]">Executive Brief</div>
+        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-2.5">
+          <div className="type-micro-label text-trend">Executive Brief</div>
           {briefLoading && !brief ? (
             <div className="space-y-1.5 animate-pulse">
-              <div className="h-3 rounded bg-[#2B2B2B] w-full" />
-              <div className="h-3 rounded bg-[#2B2B2B] w-4/5" />
+              <div className="h-3 rounded bg-surface-2 w-full" />
+              <div className="h-3 rounded bg-surface-2 w-4/5" />
             </div>
           ) : brief ? (
             <>
@@ -186,9 +186,9 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
                   retrying={briefLoading}
                 />
               )}
-              <p className="text-[12.5px] text-[#DCDCDC] leading-relaxed">{brief.narrative}</p>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1B1B1B] border border-[#2A2A2A] text-[12px] text-[#F5F5F5]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#50B87F]" />
+              <p className="text-[12.5px] text-ink-soft leading-relaxed">{brief.narrative}</p>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-canvas-alt border border-hairline text-[12px] text-ink">
+                <span className="w-1.5 h-1.5 rounded-full bg-carbs" />
                 <span>Next week: {brief.nextWeekFocus}</span>
               </div>
             </>
@@ -196,7 +196,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
         </div>
 
         {proposal.safetyFloorClamped && (
-          <div className="p-3 rounded-xl bg-[#163360] text-white flex items-center gap-2 text-[12px]">
+          <div className="p-3 rounded-xl bg-info text-ink flex items-center gap-2 text-[12px]">
             <ShieldCheck className="w-4 h-4 shrink-0" />
             <span>
               Calorie floor protected at {proposal.newMacroTargets.safetyFloorKcal} kcal/day.
@@ -211,7 +211,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
               saveCheckIn({ ...proposal, status: 'held' }, false);
               onClose();
             }}
-            className="h-11 rounded-xl bg-[#2B2B2B] hover:bg-[#343434] text-white font-medium text-[13.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="h-11 rounded-xl bg-surface-2 hover:bg-surface-3 text-ink font-medium text-[13.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Pause className="w-4 h-4" /> Hold
           </button>

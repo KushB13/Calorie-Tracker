@@ -147,7 +147,7 @@ describe('strategyEngine and CheckInCountdownHero', () => {
         onOpenCheckIn: () => {},
       })
     );
-    expect(readyHtml).toContain('CHECK IN');
+    expect(readyHtml).toContain('Check in</span>');
     expect(readyHtml).toContain('it&#x27;s time');
 
     const countdownHtml = renderToStaticMarkup(

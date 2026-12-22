@@ -44,7 +44,7 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
     expect(onHtml).toContain('aria-checked="true"');
     expect(onHtml).toContain('min-h-[36px]');
     expect(onHtml).toContain('w-[48px] h-[28px]');
-    expect(onHtml).toContain('bg-white justify-end');
+    expect(onHtml).toContain('bg-on-ink translate-x-5');
 
     const offHtml = renderToStaticMarkup(
       React.createElement(InvertedToggleSwitch, {
@@ -54,7 +54,7 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
       })
     );
     expect(offHtml).toContain('aria-checked="false"');
-    expect(offHtml).toContain('bg-[#2A2A2A] border border-[#444444] justify-start');
+    expect(offHtml).toContain('bg-ink-faint translate-x-0');
   });
 
   it('enforces min-h-[36px] on SegmentedControl in both sm and md sizes', () => {
@@ -107,7 +107,7 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
     expect(html).toContain('gap-1 ');
   });
 
-  it('uses WCAG AA compliant dark gray text on pure-white CHECK IN ready circle', () => {
+  it('uses WCAG AA compliant dimmed ink on the light Check in circle', () => {
     const html = renderToStaticMarkup(
       React.createElement(CheckInCountdownHero, {
         checkInDay: 'Sunday',
@@ -122,8 +122,8 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
         },
       })
     );
-    expect(html).toContain('text-[#595959]');
-    expect(html).not.toContain('text-[#7A7A7A]');
+    expect(html).toContain('text-on-ink-dim');
+    expect(html).not.toContain('text-ink-faint');
   });
 
   it('renders NutritionStackedChart cleanly without throwing', () => {
@@ -146,17 +146,13 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
     expect(html).toContain('aria-label="Nutrition stacked bars chart"');
   });
 
-  it('eliminates non-RIR reds and off-palette hex drifts across src/components/', () => {
-    const bannedHex =
-      /#(1C1C1C|2D2D2D|2C2C2C|1F1F1F|202020|3E3E3E|4E4E4E|5C6673|4A5568|64748B|65C486|FBBF24|EF4444|DC2626|F87171)\b/i;
+  it('keeps sub-12px text and native range sliders out of src/components/', () => {
     const tinyFont = /text-\[(9|10|11)(\.[0-9]+)?px\]/;
     const violations: string[] = [];
 
     for (const file of listFiles(COMPONENTS_ROOT)) {
       const text = fs.readFileSync(file, 'utf8');
       const rel = path.relative(process.cwd(), file);
-      const hexMatch = text.match(bannedHex);
-      if (hexMatch) violations.push(`${rel}: off-palette hex ${hexMatch[0]}`);
       const fontMatch = text.match(tinyFont);
       if (fontMatch) violations.push(`${rel}: sub-12px font ${fontMatch[0]}`);
       if (/type=["']range["']/.test(text)) violations.push(`${rel}: native range slider`);
@@ -216,6 +212,6 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
     expect(activeLogger).toContain('sticky top-0 z-20');
 
     const appShell = readRel('components/layout/AppShell.tsx');
-    expect(appShell).toContain('min-h-[36px] px-3 rounded-full hover:bg-[#343434]');
+    expect(appShell).toContain('min-h-[36px] px-3 rounded-full hover:bg-surface-3');
   });
 });
