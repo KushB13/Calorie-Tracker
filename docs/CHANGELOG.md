@@ -38,6 +38,7 @@ _Nothing yet._
 ### Fixed ([#62](https://github.com/KushB13/Calorie-Tracker/pull/62))
 - Coach now uses the training-day target on scheduled training days, so its calories left match Dashboard ([`LL-031`](LESSONS-LEARNED.md)).
 - Asking Coach to change calories now changes training-day and rest-day targets too, so today's number moves. Turning calorie cycling on or off in Profile does the same ([`LL-032`](LESSONS-LEARNED.md)).
+- Turning calorie cycling on can no longer set a rest day below your safe minimum on accounts that have none saved ([`LL-032`](LESSONS-LEARNED.md)).
 - Coach chat is cleared when a different account signs in ([`LL-030`](LESSONS-LEARNED.md)).
 
 ### Changed ([#61](https://github.com/KushB13/Calorie-Tracker/pull/61))

@@ -1,5 +1,5 @@
 import { useAppStore } from '@/store/useAppStore';
-import { computeEmaWeightSeries, reconcileSafeMacroTargets, resolveCycledDayTargets } from '@/lib/adaptiveEngine';
+import { computeEmaWeightSeries, reconcileSafeMacroTargets, setCalorieCycling } from '@/lib/adaptiveEngine';
 import {
   CARDIO_MODALITIES,
   computeWorkoutMetrics,
@@ -343,21 +343,15 @@ export function executeCoachActions(
 
       case 'toggle_calorie_cycling': {
         const prev = workingDoc.activePlan.calorieCyclingEnabled ? 'Shifted' : 'Even';
-        workingDoc.activePlan.calorieCyclingEnabled = act.enabled;
-        workingDoc.activePlan.trainingDayDeltaKcal = act.enabled
-          ? Math.max(50, Math.min(500, Math.round(act.trainingDeltaKcal ?? 150)))
-          : 0;
-        workingDoc.activePlan.restDayDeltaKcal = act.enabled
-          ? -Math.abs(Math.max(50, Math.min(500, Math.round(act.restDeltaKcal ?? 150))))
-          : 0;
-        workingDoc.macroTargets = {
-          ...workingDoc.macroTargets,
-          ...resolveCycledDayTargets(
-            workingDoc.activePlan,
-            workingDoc.macroTargets,
-            workingDoc.macroTargets.safetyFloorKcal || 0
-          ),
-        };
+        setCalorieCycling(
+          workingDoc,
+          act.enabled
+            ? {
+                trainingDeltaKcal: Math.max(50, Math.min(500, Math.round(act.trainingDeltaKcal ?? 150))),
+                restDeltaKcal: -Math.abs(Math.max(50, Math.min(500, Math.round(act.restDeltaKcal ?? 150)))),
+              }
+            : null
+        );
         diffs.push({
           label: 'Calorie Cycling',
           before: prev,
