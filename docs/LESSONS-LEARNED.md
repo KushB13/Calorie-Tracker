@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-046](#ll-046-google-sign-in-silently-loops-back-to-the-sign-in-screen) | Google sign-in silently loops back to the sign-in screen | Auth / Deploy |
 | [LL-045](#ll-045-a-reason-promises-a-pace-the-plan-doesnt-reach) | A reason promises a pace the plan doesn't reach | Nutrition / plan explanation |
 | [LL-044](#ll-044-check-in-lowers-the-calorie-minimum) | Check-in lowers the calorie minimum | Nutrition / safety |
 | [LL-043](#ll-043-saved-ai-notes-ignore-changed-setup-answers) | Saved AI notes ignore changed setup answers | AI |
@@ -88,6 +89,16 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-046: Google sign-in silently loops back to the sign-in screen
+
+- **Seen:** 2026-12-22 · Issue [#70](https://github.com/KushB13/Calorie-Tracker/issues/70) · Fixed in PR [#71](https://github.com/KushB13/Calorie-Tracker/pull/71)
+- **Area:** Auth / Deploy (`src/components/AuthGate.tsx`, `src/lib/firebase.ts`, `vercel.json`)
+- **Symptoms:** On desktop browsers, clicking **Continue with Google**, choosing an account, and finishing returns straight back to the sign-in screen with no error message.
+- **Root cause:** The production site runs on `calorie-tracker-murex-seven.vercel.app`, while Firebase Auth uses cross-origin `obsidian-e69d8.firebaseapp.com` as `authDomain`. When `signInWithPopup` falls back to `signInWithRedirect` (or third-party storage is partitioned between `vercel.app` and `firebaseapp.com`), `getRedirectResult(auth)` returns `null` and `onAuthStateChanged` emits `null` without surfacing an error. `https://calorie-tracker-murex-seven.vercel.app/__/auth/handler` also returns `redirect_uri_mismatch` until registered in Google Cloud Console.
+- **Fix:** Added `/__/auth/:path*` and `/__/firebase/:path*` rewrites in `vercel.json` to proxy Firebase Auth on the same origin; added `resolveAuthDomain` in `src/lib/firebase.ts` gated by `VITE_FIREBASE_SAME_ORIGIN_AUTH=true` (so production stays safe until the redirect URI is registered); tracked redirect sign-in attempts with `sessionStorage` in `AuthGate.tsx` to surface a clear message when a redirect returns empty; and added friendly messages for `auth/account-exists-with-different-credential`, `auth/cancelled-popup-request`, `auth/popup-blocked`, and `auth/web-storage-unsupported`.
+- **How to spot it:** Open the sign-in page on a browser with popups/third-party cookies restricted, pick a Google account, and observe landing back on `AuthGate` with no `role="alert"` banner; or probe Google's OAuth authorize endpoint with `redirect_uri=https://calorie-tracker-murex-seven.vercel.app/__/auth/handler` to check for `redirect_uri_mismatch`.
+- **Prevention:** `src/__tests__/authSignIn.test.ts` checks `resolveAuthDomain`, `formatFirebaseAuthError`, and the Vercel `/__/auth` proxy rewrites.
 
 ## LL-045: A reason promises a pace the plan doesn't reach
 

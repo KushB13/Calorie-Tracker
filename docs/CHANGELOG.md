@@ -21,6 +21,12 @@ _Nothing yet._
 
 ## 2026-12-22
 
+### Fixed ([#71](https://github.com/KushB13/Calorie-Tracker/pull/71))
+- **Google sign-in returning silently to the sign-in screen** ([#70](https://github.com/KushB13/Calorie-Tracker/issues/70)):
+  - Added `/__/auth/*` and `/__/firebase/*` proxy rewrites in `vercel.json` so same-origin Google sign-in can work on Vercel once the redirect URI is registered in Google Cloud Console (gated by `VITE_FIREBASE_SAME_ORIGIN_AUTH=true` so production does not break before registration).
+  - Tracked redirect sign-in attempts in `AuthGate` so if a browser drops the cross-origin session on return, users see a clear message instead of silently looping back to sign-in.
+  - Added plain-English error messages for `auth/account-exists-with-different-credential`, `auth/cancelled-popup-request`, `auth/popup-blocked`, and `auth/web-storage-unsupported`.
+
 ### Added ([#69](https://github.com/KushB13/Calorie-Tracker/pull/69))
 - **Why this plan** ([#66](https://github.com/KushB13/Calorie-Tracker/issues/66)): a page that shows where every number and workout comes from. Open it from Plan or Train. Your burn is added up part by part, and each target says which answer or check-in set it.
 - **Change food answers** on that page. You see your new numbers next to the old ones before anything is saved, and you can undo it. What the app learned at check-ins stays.
