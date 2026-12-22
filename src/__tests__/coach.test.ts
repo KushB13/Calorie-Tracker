@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getTargetMacrosForDate } from '@/lib/adaptiveEngine';
+import { getTargetMacrosForDate, setCalorieCycling } from '@/lib/adaptiveEngine';
 import { executeCoachActions } from '@/lib/coachActionExecutor';
 import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { getCalorieSafetyFloor } from '@/lib/onboardingEngine';
 import { buildLiveAppTelemetry, executeOmniCoachCommand } from '@/lib/omniCoachEngine';
 import { buildStrataLayers } from '@/lib/strataEngine';
 import { useAppStore } from '@/store/useAppStore';
@@ -181,6 +182,26 @@ describe('Coach changes the day on screen, not just the base target (LL-032)', (
     const { macroTargets } = useAppStore.getState().userDoc!;
     expect(macroTargets.trainingDayCalories).toBe(macroTargets.calories + 200);
     expect(macroTargets.restDayCalories).toBe(macroTargets.calories - 100);
+  });
+
+  it('never takes a rest day below the safe minimum, even when none is saved', () => {
+    const doc = structuredClone(plan);
+    const floor = getCalorieSafetyFloor(doc.profile.sex, doc.activePlan.bmrKcal, doc.profile.age);
+    delete doc.macroTargets.safetyFloorKcal;
+    doc.macroTargets.calories = floor + 40;
+
+    // Coach
+    useAppStore.getState().hydrateFullDemoWorkspace({ ...snap, userDoc: structuredClone(doc) });
+    executeCoachActions([{ type: 'toggle_calorie_cycling', enabled: true, trainingDeltaKcal: 200, restDeltaKcal: 300 }]);
+    expect(useAppStore.getState().userDoc!.macroTargets.restDayCalories).toBe(floor);
+
+    // The switch in Profile
+    setCalorieCycling(doc, { trainingDeltaKcal: 150, restDeltaKcal: -150 });
+    expect(doc.macroTargets.restDayCalories).toBe(floor);
+    expect(doc.macroTargets.trainingDayCalories).toBe(floor + 190);
+    setCalorieCycling(doc, null);
+    expect(doc.activePlan).toMatchObject({ calorieCyclingEnabled: false, restDayDeltaKcal: 0 });
+    expect(doc.macroTargets.restDayCalories).toBe(floor + 40);
   });
 });
 

@@ -149,6 +149,9 @@ Copy this block, use the next free number, and put the newest entry first.
   `restDayCalories` after a change. They should differ by exactly the plan's shift.
 - **Prevention:** `coach.test.ts` checks each path, and the browser test "Coach opens from every tab"
   watches the number on screen change and come back after Undo.
+- **Follow-up (same PR, found in review):** accounts with no saved safe minimum could get a rest day
+  below it when cycling was turned on in Profile or by Coach's AI, because a missing value counted as
+  0. Both now use `setCalorieCycling`, which always works the minimum out (`resolveSafetyFloor`).
 
 ## LL-031: Coach shows different calories left from Dashboard
 

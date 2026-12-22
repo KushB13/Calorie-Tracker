@@ -339,6 +339,36 @@ export function resolveCycledDayTargets(
   };
 }
 
+/** The fewest calories a day may have. Older accounts have none saved, so it is always worked out. */
+export function resolveSafetyFloor(userDoc: UserDocument): number {
+  return Math.max(
+    userDoc.macroTargets.safetyFloorKcal || 0,
+    getCalorieSafetyFloor(
+      userDoc.profile.sex,
+      userDoc.activePlan.bmrKcal,
+      userDoc.profile.age
+    )
+  );
+}
+
+/** Turns training-day calories on, or off with `null`, and moves the day targets with it. */
+export function setCalorieCycling(
+  userDoc: UserDocument,
+  shift: { trainingDeltaKcal: number; restDeltaKcal: number } | null
+): void {
+  userDoc.activePlan.calorieCyclingEnabled = Boolean(shift);
+  userDoc.activePlan.trainingDayDeltaKcal = shift?.trainingDeltaKcal ?? 0;
+  userDoc.activePlan.restDayDeltaKcal = shift?.restDeltaKcal ?? 0;
+  userDoc.macroTargets = {
+    ...userDoc.macroTargets,
+    ...resolveCycledDayTargets(
+      userDoc.activePlan,
+      userDoc.macroTargets,
+      resolveSafetyFloor(userDoc)
+    ),
+  };
+}
+
 /**
  * Reconciles user-tuned Collaborative or Manual macro targets while strictly enforcing
  * physiological calorie floors (sex, BMR, and youth <18 growth protection) and safe macro bounds.
@@ -347,14 +377,7 @@ export function reconcileSafeMacroTargets(
   userDoc: UserDocument,
   patch: Partial<Pick<MacroTargets, 'calories' | 'proteinG' | 'carbsG' | 'fatG'>>
 ): { macroTargets: MacroTargets; floorCapped: boolean; safetyFloorKcal: number } {
-  const safetyFloorKcal = Math.max(
-    userDoc.macroTargets.safetyFloorKcal || 0,
-    getCalorieSafetyFloor(
-      userDoc.profile.sex,
-      userDoc.activePlan.bmrKcal,
-      userDoc.profile.age
-    )
-  );
+  const safetyFloorKcal = resolveSafetyFloor(userDoc);
   const maxCalories = 6500;
   const minProtein = Math.max(50, Math.round(userDoc.profile.currentWeightKg * 1.1));
   const minFat = 30;

@@ -8,7 +8,7 @@ import { Row, Rows } from '@/components/strata/Rows';
 import { InvertedToggleSwitch } from '@/components/ui/InvertedToggleSwitch';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { performSignOut } from '@/components/AuthGate';
-import { reconcileSafeMacroTargets, resolveCycledDayTargets } from '@/lib/adaptiveEngine';
+import { reconcileSafeMacroTargets, setCalorieCycling } from '@/lib/adaptiveEngine';
 import { buildSplitDays } from '@/lib/onboardingEngine';
 import { MICRONUTRIENTS } from '@/data/micronutrients';
 import { compressImageToJpeg1024 } from '@/services/aiService';
@@ -456,13 +456,11 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
   const toggleCycling = () =>
     patchUserDoc(
       (d) => {
-        const nextVal = !d.activePlan.calorieCyclingEnabled;
-        d.activePlan.calorieCyclingEnabled = nextVal;
-        d.activePlan.trainingDayDeltaKcal = nextVal ? 150 : 0;
-        d.activePlan.restDayDeltaKcal = nextVal ? -150 : 0;
-        Object.assign(
-          d.macroTargets,
-          resolveCycledDayTargets(d.activePlan, d.macroTargets, d.macroTargets.safetyFloorKcal || 0)
+        setCalorieCycling(
+          d,
+          d.activePlan.calorieCyclingEnabled
+            ? null
+            : { trainingDeltaKcal: 150, restDeltaKcal: -150 }
         );
         return d;
       },
