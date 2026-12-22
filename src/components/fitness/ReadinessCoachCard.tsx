@@ -11,8 +11,10 @@ import {
 } from '@/lib/fitnessEngine';
 import {
   generateReadinessAssessment,
+  hashString,
   type ReadinessAssessment,
 } from '@/services/aiService';
+import { describePersonForAi } from '@/lib/personForAi';
 import { getLocalDateWindow } from '@/utils/date';
 import type { UserDocument } from '@/types';
 
@@ -71,18 +73,21 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
     return { recentWorkoutCount7d, weeklyHardSets, overMavMuscles, underMevMuscles };
   }, [selectedDate, workouts, weeklyVolume]);
 
-  const readinessCacheKey = `obsidian_readiness_${userDoc.uid}_${selectedDate}_${metrics.weeklyHardSets}_${metrics.recentWorkoutCount7d}_${userDoc.macroTargets.calories}_${userDoc.activePlan.goal}`;
+  const person = useMemo(() => describePersonForAi(userDoc), [userDoc]);
+  const readinessCacheKey = `obsidian_readiness_${userDoc.uid}_${selectedDate}_${metrics.weeklyHardSets}_${metrics.recentWorkoutCount7d}_${userDoc.macroTargets.calories}_${userDoc.activePlan.goal}_${hashString(person)}`;
 
   const latestRef = React.useRef({
     estimatedTDEE: adaptive.estimatedTDEE,
     targetCalories: userDoc.macroTargets.calories,
     goal: userDoc.activePlan.goal,
+    person,
     metrics,
   });
   latestRef.current = {
     estimatedTDEE: adaptive.estimatedTDEE,
     targetCalories: userDoc.macroTargets.calories,
     goal: userDoc.activePlan.goal,
+    person,
     metrics,
   };
 
@@ -111,6 +116,7 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
       overMavMuscles: cur.metrics.overMavMuscles,
       underMevMuscles: cur.metrics.underMevMuscles,
       goal: cur.goal,
+      person: cur.person,
     });
     setAssessment(res);
     if (res.usedGemini && typeof window !== 'undefined') {
@@ -149,6 +155,7 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
       overMavMuscles: cur.metrics.overMavMuscles,
       underMevMuscles: cur.metrics.underMevMuscles,
       goal: cur.goal,
+      person: cur.person,
     }).then((res) => {
       if (active) {
         setAssessment(res);

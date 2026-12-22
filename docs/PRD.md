@@ -64,6 +64,8 @@
   - *Done when:* Equipment filtering, exercise swaps, custom exercise lookup, and weekly MEV/MAV/MRV volume landmarks match logged/planned sets.
 - **US-E1a (Training That Fits Me):** As a user, I get a training week built from where I train, what I have there, my sport, position, season, practice and game days, days a week, time, experience, focus, effort and sore joints. I can see why, change any answer, preview the new week, and undo it.
   - *Done when:* every exercise can be done with the gear I listed, the number of workouts is the number of days I picked, no workout lands on a game day unless there is no free day left, every training question changes the plan, and my plan is never replaced without me asking.
+- **US-E1b (AI That Knows Me):** As a user, my setup answers reach every AI feature, and AI fine-tunes my plan with swaps and tips it can explain.
+  - *Done when:* the AI can only make swaps the app has checked for gear and sore joints, never changes calorie or macro targets, its tips respect diet and allergies, I can turn its changes off, and the plan works without it. Every setup question changes something in the app.
 - **US-E2 (Active Workout Logger & History):** As a user, I can log sets (`Warmup`, `Working`, `Drop Set`, `Superset`, `Myoreps`, `Partial`), weight, reps, and RIR/RPE alongside previous-session values, exercise notes, an auto rest timer, a live elapsed timer, a plate calculator, and live Epley e1RM / Volume / Rep PR detection, and inspect past workout details in history.
   - *Done when:* Completed sets persist to `users/{uid}/workouts/{workoutId}`, PR badges render in gold (`--color-pr`), elapsed/rest timers use fixed-width numerals (`.nums-fixed`), and past workouts can be inspected in detail.
 

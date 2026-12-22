@@ -481,7 +481,7 @@ function liftsHeavy(p: TrainingProfile): boolean {
   return wanted && p.age >= 16 && p.age < 65 && !isNewLifter(p) && p.soreJoints.length === 0 && p.dumbbells !== 'light';
 }
 
-function targetFor(ex: ExerciseDefinition, order: number, p: TrainingProfile): ExerciseTarget {
+export function targetFor(ex: ExerciseDefinition, order: number, p: TrainingProfile): ExerciseTarget {
   const movement = MOVEMENT_OF[ex.id];
   const isLeg = LEG_MOVES.has(movement);
   const isNew = isNewLifter(p);
@@ -787,6 +787,20 @@ export function buildTrainingPlan(p: TrainingProfile): TrainingPlan {
   });
 
   return { splitName: SPLIT_NAME[split], splitDays, reasons: explain(p, SPLIT_NAME[split], why, splitDays) };
+}
+
+/** What could take an exercise's place for this person: same job, right gear, nothing that hurts. */
+export function swapOptions(id: string, p: TrainingProfile): string[] {
+  const movement = MOVEMENT_OF[id];
+  return movement ? optionsFor(movement, p, !isNewLifter(p)).filter((o) => o !== id) : [];
+}
+
+/** Everything in a list this person can do: right gear, nothing that hurts, nothing too hard for a beginner. */
+export function suitableExercises(exercises: ExerciseDefinition[], p: TrainingProfile): ExerciseDefinition[] {
+  return exercises.filter(
+    (ex) =>
+      canDoExercise(ex, p.equipment) && !isRuledOut(ex.id, p) && !(isNewLifter(p) && NOT_FOR_BEGINNERS.has(ex.id))
+  );
 }
 
 /**

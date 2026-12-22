@@ -12,6 +12,7 @@ import {
   generateCheckInBrief,
   type CheckInExecutiveBrief,
 } from '@/services/aiService';
+import { describePersonForAi } from '@/lib/personForAi';
 import { getLocalDateWindow } from '@/utils/date';
 
 export interface WeeklyCheckInModalProps {
@@ -88,6 +89,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
       avgSteps: ctx.avgSteps,
       weeklyHardSets: ctx.weeklyHardSets,
       strictNoMeatFishEggs: u.profile.strictNoMeatFishEggs,
+      person: describePersonForAi(u),
     }).then((res) => {
       if (active) {
         setBrief(res);

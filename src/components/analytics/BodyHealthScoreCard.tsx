@@ -1,3 +1,4 @@
+import { getStepGoal } from '@/lib/stepGoal';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { CoachNote, LevelBar } from '@/components/strata/Notes';
@@ -93,7 +94,7 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
 
     const avgSteps7d = Math.round(stepsSum / 7);
     const avgWaterMl7d = Math.round(waterSum / 7);
-    const stepGoal = userDoc.expenditureModifiers.baselineSteps || 8000;
+    const stepGoal = getStepGoal(userDoc.expenditureModifiers);
     const stepScore = Math.min(100, Math.round((avgSteps7d / Math.max(1, stepGoal)) * 100));
     const waterGoalMl = resolveDailyWaterTargetMl(userDoc);
     const waterScore = Math.min(100, Math.round((avgWaterMl7d / Math.max(1, waterGoalMl)) * 100));

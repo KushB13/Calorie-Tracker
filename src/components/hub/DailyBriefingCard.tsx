@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { CoachNote } from '@/components/strata/Notes';
 import { useAppStore } from '@/store/useAppStore';
+import { describePersonForAi } from '@/lib/personForAi';
 import { buildLiveAppTelemetry } from '@/lib/omniCoachEngine';
 import {
   generateDailyBriefing,
@@ -58,6 +59,8 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = () => {
   const summaryRef = React.useRef(live.llmSummary);
   summaryRef.current = live.llmSummary;
 
+  const person = useMemo(() => describePersonForAi(userDoc), [userDoc]);
+
   const [brief, setBrief] = useState<DailyBriefingData | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -68,12 +71,13 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = () => {
         uid: userDoc.uid,
         dateKey: selectedDate,
         telemetrySummary: summaryRef.current,
+        person,
         forceRefresh,
       });
       setBrief(data);
       setLoading(false);
     },
-    [userDoc.uid, selectedDate]
+    [userDoc.uid, selectedDate, person]
   );
 
   useEffect(() => {
@@ -83,6 +87,7 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = () => {
       uid: userDoc.uid,
       dateKey: selectedDate,
       telemetrySummary: summaryRef.current,
+      person,
       forceRefresh: false,
     }).then((data) => {
       if (active) {
@@ -93,7 +98,7 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = () => {
     return () => {
       active = false;
     };
-  }, [userDoc.uid, selectedDate]);
+  }, [userDoc.uid, selectedDate, person]);
 
   return (
     <CoachNote

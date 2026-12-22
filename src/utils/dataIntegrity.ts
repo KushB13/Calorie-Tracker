@@ -1,3 +1,4 @@
+import { getStepGoal } from '@/lib/stepGoal';
 import type { ParsedMealItem } from '@/services/aiService';
 import { createMealEntryFromFood } from '@/services/foodService';
 import type { MealEntry, MealFoodScore, UserDocument } from '@/types';
@@ -72,7 +73,7 @@ export interface ProfileDrafts {
 export function getProfileDraftSyncKey(userDoc: UserDocument): string {
   const p = userDoc.profile;
   const m = userDoc.macroTargets;
-  const steps = userDoc.expenditureModifiers.baselineSteps || 8000;
+  const steps = getStepGoal(userDoc.expenditureModifiers);
   return `${userDoc.uid}:${p.unitSystem}:${p.displayName}:${p.age}:${p.goalWeightKg ?? ''}:${m.calories}:${m.proteinG}:${m.carbsG}:${m.fatG}:${steps}`;
 }
 
@@ -88,7 +89,7 @@ export function buildProfileDrafts(userDoc: UserDocument): ProfileDrafts {
     protDraft: String(userDoc.macroTargets.proteinG),
     carbDraft: String(userDoc.macroTargets.carbsG),
     fatDraft: String(userDoc.macroTargets.fatG),
-    stepGoalDraft: String(userDoc.expenditureModifiers.baselineSteps || 8000),
+    stepGoalDraft: String(getStepGoal(userDoc.expenditureModifiers)),
   };
 }
 

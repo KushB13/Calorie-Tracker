@@ -9,6 +9,13 @@ import { getLocalDateWindow } from '@/utils/date';
 export const HABIT_HEATMAP_DAYS = 30;
 export const HABIT_WEEK_DAYS = 7;
 
+/** Weigh-ins to aim for in a week, from the setup answer. */
+export function weighInGoal(frequency: unknown): number {
+  if (frequency === 'weekly') return 1;
+  if (frequency === '3_to_4') return 3;
+  return HABIT_WEEK_DAYS;
+}
+
 export interface HabitDay {
   date: string; // Local YYYY-MM-DD
   done: boolean;

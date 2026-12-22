@@ -221,7 +221,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       <BlueprintSummary
         blueprint={blueprint}
         onBack={() => setShowBlueprint(false)}
-        onConfirm={() => onComplete(blueprint)}
+        onConfirm={onComplete}
       />
     );
   }

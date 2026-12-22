@@ -7,7 +7,7 @@
 import type { CustomRecipe, DailyLog, MealEntry } from '@/types';
 import { clashesWithAllergies } from '@/lib/allergens';
 import { MEAL_LABELS } from '@/lib/strataEngine';
-import { diffLocalDateKeys } from '@/utils/date';
+import { diffLocalDateKeys, parseLocalDateKey } from '@/utils/date';
 
 type MainSlot = 'breakfast' | 'lunch' | 'dinner';
 export type NextSlot = MainSlot | 'snack';
@@ -28,6 +28,9 @@ const LOOKBACK_DAYS = 28;
 const MIN_KCAL = 90;
 /** Share of what's left that the next meal should take, leaving room for the ones after it */
 const SHARE: Record<NextSlot, number> = { breakfast: 0.3, lunch: 0.45, dinner: 0.85, snack: 0.5 };
+
+/** Fewer meals means bigger ones, and the other way round */
+const MEAL_SIZE: Record<string, number> = { '2-3': 1.25, '4-5': 0.75 };
 
 /** The meal most likely to be logged next, or a snack once the main meals are in. */
 export function getNextSlot(meals: readonly Pick<MealEntry, 'mealSlot'>[], hour: number): NextSlot {
@@ -73,14 +76,22 @@ export function suggestNextLayer(params: {
   remaining: { calories: number; proteinG: number };
   allergies?: string[];
   customRecipes?: Record<string, Pick<CustomRecipe, 'ingredients'>>;
+  /** Setup answers: how many meals they eat, and what is hardest about eating well */
+  mealsPerDay?: unknown;
+  challenge?: unknown;
 }): NextLayer | null {
-  const { dailyLogs, dateKey, hour, remaining, customRecipes = {} } = params;
+  const { dailyLogs, dateKey, hour, remaining, customRecipes = {}, challenge } = params;
   const allergies = (params.allergies ?? []).filter((a) => a.trim());
   const today = dailyLogs[dateKey];
   if (typeof today?.dayQuickEstimateKcal === 'number' || remaining.calories < MIN_KCAL) return null;
 
   const slot = getNextSlot(today?.meals ?? [], hour);
-  const wanted = remaining.calories * SHARE[slot];
+  let share = SHARE[slot] * (MEAL_SIZE[String(params.mealsPerDay)] ?? 1);
+  // Room for a social dinner: lighter meals earlier in the day, Friday to Sunday
+  const isWeekend = [0, 5, 6].includes(parseLocalDateKey(dateKey).getDay());
+  if (challenge === 'weekends' && isWeekend && slot !== 'dinner') share *= 0.7;
+  if (challenge === 'eating_enough') share *= 1.25;
+  const wanted = remaining.calories * Math.min(1, share);
   const eatenToday = new Set((today?.meals ?? []).map((m) => m.foodId));
 
   let best: { score: number; meal: NextLayer } | null = null;
@@ -103,7 +114,14 @@ export function suggestNextLayer(params: {
       const protein =
         remaining.proteinG > 0 ? Math.min(1, proteinG / Math.max(1, remaining.proteinG)) : 0;
       const repeats = items.filter((i) => eatenToday.has(i.foodId)).length / items.length;
-      const score = distance - protein * 0.5 + repeats * 0.6 + age * 0.004;
+      let suits = protein * (challenge === 'protein' ? 1 : 0.5);
+      // Few foods are quick to log. Protein and fibre keep hunger away for longer.
+      if (challenge === 'busy') suits += 0.5 / items.length;
+      if (challenge === 'snacking') {
+        const fibreG = items.reduce((s, i) => s + (i.micronutrients?.dietary_fiber ?? 0), 0);
+        suits += Math.min(1, (proteinG / 30 + fibreG / 10) / 2) * 0.6;
+      }
+      const score = distance - suits + repeats * 0.6 + age * 0.004;
       if (best && score >= best.score) continue;
       best = {
         score,

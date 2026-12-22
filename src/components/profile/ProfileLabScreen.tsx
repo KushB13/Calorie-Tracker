@@ -1,3 +1,4 @@
+import { setStepGoal } from '@/lib/stepGoal';
 import React, { useState } from 'react';
 import { Check, LogOut, X } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
@@ -447,7 +448,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
     const steps = Math.max(1000, Math.min(40000, parseInt(stepGoalDraft, 10) || 8000));
     patchUserDoc(
       (d) => {
-        d.expenditureModifiers.baselineSteps = steps;
+        setStepGoal(d.expenditureModifiers, steps);
         return d;
       },
       `Step goal set to ${steps.toLocaleString()}`

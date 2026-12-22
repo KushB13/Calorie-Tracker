@@ -19,7 +19,8 @@ import { HabitGrains } from '@/components/hub/HabitGrains';
 import { MacroSplitDetail, StepsDetail, TapeDetail } from '@/components/hub/DashboardInsightCards';
 import { NextLayerSheet } from '@/components/hub/NextLayerSheet';
 import { useAnimatedNumber } from '@/components/ui/useAnimatedNumber';
-import { computeHabitSummaries } from '@/lib/habitEngine';
+import { getStepGoal } from '@/lib/stepGoal';
+import { computeHabitSummaries, weighInGoal } from '@/lib/habitEngine';
 import {
   computeAdaptiveTDEE,
   computeEmaWeightSeries,
@@ -137,6 +138,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             },
             allergies: userDoc.profile.allergies,
             customRecipes,
+            mealsPerDay: userDoc.onboardingAnswers?.mealsPerDay,
+            challenge: userDoc.onboardingAnswers?.primaryChallenge,
           })
         : null,
     [
@@ -208,8 +211,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const weightRidge = useMemo(() => trend.map((p) => p.emaTrendWeightKg), [trend]);
   const trendKg = weightRidge[weightRidge.length - 1] ?? userDoc.profile.currentWeightKg;
   const steps = useMemo(
-    () => compute7DayStepsSummary(dailyLogs, selectedDate, userDoc.expenditureModifiers.baselineSteps || 8000),
-    [dailyLogs, selectedDate, userDoc.expenditureModifiers.baselineSteps]
+    () => compute7DayStepsSummary(dailyLogs, selectedDate, getStepGoal(userDoc.expenditureModifiers)),
+    [dailyLogs, selectedDate, userDoc.expenditureModifiers]
   );
   const macroRows = useMemo(() => computeCloserLookMacros(dailyLogs, selectedDate, 4), [dailyLogs, selectedDate]);
   const tape = useMemo(() => computeTapeMeasurementsSummary(biometrics, unitSystem), [biometrics, unitSystem]);
@@ -490,7 +493,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
 
         <h2 className="mf-bed-title mt-9 mb-4">Habits</h2>
         <div className="grid grid-cols-3 gap-5 max-[359px]:gap-3">
-          <HabitGrains title="Weigh-in" color="habit-weigh" summary={habits.weighIn} />
+          <HabitGrains title="Weigh-in" color="habit-weigh" summary={habits.weighIn} goal={weighInGoal(userDoc.onboardingAnswers?.weighInFrequency)} />
           <HabitGrains title="Food log" color="calories" summary={habits.foodLogging} />
           <HabitGrains title="Training" color="strength" summary={habits.training} />
         </div>

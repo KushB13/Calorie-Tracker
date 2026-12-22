@@ -1,3 +1,4 @@
+import { getStepGoal, setStepGoal } from '@/lib/stepGoal';
 import { useAppStore } from '@/store/useAppStore';
 import { computeEmaWeightSeries, reconcileSafeMacroTargets, setCalorieCycling } from '@/lib/adaptiveEngine';
 import {
@@ -1391,9 +1392,9 @@ export function executeCoachActions(
       }
 
       case 'set_steps_goal': {
-        const prevSteps = workingDoc.expenditureModifiers.baselineSteps || 8000;
+        const prevSteps = getStepGoal(workingDoc.expenditureModifiers);
         const nextSteps = Math.max(2000, Math.min(35000, Math.round(act.value)));
-        workingDoc.expenditureModifiers.baselineSteps = nextSteps;
+        setStepGoal(workingDoc.expenditureModifiers, nextSteps);
         diffs.push({ label: 'Daily Step Goal', before: prevSteps.toLocaleString(), after: nextSteps.toLocaleString() });
         docMutated = true;
         anyMutated = true;
