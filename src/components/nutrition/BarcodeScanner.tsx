@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Barcode, Camera, CameraOff, Search } from 'lucide-react';
 import { lookupBarcode } from '@/services/foodService';
 import type { FoodItem } from '@/types';
 
@@ -94,7 +93,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
       if (mountedRef.current) {
         setCameraActive(false);
         setStatusMsg(
-          'Camera unavailable in this browser context — enter a UPC manually or pick a pantry staple below.'
+          'The camera did not open. Check the camera permission for this site, or type the number below.'
         );
       }
     }
@@ -109,90 +108,73 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
   }, []);
 
   return (
-    <div className="space-y-4">
-      <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Barcode className="w-4 h-4 text-carbs" />
-            <span className="text-[13px] font-semibold text-ink">
-              Live Camera Barcode Scanner
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={cameraActive ? stopCamera : startCamera}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-full bg-surface-2 hover:bg-surface-3 text-[13px] text-ink cursor-pointer"
-          >
-            {cameraActive ? <CameraOff className="w-3.5 h-3.5" /> : <Camera className="w-3.5 h-3.5 text-ink" />}
-            <span>{cameraActive ? 'Stop Camera' : 'Start Camera'}</span>
-          </button>
-        </div>
+    <div className="space-y-7">
+      <div
+        id={regionId}
+        className={`rounded-[20px] overflow-hidden bg-deep ${cameraActive ? 'min-h-[230px]' : 'hidden'}`}
+      />
+      <button
+        type="button"
+        onClick={cameraActive ? stopCamera : startCamera}
+        className={`mf-press w-full h-[52px] ${cameraActive ? 'mf-chip' : 'mf-btn-white'}`}
+      >
+        {cameraActive ? 'Stop camera' : 'Open camera'}
+      </button>
 
-        <div
-          id={regionId}
-          className={`w-full rounded-xl overflow-hidden bg-deep border border-hairline ${
-            cameraActive ? 'min-h-[210px]' : 'h-0 border-0'
-          }`}
-        />
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void handleLookup(manualCode);
-          }}
-          className="flex gap-2"
-        >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleLookup(manualCode);
+        }}
+      >
+        <label htmlFor="barcode-manual" className="block mb-1.5 text-[14px] text-ink-dim">
+          Or type the number under the bars
+        </label>
+        <div className="flex gap-2">
           <input
+            id="barcode-manual"
             type="text"
             inputMode="numeric"
-            aria-label="UPC or EAN barcode"
-            placeholder="Enter UPC / EAN (e.g. 0894700010045)"
+            placeholder="0894700010045"
             value={manualCode}
             onChange={(e) => {
               setManualCode(e.target.value);
               if (notFoundBarcode) setNotFoundBarcode(null);
             }}
-            className="flex-1 h-10 px-3.5 rounded-xl bg-canvas-alt border border-edge nums text-[13px] text-ink placeholder:text-ink-faint"
+            className="mf-field flex-1 min-w-0 nums"
           />
-          <button
-            type="submit"
-            disabled={loading}
-            className="h-10 px-4 mf-btn-white text-[13px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-          >
-            <Search className="w-4 h-4" />
-            <span>{loading ? '...' : 'Lookup'}</span>
+          <button type="submit" disabled={loading} className="mf-press mf-chip h-12 disabled:opacity-50">
+            {loading ? 'Looking' : 'Look up'}
           </button>
-        </form>
+        </div>
+      </form>
 
-        {statusMsg && (
-          <div className="p-3 rounded-xl bg-info text-[12.5px] text-ink space-y-2.5">
-            <div>{statusMsg}</div>
-            {notFoundBarcode && onCreateCustomFoodWithBarcode && (
-              <button
-                type="button"
-                onClick={() => onCreateCustomFoodWithBarcode(notFoundBarcode)}
-                className="w-full h-10 mf-btn-white text-[13px] cursor-pointer"
-              >
-                Create Custom Food with this barcode
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+      {statusMsg && (
+        <div role="status" className="space-y-3">
+          <p className="text-[15px] text-ink leading-snug">{statusMsg}</p>
+          {notFoundBarcode && onCreateCustomFoodWithBarcode && (
+            <button
+              type="button"
+              onClick={() => onCreateCustomFoodWithBarcode(notFoundBarcode)}
+              className="mf-press mf-chip w-full h-12"
+            >
+              Add this food yourself
+            </button>
+          )}
+        </div>
+      )}
 
-      {/* Quick Pantry Staples */}
       <div>
-        <div className="type-micro-label mb-2">Quick pantry lookups</div>
-        <div className="grid grid-cols-2 gap-2">
+        <h3 className="mb-2.5 text-[16px] font-semibold text-ink">Common ones</h3>
+        <div className="flex flex-wrap gap-2">
           {QUICK_LOOKUP_UPCS.map((btn) => (
             <button
               key={btn.code}
               type="button"
               onClick={() => void handleLookup(btn.code)}
-              className="p-2.5 rounded-xl bg-surface-1 hover:bg-surface-2 border border-hairline text-left cursor-pointer transition-colors"
+              className="mf-press mf-chip"
             >
-              <div className="text-[12px] font-medium text-ink">{btn.label}</div>
-              <div className="text-[12px] nums text-ink-faint">{btn.code}</div>
+              {btn.label}
             </button>
           ))}
         </div>

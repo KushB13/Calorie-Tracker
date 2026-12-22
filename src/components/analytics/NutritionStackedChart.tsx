@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
+import { between, type Point } from '@/lib/strataShapes';
 import { computeNextChartIndex } from '@/utils/a11y';
 import type { NutritionStackedPoint } from '@/lib/analyticsEngine';
 
@@ -7,20 +8,18 @@ export interface NutritionStackedChartProps {
   height?: number;
 }
 
-/**
- * 30-day stacked vertical bar chart (docs/design.md §8 NUTRITION):
- * bottom-to-top Carbs -> Fat -> Protein -> Quick-Add.
- */
+/** What you ate over time, as one run of layers: carbs at the bottom, then fat, protein and quick adds. */
 export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
   data,
   height = 210,
 }) => {
+  const clipId = useId();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const width = 400;
   const AXIS_FONT = 14.5;
-  const pad = { top: 20, right: 52, bottom: 30, left: 12 };
+  const pad = { top: 20, right: 54, bottom: 30, left: 0 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -36,19 +35,35 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
     });
     const xAt = (idx: number) =>
       data.length <= 1 ? pad.left + plotW / 2 : pad.left + (idx / (data.length - 1)) * plotW;
-    const hAt = (kcal: number) => (kcal / yMax) * plotH;
+    // Each layer stands on the one below; a day without food is a dip to the ground
+    const values = {
+      carbs: data.map((d) => d.carbsKcal),
+      fat: data.map((d) => d.fatKcal),
+      protein: data.map((d) => d.proteinKcal),
+      calories: data.map((d) => d.quickAddKcal),
+    };
+    const base = data.map(() => 0);
+    const crest = (): Point[] => {
+      const pts = base.map((kcal, i) => [xAt(i), pad.top + plotH - (kcal / yMax) * plotH] as const);
+      return pts.length === 1 ? [[pad.left, pts[0][1]], [pad.left + plotW, pts[0][1]]] : pts;
+    };
+    const layers = Object.entries(values).map(([id, kcals]) => {
+      const bottom = crest();
+      kcals.forEach((k, i) => (base[i] += k));
+      return { id, d: between(crest(), bottom) };
+    });
     const hasAny = totals.some((v) => v > 0);
-    return { yMax, ticks, xAt, hAt, hasAny };
+    return { ticks, xAt, layers, hasAny };
   }, [data, plotH, plotW, pad.left, pad.top]);
 
   if (data.length === 0 || !computed.hasAny) {
     return (
       <div
-        className="flex items-center justify-center rounded-xl bg-canvas border border-hairline text-center px-4"
+        className="flex items-center justify-center text-center px-8"
         style={{ height }}
       >
-        <span className="text-[13px] text-ink-dim">
-          Log meals to view stacked nutrition energy breakdown.
+        <span className="text-[15px] text-ink-dim">
+          Log a meal and it shows up here.
         </span>
       </div>
     );
@@ -72,7 +87,6 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
 
   const activePoint = activeIndex !== null ? data[activeIndex] : null;
   const activeX = activeIndex !== null ? computed.xAt(activeIndex) : 0;
-  const barWidth = Math.max(4.5, Math.min(20, (plotW / Math.max(1, data.length)) * 0.62));
 
   return (
     <div className="relative w-full select-none">
@@ -80,21 +94,15 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute -top-2 z-10 max-w-[calc(100%-12px)] px-2.5 py-1.5 rounded-lg bg-surface-inset/95 border border-edge-strong shadow-lg flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] nums"
+          className="pointer-events-none absolute -top-2 z-10 max-w-[calc(100%-12px)] px-3 py-2 rounded-[12px] bg-ink text-on-ink flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[14px] nums"
           style={
             activeX < width / 2
               ? { left: '6px' }
               : { right: '6px' }
           }
         >
-          <span className="text-ink-dim">{activePoint.label}</span>
-          <span className="text-ink font-semibold">{activePoint.totalKcal} kcal</span>
-          <span className="text-carbs">C {activePoint.carbsKcal}</span>
-          <span className="text-fat">F {activePoint.fatKcal}</span>
-          <span className="text-protein">P {activePoint.proteinKcal}</span>
-          {activePoint.quickAddKcal > 0 && (
-            <span className="text-calories">QA {activePoint.quickAddKcal}</span>
-          )}
+          <span className="text-on-ink-dim">{activePoint.label}</span>
+          <span className="font-bold">{activePoint.totalKcal} calories</span>
         </div>
       )}
 
@@ -132,51 +140,38 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
               fontSize={AXIS_FONT}
               fontWeight="500"
               fontFamily="var(--font-sans)"
-              style={{ fontVariantNumeric: 'tabular-nums lining-nums' }}
+              style={{ fontVariantNumeric: 'lining-nums' }}
             >
               {t.val >= 1000 ? `${(t.val / 1000).toFixed(1)}k` : t.val}
             </text>
           </g>
         ))}
 
-        {data.map((d, idx) => {
-          const cx = computed.xAt(idx);
-          const baseline = pad.top + plotH;
-          const hCarbs = computed.hAt(d.carbsKcal);
-          const hFat = computed.hAt(d.fatKcal);
-          const hProt = computed.hAt(d.proteinKcal);
-          const hQuick = computed.hAt(d.quickAddKcal);
-
-          const yCarbs = baseline - hCarbs;
-          const yFat = yCarbs - hFat;
-          const yProt = yFat - hProt;
-          const yQuick = yProt - hQuick;
-          const opacity = activeIndex === null || activeIndex === idx ? 0.92 : 0.45;
-
-          return (
-            <g key={`${d.date}-${idx}`} opacity={opacity}>
-              {hCarbs > 0 && (
-                <rect x={cx - barWidth / 2} y={yCarbs} width={barWidth} height={hCarbs} fill="var(--color-carbs)" />
-              )}
-              {hFat > 0 && (
-                <rect x={cx - barWidth / 2} y={yFat} width={barWidth} height={hFat} fill="var(--color-fat)" />
-              )}
-              {hProt > 0 && (
-                <rect x={cx - barWidth / 2} y={yProt} width={barWidth} height={hProt} fill="var(--color-protein)" />
-              )}
-              {hQuick > 0 && (
-                <rect x={cx - barWidth / 2} y={yQuick} width={barWidth} height={hQuick} fill="var(--color-calories)" />
-              )}
-            </g>
-          );
-        })}
+        <clipPath id={clipId}>
+          <rect x="0" y="0" width={width} height={pad.top + plotH} />
+        </clipPath>
+        <g clipPath={`url(#${clipId})`}>
+          {computed.layers.map((layer) => (
+            <path key={layer.id} d={layer.d} fill={`var(--color-${layer.id})`} />
+          ))}
+        </g>
+        {activeIndex !== null && (
+          <line
+            x1={activeX}
+            x2={activeX}
+            y1={pad.top}
+            y2={pad.top + plotH}
+            stroke="var(--color-ink)"
+            strokeWidth="2"
+          />
+        )}
 
         {[0, Math.floor((data.length - 1) / 3), Math.floor(((data.length - 1) * 2) / 3), data.length - 1]
           .filter((v, i, arr) => arr.indexOf(v) === i && data[v])
           .map((idx) => (
             <text
               key={`nx-${idx}`}
-              x={computed.xAt(idx)}
+              x={idx === 0 ? 20 : computed.xAt(idx)}
               y={height - 6}
               textAnchor={idx === 0 ? 'start' : idx === data.length - 1 ? 'end' : 'middle'}
               fill="var(--color-ink-dim)"

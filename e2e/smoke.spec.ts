@@ -34,6 +34,9 @@ async function boot(page: Page, state: BootState) {
   })()`);
 }
 
+/** Today is headed by the day itself. */
+const WEEKDAY = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+
 test.beforeEach(async ({ page }) => {
   // Keep runs deterministic and offline-safe: never call live AI or analytics endpoints.
   await page.route(/generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com/, (r) =>
@@ -62,7 +65,7 @@ test('auth screen renders sign-in options', async ({ page }) => {
 test('onboarding questionnaire starts and advances', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'onboarding');
-  await page.getByRole('button', { name: 'Go to Basics' }).click();
+  await page.getByRole('button', { name: 'Start with the basics' }).click();
   const next = page.getByRole('button', { name: 'Next', exact: true });
   await expect(next).toBeVisible();
   await next.click();
@@ -71,14 +74,14 @@ test('onboarding questionnaire starts and advances', async ({ page }) => {
 });
 
 const tabs: { state: BootState; heading: string }[] = [
-  { state: 'hub', heading: 'Dashboard' },
-  { state: 'nutrition', heading: 'Food Log' },
-  { state: 'fitness', heading: 'Fitness' },
-  { state: 'analytics', heading: 'Strategy' },
+  { state: 'hub', heading: WEEKDAY },
+  { state: 'nutrition', heading: 'Food' },
+  { state: 'fitness', heading: 'Train' },
+  { state: 'analytics', heading: 'Plan' },
 ];
 
 for (const { state, heading } of tabs) {
-  test(`${heading} tab renders`, async ({ page }) => {
+  test(`${state} tab renders`, async ({ page }) => {
     const check = guardErrors(page);
     await boot(page, state);
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
@@ -92,10 +95,10 @@ test('bottom nav switches between all tabs', async ({ page }) => {
   await boot(page, 'hub');
   const nav = page.getByRole('navigation', { name: 'Primary Navigation' });
   for (const [label, heading] of [
-    ['Food Log', 'Food Log'],
-    ['Fitness', 'Fitness'],
-    ['Strategy', 'Strategy'],
-    ['Dashboard', 'Dashboard'],
+    ['Food', 'Food'],
+    ['Train', 'Train'],
+    ['Plan', 'Plan'],
+    ['Today', WEEKDAY],
   ] as const) {
     await nav.getByRole('button', { name: label }).click();
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
@@ -103,16 +106,16 @@ test('bottom nav switches between all tabs', async ({ page }) => {
   await check();
 });
 
-test('food search bar appears only on Food Log', async ({ page }) => {
+test('food search bar appears only on Food', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
   const nav = page.getByRole('navigation', { name: 'Primary Navigation' });
   const searchBar = page.getByRole('button', { name: 'Search for a food' });
   for (const [label, heading, shown] of [
-    ['Dashboard', 'Dashboard', false],
-    ['Food Log', 'Food Log', true],
-    ['Fitness', 'Fitness', false],
-    ['Strategy', 'Strategy', false],
+    ['Today', WEEKDAY, false],
+    ['Food', 'Food', true],
+    ['Train', 'Train', false],
+    ['Plan', 'Plan', false],
   ] as const) {
     await nav.getByRole('button', { name: label }).click();
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
@@ -125,17 +128,29 @@ test('food search bar appears only on Food Log', async ({ page }) => {
   await check();
 });
 
-test('dashboard shows the date heading and habit heatmaps', async ({ page }) => {
+test('Today draws the meals as layers and shows the habits', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
-  const today = new Date()
-    .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-  await expect(page.getByText(today, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: WEEKDAY, exact: true })).toBeVisible();
+
+  // Every logged meal is named in what a screen reader hears, and drawn as its own shape
+  const face = page.getByRole('img', { name: /^Meals as layers: / });
+  await expect(face).toBeVisible();
+  const meals = await page.evaluate(`(async () => {
+    const { useAppStore } = await import('/src/store/useAppStore.ts');
+    const { buildMealStrata } = await import('/src/lib/strataEngine.ts');
+    const s = useAppStore.getState();
+    return buildMealStrata(s.dailyLogs[s.selectedDate]).map((m) => [m.label, m.layers.length]);
+  })()`) as [string, number][];
+  expect(meals.length).toBeGreaterThan(0);
+  const spoken = (await face.getAttribute('aria-label'))!;
+  for (const [label] of meals) expect(spoken).toContain(label);
+
   await expect(page.getByRole('heading', { name: 'Habits', exact: true })).toBeVisible();
-  for (const habit of ['Weigh-In', 'Food Logging', 'Training']) {
+  for (const habit of ['Weigh-in', 'Food log', 'Training']) {
     const card = page.getByRole('region', { name: `${habit} habit` });
     await expect(card).toBeVisible();
-    // 10 × 3 grid of the last 30 days, and the 14-day demo data fills some of it.
+    // One grain for each of the last 30 days, and the 14-day demo data fills some of them.
     const grid = card.getByRole('img');
     await expect(grid.locator('span')).toHaveCount(30);
     await expect(grid).not.toHaveAttribute('aria-label', /: 0 of 30/);
@@ -147,16 +162,20 @@ test('dashboard shows the date heading and habit heatmaps', async ({ page }) => 
 test('quick capture dock opens', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
-  await page.getByRole('button', { name: 'Open Quick Capture Dock' }).click();
-  await expect(page.getByRole('dialog', { name: 'Quick Capture' })).toBeVisible();
+  await page.getByRole('button', { name: 'Log something' }).click();
+  await expect(page.getByRole('dialog', { name: 'Log something' })).toBeVisible();
   await check();
 });
 
-test('food logger sheet opens from Food Log', async ({ page }) => {
+test('add food sheet opens from Food', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'nutrition');
-  await page.getByRole('button', { name: 'Log Food', exact: true }).click();
-  await expect(page.getByRole('button', { name: /Log Foods/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Search for a food' }).click();
+  await expect(page.getByRole('dialog', { name: 'Add food' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Search', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  );
   await check();
 });
 
@@ -188,9 +207,9 @@ test('food log date stepper and 7-day strip switch days and log to the chosen da
       return useAppStore.getState().dailyLogs[key]?.quickAdds.length ?? 0;
     })()`);
   const [yesterdayBefore, todayBefore] = [await countQuickAdds(-1), await countQuickAdds(0)];
-  await page.getByRole('button', { name: 'Log Food', exact: true }).click();
-  await page.getByRole('tab', { name: 'Quick Add', exact: true }).click();
-  await page.getByRole('button', { name: 'Add Quick Entry' }).click();
+  await page.getByRole('button', { name: 'Search for a food' }).click();
+  await page.getByRole('tab', { name: 'Quick add', exact: true }).click();
+  await page.getByRole('button', { name: /^Add \d+ calories$/ }).click();
   await expect.poll(() => countQuickAdds(-1)).toBe(Number(yesterdayBefore) + 1);
   expect(await countQuickAdds(0)).toBe(todayBefore);
 
@@ -205,43 +224,48 @@ test('food log date stepper and 7-day strip switch days and log to the chosen da
   await check();
 });
 
-test('fitness shows target muscles and multi-week RIR cards', async ({ page }) => {
+test('Train shows the session, sets for each muscle and the next three weeks', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'fitness');
 
-  const muscles = page.getByRole('region', { name: 'Target Muscles' });
-  await expect(muscles).toBeVisible();
   // The 14-day demo data includes workouts in the last 7 days.
-  const muscleCards = muscles.getByTestId('target-muscle-card');
-  await expect(muscleCards.first()).toBeVisible();
-  await expect(muscleCards.first().locator('svg[data-muscle]')).toBeVisible();
-  await expect(muscleCards.first()).toContainText(/\d+(\.\d)? sets/);
+  const muscles = page.getByRole('region', { name: 'Sets this week' });
+  const first = muscles.getByTestId('muscle-sets').first();
+  await first.scrollIntoViewIfNeeded();
+  await expect(first.locator('svg[data-muscle]')).toBeVisible();
+  await expect(first).toContainText(/\d+(\.\d)? sets/);
+  await expect(first).toContainText(/aim for \d+ to \d+ sets/);
 
-  const block = page.getByRole('region', { name: 'Training Block' });
-  const firstExercise = block.getByTestId('training-block-exercise').first();
-  await firstExercise.scrollIntoViewIfNeeded();
-  const weeks = firstExercise.getByTestId('rir-week-card');
+  const weeks = page.getByRole('region', { name: 'The next 3 weeks' }).getByTestId('block-week');
   await expect(weeks).toHaveCount(3);
-  for (const [i, rir] of [3, 2, 1].entries()) {
+  for (const [i, reps] of ['3 reps', '2 reps', '1 rep'].entries()) {
     await expect(weeks.nth(i)).toContainText(`Week ${i + 1}`);
-    await expect(weeks.nth(i).getByLabel(`${rir} RIR`).first()).toBeVisible();
+    await expect(weeks.nth(i).getByLabel(`Stop ${reps} early`)).toBeVisible();
   }
 
-  // Switching split day tabs swaps the exercise list.
-  const tabs = block.getByRole('tab');
-  if ((await tabs.count()) > 1) {
-    await tabs.nth(1).click();
-    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
-    await expect(block.getByTestId('training-block-exercise').first()).toBeVisible();
-  }
+  // Choosing another day swaps the exercises, which are drawn as layers.
+  const session = page.getByRole('region', { name: 'Session' });
+  const exercises = session.getByTestId('session-exercise');
+  await expect(exercises.first()).toBeVisible();
+  const tabs = session.getByRole('tab');
+  expect(await tabs.count()).toBeGreaterThan(1);
+  const names = () => exercises.allInnerTexts();
+  const selected = await tabs.evaluateAll((els) =>
+    els.findIndex((el) => el.getAttribute('aria-selected') === 'true')
+  );
+  const other = tabs.nth(selected === 0 ? 1 : 0);
+  const before = await names();
+  await other.click();
+  await expect(other).toHaveAttribute('aria-selected', 'true');
+  expect(await names()).not.toEqual(before);
   await check();
 });
 
-test('food log hydration card logs and decrements water in user units', async ({ page }) => {
+test('water card logs and decrements water in user units', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'nutrition');
 
-  const region = page.getByRole('region', { name: 'Daily Hydration' });
+  const region = page.getByRole('region', { name: 'Water', exact: true });
   await expect(region).toBeVisible();
   const getWaterMl = () =>
     page.evaluate(`(async () => {
@@ -262,76 +286,86 @@ test('food log hydration card logs and decrements water in user units', async ({
   await check();
 });
 
-test('strategy shows goal action bar and switches to countdown hero after check-in', async ({
+test('Plan shows the goal actions and counts down after a check-in', async ({
   page,
 }) => {
   const check = guardErrors(page);
   await boot(page, 'analytics');
 
-  await expect(page.getByRole('button', { name: 'Check In Early' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'New Goal' })).toBeVisible();
-  const editGoal = page.getByRole('button', { name: 'Edit Goal' });
+  // The demo's last check-in was a week ago, so the sun is up and is the button
+  const checkIn = page.getByRole('button', { name: "Check in, it's time" });
+  await expect(checkIn).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Check in early' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New goal' })).toBeVisible();
+  const editGoal = page.getByRole('button', { name: 'Edit goal' });
   await expect(editGoal).toBeVisible();
 
   await editGoal.click();
-  await expect(page.getByRole('dialog', { name: 'Edit Goal' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Edit goal' })).toBeVisible();
   await page.getByRole('button', { name: 'Close modal' }).click();
 
-  await page.getByRole('button', { name: 'Check In Early' }).click();
-  await expect(page.getByRole('dialog', { name: 'Weekly Check-In' })).toBeVisible();
-  await page.getByRole('button', { name: 'Hold', exact: true }).click();
-  await expect(page.getByText('until check-in')).toBeVisible();
+  await checkIn.click();
+  const dialog = page.getByRole('dialog', { name: 'Check-in', exact: true });
+  await expect(dialog).toBeVisible();
+  await page.getByRole('button', { name: 'Keep current', exact: true }).click();
+  await expect(checkIn).toHaveCount(0);
+  await expect(page.getByLabel(/^\d days? until check-in$/)).toBeVisible();
+
+  // It can still be opened before the next one is due
+  await page.getByRole('button', { name: 'Check in early' }).click();
+  await expect(dialog).toBeVisible();
   await check();
 });
 
-test('deep analytics sub-screens switch between Weight Trend, Expenditure, and Nutrition with Chart Averaging', async ({
-  page,
-}) => {
+test('Trends switches between weight, burn and food, and smooths the chart', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
-  await page.getByRole('button', { name: 'See All' }).click();
+  await page.getByRole('button', { name: 'See trends' }).click();
   await expect(page.getByRole('heading', { name: 'Weight trend', exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Toggle Y-axis bounds' }).click();
+  const zoom = page.getByRole('button', { name: 'Zoom the chart out' });
+  const wasZoomedOut = await zoom.getAttribute('aria-pressed');
+  await zoom.click();
+  await expect(zoom).not.toHaveAttribute('aria-pressed', wasZoomedOut!);
 
-  await page.getByRole('tab', { name: 'Expenditure', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Expenditure', exact: true })).toBeVisible();
-  await expect(page.getByText('Expenditure Changes')).toBeVisible();
-  await expect(page.getByText('3-day')).toBeVisible();
-  await expect(page.getByText('7-day')).toBeVisible();
-  await expect(page.getByText('14-day')).toBeVisible();
+  await page.getByRole('tab', { name: 'Burn', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Daily burn', exact: true })).toBeVisible();
+  const changes = page.getByRole('region', { name: 'How it changed' });
+  for (const span of ['3-day', '7-day', '14-day']) await expect(changes.getByText(span)).toBeVisible();
 
-  await page.getByRole('button', { name: 'Chart averaging' }).click();
-  await expect(page.getByRole('dialog', { name: 'Chart Averaging' })).toBeVisible();
-  await page.getByRole('radio', { name: /W — Weekly/ }).click();
-  await expect(page.getByRole('button', { name: 'Chart averaging' })).toContainText('W');
+  await page.getByRole('button', { name: /^Smooth the chart, now / }).click();
+  await expect(page.getByRole('dialog', { name: 'Smooth the chart' })).toBeVisible();
+  await page.getByRole('radio', { name: /^Weekly/ }).click();
+  await expect(page.getByRole('button', { name: 'Smooth the chart, now weekly' })).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Nutrition', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Nutrition', exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Food', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Food', exact: true })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Nutrition stacked bars chart' })).toBeVisible();
   await check();
 });
 
-test('dashboard shows Steps, Macros, Tape cards and Customize Dashboard persists toggles', async ({
+test('Today shows steps, macros and measurements, and Customize keeps what was hidden', async ({
   page,
 }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
-  await expect(page.getByText('7-Day Steps')).toBeVisible();
-  await expect(page.getByText('Closer Look at Your Macros')).toBeVisible();
-  await expect(page.getByText('Tape Measurements')).toBeVisible();
+  const numbers = page.getByRole('region', { name: 'Your numbers' });
+  for (const name of ['Steps', 'Macro split', 'Measurements']) {
+    await expect(numbers.getByText(name, { exact: true })).toBeVisible();
+  }
 
-  await page.getByRole('button', { name: 'Customize Dashboard' }).click();
-  await expect(page.getByRole('heading', { name: 'Customize dashboard', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Customize Today' }).click();
+  await expect(page.getByRole('heading', { name: 'Change Today', exact: true })).toBeVisible();
 
-  const stepsToggle = page.getByRole('switch', { name: 'Toggle 7-Day Steps' });
+  const stepsToggle = page.getByRole('switch', { name: /Steps$/ });
   await expect(stepsToggle).toHaveAttribute('aria-checked', 'true');
   await stepsToggle.click();
   await expect(stepsToggle).toHaveAttribute('aria-checked', 'false');
 
-  await page.getByRole('button', { name: 'Save dashboard layout' }).click();
-  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
-  await expect(page.getByText('7-Day Steps')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save Today' }).click();
+  await expect(page.getByRole('heading', { name: WEEKDAY, exact: true })).toBeVisible();
+  await expect(numbers.getByText('Macro split', { exact: true })).toBeVisible();
+  await expect(numbers.getByText('Steps', { exact: true })).toHaveCount(0);
   await check();
 });
 
@@ -347,35 +381,36 @@ test('food log supports in-place meal edit, favorites, multi-unit servings, and 
   );
   await boot(page, 'nutrition');
 
-  await page.getByRole('button', { name: 'Log Food', exact: true }).click();
-  await expect(page.getByText('Recent & Frequent')).toBeVisible();
+  await page.getByRole('button', { name: 'Search for a food' }).click();
+  await expect(page.getByRole('region', { name: 'You often eat' })).toBeVisible();
 
   // Pin first food in the search list and verify it appears under Favorites
   const pinBtn = page.getByRole('button', { name: /^Pin .* to favorites$/ }).first();
   await pinBtn.click();
+  await expect(page.getByRole('region', { name: 'Favorites' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Unpin / }).first()).toBeVisible();
 
   // Switch serving unit to oz and log a food (search hides Recents/Favorites quick-log buttons)
   await page.getByPlaceholder('Search for a food').fill('Rolled Oats');
   await page.getByRole('button', { name: /Rolled Oats/ }).first().click();
   await page.getByRole('button', { name: 'oz', exact: true }).click();
-  await expect(page.getByText(/Portion \(oz\)/)).toBeVisible();
-  await page.getByRole('button', { name: 'Add to Food Log' }).click();
+  await expect(page.getByRole('button', { name: 'oz', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /^Add to (breakfast|lunch|dinner|snack)$/ }).click();
 
   // Missing barcode lookup offers Create Custom Food CTA prefilling the barcode
   await page.getByRole('tab', { name: 'Scan', exact: true }).click();
-  await page.getByPlaceholder('Enter UPC / EAN (e.g. 0894700010045)').fill('0009998887771');
-  await page.getByRole('button', { name: 'Lookup' }).click();
-  await page.getByRole('button', { name: 'Create Custom Food with this barcode' }).click();
-  await expect(page.getByLabel('Barcode / UPC')).toHaveValue('0009998887771');
+  await page.getByLabel('Or type the number under the bars').fill('0009998887771');
+  await page.getByRole('button', { name: 'Look up' }).click();
+  await page.getByRole('button', { name: 'Add this food yourself' }).click();
+  await expect(page.getByLabel('Barcode (optional)')).toHaveValue('0009998887771');
 
   // Close sheet and edit the logged meal card in place
   await page.getByRole('button', { name: 'Close food logger' }).click();
   await page.getByRole('button', { name: 'Edit Rolled Oats' }).first().click();
-  await expect(page.getByRole('dialog', { name: /Edit Rolled Oats/ })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /^Rolled Oats/ })).toBeVisible();
   await page.getByRole('button', { name: /^dinner$/i }).click();
-  await page.getByRole('button', { name: 'Save Changes' }).click();
-  await expect(page.getByRole('dialog', { name: /Edit Rolled Oats/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('dialog', { name: /^Rolled Oats/ })).toHaveCount(0);
   await check();
 });
 
@@ -387,22 +422,22 @@ test('fitness active workout shows elapsed timer, previous copy, RIR badge, note
 
   // Cardio modal lists & deletes logged sessions cleanly
   await page.getByRole('button', { name: 'Cardio', exact: true }).click();
-  await expect(page.getByText(/Logged Cardio Sessions/)).toBeVisible();
-  await page.getByRole('button', { name: 'Add Cardio Session' }).click();
+  await expect(page.getByRole('region', { name: 'Add cardio' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add cardio', exact: true }).click();
   await page.getByRole('button', { name: 'Cardio', exact: true }).click();
   await expect(page.getByRole('button', { name: /^Delete Incline Treadmill Walk/ })).toBeVisible();
   await page.getByRole('button', { name: /^Delete Incline Treadmill Walk/ }).click();
   await page.getByRole('button', { name: 'Close modal' }).click();
 
   // Inspect a completed workout history detail modal
-  await page.getByRole('button', { name: /^Inspect / }).first().click();
+  await page.getByRole('button', { name: /^Open .*, / }).first().click();
   await expect(
-    page.getByRole('dialog').getByRole('button', { name: 'Delete Workout', exact: true })
+    page.getByRole('dialog').getByRole('button', { name: 'Delete workout', exact: true })
   ).toBeVisible();
   await page.getByRole('button', { name: 'Close modal' }).click();
 
   // Start workout session and verify timer, carousel, Info/Targets/Group, RIR badge, notes, and custom exercise CRUD
-  await page.getByRole('button', { name: 'Start Session' }).first().click();
+  await page.getByRole('button', { name: 'Start session' }).first().click();
   await expect(page.getByLabel('Session elapsed time')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Workout exercises carousel' })).toBeVisible();
   await page.getByRole('button', { name: 'Info', exact: true }).first().click();
@@ -415,68 +450,68 @@ test('fitness active workout shows elapsed timer, previous copy, RIR badge, note
   await page.getByRole('button', { name: /^Set 1 RIR / }).first().click();
 
   // Open Exercise Library and create + edit + delete a custom exercise
-  await page.getByRole('button', { name: /Add Exercise from Library/ }).click();
-  await page.getByRole('button', { name: 'Custom', exact: true }).click();
+  await page.getByRole('button', { name: 'Add exercise to workout' }).click();
+  await page.getByRole('button', { name: 'Make your own', exact: true }).click();
   await page.getByLabel('Custom exercise name').fill('Cable Y-Raise');
   await page.getByRole('button', { name: 'Cables', exact: true }).click();
-  await page.getByRole('button', { name: 'Save & Add Exercise' }).click();
+  await page.getByRole('button', { name: 'Save and add' }).click();
   await expect(page.getByRole('heading', { name: 'Cable Y-Raise' })).toBeVisible();
 
-  await page.getByRole('button', { name: /Add Exercise from Library/ }).click();
+  await page.getByRole('button', { name: 'Add exercise to workout' }).click();
   await page.getByLabel('Edit Cable Y-Raise').click();
   await page.getByLabel('Custom exercise name').fill('Cable Y-Raise v2');
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('Cable Y-Raise v2')).toBeVisible();
   await page.getByLabel('Delete Cable Y-Raise v2').click();
   await expect(page.getByText('Cable Y-Raise v2')).toHaveCount(0);
   await check();
 });
 
-test('profile drill-in opens from Dashboard', async ({ page }) => {
+test('profile opens from Today', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
-  await page.getByRole('button', { name: 'Open Profile & Preferences' }).click();
+  await page.getByRole('button', { name: 'Open profile and preferences' }).click();
   await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
   await check();
 });
 
-test('weight trend analytics opens from Dashboard', async ({ page }) => {
+test('weight trend opens from Today', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
-  await page.getByRole('button', { name: 'See All' }).click();
+  await page.getByRole('button', { name: 'See trends' }).click();
   await expect(page.getByRole('heading', { name: 'Weight trend', exact: true })).toBeVisible();
   await check();
 });
 
-test('AI meal photo tab initializes Label Scan mode, resets on mode switch, and displays redesigned results', async ({
+test('AI meal photo tab starts on a label, resets on mode switch, and displays redesigned results', async ({
   page,
 }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
 
-  // Open Quick Capture Dock and launch Label Scan
-  await page.getByRole('button', { name: 'Open Quick Capture Dock' }).click();
-  await page.getByRole('button', { name: /Label Scan/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Food Logger' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Label Scan', exact: true })).toHaveAttribute(
+  // Log something and scan a label
+  await page.getByRole('button', { name: 'Log something' }).click();
+  await page.getByRole('button', { name: 'Scan a label' }).click();
+  await expect(page.getByRole('dialog', { name: 'Add food' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'A label', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true'
   );
-  await expect(page.getByRole('button', { name: 'Meal Photo', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'A meal', exact: true })).toHaveAttribute(
     'aria-pressed',
     'false'
   );
 
   // Switch back to Meal Photo and upload a tiny synthetic PNG image
-  await page.getByRole('button', { name: 'Meal Photo', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Meal Photo', exact: true })).toHaveAttribute(
+  await page.getByRole('button', { name: 'A meal', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'A meal', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true'
   );
 
   const tinyPngBase64 =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-  await page.getByLabel('Upload Image').setInputFiles({
+  await page.getByLabel('Upload image').setInputFiles({
     name: 'meal.png',
     mimeType: 'image/png',
     buffer: Buffer.from(tinyPngBase64, 'base64'),
@@ -495,7 +530,7 @@ test('AI meal photo tab initializes Label Scan mode, resets on mode switch, and 
   expect(titleBox!.y).toBeLessThan(previewBox!.y);
 
   // Single primary CTA (no duplicate "Log N Photo" button)
-  const commitBtn = page.getByRole('button', { name: /^Log Meal • \d+ kcal$/ });
+  const commitBtn = page.getByRole('button', { name: /^Log \d+ calories$/ });
   await expect(commitBtn).toBeVisible();
   await expect(page.getByRole('button', { name: /Log \d+ Photo/ })).toHaveCount(0);
 
@@ -506,13 +541,13 @@ test('AI meal photo tab initializes Label Scan mode, resets on mode switch, and 
   await expect(page.getByRole('dialog', { name: 'Full photo preview' })).toHaveCount(0);
 
   // Switching mode clears stale results
-  await page.getByRole('button', { name: 'Label Scan', exact: true }).click();
+  await page.getByRole('button', { name: 'A label', exact: true }).click();
   await expect(page.getByLabel('Meal title')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Zoom photo preview' })).toHaveCount(0);
 
   // Re-upload in Meal Photo mode and commit into Food Log
-  await page.getByRole('button', { name: 'Meal Photo', exact: true }).click();
-  await page.getByLabel('Upload Image').setInputFiles({
+  await page.getByRole('button', { name: 'A meal', exact: true }).click();
+  await page.getByLabel('Upload image').setInputFiles({
     name: 'meal.png',
     mimeType: 'image/png',
     buffer: Buffer.from(tinyPngBase64, 'base64'),
@@ -536,7 +571,7 @@ test('Coach opens from every tab, edits the plan with undo, navigates, and never
   // Same button in the same place on every tab, at least 36px, never overlapping its neighbours
   const nav = page.getByRole('navigation');
   const places: string[] = [];
-  for (const tab of ['Food Log', 'Fitness', 'Strategy', 'Dashboard']) {
+  for (const tab of ['Food', 'Train', 'Plan', 'Today']) {
     await nav.getByRole('button', { name: new RegExp(`${tab}$`) }).click();
     await expect(coachBtn).toHaveCount(1);
     // Let the tab finish sliding in before measuring
@@ -549,8 +584,8 @@ test('Coach opens from every tab, edits the plan with undo, navigates, and never
   expect(new Set(places).size, places.join(' ')).toBe(1);
 
   // LL-012: another sheet covers Coach's button instead of the assistant sitting on top of it
-  await page.getByRole('button', { name: '+ Weigh-In' }).click();
-  await expect(page.getByRole('dialog', { name: 'Log Weigh-In' })).toBeVisible();
+  await page.getByRole('button', { name: 'Weigh in' }).click();
+  await expect(page.getByRole('dialog', { name: 'Weigh in' })).toBeVisible();
   const covered = await coachBtn.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
@@ -558,7 +593,7 @@ test('Coach opens from every tab, edits the plan with undo, navigates, and never
   });
   expect(covered).toBe(true);
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Log Weigh-In' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Weigh in' })).toHaveCount(0);
 
   // Opens as a dialog that takes focus; Escape closes it and gives focus back
   await coachBtn.click();
@@ -598,7 +633,7 @@ test('Coach opens from every tab, edits the plan with undo, navigates, and never
   await send.click();
   await coach.getByRole('button', { name: /^Open / }).last().click();
   await expect(coach).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Food Log', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Food', exact: true })).toBeVisible();
   await check();
 });
 
@@ -630,13 +665,13 @@ test('profile lab covers tabs, unit toggle guarding goalWeightKg, macro editing,
 }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
-  await page.getByRole('button', { name: 'Open Profile & Preferences' }).click();
+  await page.getByRole('button', { name: 'Open profile and preferences' }).click();
   await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
 
   // Edit macro & verify save
   const proteinInput = page.getByLabel('Protein (g)');
   await proteinInput.fill('175');
-  await page.getByRole('button', { name: 'Save Goals & Macros' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
 
   // Switch Imperial <-> Metric and guard goalWeightKg from corruption (LL-016)
   const getGoalWeightKg = () =>
@@ -645,14 +680,14 @@ test('profile lab covers tabs, unit toggle guarding goalWeightKg, macro editing,
       return useAppStore.getState().userDoc?.profile?.goalWeightKg ?? null;
     })()`);
   const beforeKg = Number(await getGoalWeightKg());
-  await page.getByRole('tab', { name: 'Prefs', exact: true }).click();
-  await page.getByRole('tab', { name: 'Metric (kg, cm)', exact: true }).click();
+  await page.getByRole('tab', { name: 'App', exact: true }).click();
+  await page.getByRole('tab', { name: 'Kilos and cm', exact: true }).click();
   await page.getByRole('tab', { name: 'Goals', exact: true }).click();
-  await page.getByRole('button', { name: 'Save Goals & Macros' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   const afterMetricKg = Number(await getGoalWeightKg());
   expect(Math.abs(afterMetricKg - beforeKg)).toBeLessThan(0.5);
-  await page.getByRole('tab', { name: 'Prefs', exact: true }).click();
-  await page.getByRole('tab', { name: 'Imperial (lb, ft)', exact: true }).click();
+  await page.getByRole('tab', { name: 'App', exact: true }).click();
+  await page.getByRole('tab', { name: 'Pounds and feet', exact: true }).click();
 
   // Prefs tab: allergy add/remove & pinned micro toggle
   const allergyInput = page.getByLabel('Add allergy or excluded food');
@@ -662,18 +697,24 @@ test('profile lab covers tabs, unit toggle guarding goalWeightKg, macro editing,
   await page.getByRole('button', { name: 'Remove Sesame' }).click();
   await expect(page.getByRole('button', { name: 'Remove Sesame' })).toHaveCount(0);
 
-  await expect(page.getByText('Pinned Micronutrients')).toBeVisible();
-  const firstMicroBtn = page.getByText('Pinned Micronutrients').locator('..').locator('..').getByRole('button').first();
+  const firstMicroBtn = page
+    .getByRole('region', { name: 'Nutrients to watch' })
+    .getByRole('button', { pressed: true })
+    .first();
+  const micro = await firstMicroBtn.innerText();
   await firstMicroBtn.click();
+  await expect(
+    page.getByRole('region', { name: 'Nutrients to watch' }).getByRole('button', { name: micro, exact: true })
+  ).toHaveAttribute('aria-pressed', 'false');
 
   // Training tab
   await page.getByRole('tab', { name: 'Training', exact: true }).click();
-  await expect(page.getByLabel('Daily step goal')).toBeVisible();
+  await expect(page.getByLabel('Steps a day')).toBeVisible();
 
   // Data tab: JSON export download event
   await page.getByRole('tab', { name: 'Data', exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export JSON' }).click();
+  await page.getByRole('button', { name: /^Download your data/ }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.json$/i);
   await check();
@@ -686,24 +727,24 @@ test('strategy supports New Goal, Edit Goal, Accept Weekly Check-In, Collaborati
   await boot(page, 'analytics');
 
   // New Goal & Edit Goal save
-  await page.getByRole('button', { name: 'New Goal' }).click();
-  await expect(page.getByRole('dialog', { name: 'New Goal' })).toBeVisible();
-  await page.getByRole('button', { name: 'Save New Goal' }).click();
-  await expect(page.getByRole('dialog', { name: 'New Goal' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'New goal' }).click();
+  await expect(page.getByRole('dialog', { name: 'New goal' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start this goal' }).click();
+  await expect(page.getByRole('dialog', { name: 'New goal' })).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Edit Goal' }).click();
-  await expect(page.getByRole('dialog', { name: 'Edit Goal' })).toBeVisible();
-  await page.getByRole('button', { name: 'Save Goal Changes' }).click();
-  await expect(page.getByRole('dialog', { name: 'Edit Goal' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit goal' }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit goal' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit goal' })).toHaveCount(0);
 
   // Accept Weekly Check-In
-  await page.getByRole('button', { name: 'Check In Early' }).click();
-  await expect(page.getByRole('dialog', { name: 'Weekly Check-In' })).toBeVisible();
-  await page.getByRole('button', { name: 'Accept', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Weekly Check-In' })).toHaveCount(0);
+  await page.getByRole('button', { name: "Check in, it's time" }).click();
+  await expect(page.getByRole('dialog', { name: 'Check-in', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Use new targets', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Check-in', exact: true })).toHaveCount(0);
 
   // Collaborative / Manual ruler dialing via keyboard
-  await page.getByRole('tab', { name: 'Collaborative', exact: true }).click();
+  await page.getByRole('tab', { name: 'Together', exact: true }).click();
   const collabSlider = page.getByRole('slider').first();
   await expect(collabSlider).toBeVisible();
   await collabSlider.focus();
@@ -713,68 +754,67 @@ test('strategy supports New Goal, Edit Goal, Accept Weekly Check-In, Collaborati
     beforeVal
   );
 
-  await page.getByRole('tab', { name: 'Manual', exact: true }).click();
+  await page.getByRole('tab', { name: 'Me', exact: true }).click();
   await expect(page.getByRole('slider').first()).toBeVisible();
 
   // Split Architect opens
-  await page.getByRole('button', { name: /Split & Program Architect/ }).click();
-  await expect(page.getByRole('dialog', { name: /Split/i })).toBeVisible();
+  await page.getByRole('button', { name: /^Change training plan/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Build a training plan' })).toBeVisible();
   await page.getByRole('button', { name: 'Close modal' }).click();
   await check();
 });
 
-test('dashboard supports carousel switch, Consumed/Remaining, Energy Balance toggle, Weigh-In save, and Customize reorder/mode', async ({
+test('Today flips calories left and eaten, compares energy, saves a weigh-in, and Customize changes order and numbers', async ({
   page,
 }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
 
-  // Switch Primary Focus carousel dots
-  await page.getByRole('button', { name: 'Dashboard view 2' }).click();
-  await expect(page.getByRole('heading', { name: 'Training & Movement' })).toBeVisible();
-  await page.getByRole('button', { name: 'Dashboard view 3' }).click();
-  await expect(page.getByRole('heading', { name: '84 Micronutrients' })).toBeVisible();
-  await page.getByRole('button', { name: 'Dashboard view 1' }).click();
+  // The big number flips between left and eaten
+  const hero = page.getByRole('button', { name: /Tap to switch between left and eaten$/ });
+  await expect(hero).toHaveAttribute('aria-label', / (left|above) /);
+  await hero.click();
+  await expect(hero).toHaveAttribute('aria-label', / eaten /);
+  await hero.click();
 
-  // Consumed | Remaining toggle
-  await page.getByRole('tab', { name: 'Remaining', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Remaining', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true'
-  );
-  await page.getByRole('tab', { name: 'Consumed', exact: true }).click();
+  // Energy balance against the target or against what was burned
+  await page.getByRole('button', { name: /^Energy balance/ }).click();
+  const against = page.getByRole('tab', { name: 'Against target', exact: true });
+  await against.scrollIntoViewIfNeeded();
+  await against.click();
+  await expect(against).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText(/than your target on average/)).toBeVisible();
 
-  // Energy Balance card toggle (Targets <-> Expenditure)
-  const expTab = page.getByRole('tab', { name: 'Expenditure', exact: true });
-  await expTab.scrollIntoViewIfNeeded();
-  await expTab.click();
-  await expect(expTab).toHaveAttribute('aria-selected', 'true');
-
-  // Weigh-In modal save
-  await page.getByRole('button', { name: '+ Weigh-In' }).click();
-  await expect(page.getByRole('dialog', { name: 'Log Weigh-In' })).toBeVisible();
+  // Weigh in
+  await page.getByRole('button', { name: 'Weigh in' }).click();
+  await expect(page.getByRole('dialog', { name: 'Weigh in' })).toBeVisible();
   await page.getByLabel('Notes').fill('Playwright morning check');
-  await page.getByRole('button', { name: 'Save Weigh-In' }).click();
-  await expect(page.getByRole('dialog', { name: 'Log Weigh-In' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save weight' }).click();
+  await expect(page.getByRole('dialog', { name: 'Weigh in' })).toHaveCount(0);
 
-  // Customize Dashboard reorder arrows & nutrition bar mode
-  await page.getByRole('button', { name: 'Customize Dashboard' }).click();
-  await expect(page.getByRole('heading', { name: 'Customize dashboard', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /^Move .* left$/ }).nth(1).click();
-  const calMode = page.getByLabel('Calories display mode');
+  // The week sections follow the order chosen in Customize, and so does eaten or left
+  const weekOrder = () =>
+    page.getByRole('heading', { name: /^(Food this week|Training this week|Vitamins and minerals)$/ }).allInnerTexts();
+  const before = await weekOrder();
+  await page.getByRole('button', { name: 'Customize Today' }).click();
+  await page.getByRole('button', { name: 'Move Food this week down' }).click();
+  const calMode = page.getByRole('button', { name: /^Calories, shows / });
+  const shown = await calMode.innerText();
   await calMode.click();
-  await expect(calMode).toHaveText('remaining');
-  await page.getByRole('button', { name: 'Save dashboard layout' }).click();
-  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+  await expect(calMode).not.toHaveText(shown);
+  await page.getByRole('button', { name: 'Save Today' }).click();
+  await expect(page.getByRole('heading', { name: WEEKDAY, exact: true })).toBeVisible();
+  expect(await weekOrder()).toEqual([before[1], before[0], ...before.slice(2)]);
+  await expect(hero).toHaveAttribute('aria-label', shown.includes('left') ? / eaten / : / (left|above) /);
   await check();
 });
 
-test('analytics covers range pills, Monthly averaging, Strength e1RM lift selector, and Nutrition quick log', async ({
+test('Trends covers ranges, monthly averages, strength by lift, and logging food', async ({
   page,
 }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
-  await page.getByRole('button', { name: 'See All' }).click();
+  await page.getByRole('button', { name: 'See trends' }).click();
   await expect(page.getByRole('heading', { name: 'Weight trend', exact: true })).toBeVisible();
 
   for (const range of ['1W', '3M', '6M', '1Y', 'All'] as const) {
@@ -784,12 +824,14 @@ test('analytics covers range pills, Monthly averaging, Strength e1RM lift select
   }
 
   // Monthly averaging
-  await page.getByRole('button', { name: 'Chart averaging' }).click();
-  await page.getByRole('radio', { name: /M — Monthly/ }).click();
-  await expect(page.getByRole('button', { name: 'Chart averaging' })).toContainText('M');
+  await page.getByRole('button', { name: /^Smooth the chart, now / }).click();
+  await page.getByRole('radio', { name: /^Monthly/ }).click();
+  await expect(page.getByRole('button', { name: 'Smooth the chart, now monthly' })).toBeVisible();
 
-  // Strength e1RM lift selector
+  // Best single by lift
+  await page.getByRole('button', { name: /^Strength/ }).click();
   const liftSelect = page.getByLabel('Select exercise');
+  await expect(liftSelect).toBeVisible();
   if ((await liftSelect.count()) > 0) {
     const optionCount = await liftSelect.locator('option').count();
     if (optionCount > 1) {
@@ -802,11 +844,11 @@ test('analytics covers range pills, Monthly averaging, Strength e1RM lift select
   }
 
   // Nutrition + quick log button opens Food Logger
-  await page.getByRole('tab', { name: 'Nutrition', exact: true }).click();
+  await page.getByRole('tab', { name: 'Food', exact: true }).click();
   await page.getByRole('button', { name: 'Log food' }).click();
-  await expect(page.getByRole('dialog', { name: 'Food Logger' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Add food' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Food Logger' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Add food' })).toHaveCount(0);
   await check();
 });
 
@@ -818,16 +860,16 @@ test('fitness covers cardio step save, deload undo, warmup generator, plate calc
 
   // Cardio step save persists (LL-014)
   await page.getByRole('button', { name: 'Cardio', exact: true }).click();
-  const stepsDialog = page.getByRole('dialog', { name: 'Cardio & Daily Steps (NEAT)' });
+  const stepsDialog = page.getByRole('dialog', { name: 'Cardio and steps' });
   await expect(stepsDialog).toBeVisible();
   const stepsInput = stepsDialog.getByRole('spinbutton').first();
   await stepsInput.fill('9876');
-  await stepsDialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await stepsDialog.getByRole('button', { name: 'Save steps', exact: true }).click();
   await expect(stepsDialog.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
 
   // Deload Week apply + Undo
-  const applyDeload = page.getByRole('button', { name: 'Apply Deload Week' });
+  const applyDeload = page.getByRole('button', { name: 'Take a lighter week' });
   if ((await applyDeload.count()) > 0) {
     await applyDeload.scrollIntoViewIfNeeded();
     await applyDeload.click();
@@ -838,15 +880,15 @@ test('fitness covers cardio step save, deload undo, warmup generator, plate calc
   }
 
   // Start workout session
-  await page.getByRole('button', { name: 'Start Session' }).first().click();
+  await page.getByRole('button', { name: 'Start session' }).first().click();
 
   // Warm-Up generator
-  await page.getByRole('button', { name: 'Warm-Up', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Warm-up', exact: true }).first().click();
 
   // Plate calculator syncs across 2 exercises (LL-009)
-  const plateBtn = page.getByRole('button', { name: 'Barbell plate calculator' }).first();
+  const plateBtn = page.getByRole('button', { name: 'Plate calculator' }).first();
   await plateBtn.click();
-  const plateDialog = page.getByRole('dialog', { name: 'Barbell Plate & Dumbbell Calculator' });
+  const plateDialog = page.getByRole('dialog', { name: 'Plate calculator' });
   await expect(plateDialog).toBeVisible();
   const firstPlateVal = await plateDialog.locator('input[type="number"]').first().inputValue();
   await plateDialog.getByRole('button', { name: 'Close modal' }).click();
@@ -864,12 +906,17 @@ test('fitness covers cardio step save, deload undo, warmup generator, plate calc
   }
 
   // Complete a set -> Rest Timer appears -> Skip
-  await page.getByRole('button', { name: 'Complete set 1' }).first().click();
-  const skipBtn = page.getByRole('button', { name: 'Skip', exact: true });
-  if ((await skipBtn.count()) > 0) {
-    await skipBtn.click();
-    await expect(skipBtn).toHaveCount(0);
-  }
+  await page.getByRole('button', { name: 'Complete set 1', exact: true }).click();
+  await expect(page.getByRole('timer', { name: 'Rest' })).toHaveCount(0);
+  // Warm-ups need no rest; the first real set starts the timer
+  await page.getByRole('button', { name: 'Complete set 4', exact: true }).click();
+  const restTimer = page.getByRole('timer', { name: 'Rest' });
+  await expect(restTimer).toBeVisible();
+  // It must not cover the time and Finish at the top (LL-034)
+  const finishBox = (await page.getByRole('button', { name: 'Finish', exact: true }).boundingBox())!;
+  expect((await restTimer.boundingBox())!.y).toBeGreaterThan(finishBox.y + finishBox.height);
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await expect(restTimer).toHaveCount(0);
 
   // Remove exercise inline confirmation (Cancel preserves it)
   await page.getByRole('button', { name: 'Remove exercise' }).first().click();
@@ -883,9 +930,10 @@ test('fitness covers cardio step save, deload undo, warmup generator, plate calc
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Discard', exact: true })).toHaveCount(0);
 
-  // Finish workout -> returns to Fitness history
+  // Finish workout -> returns to Train, with it in the history
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Fitness', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Train', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Past workouts' })).toBeVisible();
   await check();
 });
 
@@ -896,19 +944,19 @@ test('onboarding completes full Basics -> Goal -> Program flow and stageIntro Ba
   await boot(page, 'onboarding');
 
   // Basics intro -> step 1
-  await page.getByRole('button', { name: 'Go to Basics' }).click();
+  await page.getByRole('button', { name: 'Start with the basics' }).click();
 
   let sawGoalIntro = false;
   let sawProgramIntro = false;
 
   for (let step = 0; step < 60; step++) {
-    const doneBtn = page.getByRole('button', { name: 'Done', exact: true });
+    const doneBtn = page.getByRole('button', { name: 'Start', exact: true });
     if ((await doneBtn.count()) > 0 && (await doneBtn.isVisible())) {
       await doneBtn.click();
       break;
     }
 
-    const goGoal = page.getByRole('button', { name: 'Go to Goal' });
+    const goGoal = page.getByRole('button', { name: 'Set my goal' });
     if ((await goGoal.count()) > 0 && (await goGoal.isVisible())) {
       if (!sawGoalIntro) {
         sawGoalIntro = true;
@@ -922,7 +970,7 @@ test('onboarding completes full Basics -> Goal -> Program flow and stageIntro Ba
       continue;
     }
 
-    const goProgram = page.getByRole('button', { name: 'Go to Program' });
+    const goProgram = page.getByRole('button', { name: 'Make my plan' });
     if ((await goProgram.count()) > 0 && (await goProgram.isVisible())) {
       if (!sawProgramIntro) {
         sawProgramIntro = true;
@@ -936,15 +984,9 @@ test('onboarding completes full Basics -> Goal -> Program flow and stageIntro Ba
       continue;
     }
 
-    const reviewBtn = page.getByRole('button', { name: 'Review Program' });
+    const reviewBtn = page.getByRole('button', { name: 'See my plan' });
     if ((await reviewBtn.count()) > 0 && (await reviewBtn.isVisible())) {
       await reviewBtn.click();
-      continue;
-    }
-
-    const continueBtn = page.getByRole('button', { name: 'Continue', exact: true });
-    if ((await continueBtn.count()) > 0 && (await continueBtn.isVisible())) {
-      await continueBtn.click();
       continue;
     }
 
@@ -957,7 +999,7 @@ test('onboarding completes full Basics -> Goal -> Program flow and stageIntro Ba
 
   expect(sawGoalIntro).toBe(true);
   expect(sawProgramIntro).toBe(true);
-  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: WEEKDAY, exact: true })).toBeVisible();
   await check();
 });
 
@@ -987,10 +1029,10 @@ test('reduced motion disables CSS animations and keyboard navigates dialogs, tab
   expect(animNames.spin).toBe('none');
 
   // BottomSheetModal Escape closes and restores focus to trigger
-  const weighInTrigger = page.getByRole('button', { name: '+ Weigh-In' });
+  const weighInTrigger = page.getByRole('button', { name: 'Weigh in' });
   await weighInTrigger.focus();
   await weighInTrigger.click();
-  const weighInDialog = page.getByRole('dialog', { name: 'Log Weigh-In' });
+  const weighInDialog = page.getByRole('dialog', { name: 'Weigh in' });
   await expect(weighInDialog).toBeVisible();
 
   // HorizontalRulerDial ArrowRight increments aria-valuenow
@@ -1006,16 +1048,16 @@ test('reduced motion disables CSS animations and keyboard navigates dialogs, tab
   await expect(weighInDialog).toHaveCount(0);
 
   // SegmentedControl ArrowRight switches active tab
-  const consumedTab = page.getByRole('tab', { name: 'Consumed', exact: true });
-  await consumedTab.focus();
+  await page.getByRole('button', { name: /^Energy balance/ }).click();
+  await page.getByRole('tab', { name: 'Against burn', exact: true }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Remaining', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Against target', exact: true })).toHaveAttribute(
     'aria-selected',
     'true'
   );
 
   // InteractiveTelemetryChart ArrowLeft scrubs and shows live tooltip status
-  await page.getByRole('button', { name: 'See All' }).click();
+  await page.getByRole('button', { name: 'See trends' }).click();
   const weightChart = page.getByRole('img', { name: 'Trend Weight chart' });
   await expect(weightChart).toBeVisible();
   await weightChart.focus();
@@ -1024,22 +1066,22 @@ test('reduced motion disables CSS animations and keyboard navigates dialogs, tab
   await page.keyboard.press('Escape');
 
   // FoodLoggerSheet Escape closes and tablist ArrowRight switches tabs
-  await page.getByRole('button', { name: 'Back to Dashboard' }).click();
-  await page.getByRole('navigation', { name: 'Primary Navigation' }).getByRole('button', { name: 'Food Log' }).click();
-  await page.getByRole('button', { name: 'Log Food', exact: true }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Primary Navigation' }).getByRole('button', { name: 'Food' }).click();
+  await page.getByRole('button', { name: 'Search for a food' }).click();
   const searchTab = page.getByRole('tab', { name: 'Search', exact: true });
   await searchTab.focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'AI', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Scan', exact: true })).toHaveAttribute(
     'aria-selected',
     'true'
   );
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Food Logger' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Add food' })).toHaveCount(0);
 
   // ScrollWheelPicker ArrowDown changes DOB wheel value in onboarding
   await boot(page, 'onboarding');
-  await page.getByRole('button', { name: 'Go to Basics' }).click();
+  await page.getByRole('button', { name: 'Start with the basics' }).click();
   let foundWheel = false;
   for (let i = 0; i < 10; i++) {
     const wheel = page.getByRole('spinbutton').first();
@@ -1059,11 +1101,43 @@ test('reduced motion disables CSS animations and keyboard navigates dialogs, tab
   await check();
 });
 
+test('a new screen starts at its top, and going back returns to the same place', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'analytics');
+  const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
+  const nav = page.getByRole('navigation', { name: 'Primary Navigation' });
+
+  const link = page.getByRole('button', { name: /^Weight trend/ });
+  await link.scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 200);
+  await expect.poll(scrollY).toBeGreaterThan(200);
+  await page.waitForTimeout(150);
+  await link.click();
+  await expect(page.getByRole('heading', { name: 'Weight trend', exact: true })).toBeVisible();
+  expect(await scrollY()).toBe(0);
+
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Plan', exact: true })).toBeAttached();
+  expect(await scrollY()).toBeGreaterThan(200);
+
+  await nav.getByRole('button', { name: 'Train' }).click();
+  await expect(page.getByRole('heading', { name: 'Train', exact: true })).toBeVisible();
+  expect(await scrollY()).toBe(0);
+
+  // The tab you are in takes you out of a deeper screen
+  await nav.getByRole('button', { name: 'Today' }).click();
+  await page.getByRole('button', { name: 'Open profile and preferences' }).click();
+  await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
+  await nav.getByRole('button', { name: 'Today' }).click();
+  await expect(page.getByRole('heading', { name: WEEKDAY, exact: true })).toBeVisible();
+  await check();
+});
+
 test('bottom sheet follows a drag, then slides away', async ({ page }) => {
   const check = guardErrors(page);
   await boot(page, 'hub');
-  await page.getByRole('button', { name: 'Open Quick Capture Dock' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Quick Capture' });
+  await page.getByRole('button', { name: 'Log something' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Log something' });
   const handle = dialog.getByTestId('sheet-drag-handle');
   await expect(handle).toBeVisible();
   await dialog.evaluate((el) =>

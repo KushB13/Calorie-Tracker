@@ -27,7 +27,7 @@ vi.mock('zustand', async (importOriginal) => {
 });
 
 import { syncPlateTargetWeight } from '@/components/fitness/PlateCalculatorModal';
-import { TrainingBlockCard } from '@/components/fitness/TrainingBlockCard';
+import { SessionStrata } from '@/components/fitness/SessionStrata';
 import { AppShell } from '@/components/layout/AppShell';
 import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
 import { EXERCISE_LIBRARY } from '@/data/exercises';
@@ -97,7 +97,7 @@ describe('Issue #19 audit bug fixes', () => {
     ).toBe(155);
   });
 
-  it('resolves custom exercises alongside built-in exercises in splits and TrainingBlockCard', () => {
+  it('resolves custom exercises alongside built-in exercises in splits and on the Train screen', () => {
     const builtIn = EXERCISE_LIBRARY[0];
     const overrideBuiltIn: ExerciseDefinition = {
       ...builtIn,
@@ -128,9 +128,10 @@ describe('Issue #19 audit bug fixes', () => {
       },
     ];
     const html = renderToStaticMarkup(
-      React.createElement(TrainingBlockCard, {
-        splitDays,
-        customExercises: { [CUSTOM_EXERCISE.id]: CUSTOM_EXERCISE },
+      React.createElement(SessionStrata, {
+        exercises: resolveSplitExercises(splitDays[0].targetExerciseIds, {
+          [CUSTOM_EXERCISE.id]: CUSTOM_EXERCISE,
+        }),
       })
     );
     expect(html).toContain('Custom Landmine Press');
@@ -261,6 +262,7 @@ describe('Issue #19 audit bug fixes', () => {
     // Coach opens from each tab's header, so the frame itself never draws it over a modal.
     const shellHtml = renderToStaticMarkup(
       React.createElement(AppShell, {
+        onSelectTab: () => {},
         onQuickAction: () => {},
         children: React.createElement('div', null, 'content'),
       })

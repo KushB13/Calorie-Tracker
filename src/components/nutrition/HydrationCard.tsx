@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Droplets, Minus, Plus } from 'lucide-react';
+import { Minus } from 'lucide-react';
+import { STRATA_WIDTH, crestPoints, filledBelow } from '@/lib/strataShapes';
 import { useAppStore } from '@/store/useAppStore';
 import {
   computeHydrationProgress,
@@ -11,6 +12,7 @@ import {
 } from '@/lib/hydrationEngine';
 import { formatWater, mlToFlOz, waterUnitLabel } from '@/utils/units';
 
+/** Water as a level that rises through the lowest ground of the day. */
 export const HydrationCard: React.FC = () => {
   const userDoc = useAppStore((s) => s.userDoc)!;
   const selectedDate = useAppStore((s) => s.selectedDate);
@@ -67,130 +69,120 @@ export const HydrationCard: React.FC = () => {
   };
 
   return (
-    <section
-      aria-label="Daily Hydration"
-      className="p-3.5 rounded-2xl bg-surface-1 border border-hairline space-y-3"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <Droplets className="w-4 h-4 text-calories shrink-0" aria-hidden="true" />
-          <span className="text-[15px] font-semibold text-ink">Hydration</span>
+    <div role="group" aria-label="Water">
+      <div className="relative h-40 overflow-hidden">
+        <svg
+          aria-hidden="true"
+          viewBox={`0 0 ${STRATA_WIDTH} 100`}
+          preserveAspectRatio="none"
+          className="absolute inset-0 w-full h-full"
+        >
+          <path
+            d={filledBelow(crestPoints(1.1, 0.7), 130)}
+            fill="var(--color-water)"
+            style={{
+              transform: `translateY(${(96 - progress.pct * 0.9).toFixed(1)}px)`,
+              transition: 'transform var(--dur-data) var(--ease-data-flow)',
+            }}
+          />
+        </svg>
+        <div className="absolute inset-0 px-5 flex items-end justify-between pb-4">
+          <Level pct={progress.pct}>
+            <span className="mf-hero !text-current nums block text-[44px]">
+              {unitSystem === 'imperial' ? mlToFlOz(progress.currentMl) : Math.round(progress.currentMl)}
+            </span>
+            <span className="block mt-1 text-[15px] font-semibold nums">
+              of {formatWater(progress.targetMl, unitSystem)}
+            </span>
+          </Level>
         </div>
-        <span className="text-[13px] font-semibold nums text-ink whitespace-nowrap">
-          {formatWater(progress.currentMl, unitSystem)}{' '}
-          <span className="text-ink-dim font-medium">
-            / {formatWater(progress.targetMl, unitSystem)}
-          </span>
-        </span>
-      </div>
-
-      <div className="space-y-1.5">
         <div
           role="progressbar"
           aria-valuenow={progress.pct}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="Daily hydration goal progress"
-          className="h-2 rounded-full bg-surface-2 overflow-hidden"
-        >
-          <div
-            className="h-full rounded-full bg-calories transition-[width] duration-[400ms]"
-            style={{
-              width: `${progress.pct}%`,
-              transitionTimingFunction: 'var(--ease-data-flow)',
-            }}
-          />
-        </div>
-        <div className="flex items-center justify-between text-[12px] nums text-ink-dim">
-          <span>{progress.pct}% of daily goal</span>
-          <span>
-            {progress.remainingMl > 0
-              ? `${formatWater(progress.remainingMl, unitSystem)} remaining`
-              : 'Goal reached'}
-          </span>
-        </div>
+          aria-label="Water goal progress"
+          className="absolute inset-0 pointer-events-none"
+        />
       </div>
 
-      <div className="flex items-center gap-1.5 flex-wrap">
+      <div className="px-5 pt-4 flex items-center gap-2 flex-wrap">
         <button
           type="button"
           onClick={() => updateWaterMl(selectedDate, -stepMl)}
           disabled={progress.currentMl <= 0}
           aria-label={`Remove ${formatWater(stepMl, unitSystem)}`}
-          className="mf-press w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge disabled:opacity-40 text-ink inline-flex items-center justify-center cursor-pointer disabled:cursor-not-allowed shrink-0"
+          className="mf-press mf-chip mf-chip-icon disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Minus className="w-4 h-4" />
         </button>
-
         {presets.map((preset) => (
           <button
             key={preset.id}
             type="button"
             onClick={() => updateWaterMl(selectedDate, preset.deltaMl)}
-            className="mf-press min-h-[36px] px-3 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold nums text-ink cursor-pointer whitespace-nowrap"
+            className="mf-press mf-chip nums px-3"
           >
             {preset.label}
           </button>
         ))}
-
         <button
           type="button"
           onClick={() => setCustomOpen((v) => !v)}
           aria-expanded={customOpen}
-          className={`mf-press min-h-[36px] px-3 rounded-full border text-[13px] font-semibold cursor-pointer whitespace-nowrap transition-colors ${
-            customOpen
-              ? 'bg-ink text-on-ink border-ink'
-              : 'bg-surface-2 hover:bg-surface-3 border-edge text-ink'
-          }`}
+          className="mf-press mf-chip px-3"
         >
-          Custom
+          Other
         </button>
       </div>
 
       {customOpen && (
-        <div className="pt-2.5 border-t border-hairline space-y-2.5">
-          <form onSubmit={handleAddCustom} className="flex items-center gap-2">
-            <input
-              type="number"
-              inputMode="decimal"
-              min={1}
-              step="any"
-              placeholder={`Amount (${unitLabel})`}
-              aria-label={`Custom water amount (${unitLabel})`}
-              value={customDraft}
-              onChange={(e) => setCustomDraft(e.target.value)}
-              className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-canvas border border-edge text-[14px] nums text-ink placeholder:text-ink-faint"
-            />
-            <button
-              type="submit"
-              className="mf-press h-10 px-4 mf-btn-white text-[13px] inline-flex items-center gap-1 cursor-pointer shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-              Add
-            </button>
-          </form>
-
-          <form onSubmit={handleSaveGoal} className="flex items-center gap-2">
-            <input
-              type="number"
-              inputMode="decimal"
-              min={1}
-              step="any"
-              placeholder={`Goal (${unitLabel})`}
-              aria-label={`Daily water goal (${unitLabel})`}
-              value={goalDraft}
-              onChange={(e) => setGoalDraft(e.target.value)}
-              className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-canvas border border-edge text-[14px] nums text-ink placeholder:text-ink-faint"
-            />
-            <button
-              type="submit"
-              className="mf-press h-10 px-3.5 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink cursor-pointer whitespace-nowrap shrink-0"
-            >
-              Save Goal
-            </button>
-          </form>
+        <div className="px-5 pt-4 space-y-3 mf-card-enter">
+          {(
+            [
+              {
+                onSubmit: handleAddCustom,
+                label: `Amount to add (${unitLabel})`,
+                value: customDraft,
+                set: setCustomDraft,
+                cta: 'Add',
+              },
+              {
+                onSubmit: handleSaveGoal,
+                label: `Daily goal (${unitLabel})`,
+                value: goalDraft,
+                set: setGoalDraft,
+                cta: 'Save goal',
+              },
+            ] as const
+          ).map((f) => (
+            <form key={f.cta} onSubmit={f.onSubmit} className="flex items-end gap-2">
+              <label className="flex-1 min-w-0 text-[14px] text-ink-dim">
+                {f.label}
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={1}
+                  step="any"
+                  value={f.value}
+                  onChange={(e) => f.set(e.target.value)}
+                  className="mt-1.5 w-full mf-field nums"
+                />
+              </label>
+              <button type="submit" className="mf-press mf-chip h-12">
+                {f.cta}
+              </button>
+            </form>
+          ))}
         </div>
       )}
-    </section>
+    </div>
   );
 };
+
+/** Text that stays readable whether it stands in the water or above it. */
+const Level: React.FC<{ pct: number; children: React.ReactNode }> = ({ pct, children }) => (
+  <div className={pct >= 62 ? 'text-on-ink' : pct >= 6 ? 'self-start pt-3 text-ink' : 'text-ink'}>
+    {children}
+  </div>
+);

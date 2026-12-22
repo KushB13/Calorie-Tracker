@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Minus, Plus } from 'lucide-react';
 import { prefersReducedMotion } from '@/utils/a11y';
 
 export interface HorizontalRulerDialProps {
@@ -25,10 +26,9 @@ function snapAndClamp(raw: number, min: number, max: number, step: number): numb
 }
 
 /**
- * Gesture-isolated direct hold-and-swipe horizontal ruler dial (ZERO native range slider bars).
- * - Uses setPointerCapture / releasePointerCapture and touch-action: none so scrubbing never scrolls parent pages.
- * - Cleans up pointer state and momentum animation frames on pointercancel and unmount.
- * - Full keyboard accessibility (ArrowLeft/Right/Up/Down, PageUp/PageDown, Home/End) + compact -/+ nudge pills.
+ * A ruler you drag sideways under a fixed marker (never a range slider).
+ * - Pointer capture and touch-action: none, so dragging never scrolls the page.
+ * - Arrow keys, Page Up/Down, Home and End work, as do the two round buttons.
  */
 export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
   value,
@@ -206,31 +206,43 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
   const half = Math.floor(tickCount / 2);
   const majorInterval =
     step >= 10 ? 50 : step >= 1 ? 5 : step >= 0.5 ? 5 : step >= 0.25 ? 2 : 0.5;
-  const midInterval = step === 0.5 ? 1 : null;
 
-  const displayText = formatValue
+  const valueText = formatValue
     ? formatValue(safeVal)
-    : `${step >= 1 ? Math.round(safeVal) : safeVal.toFixed(step === 0.05 || step === 0.25 ? 2 : 1)}${unit ? ` ${unit}` : ''}`;
+    : step >= 1
+      ? String(Math.round(safeVal))
+      : safeVal.toFixed(step === 0.05 || step === 0.25 ? 2 : 1);
+  const unitText = formatValue || !unit ? '' : unit;
+  const displayText = unitText ? `${valueText} ${unitText}` : valueText;
+
+  const nudge = (by: -1 | 1) => (
+    <button
+      type="button"
+      onClick={() => emitValue(safeVal + by * step)}
+      aria-label={`${by === -1 ? 'Decrease' : 'Increase'} by ${step} ${unit}`}
+      className="mf-press mf-chip mf-chip-icon w-11 h-11"
+    >
+      {by === -1 ? <Minus className="w-[18px] h-[18px]" /> : <Plus className="w-[18px] h-[18px]" />}
+    </button>
+  );
 
   return (
-    <div className={`w-full select-none ${compact ? 'py-2 space-y-2.5' : 'py-3 space-y-4'}`}>
-      {/* Numeric Readout */}
-      <div className="text-center space-y-0.5">
-        {label && (
-          <div className="text-[12px] font-semibold text-ink-dim">
-            {label}
-          </div>
-        )}
+    <div className="w-full select-none">
+      {label && <div className="text-[14px] text-ink-dim text-center">{label}</div>}
+      <div className="mt-1 flex items-center justify-between gap-2">
+        {nudge(-1)}
         <div
-          className={`font-bold nums text-ink tracking-tight ${
-            compact ? 'text-[22px]' : 'text-[32px]'
+          className={`mf-hero nums text-center whitespace-nowrap ${
+            compact ? 'text-[28px]' : 'text-[52px] max-[359px]:text-[40px]'
           }`}
         >
-          {displayText}
+          {valueText}
+          {unitText && <span className="text-[0.45em]"> {unitText}</span>}
         </div>
+        {nudge(1)}
       </div>
 
-      {/* Direct Hold-and-Swipe Tick Ruler (touch-action: none + pointer capture) */}
+      {/* Drag anywhere on the ruler (touch-action: none + pointer capture keeps the page still) */}
       <div
         ref={trackRef}
         role="slider"
@@ -246,41 +258,22 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
         onPointerCancel={(e) => finishDrag(e, false)}
         onWheel={handleWheel}
         onKeyDown={handleKeyDown}
-        style={{ touchAction: 'none' }}
-        className={`relative ${
-          compact ? 'h-16' : 'h-24'
-        } rounded-2xl bg-surface-1/85 border transition-colors overflow-hidden flex items-end justify-center overscroll-none ${
-          dragging
-            ? 'border-ink/50 cursor-grabbing'
-            : 'border-hairline hover:border-edge-strong cursor-grab'
+        style={{
+          touchAction: 'none',
+          maskImage: 'linear-gradient(90deg, transparent, var(--color-shade) 22% 78%, transparent)',
+        }}
+        className={`relative ${compact ? 'h-14' : 'h-20 mt-3'} overflow-hidden flex items-end justify-center overscroll-none ${
+          dragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
-        {/* Subtle Edge Vignette Fades */}
         <div
-          className="pointer-events-none absolute inset-y-0 left-0 w-14 z-10"
-          style={{ background: 'linear-gradient(90deg, var(--color-surface-1) 15%, transparent)' }}
-        />
-        <div
-          className="pointer-events-none absolute inset-y-0 right-0 w-14 z-10"
-          style={{ background: 'linear-gradient(270deg, var(--color-surface-1) 15%, transparent)' }}
-        />
-
-        {/* Fixed Glowing Center Needle */}
-        <div
-          className="pointer-events-none absolute top-1.5 bottom-0 left-1/2 -translate-x-1/2 w-[3px] rounded-full z-20"
-          style={{
-            backgroundColor: accentColor,
-            boxShadow: `0 0 12px color-mix(in srgb, ${accentColor} 45%, transparent)`,
-          }}
-        />
-        <div
-          className="pointer-events-none absolute top-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full z-20"
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-1 rounded-full z-10"
           style={{ backgroundColor: accentColor }}
         />
-
-        {/* Scrubbable Ticks */}
         <div
-          className="flex items-end pb-1 will-change-transform"
+          aria-hidden="true"
+          className="flex items-end will-change-transform"
           style={{
             gap: `${PIXELS_PER_STEP - 2}px`,
             transform: `translate3d(${subPixelOffset}px, 0, 0)`,
@@ -292,73 +285,25 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
             const inRange = tickVal >= min - 1e-6 && tickVal <= max + 1e-6;
             const modCheck = Math.abs(Math.round(tickVal * 100) % Math.round(majorInterval * 100));
             const isMajor = modCheck === 0 || modCheck === Math.round(majorInterval * 100);
-            const isMid =
-              !isMajor &&
-              midInterval !== null &&
-              Math.abs(Math.round(tickVal * 100) % Math.round(midInterval * 100)) === 0;
-            const showNumber = inRange && isMajor && !compact;
-
+            const showNumber = inRange && isMajor && !compact && offset !== 0;
             return (
               <div key={idx} className="flex flex-col items-center w-[2px] shrink-0">
                 {showNumber && (
-                  <span className="text-[12px] nums text-ink-dim mb-2 leading-none whitespace-nowrap">
+                  <span className="text-[13px] nums text-ink-dim mb-2 leading-none whitespace-nowrap">
                     {step >= 0.5 ? Math.round(tickVal) : Number(tickVal.toFixed(1))}
                   </span>
                 )}
                 <div
-                  className="w-[2px] rounded-full"
+                  className="w-[2px] rounded-full bg-ink"
                   style={{
-                    height: isMajor
-                      ? compact
-                        ? 30
-                        : 44
-                      : isMid
-                        ? compact
-                          ? 22
-                          : 31
-                        : compact
-                          ? 15
-                          : 20,
-                    opacity: inRange ? 1 : 0.16,
-                    backgroundColor:
-                      offset === 0
-                        ? accentColor
-                        : isMajor
-                          ? 'var(--color-edge-bright)'
-                          : isMid
-                            ? 'var(--color-edge-strong)'
-                            : 'var(--color-edge)',
+                    height: (isMajor ? 40 : 20) * (compact ? 0.75 : 1),
+                    opacity: !inRange ? 0.08 : isMajor ? 0.6 : 0.28,
                   }}
                 />
               </div>
             );
           })}
         </div>
-      </div>
-
-      {/* Subtle Hold-and-Swipe Hint + Compact Fine-Nudge Pills (Zero Native Range Bar) */}
-      <div className="flex items-center justify-between gap-2 px-0.5 text-[12px] nums text-ink-faint">
-        <button
-          type="button"
-          onClick={() => emitValue(safeVal - step)}
-          aria-label={`Decrease by ${step} ${unit}`}
-          className="px-3 py-1.5 min-h-[36px] rounded-full bg-surface-inset hover:bg-surface-3 border border-edge text-ink whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-        >
-          − {step}
-          {unit ? ` ${unit}` : ''}
-        </button>
-        <span className="text-[12px] text-ink-dim whitespace-nowrap truncate">
-          {compact ? 'Swipe ruler' : 'Hold & swipe ruler'}
-        </span>
-        <button
-          type="button"
-          onClick={() => emitValue(safeVal + step)}
-          aria-label={`Increase by ${step} ${unit}`}
-          className="px-3 py-1.5 min-h-[36px] rounded-full bg-surface-inset hover:bg-surface-3 border border-edge text-ink whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-        >
-          + {step}
-          {unit ? ` ${unit}` : ''}
-        </button>
       </div>
     </div>
   );

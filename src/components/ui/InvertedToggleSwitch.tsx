@@ -8,7 +8,7 @@ export interface InvertedToggleSwitchProps {
   className?: string;
 }
 
-/** On/off switch: 48×28px track inside a 36px-tall hit area; the thumb slides (docs/design.md §6). */
+/** On/off switch: 48×28px track inside a 36px-tall hit area; the thumb slides (docs/design.md). */
 export const InvertedToggleSwitch: React.FC<InvertedToggleSwitchProps> = ({
   checked,
   onChange,
@@ -27,13 +27,13 @@ export const InvertedToggleSwitch: React.FC<InvertedToggleSwitchProps> = ({
   >
     <span
       aria-hidden="true"
-      className={`w-[48px] h-[28px] rounded-full p-0.5 flex items-center border transition-colors duration-[240ms] ${
-        checked ? 'bg-ink border-ink' : 'bg-surface-inset border-edge-bright'
+      className={`w-[48px] h-[28px] rounded-full p-[3px] flex items-center transition-colors duration-[240ms] ${
+        checked ? 'bg-ink' : 'bg-ink/20'
       }`}
     >
       <span
         className={`w-[22px] h-[22px] rounded-full transition-[translate,background-color] duration-[240ms] ${
-          checked ? 'bg-on-ink translate-x-5' : 'bg-ink-faint translate-x-0'
+          checked ? 'bg-on-ink translate-x-5' : 'bg-ink translate-x-0'
         }`}
         style={{ transitionTimingFunction: 'var(--ease-spring-subtle)' }}
       />

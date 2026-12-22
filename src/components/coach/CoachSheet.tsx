@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowUp, ChevronDown } from 'lucide-react';
 import { CoachMark } from '@/components/coach/CoachMark';
 import { CoachTelemetryCard } from '@/components/coach/CoachTelemetryCard';
+import { Crest } from '@/components/strata/Ground';
 import { DayStrata } from '@/components/coach/DayStrata';
 import { useCoachConversation } from '@/components/coach/useCoachConversation';
 import { useAnimatedNumber } from '@/components/ui/useAnimatedNumber';
@@ -19,7 +20,7 @@ export interface CoachSheetProps {
   onNavigate: (dest: BuddyDestination) => void;
 }
 
-/** Slides Coach up over whatever tab is open, and away again (docs/design.md §10). */
+/** Slides Coach up over whatever tab is open, and away again (docs/design.md). */
 export const CoachSheet: React.FC<CoachSheetProps> = ({ onNavigate }) => {
   const open = useCoachStore((s) => s.open);
   const present = useExitPresence(open);
@@ -125,8 +126,7 @@ export const CoachPanel: React.FC<{
         <div className="px-5 pb-3">
           <div
             data-testid="coach-remaining"
-            className="text-[clamp(56px,20vw,84px)] leading-[0.92] font-extrabold tracking-[-0.025em] nums"
-            style={{ fontStretch: '118%' }}
+            className="mf-hero nums text-[clamp(56px,20vw,84px)]"
           >
             {Math.abs(remaining).toLocaleString('en-US')}
           </div>
@@ -137,17 +137,18 @@ export const CoachPanel: React.FC<{
         <DayStrata layers={layers} targetKcal={liveSnapshot.calorieTarget} />
       </div>
 
-      <div className="flex-1 min-h-0 bg-deep flex flex-col">
-        <header className="shrink-0 flex items-center gap-2.5 pl-5 pr-3 pt-3 pb-1">
+      <div className="relative flex-1 min-h-0 bg-deep flex flex-col">
+        {!keyboardInset && <Crest tone="deep" seed={5.3} height={14} />}
+        <header className="shrink-0 flex items-center gap-2.5 px-5 pt-3 pb-1">
           <CoachMark className="w-6 h-6" />
-          <h2 className="mf-display-title text-[22px] leading-7 flex-1">Coach</h2>
+          <h2 className="mf-bed-title flex-1">Coach</h2>
           <button
             type="button"
             onClick={closeCoach}
             aria-label="Close Coach"
-            className="mf-press w-11 h-11 rounded-full flex items-center justify-center text-ink cursor-pointer"
+            className="mf-press mf-chip mf-chip-icon"
           >
-            <ChevronDown className="w-6 h-6" />
+            <ChevronDown className="w-5 h-5" />
           </button>
         </header>
 
@@ -209,7 +210,7 @@ export const CoachPanel: React.FC<{
                 type="button"
                 disabled={thinking}
                 onClick={() => ask(prompt)}
-                className="mf-press shrink-0 h-11 px-4 rounded-full bg-surface-2 hover:bg-surface-3 text-[14px] font-semibold text-ink whitespace-nowrap cursor-pointer disabled:opacity-60"
+                className="mf-press mf-chip shrink-0 h-11 disabled:opacity-60"
               >
                 {prompt}
               </button>
@@ -230,13 +231,13 @@ export const CoachPanel: React.FC<{
               placeholder="Ask or change your plan"
               autoComplete="off"
               enterKeyHint="send"
-              className="flex-1 min-w-0 h-[52px] px-4 rounded-[14px] bg-surface-1 text-[16px] text-ink placeholder:text-ink-faint"
+              className="mf-field flex-1 min-w-0 !h-[52px]"
             />
             <button
               type="submit"
               disabled={thinking || !input.trim()}
               aria-label="Send to Coach"
-              className="mf-press w-[52px] h-[52px] rounded-[14px] bg-ink text-on-ink flex items-center justify-center shrink-0 cursor-pointer disabled:bg-surface-2 disabled:text-ink-faint"
+              className="mf-press mf-btn-white w-[52px] h-[52px] flex items-center justify-center shrink-0"
             >
               <ArrowUp className="w-6 h-6 stroke-[2.4]" />
             </button>
@@ -270,26 +271,22 @@ const CoachMessageRow: React.FC<{
       <p className="text-[16px] leading-[1.45] text-ink whitespace-pre-line break-words">{msg.text}</p>
 
       {msg.changes && msg.changes.length > 0 && (
-        <div className="rounded-[20px] bg-surface-1 p-4 space-y-3.5">
-          <ul className={`grid gap-2.5 ${msg.changes.length > 1 ? 'grid-cols-2' : ''}`}>
+        <div className="border-l-4 border-carbs pl-4">
+          <ul className="space-y-3">
             {msg.changes.map((change, i) => (
-              <li key={i} className="min-w-0 rounded-[14px] bg-surface-2 px-3.5 py-3">
-                <div className="text-[13px] text-ink-dim break-words">{change.label}</div>
-                <div className="text-[17px] leading-snug font-semibold nums break-words">
+              <li key={i}>
+                <div className="text-[15px] text-ink-dim break-words">{change.label}</div>
+                <div className="text-[24px] leading-tight font-bold tracking-[-0.02em] nums break-words">
                   {msg.undone ? change.before : change.after}
                 </div>
-                <div className="text-[13px] text-ink-dim nums break-words">
+                <div className="text-[15px] text-ink-dim nums break-words">
                   {msg.undone ? 'Change undone' : `was ${change.before}`}
                 </div>
               </li>
             ))}
           </ul>
           {msg.undoSnapshot && !msg.undone && (
-            <button
-              type="button"
-              onClick={onUndo}
-              className="mf-press w-full h-12 rounded-[14px] bg-surface-2 hover:bg-surface-3 text-[16px] font-semibold text-ink cursor-pointer"
-            >
+            <button type="button" onClick={onUndo} className="mf-press mf-chip h-11 mt-3.5">
               Undo
             </button>
           )}
@@ -302,7 +299,7 @@ const CoachMessageRow: React.FC<{
         <button
           type="button"
           onClick={() => onNavigate(msg.destination!)}
-          className="mf-press h-11 px-4 rounded-[14px] bg-ink text-on-ink text-[15px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+          className="mf-press mf-btn-white h-11 px-4 text-[15px] inline-flex items-center gap-2"
         >
           Open {BUDDY_DESTINATIONS[msg.destination].label}
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -316,7 +313,7 @@ const CoachMessageRow: React.FC<{
             type="button"
             onClick={onRetry}
             disabled={busy}
-            className="mf-press h-11 px-4 rounded-full bg-surface-2 hover:bg-surface-3 font-semibold text-ink shrink-0 cursor-pointer disabled:opacity-60"
+            className="mf-press mf-chip h-11 shrink-0 disabled:opacity-60"
           >
             Try again
           </button>

@@ -1,6 +1,6 @@
 import React from 'react';
 
-/** Coach's mark: a solid layer with the next one dotted above it (docs/design.md §10). */
+/** Coach's mark: a solid layer with the next one dotted above it (docs/design.md). */
 export const CoachMark: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className={`shrink-0 ${className}`}>
     <path

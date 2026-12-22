@@ -105,10 +105,10 @@ describe('dashboardConfig, CustomizeDashboardScreen, and real historical TDEE sp
     const customHtml = renderToStaticMarkup(
       React.createElement(CustomizeDashboardScreen, { onBack: () => {} })
     );
-    expect(customHtml).toContain('>Customize dashboard</h1>');
-    expect(customHtml).toContain('Primary Focus');
-    expect(customHtml).toContain('Insights &amp; Analytics');
-    expect(customHtml).toContain('Nutrition');
+    expect(customHtml).toContain('>Change Today</h1>');
+    expect(customHtml).toContain('This week');
+    expect(customHtml).toContain('Your numbers');
+    expect(customHtml).toContain('Food numbers');
 
     const defaultHub = renderToStaticMarkup(
       React.createElement(HubScreen, {
@@ -118,9 +118,9 @@ describe('dashboardConfig, CustomizeDashboardScreen, and real historical TDEE sp
         onOpenCustomize: () => {},
       })
     );
-    expect(defaultHub).toContain('7-Day Steps');
-    expect(defaultHub).toContain('Closer Look at Your Macros');
-    expect(defaultHub).toContain('Tape Measurements');
+    expect(defaultHub).toContain('>Steps<');
+    expect(defaultHub).toContain('>Macro split<');
+    expect(defaultHub).toContain('>Measurements<');
 
     const cur = useAppStore.getState().userDoc!;
     useAppStore.getState().saveUserDocument({
@@ -141,6 +141,6 @@ describe('dashboardConfig, CustomizeDashboardScreen, and real historical TDEE sp
         onOpenCustomize: () => {},
       })
     );
-    expect(hiddenHub).not.toContain('7-Day Steps');
+    expect(hiddenHub).not.toContain('>Steps<');
   });
 });

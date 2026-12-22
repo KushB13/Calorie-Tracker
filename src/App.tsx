@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AuthGate } from '@/components/AuthGate';
 import { OnboardingWizard } from '@/components/onboarding/OnboardingWizard';
 import { AppShell } from '@/components/layout/AppShell';
+import { scrollToTop, useScreenScroll } from '@/components/layout/useScreenScroll';
 import { QuickActionDock, type QuickActionType } from '@/components/layout/QuickActionDock';
 import { HubScreen } from '@/components/hub/HubScreen';
 import { CustomizeDashboardScreen } from '@/components/hub/CustomizeDashboardScreen';
@@ -152,6 +153,7 @@ export const App: React.FC = () => {
   }, [activeTab]);
 
   const screenKey = drillInView !== 'none' ? `drill_${drillInView}` : `tab_${activeTab}`;
+  useScreenScroll(screenKey);
 
   return (
     <AppErrorBoundary>
@@ -181,6 +183,11 @@ export const App: React.FC = () => {
         ) : (
           <AppShell
             onQuickAction={handleQuickAction}
+            onSelectTab={(tab) => {
+              if (drillInView === 'none' && tab === activeTab) scrollToTop();
+              setDrillInView('none');
+              setActiveTab(tab);
+            }}
             hideSearchPillBar={drillInView !== 'none'}
             showStrategyBadge={checkInDue}
           >

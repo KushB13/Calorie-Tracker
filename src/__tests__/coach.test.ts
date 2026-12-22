@@ -85,7 +85,7 @@ describe('day layers', () => {
       { key: 'quick_add-calories', channel: 'calories', kcal: 200, topKcal: 200 },
     ]);
     expect(buildStrataLayers(day({ quickAdds: [quick], dayQuickEstimateKcal: 1800 }))).toEqual([
-      { key: 'estimate', channel: 'calories', kcal: 1800, topKcal: 1800 },
+      { key: 'estimate-calories', channel: 'calories', kcal: 1800, topKcal: 1800 },
     ]);
     expect(buildStrataLayers(day({ meals: [meal({ calories: NaN, proteinG: -5 })] }))).toEqual([]);
     expect(buildStrataLayers(undefined)).toEqual([]);

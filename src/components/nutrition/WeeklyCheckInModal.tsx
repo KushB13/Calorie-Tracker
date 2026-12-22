@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Check, Pause, ShieldCheck } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
-import { MacroRing } from '@/components/ui/MacroRing';
+import { CoachNote } from '@/components/strata/Notes';
+import { Row, Rows } from '@/components/strata/Rows';
+import { StrataStream } from '@/components/strata/StrataStream';
+import { MacroKey, TARGET_BANDS, targetDay } from '@/components/strata/WeekPlan';
 import { useAppStore } from '@/store/useAppStore';
 import { generateWeeklyCheckIn } from '@/lib/adaptiveEngine';
 import { computeWeeklyMuscleVolume } from '@/lib/fitnessEngine';
@@ -99,121 +101,80 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
 
   if (!proposal || !userDoc) return null;
 
+  const next = proposal.newMacroTargets;
+  const change = proposal.deltaCalories;
+
   return (
     <BottomSheetModal
       open={open}
       onClose={onClose}
-      title="Weekly Check-In"
-      subtitle={`Adherence-Neutral Review • ${proposal.date}`}
+      title="Check-in"
+      subtitle={`Based on ${proposal.loggedDaysCount} days of food and ${proposal.weighInDaysCount} weigh-ins`}
     >
-      <div className="space-y-4">
-        <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-surface-1 border border-hairline">
-          <MacroRing
-            value={proposal.confidenceScore}
-            target={100}
-            size={96}
-            strokeWidth={7}
-            color="var(--color-trend)"
-            label="confidence"
-            showRemaining={false}
+      <div>
+        <div className="mf-hero nums text-[60px]">{next.calories.toLocaleString('en-US')}</div>
+        <p className="mt-2 text-[16px] text-ink-dim nums">
+          calories a day,{' '}
+          {change === 0 ? 'the same as now' : `${Math.abs(change)} ${change > 0 ? 'more' : 'less'} than now`}
+        </p>
+
+        <div className="-mx-5 mt-5">
+          <StrataStream
+            label="Targets now and next"
+            bands={TARGET_BANDS}
+            days={[
+              targetDay('now', 'Now', 'Now', proposal.previousMacroTargets),
+              targetDay('next', 'Next', 'Next', next),
+            ]}
+            height={150}
           />
-          <div className="space-y-1 flex-1 min-w-0">
-            <div className="text-[14px] font-semibold text-ink">Adaptive Expenditure Update</div>
-            <p className="text-[12px] text-ink-dim leading-relaxed">{proposal.rationale}</p>
-            <div className="text-[12px] nums text-ink-faint">
-              {proposal.loggedDaysCount} intake days • {proposal.weighInDaysCount} weigh-ins
-            </div>
-          </div>
+        </div>
+        <div className="mt-3">
+          <MacroKey />
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <div className="p-3 rounded-xl bg-surface-1 border border-hairline">
-            <div className="text-[12px] text-ink-dim mb-1">Expenditure</div>
-            <div className="flex items-center gap-1.5 nums flex-wrap">
-              <span className="text-[13px] text-ink-dim">{proposal.previousTDEE}</span>
-              <ArrowRight className="w-3 h-3 text-ink-faint" />
-              <span className="text-[16px] font-bold text-expenditure">{proposal.newTDEE} kcal</span>
-            </div>
-          </div>
-          <div className="p-3 rounded-xl bg-surface-1 border border-hairline">
-            <div className="text-[12px] text-ink-dim mb-1">Daily Target</div>
-            <div className="flex items-center gap-1.5 nums">
-              <span className="text-[16px] font-bold text-calories">
-                {proposal.deltaCalories >= 0 ? '+' : ''}
-                {proposal.deltaCalories} kcal
-              </span>
-              <span className="text-[12px] text-ink-dim">
-                ({proposal.newMacroTargets.calories})
-              </span>
-            </div>
-          </div>
+        <div className="mt-7">
+          <CoachNote title={brief ? `Next week: ${brief.nextWeekFocus}` : 'Reading your week'} loading={briefLoading}>
+            {brief?.apiError && (
+              <AiErrorBanner
+                compact
+                message={brief.apiError}
+                onRetry={() => setBriefRetryTick((t) => t + 1)}
+                retrying={briefLoading}
+              />
+            )}
+            <p className="text-[15px] text-ink-soft leading-[1.45]">{brief?.narrative ?? proposal.rationale}</p>
+          </CoachNote>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
-          {[
-            { label: 'Protein', prev: proposal.previousMacroTargets.proteinG, next: proposal.newMacroTargets.proteinG, color: 'var(--color-protein)' },
-            { label: 'Fat', prev: proposal.previousMacroTargets.fatG, next: proposal.newMacroTargets.fatG, color: 'var(--color-fat)' },
-            { label: 'Carbs', prev: proposal.previousMacroTargets.carbsG, next: proposal.newMacroTargets.carbsG, color: 'var(--color-carbs)' },
-          ].map((m) => (
-            <div key={m.label} className="p-3 rounded-xl bg-surface-1 border border-hairline text-center">
-              <div className="text-[12px] text-ink-dim">{m.label}</div>
-              <div className="text-[15px] font-bold nums mt-0.5" style={{ color: m.color }}>
-                {m.next}g
-              </div>
-              <div className="text-[12px] nums text-ink-faint">
-                {m.next - m.prev >= 0 ? '+' : ''}
-                {m.next - m.prev}g
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Executive Brief (deterministic numbers untouched) */}
-        <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-2.5">
-          <div className="type-micro-label text-trend">Executive Brief</div>
-          {briefLoading && !brief ? (
-            <div className="space-y-1.5 animate-pulse">
-              <div className="h-3 rounded bg-surface-2 w-full" />
-              <div className="h-3 rounded bg-surface-2 w-4/5" />
-            </div>
-          ) : brief ? (
-            <>
-              {brief.apiError && (
-                <AiErrorBanner
-                  compact
-                  message={brief.apiError}
-                  onRetry={() => setBriefRetryTick((t) => t + 1)}
-                  retrying={briefLoading}
-                />
-              )}
-              <p className="text-[12.5px] text-ink-soft leading-relaxed">{brief.narrative}</p>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-canvas-alt border border-hairline text-[12px] text-ink">
-                <span className="w-1.5 h-1.5 rounded-full bg-carbs" />
-                <span>Next week: {brief.nextWeekFocus}</span>
-              </div>
-            </>
-          ) : null}
-        </div>
-
+        <Rows className="mt-5">
+          <Row
+            title="Daily burn"
+            detail={`Was ${proposal.previousTDEE.toLocaleString('en-US')}`}
+            value={proposal.newTDEE.toLocaleString('en-US')}
+          />
+          <Row
+            title="How sure this is"
+            detail="More food logs and weigh-ins make it surer"
+            value={`${proposal.confidenceScore}%`}
+          />
+        </Rows>
         {proposal.safetyFloorClamped && (
-          <div className="p-3 rounded-xl bg-info text-ink flex items-center gap-2 text-[12px]">
-            <ShieldCheck className="w-4 h-4 shrink-0" />
-            <span>
-              Calorie floor protected at {proposal.newMacroTargets.safetyFloorKcal} kcal/day.
-            </span>
-          </div>
+          <p className="mt-2 text-[14px] text-ink-dim nums">
+            Held at your lowest safe target, {next.safetyFloorKcal} calories.
+          </p>
         )}
 
-        <div className="grid grid-cols-2 gap-2.5 pt-1">
+        <div className="mt-6 grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => {
               saveCheckIn({ ...proposal, status: 'held' }, false);
               onClose();
             }}
-            className="h-11 rounded-xl bg-surface-2 hover:bg-surface-3 text-ink font-medium text-[13.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="mf-press mf-chip px-2 h-[52px] !rounded-[14px] !text-[15px]"
           >
-            <Pause className="w-4 h-4" /> Hold
+            Keep current
           </button>
           <button
             type="button"
@@ -221,9 +182,9 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
               saveCheckIn({ ...proposal, status: 'accepted' }, true);
               onClose();
             }}
-            className="h-11 mf-btn-white text-[13.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="h-[52px] mf-btn-white text-[15px] cursor-pointer"
           >
-            <Check className="w-4 h-4 stroke-[2.5]" /> Accept
+            Use new targets
           </button>
         </div>
       </div>

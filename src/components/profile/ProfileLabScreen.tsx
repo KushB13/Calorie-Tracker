@@ -1,21 +1,10 @@
 import React, { useState } from 'react';
-import {
-  Camera,
-  Check,
-  ChevronLeft,
-  Download,
-  Dumbbell,
-  LogOut,
-  Plus,
-  RefreshCw,
-  Scale,
-  ShieldCheck,
-  Sliders,
-  Target,
-  User,
-  X,
-} from 'lucide-react';
+import { Check, LogOut, X } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import { DetailHeader } from '@/components/layout/ScreenHeader';
+import { GOAL_OPTIONS } from '@/components/strategy/GoalEditorModal';
+import { Ground } from '@/components/strata/Ground';
+import { Row, Rows } from '@/components/strata/Rows';
 import { InvertedToggleSwitch } from '@/components/ui/InvertedToggleSwitch';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { performSignOut } from '@/components/AuthGate';
@@ -53,19 +42,11 @@ export interface ProfileLabScreenProps {
 
 type ProfileSection = 'goals' | 'preferences' | 'training' | 'data';
 
-const GOAL_OPTIONS: { id: PrimaryGoal; label: string }[] = [
-  { id: 'fat_loss', label: 'Lose Weight' },
-  { id: 'maintenance', label: 'Maintain' },
-  { id: 'muscle_gain', label: 'Gain Weight' },
-  { id: 'body_recomp', label: 'Body Recomp' },
-  { id: 'athletic', label: 'Athletic' },
-];
-
 const DIET_OPTIONS: { id: DietaryPattern; label: string }[] = [
-  { id: 'vegetarian_dairy', label: 'Lacto-Veg (Dairy OK)' },
+  { id: 'vegetarian_dairy', label: 'Vegetarian with dairy' },
   { id: 'vegan', label: 'Vegan' },
   { id: 'pescatarian', label: 'Pescatarian' },
-  { id: 'omnivore', label: 'Omnivore' },
+  { id: 'omnivore', label: 'Everything' },
   { id: 'custom', label: 'Custom' },
 ];
 
@@ -85,6 +66,44 @@ const FEATURED_MICRO_KEYS = [
   'folate',
   'choline',
 ];
+
+/** One option out of a few. Picked ones fill with ink. */
+const Choice: React.FC<{ label: string; active: boolean; onClick: () => void }> = ({
+  label,
+  active,
+  onClick,
+}) => (
+  <button type="button" aria-pressed={active} onClick={onClick} className="mf-press mf-chip">
+    {label}
+  </button>
+);
+
+const Field: React.FC<{
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  type?: 'number' | 'text';
+  step?: number;
+  /** Token class of the macro this field sets */
+  color?: string;
+}> = ({ id, label, value, onChange, type = 'number', step, color }) => (
+  <div>
+    <label htmlFor={id} className="flex items-center gap-1.5 mb-1.5 text-[14px] text-ink-dim whitespace-nowrap">
+      {color && <span className={`w-2.5 h-2.5 rounded-[3px] ${color}`} aria-hidden="true" />}
+      {label}
+    </label>
+    <input
+      id={id}
+      type={type}
+      inputMode={type === 'number' ? 'numeric' : undefined}
+      step={step}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={`mf-field w-full ${type === 'number' ? 'nums' : ''}`}
+    />
+  </div>
+);
 
 export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
   onBack,
@@ -208,8 +227,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         return d;
       },
       floorCapped
-        ? `Saved (protected at ${safetyFloorKcal} kcal floor)`
-        : 'Goals & macro targets saved'
+        ? `Saved, raised to the safe minimum of ${safetyFloorKcal} calories`
+        : 'Changes saved'
     );
   };
 
@@ -227,7 +246,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         d.activePlan.weeklyRatePctBW = rateMap[goal];
         return d;
       },
-      `Goal updated to ${GOAL_OPTIONS.find((g) => g.id === goal)?.label}`
+      `Goal set to ${GOAL_OPTIONS.find((g) => g.id === goal)?.label.toLowerCase()}`
     );
   };
 
@@ -240,7 +259,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         d.activePlan.splitDays = built.splitDays;
         return d;
       },
-      `Split switched to ${built.splitName}`
+      `Plan switched to ${built.splitName}`
     );
   };
 
@@ -253,7 +272,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
           : [...d.priorityMicronutrients, key];
         return d;
       },
-      'Pinned micronutrients updated'
+      'Nutrients updated'
     );
   };
 
@@ -267,7 +286,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         d.profile.allergies = Array.from(new Set([...d.profile.allergies, trimmed]));
         return d;
       },
-      `Added exclusion: ${trimmed}`
+      `${trimmed} added`
     );
   };
 
@@ -277,7 +296,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         d.profile.allergies = d.profile.allergies.filter((a) => a !== item);
         return d;
       },
-      `Removed exclusion: ${item}`
+      `${item} removed`
     );
   };
 
@@ -353,7 +372,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
         getEstimatedDemoStorageBytes() + safeDataUrl.length > 4_200_000
       ) {
         setPhotoError(
-          'Local demo storage is nearly full. Export your JSON backup or remove older photos before adding another.'
+          'This device is nearly out of room for photos. Download your data, then sign in to keep adding.'
         );
         return;
       }
@@ -384,672 +403,453 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
     .sort((a, b) => b.date.localeCompare(a.date))[0];
 
   const shortcutMeta: { key: keyof ShortcutsConfig; label: string }[] = [
-    { key: 'showBarcode', label: 'Barcode' },
-    { key: 'showAiPhoto', label: 'AI Photo' },
-    { key: 'showAiText', label: 'AI Text' },
-    { key: 'showQuickAdd', label: 'Quick Add' },
+    { key: 'showBarcode', label: 'Scan barcode' },
+    { key: 'showAiPhoto', label: 'Photo of a meal' },
+    { key: 'showAiText', label: 'Describe a meal' },
+    { key: 'showQuickAdd', label: 'Quick add' },
     { key: 'showWorkout', label: 'Workout' },
-    { key: 'showCardio', label: 'Cardio' },
-    { key: 'showWeight', label: 'Weigh-In' },
+    { key: 'showCardio', label: 'Cardio and steps' },
+    { key: 'showWeight', label: 'Weigh in' },
   ];
 
+  const normSplit = userDoc.activePlan.splitName
+    .replace(/\s*\(deload week\)\s*/i, '')
+    .toLowerCase()
+    .trim();
+  const splitOptions: { key: 'upper_lower' | 'ppl' | 'full_body'; days: number; label: string; active: boolean }[] = [
+    {
+      key: 'upper_lower',
+      days: 4,
+      label: 'Upper and lower, 4 days',
+      active:
+        ['upper / lower', 'upper/lower', 'upper / lower (4d)'].includes(normSplit) ||
+        normSplit.startsWith('upper/lower 4') ||
+        normSplit.startsWith('upper / lower 4'),
+    },
+    {
+      key: 'ppl',
+      days: 5,
+      label: 'Push, pull, legs, 5 days',
+      active:
+        ['push / pull / legs', 'push pull legs', 'ppl'].includes(normSplit) ||
+        normSplit.startsWith('push/pull/legs'),
+    },
+    {
+      key: 'full_body',
+      days: 3,
+      label: 'Full body, 3 days',
+      active: ['full body', 'full-body'].includes(normSplit) || normSplit.startsWith('full body 3'),
+    },
+  ];
+
+  const saveStepGoal = () => {
+    const steps = Math.max(1000, Math.min(40000, parseInt(stepGoalDraft, 10) || 8000));
+    patchUserDoc(
+      (d) => {
+        d.expenditureModifiers.baselineSteps = steps;
+        return d;
+      },
+      `Step goal set to ${steps.toLocaleString()}`
+    );
+  };
+
+  const toggleCycling = () =>
+    patchUserDoc(
+      (d) => {
+        setCalorieCycling(
+          d,
+          d.activePlan.calorieCyclingEnabled
+            ? null
+            : { trainingDeltaKcal: 150, restDeltaKcal: -150 }
+        );
+        return d;
+      },
+      'Training-day calories updated'
+    );
+
   return (
-    <div className="min-h-dvh flex flex-col bg-deep">
-      {/* Sticky Top Header */}
-      <header className="sticky top-0 z-20 bg-canvas/95 backdrop-blur-md border-b border-hairline px-4 h-16 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back"
-          className="w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink cursor-pointer transition-colors"
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-        <h1 className="mf-display-title text-[20px]">Profile</h1>
+    <div className="min-h-dvh flex flex-col bg-canvas">
+      <DetailHeader title="Profile" onBack={() => onBack?.()} backLabel="Back">
         <button
           type="button"
           onClick={() => void performSignOut()}
-          aria-label="Sign Out"
-          className="w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink-soft hover:text-ink cursor-pointer transition-colors"
+          aria-label="Sign out"
+          className="mf-press mf-chip mf-chip-icon"
         >
           <LogOut className="w-4 h-4" />
         </button>
-      </header>
+      </DetailHeader>
 
-      {/* Saved Confirmation Toast */}
       {savedToast && (
-        <div className="fixed top-18 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-full bg-carbs text-on-ink text-[12.5px] font-semibold shadow-xl inline-flex items-center gap-1.5">
-          <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-          <span>{savedToast}</span>
+        <div
+          role="status"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100%-32px)] px-4 h-11 rounded-full bg-ink text-on-ink text-[15px] font-semibold inline-flex items-center gap-2 mf-card-enter"
+        >
+          <Check className="w-4 h-4 shrink-0 stroke-[2.5]" aria-hidden="true" />
+          <span className="truncate">{savedToast}</span>
         </div>
       )}
 
-      {/* Upper Identity Banner */}
-      <div className="bg-canvas px-4 pt-4 pb-4 space-y-3 border-b border-hairline">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-12 h-12 rounded-full bg-surface-2 border border-edge-strong flex items-center justify-center text-ink font-bold text-[18px] shrink-0">
-            {(userDoc.profile.displayName || 'A').charAt(0).toUpperCase()}
-          </div>
-          <div className="min-w-0">
-            <div className="text-[18px] font-bold text-ink truncate">
-              {userDoc.profile.displayName}
-            </div>
-            <div className="text-[13px] text-ink-dim truncate">{userDoc.profile.email}</div>
-            <div className="text-[12.5px] nums text-ink-dim mt-0.5">
-              {formatWeight(userDoc.profile.currentWeightKg, unitSystem)} •{' '}
-              {formatHeight(userDoc.profile.heightCm, unitSystem)} • {userDoc.profile.age}y
-            </div>
-          </div>
+      <div className="px-5 pt-5 pb-9">
+        <p className="mf-hero text-[40px] max-[359px]:text-[34px] break-words">
+          {userDoc.profile.displayName}
+        </p>
+        <p className="mt-2.5 text-[16px] text-ink-dim nums">
+          {formatWeight(userDoc.profile.currentWeightKg, unitSystem)},{' '}
+          {formatHeight(userDoc.profile.heightCm, unitSystem)}, {userDoc.profile.age} years old
+        </p>
+        <p className="mt-0.5 text-[15px] text-ink-dim truncate">{userDoc.profile.email}</p>
+        <div className="mt-6">
+          <SegmentedControl<ProfileSection>
+            fullWidth
+            size="sm"
+            value={section}
+            onChange={setSection}
+            options={[
+              { value: 'goals', label: 'Goals' },
+              { value: 'preferences', label: 'App' },
+              { value: 'training', label: 'Training' },
+              { value: 'data', label: 'Data' },
+            ]}
+          />
         </div>
-
-        {/* Section Switcher */}
-        <SegmentedControl<ProfileSection>
-          fullWidth
-          size="sm"
-          value={section}
-          onChange={setSection}
-          options={[
-            { value: 'goals', label: 'Goals' },
-            { value: 'preferences', label: 'Prefs' },
-            { value: 'training', label: 'Training' },
-            { value: 'data', label: 'Data' },
-          ]}
-        />
       </div>
 
-      {/* Main Editable Content */}
-      <div className="p-4 space-y-4 pb-24">
-        {/* ================================================================= */}
-        {/* TAB 1: GOALS, TARGETS & BIOMETRICS                                */}
-        {/* ================================================================= */}
-        {section === 'goals' && (
-          <>
-            {/* Primary Goal Selector */}
-            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
-              <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-                <Target className="w-4 h-4 text-calories" />
-                <span>Primary Goal</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {GOAL_OPTIONS.map((g) => {
-                  const active = userDoc.activePlan.goal === g.id;
-                  return (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => handleSelectGoal(g.id)}
-                      className={`h-10 px-3 rounded-xl text-[12.5px] font-medium border text-left cursor-pointer transition-colors ${
-                        active
-                          ? 'bg-ink text-on-ink border-ink font-semibold'
-                          : 'bg-surface-inset border-edge text-ink-soft hover:text-ink'
-                      }`}
-                    >
-                      {g.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="pt-2 border-t border-hairline space-y-3">
-                <div>
-                  <div className="text-[12px] text-ink-dim mb-1.5">Coaching Mode</div>
-                  <SegmentedControl<ProgramMode>
-                    fullWidth
-                    size="sm"
-                    value={userDoc.programMode}
-                    onChange={updateProgramMode}
-                    options={[
-                      { value: 'coached', label: 'Coached' },
-                      { value: 'collaborative', label: 'Collaborative' },
-                      { value: 'manual', label: 'Manual' },
-                    ]}
-                  />
-                </div>
-
-                <div>
-                  <div className="text-[12px] text-ink-dim mb-1.5">Weekly Check-In Day</div>
-                  <div className="grid grid-cols-7 gap-1">
-                    {CHECKIN_DAYS.map((day) => {
-                      const active =
-                        userDoc.activePlan.checkInDay.toLowerCase() === day.toLowerCase();
-                      return (
-                        <button
-                          key={day}
-                          type="button"
-                          onClick={() =>
-                            patchUserDoc(
-                              (d) => {
-                                d.activePlan.checkInDay = day;
-                                return d;
-                              },
-                              `Check-in day set to ${day}`
-                            )
-                          }
-                          className={`py-1.5 min-h-[36px] rounded-full text-[13px] font-medium text-center cursor-pointer ${
-                            active
-                              ? 'bg-ink text-on-ink font-semibold'
-                              : 'bg-surface-inset text-ink-dim hover:text-ink'
-                          }`}
-                        >
-                          {day.slice(0, 3)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-1">
-                  <div>
-                    <div className="text-[13px] font-medium text-ink">Calorie Cycling</div>
-                    <div className="text-[12px] text-ink-dim">
-                      {userDoc.activePlan.calorieCyclingEnabled
-                        ? '+150 kcal training / -150 kcal rest'
-                        : 'Even daily calorie distribution'}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      patchUserDoc(
-                        (d) => {
-                          setCalorieCycling(
-                            d,
-                            d.activePlan.calorieCyclingEnabled
-                              ? null
-                              : { trainingDeltaKcal: 150, restDeltaKcal: -150 }
-                          );
-                          return d;
-                        },
-                        'Calorie cycling updated'
-                      )
-                    }
-                    className={`px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-semibold cursor-pointer ${
-                      userDoc.activePlan.calorieCyclingEnabled
-                        ? 'bg-ink text-on-ink'
-                        : 'bg-surface-2 text-ink-dim'
-                    }`}
-                  >
-                    {userDoc.activePlan.calorieCyclingEnabled ? 'Shifted' : 'Even'}
-                  </button>
-                </div>
-              </div>
+      {section === 'goals' && (
+        <>
+          <Ground tone="surface-2" seed={1.3} title="Your goal">
+            <div className="flex flex-wrap gap-2">
+              {GOAL_OPTIONS.map((g) => (
+                <Choice
+                  key={g.id}
+                  label={g.label}
+                  active={userDoc.activePlan.goal === g.id}
+                  onClick={() => handleSelectGoal(g.id)}
+                />
+              ))}
             </div>
+            <h3 className="mt-7 mb-2.5 text-[16px] font-semibold text-ink">Who sets the targets</h3>
+            <SegmentedControl<ProgramMode>
+              fullWidth
+              size="sm"
+              value={userDoc.programMode}
+              onChange={updateProgramMode}
+              options={[
+                { value: 'coached', label: 'Coach' },
+                { value: 'collaborative', label: 'Together' },
+                { value: 'manual', label: 'Me' },
+              ]}
+            />
+            <h3 className="mt-7 mb-2.5 text-[16px] font-semibold text-ink">Check-in day</h3>
+            <div className="grid grid-cols-7 gap-1.5">
+              {CHECKIN_DAYS.map((day) => (
+                <button
+                  key={day}
+                  type="button"
+                  aria-label={day}
+                  aria-pressed={userDoc.activePlan.checkInDay.toLowerCase() === day.toLowerCase()}
+                  onClick={() =>
+                    patchUserDoc(
+                      (d) => {
+                        d.activePlan.checkInDay = day;
+                        return d;
+                      },
+                      `Check-in day set to ${day}`
+                    )
+                  }
+                  className="mf-press mf-chip px-0 justify-center h-11 text-[14px]"
+                >
+                  {day.slice(0, 2)}
+                </button>
+              ))}
+            </div>
+            <Rows className="mt-4">
+              <Row
+                title="More food on training days"
+                detail={
+                  userDoc.activePlan.calorieCyclingEnabled
+                    ? '150 calories more when you train, 150 less when you rest'
+                    : 'Same calories every day'
+                }
+                action={
+                  <InvertedToggleSwitch
+                    checked={userDoc.activePlan.calorieCyclingEnabled}
+                    label="More food on training days"
+                    onChange={toggleCycling}
+                  />
+                }
+              />
+            </Rows>
+          </Ground>
 
-            {/* Direct Identity, Goal Weight & Macro Editor */}
-            <form
-              onSubmit={handleSaveIdentityAndMacros}
-              className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3.5"
-            >
-              <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-                <User className="w-4 h-4 text-trend" />
-                <span>Profile &amp; Daily Macro Targets</span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
+          <Ground tone="canvas-alt" seed={3.9} last title="You and your targets">
+            <form onSubmit={handleSaveIdentityAndMacros} className="space-y-4">
+              <div className="grid grid-cols-3 gap-3">
                 <div className="col-span-2">
-                  <label htmlFor="profile-display-name" className="type-micro-label block mb-1">
-                    Display name
-                  </label>
-                  <input
-                    id="profile-display-name"
-                    type="text"
-                    value={nameDraft}
-                    onChange={(e) => setNameDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge text-[13px] text-ink"
-                  />
+                  <Field id="profile-display-name" label="Name" type="text" value={nameDraft} onChange={setNameDraft} />
                 </div>
-                <div>
-                  <label htmlFor="profile-age" className="type-micro-label block mb-1">
-                    AGE
-                  </label>
-                  <input
-                    id="profile-age"
-                    type="number"
-                    value={ageDraft}
-                    onChange={(e) => setAgeDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge nums text-[13px] text-ink"
-                  />
-                </div>
+                <Field id="profile-age" label="Age" value={ageDraft} onChange={setAgeDraft} />
               </div>
-
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="profile-goal-weight" className="type-micro-label block mb-1">
+                  <label htmlFor="profile-goal-weight" className="block mb-1.5 text-[14px] text-ink-dim">
                     Goal weight ({wtUnit})
                   </label>
                   <input
                     id="profile-goal-weight"
                     type="number"
+                    inputMode="decimal"
                     step="0.1"
                     placeholder="Optional"
                     value={goalWeightDraft}
                     onChange={(e) => setGoalWeightDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge nums text-[13px] text-ink"
+                    className="mf-field w-full nums"
                   />
                 </div>
-                <div>
-                  <label htmlFor="profile-calories" className="type-micro-label block mb-1">
-                    Calories (kcal)
-                  </label>
-                  <input
-                    id="profile-calories"
-                    type="number"
-                    value={calDraft}
-                    onChange={(e) => setCalDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge nums text-[13px] text-calories font-semibold"
-                  />
-                </div>
+                <Field id="profile-calories" label="Calories a day" value={calDraft} onChange={setCalDraft} />
               </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label htmlFor="profile-protein" className="type-micro-label block mb-1 text-protein">
-                    Protein (g)
-                  </label>
-                  <input
-                    id="profile-protein"
-                    type="number"
-                    value={protDraft}
-                    onChange={(e) => setProtDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge nums text-[13px] text-ink"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="profile-carbs" className="type-micro-label block mb-1 text-carbs">
-                    Carbs (g)
-                  </label>
-                  <input
-                    id="profile-carbs"
-                    type="number"
-                    value={carbDraft}
-                    onChange={(e) => setCarbDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge nums text-[13px] text-ink"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="profile-fat" className="type-micro-label block mb-1 text-fat">
-                    Fat (g)
-                  </label>
-                  <input
-                    id="profile-fat"
-                    type="number"
-                    value={fatDraft}
-                    onChange={(e) => setFatDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge nums text-[13px] text-ink"
-                  />
-                </div>
+              <div className="grid grid-cols-3 gap-3">
+                <Field id="profile-protein" label="Protein (g)" color="bg-protein" value={protDraft} onChange={setProtDraft} />
+                <Field id="profile-fat" label="Fat (g)" color="bg-fat" value={fatDraft} onChange={setFatDraft} />
+                <Field id="profile-carbs" label="Carbs (g)" color="bg-carbs" value={carbDraft} onChange={setCarbDraft} />
               </div>
-
-              <button
-                type="submit"
-                className="w-full h-10 mf-btn-white text-[13px] cursor-pointer"
-              >
-                Save Goals &amp; Macros
+              <button type="submit" className="mf-press mf-btn-white w-full h-[52px]">
+                Save changes
               </button>
             </form>
-          </>
-        )}
+          </Ground>
+        </>
+      )}
 
-        {/* ================================================================= */}
-        {/* TAB 2: DIETARY, LIFESTYLE & MICRONUTRIENT PREFERENCES             */}
-        {/* ================================================================= */}
-        {section === 'preferences' && (
-          <>
-            {/* Units & Cycle Tracking */}
-            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-4">
-              <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-                <Sliders className="w-4 h-4 text-calories" />
-                <span>Units &amp; App Preferences</span>
-              </div>
-
-              <div>
-                <div className="text-[12px] text-ink-dim mb-1.5">Measurement Units</div>
-                <SegmentedControl<UnitSystem>
-                  fullWidth
-                  size="sm"
-                  value={unitSystem}
-                  onChange={updateUnitSystem}
-                  options={[
-                    { value: 'imperial', label: 'Imperial (lb, ft)' },
-                    { value: 'metric', label: 'Metric (kg, cm)' },
-                  ]}
+      {section === 'preferences' && (
+        <>
+          <Ground tone="surface-2" seed={2.1} title="App">
+            <SegmentedControl<UnitSystem>
+              fullWidth
+              size="sm"
+              value={unitSystem}
+              onChange={updateUnitSystem}
+              options={[
+                { value: 'imperial', label: 'Pounds and feet' },
+                { value: 'metric', label: 'Kilos and cm' },
+              ]}
+            />
+            <Rows className="mt-4">
+              <Row
+                title="Cycle tracking"
+                detail="Adds an optional tag to each day"
+                action={
+                  <InvertedToggleSwitch
+                    checked={userDoc.cycleTrackingEnabled}
+                    label="Cycle tracking"
+                    onChange={() => toggleCycleTracking(!userDoc.cycleTrackingEnabled)}
+                  />
+                }
+              />
+            </Rows>
+            <h3 className="mt-5 text-[16px] font-semibold text-ink">Shortcuts under the plus button</h3>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {shortcutMeta.map((item) => (
+                <Choice
+                  key={item.key}
+                  label={item.label}
+                  active={userDoc.shortcutsConfig[item.key]}
+                  onClick={() =>
+                    updateShortcutsConfig({
+                      ...userDoc.shortcutsConfig,
+                      [item.key]: !userDoc.shortcutsConfig[item.key],
+                    })
+                  }
                 />
-              </div>
-
-              <div className="flex items-center justify-between pt-2 border-t border-hairline">
-                <div>
-                  <div className="text-[13px] font-medium text-ink">Cycle Phase Tagging</div>
-                  <div className="text-[12px] text-ink-dim">Optional neutral daily tags</div>
-                </div>
-                <InvertedToggleSwitch
-                  checked={userDoc.cycleTrackingEnabled}
-                  label="Cycle Phase Tagging"
-                  onChange={() => toggleCycleTracking(!userDoc.cycleTrackingEnabled)}
-                />
-              </div>
-
-              {/* Quick-Action Dock Shortcuts */}
-              <div className="pt-2 border-t border-hairline space-y-2">
-                <div className="text-[12px] text-ink-dim">Quick-Capture Dock Shortcuts</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {shortcutMeta.map((item) => {
-                    const enabled = userDoc.shortcutsConfig[item.key];
-                    return (
-                      <button
-                        key={item.key}
-                        type="button"
-                        onClick={() =>
-                          updateShortcutsConfig({
-                            ...userDoc.shortcutsConfig,
-                            [item.key]: !enabled,
-                          })
-                        }
-                        className={`px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium border cursor-pointer ${
-                          enabled
-                            ? 'bg-ink text-on-ink border-ink font-semibold'
-                            : 'bg-surface-inset border-edge text-ink-dim'
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              ))}
             </div>
+          </Ground>
 
-            {/* Dietary Guardrails & Allergies */}
-            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3.5">
-              <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-                <ShieldCheck className="w-4 h-4 text-carbs" />
-                <span>Dietary Guardrails &amp; Exclusions</span>
-              </div>
-
-              <div className="flex items-center justify-between p-3 rounded-xl bg-surface-inset border border-edge">
-                <div className="pr-2">
-                  <div className="text-[13px] font-medium text-ink">
-                    Strict No Meat, Fish, or Eggs
-                  </div>
-                  <div className="text-[12px] text-ink-dim">
-                    Dairy allowed • filters food search &amp; AI logs
-                  </div>
-                </div>
-                <InvertedToggleSwitch
-                  checked={userDoc.profile.strictNoMeatFishEggs}
-                  label="Strict No Meat, Fish, or Eggs"
-                  onChange={() =>
+          <Ground tone="surface-1" seed={3.6} title="What you eat">
+            <div className="flex flex-wrap gap-2">
+              {DIET_OPTIONS.map((opt) => (
+                <Choice
+                  key={opt.id}
+                  label={opt.label}
+                  active={userDoc.profile.dietaryPattern === opt.id}
+                  onClick={() =>
                     patchUserDoc(
                       (d) => {
-                        d.profile.strictNoMeatFishEggs = !d.profile.strictNoMeatFishEggs;
+                        d.profile.dietaryPattern = opt.id;
                         return d;
                       },
-                      'Dietary guardrail updated'
+                      `Diet set to ${opt.label.toLowerCase()}`
                     )
                   }
                 />
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {DIET_OPTIONS.map((opt) => {
-                  const active = userDoc.profile.dietaryPattern === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() =>
-                        patchUserDoc(
-                          (d) => {
-                            d.profile.dietaryPattern = opt.id;
-                            return d;
-                          },
-                          `Diet set to ${opt.label}`
-                        )
-                      }
-                      className={`px-3 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium border cursor-pointer ${
-                        active
-                          ? 'bg-ink text-on-ink border-ink font-semibold'
-                          : 'bg-surface-inset border-edge text-ink-dim'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Allergies */}
-              <div className="space-y-2 pt-1">
-                <div className="text-[12px] text-ink-dim">Allergies &amp; Excluded Foods</div>
-                <form onSubmit={handleAddAllergy} className="flex gap-2">
-                  <input
-                    type="text"
-                    aria-label="Add allergy or excluded food"
-                    placeholder="Add allergy (e.g. Peanuts, Soy)..."
-                    value={allergyDraft}
-                    onChange={(e) => setAllergyDraft(e.target.value)}
-                    className="flex-1 h-9 px-3 rounded-xl bg-surface-inset border border-edge text-[12.5px] text-ink placeholder:text-ink-faint"
-                  />
-                  <button
-                    type="submit"
-                    className="h-9 px-3 rounded-xl bg-surface-2 hover:bg-surface-3 text-ink text-[13px] inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" /> Add
-                  </button>
-                </form>
-                {userDoc.profile.allergies.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {userDoc.profile.allergies.map((a) => (
-                      <span
-                        key={a}
-                        className="inline-flex items-center min-h-[36px] pl-3.5 pr-1 rounded-full bg-surface-inset border border-edge text-[13px] font-medium text-ink"
-                      >
-                        {a}
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveAllergy(a)}
-                          aria-label={`Remove ${a}`}
-                          className="w-9 h-9 rounded-full inline-flex items-center justify-center text-ink-dim hover:text-ink hover:bg-surface-3 cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Pinned Priority Micronutrients */}
-            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="text-[14px] font-semibold text-ink">Pinned Micronutrients</div>
-                <span className="text-[12px] nums text-calories">
-                  {userDoc.priorityMicronutrients.length} pinned
-                </span>
-              </div>
-              <p className="text-[12px] text-ink-dim">
-                Highlight key nutrients at the top of your 84-micronutrient lab view.
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {FEATURED_MICRO_KEYS.map((key) => {
-                  const def = MICRONUTRIENTS.find((m) => m.key === key);
-                  if (!def) return null;
-                  const pinned = userDoc.priorityMicronutrients.includes(key);
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => handleTogglePriorityMicro(key)}
-                      className={`px-3.5 py-1.5 min-h-[36px] rounded-full text-[13px] font-medium border cursor-pointer transition-colors ${
-                        pinned
-                          ? 'bg-ink text-on-ink border-ink font-semibold'
-                          : 'bg-surface-inset border-edge text-ink-dim hover:text-ink'
-                      }`}
-                    >
-                      {def.shortName}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* ================================================================= */}
-        {/* TAB 3: TRAINING SPLIT, STEPS & GYM PROFILES                       */}
-        {/* ================================================================= */}
-        {section === 'training' && (
-          <>
-            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
-              <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-                <Dumbbell className="w-4 h-4 text-trend" />
-                <span>Training Split &amp; Step Target</span>
-              </div>
-              <div className="text-[12px] text-ink-dim">
-                Active: <span className="text-ink font-medium">{userDoc.activePlan.splitName}</span>{' '}
-                ({userDoc.profile.weeklyLiftingDays} days/wk)
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {(() => {
-                  const normSplit = userDoc.activePlan.splitName
-                    .replace(/\s*\(deload week\)\s*/i, '')
-                    .toLowerCase()
-                    .trim();
-                  const isUpperLower =
-                    normSplit === 'upper / lower' ||
-                    normSplit === 'upper/lower' ||
-                    normSplit === 'upper / lower (4d)' ||
-                    normSplit.startsWith('upper/lower 4') ||
-                    normSplit.startsWith('upper / lower 4');
-                  const isPpl =
-                    normSplit === 'push / pull / legs' ||
-                    normSplit === 'push pull legs' ||
-                    normSplit === 'ppl' ||
-                    normSplit.startsWith('push/pull/legs');
-                  const isFullBody =
-                    normSplit === 'full body' ||
-                    normSplit === 'full-body' ||
-                    normSplit.startsWith('full body 3');
-                  return (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectSplit('upper_lower', 4)}
-                        className={`p-2.5 rounded-xl border text-[12px] font-medium cursor-pointer ${
-                          isUpperLower
-                            ? 'bg-ink text-on-ink border-ink font-semibold'
-                            : 'bg-surface-inset border-edge text-ink-soft'
-                        }`}
-                      >
-                        Upper / Lower (4d)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectSplit('ppl', 5)}
-                        className={`p-2.5 rounded-xl border text-[12px] font-medium cursor-pointer ${
-                          isPpl
-                            ? 'bg-ink text-on-ink border-ink font-semibold'
-                            : 'bg-surface-inset border-edge text-ink-soft'
-                        }`}
-                      >
-                        Push Pull Legs (5d)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectSplit('full_body', 3)}
-                        className={`p-2.5 rounded-xl border text-[12px] font-medium cursor-pointer ${
-                          isFullBody
-                            ? 'bg-ink text-on-ink border-ink font-semibold'
-                            : 'bg-surface-inset border-edge text-ink-soft'
-                        }`}
-                      >
-                        Full Body (3d)
-                      </button>
-                    </>
-                  );
-                })()}
-              </div>
-
-              <div className="pt-2 border-t border-hairline flex items-end gap-2">
-                <div className="flex-1">
-                  <label htmlFor="profile-step-goal" className="type-micro-label block mb-1">
-                    Daily step goal
-                  </label>
-                  <input
-                    id="profile-step-goal"
-                    type="number"
-                    step={500}
-                    value={stepGoalDraft}
-                    onChange={(e) => setStepGoalDraft(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-surface-inset border border-edge nums text-[13px] text-ink"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const steps = Math.max(1000, Math.min(40000, parseInt(stepGoalDraft, 10) || 8000));
-                    patchUserDoc(
-                      (d) => {
-                        d.expenditureModifiers.baselineSteps = steps;
-                        return d;
-                      },
-                      `Step goal set to ${steps.toLocaleString()}`
-                    );
-                  }}
-                  className="h-10 px-4 mf-btn-white text-[12.5px] cursor-pointer"
-                >
-                  Save
-                </button>
-              </div>
-            </div>
-
-            {/* Gym Profiles */}
-            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-2.5">
-              <div className="text-[14px] font-semibold text-ink">Gym Profiles</div>
-              {userDoc.gymProfiles.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => setActiveGymProfile(g.id)}
-                  className={`w-full p-3 rounded-xl border text-left flex items-center justify-between cursor-pointer ${
-                    g.id === userDoc.activeGymProfileId
-                      ? 'border-2 border-ink bg-surface-inset'
-                      : 'border-edge bg-canvas'
-                  }`}
-                >
-                  <div>
-                    <div className="text-[13.5px] font-medium text-ink">{g.name}</div>
-                    <div className="text-[12px] text-ink-dim">{g.equipment.length} gear items</div>
-                  </div>
-                  {g.id === userDoc.activeGymProfileId && (
-                    <span className="text-[12px] nums text-ink bg-surface-3 px-2 py-0.5 rounded-full">
-                      Active
-                    </span>
-                  )}
-                </button>
               ))}
             </div>
-          </>
-        )}
-
-        {/* ================================================================= */}
-        {/* TAB 4: MEASUREMENTS, PHOTOS, ACCOUNT & EXPORT                     */}
-        {/* ================================================================= */}
-        {section === 'data' && (
-          <>
-            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="text-[14px] font-semibold text-ink">Measurements &amp; Photos</div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={onOpenWeighIn}
-                    className="min-h-[36px] h-9 px-3.5 rounded-full bg-surface-2 text-[13px] text-ink inline-flex items-center gap-1.5 cursor-pointer"
+            <Rows className="mt-4">
+              <Row
+                title="No meat, fish or eggs"
+                detail="Hides them from food search and AI logging. Dairy stays."
+                action={
+                  <InvertedToggleSwitch
+                    checked={userDoc.profile.strictNoMeatFishEggs}
+                    label="No meat, fish or eggs"
+                    onChange={() =>
+                      patchUserDoc(
+                        (d) => {
+                          d.profile.strictNoMeatFishEggs = !d.profile.strictNoMeatFishEggs;
+                          return d;
+                        },
+                        'Food rule updated'
+                      )
+                    }
+                  />
+                }
+              />
+            </Rows>
+            <h3 className="mt-5 text-[16px] font-semibold text-ink">Allergies and foods to avoid</h3>
+            <form onSubmit={handleAddAllergy} className="mt-3 flex gap-2">
+              <input
+                type="text"
+                aria-label="Add allergy or excluded food"
+                placeholder="Peanuts, soy"
+                value={allergyDraft}
+                onChange={(e) => setAllergyDraft(e.target.value)}
+                className="mf-field flex-1 min-w-0"
+              />
+              <button type="submit" className="mf-press mf-chip h-12">
+                Add
+              </button>
+            </form>
+            {userDoc.profile.allergies.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {userDoc.profile.allergies.map((a) => (
+                  <span
+                    key={a}
+                    className="inline-flex items-center min-h-[40px] pl-4 pr-0.5 rounded-full bg-ink/10 text-[15px] font-semibold text-ink"
                   >
-                    <Scale className="w-3.5 h-3.5" /> Log
-                  </button>
-                  <label className="min-h-[36px] h-9 px-3.5 rounded-full bg-ink text-on-ink text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-                    <Camera className="w-3.5 h-3.5" /> Photo
+                    {a}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveAllergy(a)}
+                      aria-label={`Remove ${a}`}
+                      className="w-10 h-10 rounded-full inline-flex items-center justify-center text-ink-dim hover:text-ink cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </Ground>
+
+          <Ground
+            tone="deep"
+            seed={5.2}
+            last
+            title="Nutrients to watch"
+            subtitle="These come first in your vitamins and minerals"
+          >
+            <div className="flex flex-wrap gap-2">
+              {FEATURED_MICRO_KEYS.map((key) => {
+                const def = MICRONUTRIENTS.find((m) => m.key === key);
+                return def ? (
+                  <Choice
+                    key={key}
+                    label={def.shortName}
+                    active={userDoc.priorityMicronutrients.includes(key)}
+                    onClick={() => handleTogglePriorityMicro(key)}
+                  />
+                ) : null;
+              })}
+            </div>
+          </Ground>
+        </>
+      )}
+
+      {section === 'training' && (
+        <>
+          <Ground
+            tone="surface-2"
+            seed={2.8}
+            title="Training plan"
+            subtitle={`Now: ${userDoc.activePlan.splitName}, ${userDoc.profile.weeklyLiftingDays} days a week`}
+          >
+            <div className="flex flex-wrap gap-2">
+              {splitOptions.map((o) => (
+                <Choice
+                  key={o.key}
+                  label={o.label}
+                  active={o.active}
+                  onClick={() => handleSelectSplit(o.key, o.days)}
+                />
+              ))}
+            </div>
+            <div className="mt-7 flex items-end gap-2">
+              <div className="flex-1 min-w-0">
+                <Field
+                  id="profile-step-goal"
+                  label="Steps a day"
+                  value={stepGoalDraft}
+                  onChange={setStepGoalDraft}
+                  step={500}
+                />
+              </div>
+              <button type="button" onClick={saveStepGoal} className="mf-press mf-chip h-12">
+                Save steps
+              </button>
+            </div>
+          </Ground>
+          <Ground
+            tone="deep"
+            seed={4.7}
+            last
+            title="Where you train"
+            subtitle="Exercises are picked to fit the equipment"
+          >
+            <div className="flex flex-wrap gap-2">
+              {userDoc.gymProfiles.map((g) => (
+                <Choice
+                  key={g.id}
+                  label={g.name}
+                  active={g.id === userDoc.activeGymProfileId}
+                  onClick={() => setActiveGymProfile(g.id)}
+                />
+              ))}
+            </div>
+          </Ground>
+        </>
+      )}
+
+      {section === 'data' && (
+        <>
+          <Ground
+            tone="surface-2"
+            seed={1.6}
+            title="Body"
+            action={
+              <button type="button" onClick={onOpenWeighIn} className="mf-press mf-chip">
+                Weigh in
+              </button>
+            }
+          >
+            <Rows>
+              <Row
+                title="Waist"
+                value={
+                  latestMeas?.measurements?.waistCm
+                    ? formatMeasurement(latestMeas.measurements.waistCm, unitSystem)
+                    : 'Not measured'
+                }
+              />
+              <Row
+                title="Progress photos"
+                detail={
+                  photoBiometrics.length > 0
+                    ? `${photoBiometrics.length} saved`
+                    : 'Add one now, compare in a month'
+                }
+                action={
+                  <label className="mf-press mf-chip cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
+                    Add photo
                     <input
                       type="file"
                       accept="image/*"
@@ -1058,81 +858,40 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                       className="sr-only"
                     />
                   </label>
-                </div>
+                }
+              />
+            </Rows>
+            {photoError && (
+              <p role="alert" className="mt-2 text-[15px] text-ink leading-snug">
+                {photoError}
+              </p>
+            )}
+            {photoBiometrics.length > 0 && (
+              <div className="mt-2 grid grid-cols-3 gap-1.5">
+                {photoBiometrics.map((b) => (
+                  <img
+                    key={b.date}
+                    src={b.progressPhotoRef}
+                    alt={`Progress ${b.date}`}
+                    className="w-full aspect-[3/4] object-cover rounded-[12px]"
+                  />
+                ))}
               </div>
-
-              {photoError && (
-                <div
-                  role="alert"
-                  className="p-3 rounded-xl bg-canvas-alt border border-edge text-[12.5px] text-ink-soft"
-                >
-                  {photoError}
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-2 text-[12px]">
-                <div className="p-2.5 rounded-xl bg-surface-inset">
-                  <div className="text-ink-dim">Waist</div>
-                  <div className="text-[15px] font-bold nums text-ink mt-0.5">
-                    {latestMeas?.measurements?.waistCm
-                      ? formatMeasurement(latestMeas.measurements.waistCm, unitSystem)
-                      : '—'}
-                  </div>
-                </div>
-                <div className="p-2.5 rounded-xl bg-surface-inset">
-                  <div className="text-ink-dim">Custom Foods / Ex</div>
-                  <div className="text-[15px] font-bold nums text-ink mt-0.5">
-                    {Object.keys(customFoods).length} / {Object.keys(customExercises).length}
-                  </div>
-                </div>
-              </div>
-
-              {photoBiometrics.length > 0 && (
-                <div className="grid grid-cols-3 gap-2">
-                  {photoBiometrics.map((b) => (
-                    <img
-                      key={b.date}
-                      src={b.progressPhotoRef}
-                      alt={`Progress ${b.date}`}
-                      className="w-full h-24 object-cover rounded-xl border border-edge"
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="p-4 rounded-2xl bg-surface-1 border border-hairline space-y-3">
-              <div className="text-[15px] font-semibold text-ink">Account &amp; Setup</div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={onRerunOnboarding}
-                  className="h-10 rounded-xl bg-surface-2 hover:bg-surface-3 border border-edge text-ink text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Re-Run Setup</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExportJson}
-                  className="h-10 rounded-xl bg-surface-2 hover:bg-surface-3 border border-edge text-ink text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Export JSON</span>
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => void performSignOut()}
-                className="w-full h-10 rounded-xl bg-canvas-alt hover:bg-surface-2 border border-edge text-ink-soft hover:text-ink text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Sign Out of Account</span>
-              </button>
-            </div>
-          </>
-        )}
-      </div>
+            )}
+          </Ground>
+          <Ground tone="deep" seed={4.1} last title="Account">
+            <Rows>
+              <Row
+                title="Your own foods and exercises"
+                value={`${Object.keys(customFoods).length + Object.keys(customExercises).length}`}
+              />
+              <Row title="Do the setup again" detail="Your logs stay" onClick={onRerunOnboarding} />
+              <Row title="Download your data" detail="One file with everything you logged" onClick={handleExportJson} />
+              <Row title="Sign out" onClick={() => void performSignOut()} />
+            </Rows>
+          </Ground>
+        </>
+      )}
     </div>
   );
 };

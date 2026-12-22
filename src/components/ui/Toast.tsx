@@ -24,7 +24,7 @@ export const Toast: React.FC<{ aboveSearchBar?: boolean }> = ({ aboveSearchBar =
       {toast && (
         <div
           key={toast.id}
-          className="mf-bubble-in max-w-full rounded-full bg-ink text-on-ink pl-3 pr-4 py-2.5 text-[14px] font-semibold flex items-center gap-2"
+          className="mf-bubble-in max-w-full rounded-full bg-surface-3 text-ink pl-3 pr-4 py-2.5 text-[14px] font-semibold flex items-center gap-2"
         >
           <Check className="w-4 h-4 stroke-[2.8] shrink-0" aria-hidden="true" />
           <span className="truncate">{toast.text}</span>

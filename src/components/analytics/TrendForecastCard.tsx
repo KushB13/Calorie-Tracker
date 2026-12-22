@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
-import { ObsidianOptionIcon } from '@/components/ui/ObsidianIcons';
+import { CoachNote } from '@/components/strata/Notes';
+import { Row, Rows } from '@/components/strata/Rows';
 import { useAppStore } from '@/store/useAppStore';
 import { computeAdaptiveTDEE, computeEmaWeightSeries } from '@/lib/adaptiveEngine';
 import {
@@ -96,37 +96,16 @@ export const TrendForecastCard: React.FC = () => {
     };
   }, [forecastSig, selectedDate]);
 
-  const riskColor =
-    forecast?.plateauRisk === 'Elevated'
-      ? 'var(--color-trend)'
-      : forecast?.plateauRisk === 'Watch'
-        ? 'var(--color-fat)'
-        : 'var(--color-carbs)';
-
-  const riskPct =
-    forecast?.plateauRisk === 'Elevated' ? 85 : forecast?.plateauRisk === 'Watch' ? 55 : 22;
+  const stallChance =
+    forecast?.plateauRisk === 'Elevated' ? 'High' : forecast?.plateauRisk === 'Watch' ? 'Medium' : 'Low';
 
   return (
-    <section className="obsidian-card p-4 space-y-3.5 mf-card-enter">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <ObsidianOptionIcon name="trend_forecast" />
-          <h3 className="text-[16px] font-semibold text-ink leading-snug line-clamp-2 min-w-0">
-            {forecast ? forecast.headline : 'Projecting trend trajectory...'}
-          </h3>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => void loadForecast(true)}
-          disabled={loading}
-          aria-label="Refresh Trend Forecast"
-          className="mf-press w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge flex items-center justify-center text-ink-soft hover:text-ink cursor-pointer disabled:opacity-50 shrink-0"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-trend' : ''}`} />
-        </button>
-      </div>
-
+    <CoachNote
+      title={forecast ? forecast.headline : 'Looking at where you are heading'}
+      loading={loading}
+      onRefresh={() => void loadForecast(true)}
+      refreshLabel="Refresh forecast"
+    >
       {forecast && (
         <>
           {forecast.apiError && (
@@ -137,49 +116,14 @@ export const TrendForecastCard: React.FC = () => {
               retrying={loading}
             />
           )}
-
-          {/* 2-Column Visual Stat Strip */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="p-3 rounded-xl bg-canvas-alt border border-hairline space-y-1">
-              <div className="text-[12px] text-ink-dim font-medium">Goal ETA</div>
-              <div className="text-[16px] nums font-bold text-ink truncate">
-                {forecast.etaLabel}
-              </div>
-              <div className="h-1.5 rounded-full bg-surface-inset overflow-hidden pt-0">
-                <div
-                  className="h-full rounded-full bg-calories mf-bar-grow"
-                  style={{ width: `${Math.max(20, Math.min(100, trendStats.confidenceScore))}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="p-3 rounded-xl bg-canvas-alt border border-hairline space-y-1">
-              <div className="text-[12px] text-ink-dim font-medium">Plateau Risk</div>
-              <div
-                className="text-[16px] nums font-bold"
-                style={{ color: riskColor }}
-              >
-                {forecast.plateauRisk}
-              </div>
-              <div className="h-1.5 rounded-full bg-surface-inset overflow-hidden">
-                <div
-                  className="h-full rounded-full mf-bar-grow transition-all duration-300"
-                  style={{ width: `${riskPct}%`, backgroundColor: riskColor }}
-                />
-              </div>
-            </div>
-          </div>
-
-          <p className="text-[14px] text-ink-soft leading-relaxed">{forecast.forecastNote}</p>
-
-          <div className="px-3.5 py-2.5 rounded-xl bg-canvas-alt border border-hairline flex items-center gap-2.5">
-            <span className="w-2 h-2 rounded-full bg-trend shrink-0" aria-hidden="true" />
-            <span className="text-[13.5px] font-medium text-ink leading-snug">
-              {forecast.recommendation}
-            </span>
-          </div>
+          <p className="text-[15px] text-ink-soft leading-[1.45]">{forecast.forecastNote}</p>
+          <Rows>
+            <Row title="Reaching your goal" value={forecast.etaLabel} />
+            <Row title="Chance of stalling" value={stallChance} />
+          </Rows>
+          <p className="text-[15px] font-semibold text-ink leading-snug">{forecast.recommendation}</p>
         </>
       )}
-    </section>
+    </CoachNote>
   );
 };

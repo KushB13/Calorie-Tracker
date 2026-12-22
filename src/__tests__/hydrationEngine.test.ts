@@ -125,7 +125,7 @@ describe('hydrationEngine and HydrationCard', () => {
 
   it('renders HydrationCard in imperial (fl oz) and metric (ml) without hardcoded +250ml in imperial', () => {
     const imperialHtml = renderToStaticMarkup(React.createElement(HydrationCard));
-    expect(imperialHtml).toContain('Daily Hydration');
+    expect(imperialHtml).toContain('aria-label="Water"');
     expect(imperialHtml).toContain('fl oz');
     expect(imperialHtml).toContain('+8 fl oz');
     expect(imperialHtml).not.toContain('+250ml');

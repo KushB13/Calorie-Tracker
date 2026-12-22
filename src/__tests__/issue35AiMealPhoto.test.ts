@@ -259,7 +259,7 @@ describe('Issue #35 AI Meal Photo redesign & state fixes', () => {
     expect(edited.photoThumbnailUrl).toBe(thumb);
   });
 
-  it('renders cohesive AI Photo Meal card in NutritionScreen and AI Scan Details in MealEditModal', () => {
+  it('renders cohesive AI Photo Meal card in NutritionScreen and the photo details in MealEditModal', () => {
     const selectedDate = useAppStore.getState().selectedDate;
     const thumb = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
     const entries = mapPhotoItemsToMealEntries({
@@ -276,7 +276,7 @@ describe('Issue #35 AI Meal Photo redesign & state fixes', () => {
     const nutritionHtml = renderToStaticMarkup(React.createElement(NutritionScreen, {}));
     expect(nutritionHtml).toContain('Paneer &amp; Basmati Power Bowl');
     expect(nutritionHtml).toContain('Estimated portions from dinner photo.');
-    expect(nutritionHtml).toContain('84/100');
+    expect(nutritionHtml).toContain('food score 84');
     expect(nutritionHtml).toContain('Edit Paneer Tikka');
     expect(nutritionHtml).toContain('Edit Basmati Rice');
 
@@ -288,8 +288,8 @@ describe('Issue #35 AI Meal Photo redesign & state fixes', () => {
         onClose: () => {},
       })
     );
-    expect(editWithAiHtml).toContain('AI Scan Details');
-    expect(editWithAiHtml).toContain('84/100');
+    expect(editWithAiHtml).toContain('What the photo showed');
+    expect(editWithAiHtml).toContain('84 of 100');
 
     const editPlainHtml = renderToStaticMarkup(
       React.createElement(MealEditModal, {
@@ -305,7 +305,7 @@ describe('Issue #35 AI Meal Photo redesign & state fixes', () => {
         onClose: () => {},
       })
     );
-    expect(editPlainHtml).not.toContain('AI Scan Details');
+    expect(editPlainHtml).not.toContain('What the photo showed');
   });
 
   it('keeps Photo tab accessibility, mode init, and code invariants intact', () => {
@@ -317,7 +317,8 @@ describe('Issue #35 AI Meal Photo redesign & state fixes', () => {
         onClose: () => {},
       })
     );
-    expect(labelSheetHtml).toContain('Label Scan');
+    expect(labelSheetHtml).toMatch(/aria-pressed="true"[^>]*>A label</);
+    expect(labelSheetHtml).toMatch(/aria-pressed="false"[^>]*>A meal</);
     expect(labelSheetHtml).toContain('sr-only');
     expect(labelSheetHtml).not.toContain('🥣');
 

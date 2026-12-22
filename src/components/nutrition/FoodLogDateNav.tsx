@@ -1,27 +1,22 @@
 import React, { useMemo } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useAppStore } from '@/store/useAppStore';
+import { StrataStream } from '@/components/strata/StrataStream';
+import { FOOD_BANDS, buildDayStream } from '@/components/strata/dayStream';
 import { getTargetMacrosForDate } from '@/lib/adaptiveEngine';
+import { useAppStore } from '@/store/useAppStore';
 import {
   addDaysToLocalKey,
-  formatDayNumber,
   formatRelativeDayLabel,
   getDayOfWeekIndex,
-  getMondayWeekKeys,
-  parseLocalDateKey,
+  getLocalDateWindow,
   toLocalDateKey,
 } from '@/utils/date';
 
-const PILL_W = 44;
-const PILL_H = 58;
-const RING = 3;
-
 /**
- * Food Log date stepper (`< Today >`) and 7-day oval pill strip (docs/design.md §8 FOOD LOG).
- * Both change the app's shared `selectedDate`, which the Food Log and Food Logger sheet use.
- * Future days can't be selected.
+ * Which day the food log shows: its name with a step either way, and its week as one run of
+ * layers. Both change the shared `selectedDate`. Days to come aren't shown.
  */
-export const FoodLogDateNav: React.FC = () => {
+export const FoodLogDateNav: React.FC<{ summary: string }> = ({ summary }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
   const selectedDate = useAppStore((s) => s.selectedDate);
   const setSelectedDate = useAppStore((s) => s.setSelectedDate);
@@ -29,123 +24,64 @@ export const FoodLogDateNav: React.FC = () => {
   const workouts = useAppStore((s) => s.workouts);
 
   const todayKey = toLocalDateKey();
-  const canGoForward = selectedDate < todayKey;
-  const weekKeys = useMemo(() => getMondayWeekKeys(selectedDate), [selectedDate]);
-
-  const progressByDate = useMemo(() => {
-    const out: Record<string, number> = {};
-    for (const dateKey of weekKeys) {
-      const isTrainingDay =
-        userDoc.activePlan.splitDays.some((d) => d.dayOfWeek === getDayOfWeekIndex(dateKey)) ||
-        Object.values(workouts).some((w) => w.date === dateKey);
-      const target = getTargetMacrosForDate(userDoc, isTrainingDay).calories;
-      const consumed = dailyLogs[dateKey]?.dailyTotals.calories ?? 0;
-      out[dateKey] = Math.min(1, Math.max(0, consumed / Math.max(1, target)));
-    }
-    return out;
-  }, [weekKeys, userDoc, workouts, dailyLogs]);
-
-  const stepButton =
-    'mf-press w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink cursor-pointer disabled:opacity-35 disabled:cursor-default';
+  const weekEnd = addDaysToLocalKey(selectedDate, 6) < todayKey ? selectedDate : todayKey;
+  const week = useMemo(
+    () =>
+      buildDayStream(
+        getLocalDateWindow(weekEnd, 7),
+        dailyLogs,
+        (key) => {
+          const training =
+            userDoc.activePlan.splitDays.some((d) => d.dayOfWeek === getDayOfWeekIndex(key)) ||
+            Object.values(workouts).some((w) => w.date === key);
+          return getTargetMacrosForDate(userDoc, training).calories;
+        }
+      ),
+    [weekEnd, dailyLogs, userDoc, workouts]
+  );
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-center gap-2">
-        <button
-          type="button"
-          aria-label="Previous day"
-          onClick={() => setSelectedDate(addDaysToLocalKey(selectedDate, -1))}
-          className={stepButton}
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-        <span
-          aria-live="polite"
-          data-testid="food-log-date"
-          className="min-w-[120px] text-center text-[15px] font-semibold text-ink nums"
-        >
-          {formatRelativeDayLabel(selectedDate, todayKey)}
-        </span>
-        <button
-          type="button"
-          aria-label="Next day"
-          disabled={!canGoForward}
-          onClick={() => setSelectedDate(addDaysToLocalKey(selectedDate, 1))}
-          className={stepButton}
-        >
-          <ChevronRight className="w-5 h-5" />
-        </button>
+    <div>
+      <div className="px-5 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div
+            aria-live="polite"
+            data-testid="food-log-date"
+            className="mf-hero nums text-[40px] max-[359px]:text-[32px] whitespace-nowrap"
+          >
+            {formatRelativeDayLabel(selectedDate, todayKey)}
+          </div>
+          <p className="mt-2 text-[16px] text-ink-dim nums">{summary}</p>
+        </div>
+        <div className="flex gap-2 shrink-0">
+          <button
+            type="button"
+            aria-label="Previous day"
+            onClick={() => setSelectedDate(addDaysToLocalKey(selectedDate, -1))}
+            className="mf-press mf-chip mf-chip-icon"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next day"
+            disabled={selectedDate >= todayKey}
+            onClick={() => setSelectedDate(addDaysToLocalKey(selectedDate, 1))}
+            className="mf-press mf-chip mf-chip-icon disabled:opacity-35 disabled:cursor-default"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
       </div>
-
-      <div role="group" aria-label="Week" className="flex items-start justify-between">
-        {weekKeys.map((dateKey) => {
-          const active = dateKey === selectedDate;
-          const isFuture = dateKey > todayKey;
-          const pct = Math.round((progressByDate[dateKey] ?? 0) * 100);
-          const dayLetter = parseLocalDateKey(dateKey)
-            .toLocaleDateString('en-US', { weekday: 'narrow' });
-          const fullLabel = parseLocalDateKey(dateKey).toLocaleDateString('en-US', {
-            weekday: 'long',
-            month: 'long',
-            day: 'numeric',
-          });
-          return (
-            <div key={dateKey} className="flex flex-col items-center gap-1.5">
-              <button
-                type="button"
-                disabled={isFuture}
-                aria-pressed={active}
-                aria-label={`${fullLabel}, ${pct}% of calorie target`}
-                onClick={() => setSelectedDate(dateKey)}
-                className="mf-press relative flex flex-col items-center justify-center cursor-pointer disabled:cursor-default disabled:opacity-40"
-                style={{ width: PILL_W, height: PILL_H }}
-              >
-                <svg
-                  aria-hidden="true"
-                  className="absolute inset-0"
-                  width={PILL_W}
-                  height={PILL_H}
-                  viewBox={`0 0 ${PILL_W} ${PILL_H}`}
-                >
-                  <rect
-                    x={RING / 2}
-                    y={RING / 2}
-                    width={PILL_W - RING}
-                    height={PILL_H - RING}
-                    rx={(PILL_W - RING) / 2}
-                    fill={active ? 'var(--color-surface-2)' : 'transparent'}
-                    stroke="var(--color-surface-2)"
-                    strokeWidth={RING}
-                  />
-                  {pct > 0 && (
-                    <rect
-                      x={RING / 2}
-                      y={RING / 2}
-                      width={PILL_W - RING}
-                      height={PILL_H - RING}
-                      rx={(PILL_W - RING) / 2}
-                      fill="none"
-                      stroke="var(--color-calories)"
-                      strokeWidth={RING}
-                      strokeLinecap="round"
-                      pathLength={100}
-                      strokeDasharray={`${pct} 100`}
-                      style={{ transition: 'stroke-dasharray var(--dur-data) var(--ease-data-flow)' }}
-                    />
-                  )}
-                </svg>
-                <span className="relative text-[12px] font-bold text-ink-dim">{dayLetter}</span>
-                <span className="relative text-[12px] font-bold text-ink nums">
-                  {formatDayNumber(dateKey)}
-                </span>
-              </button>
-              <span
-                aria-hidden="true"
-                className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-ink' : 'bg-transparent'}`}
-              />
-            </div>
-          );
-        })}
+      <div className="mt-4">
+        <StrataStream
+          label="Week"
+          bands={FOOD_BANDS}
+          days={week}
+          height={84}
+          selectedKey={selectedDate}
+          onSelect={setSelectedDate}
+        />
       </div>
     </div>
   );

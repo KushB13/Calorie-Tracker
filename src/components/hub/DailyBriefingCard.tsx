@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
-import { ObsidianOptionIcon } from '@/components/ui/ObsidianIcons';
+import { CoachNote } from '@/components/strata/Notes';
 import { useAppStore } from '@/store/useAppStore';
 import { buildLiveAppTelemetry } from '@/lib/omniCoachEngine';
 import {
@@ -96,88 +95,14 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = () => {
     };
   }, [userDoc.uid, selectedDate]);
 
-  const macroBars = [
-    {
-      label: 'Cal',
-      val: Math.round(live.totals.calories),
-      target: Math.max(1, Math.round(live.targetMacros.calories)),
-      unit: '',
-      color: 'var(--color-calories)',
-    },
-    {
-      label: 'Pro',
-      val: Math.round(live.totals.proteinG),
-      target: Math.max(1, Math.round(live.targetMacros.proteinG)),
-      unit: 'g',
-      color: 'var(--color-protein)',
-    },
-    {
-      label: 'Fat',
-      val: Math.round(live.totals.fatG),
-      target: Math.max(1, Math.round(live.targetMacros.fatG)),
-      unit: 'g',
-      color: 'var(--color-fat)',
-    },
-    {
-      label: 'Carb',
-      val: Math.round(live.totals.carbsG),
-      target: Math.max(1, Math.round(live.targetMacros.carbsG)),
-      unit: 'g',
-      color: 'var(--color-carbs)',
-    },
-  ];
-
   return (
-    <section className="obsidian-card p-4 space-y-3.5 mf-card-enter">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <ObsidianOptionIcon name="daily_overview" />
-          <h3 className="text-[16px] font-semibold text-ink leading-snug line-clamp-2 min-w-0">
-            {brief ? brief.headline : 'Synthesizing today’s overview...'}
-          </h3>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => void fetchBrief(true)}
-          disabled={loading}
-          aria-label="Refresh Daily Overview"
-          className="mf-press w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge flex items-center justify-center text-ink-soft hover:text-ink shrink-0 cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-trend' : ''}`} />
-        </button>
-      </div>
-
-      {/* 4-Channel Visual Macro Progress Strip */}
-      <div className="grid grid-cols-4 gap-2 pt-0.5">
-        {macroBars.map((m) => {
-          const pct = Math.min(100, Math.round((m.val / m.target) * 100));
-          return (
-            <div key={m.label} className="space-y-1.5">
-              <div className="flex items-baseline justify-between gap-1">
-                <span className="text-[12px] font-medium text-ink-dim">{m.label}</span>
-                <span className="text-[12px] nums font-semibold text-ink">
-                  {m.val}
-                  {m.unit}
-                </span>
-              </div>
-              <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
-                <div
-                  className="h-full rounded-full mf-bar-grow transition-all duration-300"
-                  style={{ width: `${Math.max(pct > 0 ? 6 : 0, pct)}%`, backgroundColor: m.color }}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {loading && !brief ? (
-        <div className="space-y-2 py-1 animate-pulse">
-          <div className="h-3.5 rounded-full bg-surface-2 w-full" />
-          <div className="h-3.5 rounded-full bg-surface-2 w-4/5" />
-        </div>
-      ) : brief ? (
+    <CoachNote
+      title={brief ? brief.headline : 'Reading your day so far'}
+      loading={loading}
+      onRefresh={() => void fetchBrief(true)}
+      refreshLabel="Refresh day summary"
+    >
+      {brief && (
         <>
           {brief.apiError && (
             <AiErrorBanner
@@ -187,16 +112,10 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = () => {
               retrying={loading}
             />
           )}
-          <p className="text-[14px] text-ink-soft leading-relaxed">{brief.insight}</p>
-
-          <div className="px-3.5 py-2.5 rounded-xl bg-canvas-alt border border-hairline flex items-center gap-2.5">
-            <span className="w-2 h-2 rounded-full bg-carbs shrink-0" aria-hidden="true" />
-            <span className="text-[13.5px] font-medium text-ink leading-snug">
-              {brief.focusAction}
-            </span>
-          </div>
+          <p className="text-[15px] text-ink-soft leading-[1.45]">{brief.insight}</p>
+          <p className="text-[15px] font-semibold text-ink leading-snug">{brief.focusAction}</p>
         </>
-      ) : null}
-    </section>
+      )}
+    </CoachNote>
   );
 };

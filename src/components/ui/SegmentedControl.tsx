@@ -68,7 +68,7 @@ export function SegmentedControl<T extends string>({
       ref={listRef}
       role="tablist"
       className={[
-        'relative inline-flex items-center p-1 rounded-full bg-surface-inset border border-edge',
+        'relative inline-flex items-center p-1 rounded-full bg-shade/35',
         fullWidth ? 'w-full' : '',
         className,
       ]
@@ -78,7 +78,7 @@ export function SegmentedControl<T extends string>({
       {showSlidingThumb && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-ink shadow-sm transition-[transform,width] duration-[220ms]"
+          className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-ink transition-[transform,width] duration-[220ms]"
           style={{
             transform: `translate3d(${thumb.left}px, 0, 0)`,
             width: thumb.width,
@@ -103,11 +103,11 @@ export function SegmentedControl<T extends string>({
             className={[
               'relative z-10 flex items-center justify-center gap-1 rounded-full font-medium transition-colors duration-[180ms] cursor-pointer whitespace-nowrap min-h-[36px]',
               fullWidth ? 'flex-1' : '',
-              size === 'sm' ? 'px-3 py-1.5 text-[13px]' : 'px-4 py-2 text-[13px]',
+              size === 'sm' ? 'px-3 py-1.5 text-[14px]' : 'px-4 py-2 text-[14px]',
               active
                 ? showSlidingThumb
                   ? 'text-on-ink font-semibold'
-                  : 'bg-ink text-on-ink font-semibold shadow-sm'
+                  : 'bg-ink text-on-ink font-semibold'
                 : 'text-ink-dim hover:text-ink',
             ]
               .filter(Boolean)

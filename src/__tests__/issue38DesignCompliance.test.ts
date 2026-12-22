@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { InvertedToggleSwitch } from '@/components/ui/InvertedToggleSwitch';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
-import { MacroColumnsGrid } from '@/components/ui/MacroColumnsGrid';
+import { WeekPlan } from '@/components/strata/WeekPlan';
 import { CheckInCountdownHero } from '@/components/strategy/CheckInCountdownHero';
 import { NutritionStackedChart } from '@/components/analytics/NutritionStackedChart';
 
@@ -54,7 +54,9 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
       })
     );
     expect(offHtml).toContain('aria-checked="false"');
-    expect(offHtml).toContain('bg-ink-faint translate-x-0');
+    expect(offHtml).toContain('min-h-[36px]');
+    expect(offHtml).toContain('bg-ink/20');
+    expect(offHtml).toContain('bg-ink translate-x-0');
   });
 
   it('enforces min-h-[36px] on SegmentedControl in both sm and md sizes', () => {
@@ -87,9 +89,9 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
     expect(html).not.toContain('w-8');
   });
 
-  it('keeps MacroColumnsGrid labels compact and non-wrapping for 360px viewports', () => {
+  it('keeps the numbers in the week of targets short and on one line', () => {
     const html = renderToStaticMarkup(
-      React.createElement(MacroColumnsGrid, {
+      React.createElement(WeekPlan, {
         macroTargets: {
           calories: 2400,
           proteinG: 180,
@@ -100,11 +102,12 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
         splitDays: [],
       })
     );
-    expect(html).toContain('180P');
-    expect(html).toContain('75F');
-    expect(html).toContain('251C');
+    expect(html).toContain('>180g<');
+    expect(html).toContain('>75g<');
+    expect(html).toContain('>251g<');
+    expect(html).toContain('>2,400<');
+    expect(html.match(/>180g</g)).toHaveLength(7);
     expect(html).toContain('whitespace-nowrap');
-    expect(html).toContain('gap-1 ');
   });
 
   it('uses WCAG AA compliant dimmed ink on the light Check in circle', () => {
@@ -168,7 +171,7 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
     expect(foodLogger).not.toContain('grid-cols-5 gap-1.5');
     expect(foodLogger).toContain('recipeError');
     expect(foodLogger).toContain('quickLogToast');
-    expect(foodLogger).toContain('Create Custom Food');
+    expect(foodLogger).toContain('Add this food yourself');
     const earlyReturnIdx = foodLogger.indexOf('if (!open || !userDoc) return null;');
     expect(earlyReturnIdx).toBeGreaterThan(-1);
     expect(foodLogger.slice(earlyReturnIdx)).not.toMatch(
@@ -177,8 +180,8 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
 
     const nutritionScreen = readRel('components/nutrition/NutritionScreen.tsx');
     expect(nutritionScreen).toContain('setDayQuickEstimate(selectedDate, undefined)');
-    expect(nutritionScreen).toContain('FoodCategoryIllustration');
-    expect(nutritionScreen).toContain('{groupP}P');
+    expect(nutritionScreen).toContain('CoreSample');
+    expect(nutritionScreen).toContain('food score ${score.score}');
 
     const quickDock = readRel('components/layout/QuickActionDock.tsx');
     expect(quickDock).not.toContain('66 lacto-veg + USDA');
@@ -191,10 +194,9 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
     expect(strategy).toContain("ci.status === 'accepted'");
     expect(strategy).not.toContain('h-8 inline-flex items-center px-3');
 
-    const hub = readRel('components/hub/HubScreen.tsx');
-    expect(hub).toContain('bottom-[78%]');
-    expect(hub).toContain('secondaryDashed');
-    expect(hub).toContain('barsSharePrimaryScale');
+    const balance = readRel('components/hub/EnergyBalanceDetail.tsx');
+    expect(balance).toContain('secondaryDashed');
+    expect(balance).toContain('barsSharePrimaryScale');
 
     const plateCalc = readRel('components/fitness/PlateCalculatorModal.tsx');
     expect(plateCalc).toContain('min-w-[36px]');
@@ -208,6 +210,8 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
     expect(activeLogger).toContain('sticky top-0 z-20');
 
     const appShell = readRel('components/layout/AppShell.tsx');
-    expect(appShell).toContain('min-h-[36px] px-3 rounded-full hover:bg-surface-3');
+    expect(appShell).toMatch(/onClick={stopRestTimer} className="[^"]*mf-chip/);
+    const chip = readRel('index.css').match(/\.mf-chip \{[^}]*\}/)![0];
+    expect(Number(chip.match(/height: (\d+)px/)![1])).toBeGreaterThanOrEqual(36);
   });
 });

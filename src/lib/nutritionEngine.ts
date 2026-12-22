@@ -304,3 +304,11 @@ export function computeRecentAndFavoriteFoods(params: {
     recents: recents.slice(0, maxItems),
   };
 }
+
+/** The meal someone is most likely logging at this hour. Late at night counts as a snack. */
+export function mealSlotForHour(hour: number): MealEntry['mealSlot'] {
+  if (hour < 4) return 'snack';
+  if (hour < 11) return 'breakfast';
+  if (hour < 15) return 'lunch';
+  return hour < 21 ? 'dinner' : 'snack';
+}

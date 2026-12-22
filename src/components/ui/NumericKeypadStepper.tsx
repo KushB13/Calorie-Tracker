@@ -13,10 +13,7 @@ export interface NumericKeypadStepperProps {
   decimals?: number;
 }
 
-/**
- * Tactile weight/rep/serving stepper with - / + buttons and instant numeric entry.
- * Enforces tabular-nums so live stepping never causes horizontal layout jitter.
- */
+/** A number you can type or step with the round buttons on either side. */
 export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
   value,
   onChange,
@@ -45,26 +42,22 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={inputId} className="type-micro-label">
+        <label htmlFor={inputId} className="text-[14px] text-ink-dim">
           {label}
         </label>
       )}
       <div
-        className={`inline-flex items-center rounded-xl bg-surface-inset border border-edge overflow-hidden ${
-          compact ? 'h-9' : 'h-11'
-        }`}
+        className={`inline-flex items-center rounded-full bg-ink/10 p-1 ${compact ? 'h-11' : 'h-[52px]'}`}
       >
         <button
           type="button"
           onClick={() => onChange(clamp(value - step))}
           aria-label={`Decrease ${label || 'value'}`}
-          className={`${
-            compact ? 'w-9' : 'w-10'
-          } h-full flex items-center justify-center text-ink-dim hover:text-ink hover:bg-surface-2 active:bg-surface-3 transition-colors cursor-pointer shrink-0`}
+          className={`mf-press ${compact ? 'w-9' : 'w-11'} h-full rounded-full flex items-center justify-center bg-ink/12 text-ink hover:bg-ink/20 cursor-pointer shrink-0`}
         >
-          <Minus className="w-3.5 h-3.5" />
+          <Minus className="w-[18px] h-[18px]" />
         </button>
 
         <div className="flex items-center justify-center flex-1 min-w-0 px-1">
@@ -103,22 +96,20 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
                 setDraft(String(next));
               }
             }}
-            className={`w-full bg-transparent text-center nums font-semibold text-ink focus:outline-none focus:shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
-              compact ? 'text-[13px]' : 'text-[15px]'
+            className={`w-full bg-transparent text-center nums font-bold text-ink focus:outline-none focus:shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+              compact ? 'text-[15px]' : 'text-[18px]'
             }`}
           />
-          {unit && <span className="text-[12px] text-ink-dim pr-1.5 shrink-0">{unit}</span>}
+          {unit && <span className="text-[14px] text-ink-dim pr-2 shrink-0 max-[359px]:hidden">{unit}</span>}
         </div>
 
         <button
           type="button"
           onClick={() => onChange(clamp(value + step))}
           aria-label={`Increase ${label || 'value'}`}
-          className={`${
-            compact ? 'w-9' : 'w-10'
-          } h-full flex items-center justify-center text-ink-dim hover:text-ink hover:bg-surface-2 active:bg-surface-3 transition-colors cursor-pointer shrink-0`}
+          className={`mf-press ${compact ? 'w-9' : 'w-11'} h-full rounded-full flex items-center justify-center bg-ink/12 text-ink hover:bg-ink/20 cursor-pointer shrink-0`}
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-[18px] h-[18px]" />
         </button>
       </div>
     </div>

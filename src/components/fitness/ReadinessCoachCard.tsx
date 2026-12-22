@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, RefreshCw, RotateCcw } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
-import { ObsidianOptionIcon } from '@/components/ui/ObsidianIcons';
+import { CoachNote, LevelBar } from '@/components/strata/Notes';
 import { useAppStore } from '@/store/useAppStore';
 import { computeAdaptiveTDEE } from '@/lib/adaptiveEngine';
 import {
@@ -200,43 +200,15 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
     }
   };
 
-  const accent =
-    assessment?.status === 'deload'
-      ? 'var(--color-trend)'
-      : assessment?.status === 'push'
-        ? 'var(--color-carbs)'
-        : 'var(--color-calories)';
-
-  const statusLabel =
-    assessment?.status === 'deload'
-      ? 'Deload Ready'
-      : assessment?.status === 'push'
-        ? 'Push Overload'
-        : 'Steady Zone';
-
   const readinessScore = Math.max(0, Math.min(100, assessment?.readinessScore ?? 0));
 
   return (
-    <section className="obsidian-card p-4 space-y-3.5 mf-card-enter">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <ObsidianOptionIcon name="readiness" />
-          <h3 className="text-[16px] font-semibold text-ink leading-snug line-clamp-2 min-w-0">
-            {assessment ? assessment.headline : 'Evaluating recovery load...'}
-          </h3>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => void runAssessment(true)}
-          disabled={loading}
-          aria-label="Refresh Readiness Assessment"
-          className="mf-press w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge flex items-center justify-center text-ink-soft hover:text-ink cursor-pointer disabled:opacity-50 shrink-0"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-calories' : ''}`} />
-        </button>
-      </div>
-
+    <CoachNote
+      title={assessment ? assessment.headline : 'Checking how recovered you are'}
+      loading={loading}
+      onRefresh={() => void runAssessment(true)}
+      refreshLabel="Refresh recovery check"
+    >
       {assessment && (
         <>
           {assessment.apiError && (
@@ -247,35 +219,21 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
               retrying={loading}
             />
           )}
-
-          {/* Horizontal 0-100 Readiness Gauge Bar */}
-          <div className="p-3 rounded-xl bg-canvas-alt border border-hairline space-y-2">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[13.5px] font-semibold" style={{ color: accent }}>
-                {statusLabel}
-              </span>
-              <span className="text-[16px] nums font-bold text-ink">
-                {readinessScore}
-                <span className="text-[12px] font-normal text-ink-faint">/100</span>
-              </span>
+          <div>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[15px] font-semibold text-ink">Recovery</span>
+              <span className="text-[22px] font-extrabold nums text-ink">{readinessScore} of 100</span>
             </div>
-            <div className="h-2.5 rounded-full bg-surface-inset overflow-hidden">
-              <div
-                className="h-full rounded-full mf-bar-grow transition-all duration-300"
-                style={{ width: `${Math.max(6, readinessScore)}%`, backgroundColor: accent }}
-              />
-            </div>
-            <div className="flex items-center justify-between text-[12.5px] nums text-ink-dim">
-              <span>{metrics.weeklyHardSets} hard sets / 7d</span>
-              <span>
-                {assessment.deficitDepthKcal > 0
-                  ? `-${assessment.deficitDepthKcal} kcal/d`
-                  : 'Maintenance / Surplus'}
-              </span>
-            </div>
+            <LevelBar pct={readinessScore} color="strength" label="Recovery" className="mt-2 h-3" />
+            <p className="mt-2 text-[14px] text-ink-dim nums">
+              {metrics.weeklyHardSets} hard sets in 7 days,{' '}
+              {assessment.deficitDepthKcal > 0
+                ? `eating ${assessment.deficitDepthKcal} calories a day below burn`
+                : 'eating enough to recover'}
+            </p>
           </div>
 
-          <p className="text-[14px] text-ink-soft leading-relaxed">{assessment.guidance}</p>
+          <p className="text-[15px] text-ink-soft leading-[1.45]">{assessment.guidance}</p>
 
           {(assessment.status === 'deload' || deloadActive) && (
             <div className="flex items-center gap-2">
@@ -283,35 +241,21 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
                 type="button"
                 onClick={handleApplyDeload}
                 disabled={deloadActive}
-                className={`mf-press flex-1 h-11 rounded-full text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-default ${
-                  deloadActive
-                    ? 'bg-carbs text-on-ink'
-                    : 'bg-ink text-on-ink hover:opacity-90'
-                }`}
+                aria-pressed={deloadActive}
+                className="mf-press mf-chip disabled:cursor-default"
               >
-                {deloadActive ? (
-                  <>
-                    <Check className="w-4 h-4 stroke-[2.5]" />
-                    <span>Deload Week Active</span>
-                  </>
-                ) : (
-                  <span>Apply Deload Week</span>
-                )}
+                {deloadActive && <Check className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />}
+                {deloadActive ? 'Lighter week is on' : 'Take a lighter week'}
               </button>
               {deloadActive && hasPreDeloadBackup && (
-                <button
-                  type="button"
-                  onClick={handleUndoDeload}
-                  className="mf-press h-11 px-4 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-[13px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Undo</span>
+                <button type="button" onClick={handleUndoDeload} className="mf-press mf-chip">
+                  Undo
                 </button>
               )}
             </div>
           )}
         </>
       )}
-    </section>
+    </CoachNote>
   );
 };

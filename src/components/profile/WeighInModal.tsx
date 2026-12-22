@@ -139,96 +139,89 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
   const dateLabel = formatShortDate(selectedDate);
 
   return (
-    <BottomSheetModal
-      open={open}
-      onClose={onClose}
-      title="Log Weigh-In"
-      subtitle={`${dateLabel} • Updates EMA Trend Weight (α = 0.13)`}
-    >
-      <form onSubmit={handleSave} className="space-y-4">
-        <div className="p-3 rounded-2xl bg-surface-1 border border-hairline">
-          <HorizontalRulerDial
-            label={`Scale weight (${weightUnitLabel(unitSystem)})`}
-            value={wtDisp}
-            onChange={(val) => setWeightKg(parseWeightInputToKg(val, unitSystem))}
-            min={unitSystem === 'imperial' ? 40 : 18}
-            max={unitSystem === 'imperial' ? 450 : 205}
-            step={unitSystem === 'imperial' ? 0.5 : 0.2}
-            unit={weightUnitLabel(unitSystem)}
-            accentColor="var(--color-carbs)"
-          />
-        </div>
-
-        <div className="grid grid-cols-3 gap-2.5">
+    <BottomSheetModal open={open} onClose={onClose} title="Weigh in" subtitle={dateLabel}>
+      <form onSubmit={handleSave} className="space-y-6">
+        <HorizontalRulerDial
+          label={`Scale weight (${weightUnitLabel(unitSystem)})`}
+          value={wtDisp}
+          onChange={(val) => setWeightKg(parseWeightInputToKg(val, unitSystem))}
+          min={unitSystem === 'imperial' ? 40 : 18}
+          max={unitSystem === 'imperial' ? 450 : 205}
+          step={unitSystem === 'imperial' ? 0.5 : 0.2}
+          unit={weightUnitLabel(unitSystem)}
+          accentColor="var(--color-trend)"
+        />
+        <p className="text-[15px] text-ink-dim leading-snug text-center">
+          A single day jumps around. Your trend smooths it out.
+        </p>
+        <div className="grid grid-cols-3 gap-3">
           <div>
-            <label htmlFor="weighin-bodyfat" className="type-micro-label block mb-1">
-              BODY FAT %
+            <label htmlFor="weighin-bodyfat" className="block mb-1.5 text-[14px] text-ink-dim whitespace-nowrap">
+              Body fat (%)
             </label>
             <input
               id="weighin-bodyfat"
               type="number"
+              inputMode="decimal"
               step="0.1"
               min={3}
               max={70}
-              placeholder="Optional"
+              placeholder="–"
               value={bodyFatPct}
               onChange={(e) => setBodyFatPct(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-surface-1 border border-edge nums text-[13px] text-ink placeholder:text-ink-faint"
+              className="mf-field w-full nums"
             />
           </div>
           <div>
-            <label htmlFor="weighin-waist" className="type-micro-label block mb-1">
-              WAIST ({unitSystem === 'imperial' ? 'IN' : 'CM'})
+            <label htmlFor="weighin-waist" className="block mb-1.5 text-[14px] text-ink-dim whitespace-nowrap">
+              Waist ({unitSystem === 'imperial' ? 'in' : 'cm'})
             </label>
             <input
               id="weighin-waist"
               type="number"
+              inputMode="decimal"
               step="0.1"
               min={unitSystem === 'imperial' ? 4 : 10}
               max={unitSystem === 'imperial' ? 100 : 250}
-              placeholder="Optional"
+              placeholder="–"
               value={waistDisp}
               onChange={(e) => setWaistDisp(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-surface-1 border border-edge nums text-[13px] text-ink placeholder:text-ink-faint"
+              className="mf-field w-full nums"
             />
           </div>
           <div>
-            <label htmlFor="weighin-arm" className="type-micro-label block mb-1">
-              ARM ({unitSystem === 'imperial' ? 'IN' : 'CM'})
+            <label htmlFor="weighin-arm" className="block mb-1.5 text-[14px] text-ink-dim whitespace-nowrap">
+              Arm ({unitSystem === 'imperial' ? 'in' : 'cm'})
             </label>
             <input
               id="weighin-arm"
               type="number"
+              inputMode="decimal"
               step="0.1"
               min={unitSystem === 'imperial' ? 2 : 5}
               max={unitSystem === 'imperial' ? 40 : 100}
-              placeholder="Optional"
+              placeholder="–"
               value={armDisp}
               onChange={(e) => setArmDisp(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-surface-1 border border-edge nums text-[13px] text-ink placeholder:text-ink-faint"
+              className="mf-field w-full nums"
             />
           </div>
         </div>
-
         <div>
-          <label htmlFor="weighin-notes" className="type-micro-label block mb-1">
+          <label htmlFor="weighin-notes" className="block mb-1.5 text-[14px] text-ink-dim">
             Notes
           </label>
           <input
             id="weighin-notes"
             type="text"
-            placeholder="Morning fasted, post-training day, etc."
+            placeholder="Before breakfast"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="w-full h-10 px-3 rounded-xl bg-surface-1 border border-edge text-[13px] text-ink placeholder:text-ink-faint"
+            className="mf-field w-full"
           />
         </div>
-
-        <button
-          type="submit"
-          className="w-full h-12 mf-btn-white text-[14.5px] cursor-pointer"
-        >
-          Save Weigh-In
+        <button type="submit" className="mf-press mf-btn-white w-full h-[52px]">
+          Save weight
         </button>
       </form>
     </BottomSheetModal>

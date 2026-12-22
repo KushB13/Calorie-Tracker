@@ -2,7 +2,7 @@ const TECHNICAL = /\b(api|key|gemini|model|json|http|quota|token|schema)\b|VITE_
 
 /**
  * Turns an AI service error into something a person can act on. Key names, model names and status
- * codes never reach the screen (docs/design.md §10).
+ * codes never reach the screen (docs/design.md).
  */
 export function friendlyAiError(message: string): string {
   if (/not configured|missing VITE_|api key not valid|\b40[13]\b/i.test(message)) {

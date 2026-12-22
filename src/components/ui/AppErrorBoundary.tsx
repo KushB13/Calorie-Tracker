@@ -1,71 +1,49 @@
 import React from 'react';
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { Crest } from '@/components/strata/Ground';
 
 interface State {
   hasError: boolean;
-  message: string;
 }
 
-/**
- * Top-level docs/design.md error boundary so no component error can ever leave a blank black screen.
- */
+/** Catches any crash while drawing a screen, so there is always a way back and never a blank page. */
 export class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, State> {
   constructor(props: { children: React.ReactNode }) {
     super(props);
-    this.state = { hasError: false, message: '' };
+    this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(error: Error): State {
-    return {
-      hasError: true,
-      message: error?.message || 'An unexpected rendering issue occurred.',
-    };
+  static getDerivedStateFromError(): State {
+    return { hasError: true };
   }
 
   handleRecover = () => {
-    this.setState({ hasError: false, message: '' });
+    this.setState({ hasError: false });
   };
 
   render() {
-    if (this.state.hasError) {
-      return (
-        <div className="min-h-dvh bg-deep text-ink flex items-center justify-center p-5">
-          <div className="w-full max-w-[390px] p-5 rounded-2xl bg-surface-1 border border-hairline space-y-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-surface-2 border border-edge flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5 text-protein" />
-              </div>
-              <div>
-                <div className="mf-display-title text-[14px]">This screen hit a problem</div>
-                <div className="text-[12px] text-ink-dim">
-                  Obsidian prevented a screen crash
-                </div>
-              </div>
-            </div>
-            <div className="p-3 rounded-xl bg-canvas-alt border border-hairline text-[12px] nums text-ink-soft break-words">
-              {this.state.message}
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={this.handleRecover}
-                className="flex-1 h-11 mf-btn-white text-[13.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>Try Again</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="h-11 px-4 rounded-full bg-surface-2 border border-edge text-[13px] font-semibold text-ink cursor-pointer"
-              >
-                Reload
-              </button>
-            </div>
-          </div>
+    if (!this.state.hasError) return this.props.children;
+    return (
+      <div role="alert" className="mf-mobile-shell flex flex-col bg-canvas text-ink">
+        <div className="flex-1 flex flex-col justify-end px-5 pt-16 pb-16">
+          <h1 className="mf-hero text-[44px]">This screen hit a problem</h1>
+          <p className="mt-4 text-[17px] text-ink-soft leading-[1.45]">
+            What you logged is safe. Try again, or load the app from the start.
+          </p>
         </div>
-      );
-    }
-    return this.props.children;
+        <div className="relative bg-surface-2 px-5 pt-8 pb-10 space-y-2.5">
+          <Crest tone="surface-2" seed={2.4} />
+          <button type="button" onClick={this.handleRecover} className="mf-press mf-btn-white w-full h-[52px]">
+            Try again
+          </button>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mf-press mf-chip w-full h-12"
+          >
+            Reload the app
+          </button>
+        </div>
+      </div>
+    );
   }
 }

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { Crest } from '@/components/strata/Ground';
 import { useAppStore } from '@/store/useAppStore';
 import { useExitPresence } from '@/components/ui/useExitPresence';
 import { useModalFocusTrap } from '@/components/ui/useModalFocusTrap';
@@ -152,10 +153,11 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
               ? 'opacity 100ms ease'
               : 'transform var(--dur-ui) var(--ease-out-snappy)',
         }}
-        className={`relative w-full max-w-[430px] bg-canvas-alt rounded-t-[28px] max-h-[92dvh] flex flex-col overflow-hidden pb-safe focus:outline-none ${
+        className={`relative w-full max-w-[430px] bg-surface-1 max-h-[90dvh] flex flex-col pb-safe focus:outline-none ${
           closing ? 'mf-sheet-exit' : 'animate-sheet-up'
         }`}
       >
+        <Crest tone="surface-1" seed={2.9} height={22} />
         {/* Drag Handle (1:1 pointer drag-to-dismiss) */}
         <div
           data-testid="sheet-drag-handle"
@@ -164,20 +166,20 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           onPointerUp={(e) => finishDrag(e, true)}
           onPointerCancel={(e) => finishDrag(e, false)}
           style={{ touchAction: 'none' }}
-          className="flex justify-center pt-2.5 pb-2 cursor-grab active:cursor-grabbing shrink-0"
+          className="flex justify-center pt-1 pb-2 cursor-grab active:cursor-grabbing shrink-0"
         >
-          <div className="w-10 h-1 rounded-full bg-edge-strong" />
+          <div className="w-10 h-1 rounded-full bg-edge-bright" />
         </div>
 
         {/* Header */}
         {(shown.title || shown.headerRight) && (
-          <div className="flex items-center justify-between gap-3 px-4 pt-2 pb-2 shrink-0">
+          <div className="flex items-center justify-between gap-3 px-5 pt-1 pb-2 shrink-0">
             <div className="min-w-0">
               {shown.title && (
-                <h2 className="mf-display-title text-[19px] leading-snug truncate">{shown.title}</h2>
+                <h2 className="mf-bed-title">{shown.title}</h2>
               )}
               {shown.subtitle && (
-                <p className="text-[13px] text-ink-dim mt-1 leading-snug">{shown.subtitle}</p>
+                <p className="text-[14px] text-ink-dim mt-1 leading-snug">{shown.subtitle}</p>
               )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -186,7 +188,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="w-10 h-10 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center text-ink-soft hover:text-ink transition-colors cursor-pointer"
+                className="mf-press mf-chip mf-chip-icon"
               >
                 <X className="w-[18px] h-[18px]" />
               </button>
@@ -195,7 +197,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
         )}
 
         {/* Scrollable Body */}
-        <div className="overflow-y-auto px-4 py-4 flex-1">{shown.children}</div>
+        <div className="overflow-y-auto overscroll-contain px-5 pt-3 pb-5 flex-1">{shown.children}</div>
       </div>
     </div>
   );

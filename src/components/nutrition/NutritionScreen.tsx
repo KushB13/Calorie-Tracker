@@ -1,18 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import {
-  ArrowRightLeft,
-  Camera,
-  CheckSquare,
-  Copy,
-  Plus,
-  Sparkles,
-  Square,
-  Trash2,
-} from 'lucide-react';
-import { CoachButton } from '@/components/coach/CoachButton';
+import { Check, Trash2 } from 'lucide-react';
+import { TabHeader } from '@/components/layout/ScreenHeader';
+import { MacroFigures } from '@/components/hub/MacroFigures';
+import { CoreSample } from '@/components/strata/CoreSample';
+import { Ground, type GroundTone } from '@/components/strata/Ground';
+import { Rows } from '@/components/strata/Rows';
+import { Seam } from '@/components/strata/Seam';
 import { useAppStore } from '@/store/useAppStore';
+import { useToastStore } from '@/store/useToastStore';
+import { MEAL_LABELS, splitIntoChannels, type StrataChannel } from '@/lib/strataEngine';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { SegmentedProgressBar } from '@/components/ui/SegmentedProgressBar';
 import { MicronutrientPanel } from '@/components/nutrition/MicronutrientPanel';
 import { FoodLoggerSheet, type LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
 import { MealEditModal } from '@/components/nutrition/MealEditModal';
@@ -31,68 +28,6 @@ export interface NutritionScreenProps {
   externalPhotoMode?: 'meal_photo' | 'nutrition_label';
   onClearExternalLoggerTab?: () => void;
 }
-
-function getScoreColor(score: number): string {
-  if (score >= 82) return 'var(--color-carbs)';
-  if (score >= 66) return 'var(--color-calories)';
-  if (score >= 48) return 'var(--color-fat)';
-  return 'var(--color-trend)';
-}
-
-const FoodCategoryIllustration: React.FC<{ meal: MealEntry }> = ({ meal }) => {
-  const n = meal.name.toLowerCase();
-  const pKcal = meal.proteinG * 4;
-  const fKcal = meal.fatG * 9;
-  const cKcal = meal.carbsG * 4;
-
-  // Pick a crisp semantic color & mini vector glyph by food category / dominant macro
-  let accent = 'var(--color-carbs)';
-  let glyph: React.ReactNode = (
-    <>
-      <path d="M12 5C8 5 5.5 8 5.5 11.5C5.5 16 9 19 12 19C15 19 18.5 16 18.5 11.5C18.5 8 16 5 12 5Z" fill="var(--color-carbs)" fillOpacity="0.22" stroke="var(--color-carbs)" strokeWidth="1.8" />
-      <path d="M12 5C12.5 3.2 14 2.5 15.5 3" stroke="var(--color-carbs)" strokeWidth="1.8" strokeLinecap="round" />
-    </>
-  );
-
-  if (/(milk|yogurt|paneer|cheese|whey|protein|tofu|dal|lentil|bean|curd|shake)/.test(n) || (pKcal >= fKcal && pKcal >= cKcal && meal.proteinG >= 10)) {
-    accent = 'var(--color-protein)';
-    glyph = (
-      <>
-        <rect x="6" y="7" width="12" height="12" rx="3.5" fill="var(--color-protein)" fillOpacity="0.22" stroke="var(--color-protein)" strokeWidth="1.8" />
-        <path d="M9 11.5H15M9 15H13" stroke="var(--color-protein)" strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M9.5 7V5.2C9.5 4.5 10 4 10.7 4H13.3C14 4 14.5 4.5 14.5 5.2V7" stroke="var(--color-protein)" strokeWidth="1.6" />
-      </>
-    );
-  } else if (/(avocado|almond|walnut|peanut|oil|butter|ghee|nut|seed|olive|coconut|flax|chia)/.test(n) || (fKcal > pKcal && fKcal >= cKcal && meal.fatG >= 8)) {
-    accent = 'var(--color-fat)';
-    glyph = (
-      <>
-        <path d="M12 4.5C9 4.5 6.5 8.5 6.5 13C6.5 16.6 9 19.5 12 19.5C15 19.5 17.5 16.6 17.5 13C17.5 8.5 15 4.5 12 4.5Z" fill="var(--color-fat)" fillOpacity="0.22" stroke="var(--color-fat)" strokeWidth="1.8" />
-        <circle cx="12" cy="14" r="2.4" fill="var(--color-fat)" />
-      </>
-    );
-  } else if (/(oat|rice|roti|bread|pasta|quinoa|potato|banana|berry|apple|mango|fruit|toast|cereal|granola)/.test(n)) {
-    accent = 'var(--color-calories)';
-    glyph = (
-      <>
-        <path d="M5 13.5C5.5 17 8.4 19 12 19C15.6 19 18.5 17 19 13.5H5Z" fill="var(--color-calories)" fillOpacity="0.22" stroke="var(--color-calories)" strokeWidth="1.8" strokeLinejoin="round" />
-        <path d="M8.5 10.5C9 8.5 10.5 7 12 7C13.5 7 15 8.5 15.5 10.5" stroke="var(--color-calories)" strokeWidth="1.8" strokeLinecap="round" />
-      </>
-    );
-  }
-
-  return (
-    <div
-      aria-hidden="true"
-      className="w-8 h-8 rounded-lg bg-surface-inset border border-edge flex items-center justify-center shrink-0"
-      style={{ color: accent }}
-    >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-        {glyph}
-      </svg>
-    </div>
-  );
-};
 
 export const NutritionScreen: React.FC<NutritionScreenProps> = ({
   externalLoggerTab,
@@ -119,6 +54,8 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
   const [loggerPhotoMode, setLoggerPhotoMode] = useState<'meal_photo' | 'nutrition_label'>(
     'meal_photo'
   );
+  const showToast = useToastStore((s) => s.showToast);
+  const [selecting, setSelecting] = useState(false);
   const [selectedMealIds, setSelectedMealIds] = useState<string[]>([]);
   const [targetTransferDate, setTargetTransferDate] = useState<string>(() =>
     addDaysToLocalKey(selectedDate, 1)
@@ -126,6 +63,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
 
   // Switching days clears any multi-select and re-aims Copy/Move at the following day.
   React.useEffect(() => {
+    setSelecting(false);
     setSelectedMealIds([]);
     setTargetTransferDate(addDaysToLocalKey(selectedDate, 1));
   }, [selectedDate]);
@@ -157,17 +95,23 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
     fiberG: 0,
   };
 
-  const groupedMeals = useMemo(() => {
-    const map = new Map<string, typeof meals>();
+  // One section per meal, newest first, so the list reads down through the day like the face on Today
+  const sections = useMemo(() => {
+    const bySlot = new Map<string, MealEntry[]>();
     const meals = [...(todayLog?.meals || [])].sort((a, b) => a.loggedHour - b.loggedHour);
-    for (const m of meals) {
-      const key = `${formatHourLabel(m.loggedHour)} • ${m.mealSlot.replace('_', ' ')}`;
-      const list = map.get(key) || [];
-      list.push(m);
-      map.set(key, list);
-    }
-    return Array.from(map.entries());
+    for (const m of meals) bySlot.set(m.mealSlot, [...(bySlot.get(m.mealSlot) ?? []), m]);
+    return [...bySlot.entries()]
+      .map(([slot, items], order) => ({ slot, items, order, channels: splitIntoChannels(items) }))
+      .reverse();
   }, [todayLog?.meals]);
+  const caloriesLeft = Math.round(targets.calories - (todayLog?.dayQuickEstimateKcal ?? totals.calories));
+  const quickAdds = todayLog?.quickAdds ?? [];
+  const isEmpty = sections.length === 0 && quickAdds.length === 0;
+
+  const openLogger = (tab: LoggerTab) => {
+    setLoggerTab(tab);
+    setLoggerOpen(true);
+  };
 
   const toggleSelectMeal = (id: string) => {
     setSelectedMealIds((prev) =>
@@ -175,386 +119,290 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
     );
   };
 
-  const handleTransfer = (mode: 'copy' | 'move') => {
-    copyOrMoveMeals(selectedDate, targetTransferDate, selectedMealIds, mode);
+  const leaveSelecting = () => {
+    setSelecting(false);
     setSelectedMealIds([]);
   };
 
+  const handleTransfer = (mode: 'copy' | 'move') => {
+    copyOrMoveMeals(selectedDate, targetTransferDate, selectedMealIds, mode);
+    showToast(
+      `${selectedMealIds.length} ${selectedMealIds.length === 1 ? 'food' : 'foods'} ${
+        mode === 'copy' ? 'copied' : 'moved'
+      } to ${formatShortDate(targetTransferDate)}`
+    );
+    leaveSelecting();
+  };
+
+  const foodRow = (meal: MealEntry, nested = false) => {
+    const checked = selectedMealIds.includes(meal.id);
+    return (
+      <button
+        key={meal.id}
+        type="button"
+        onClick={() => (selecting ? toggleSelectMeal(meal.id) : setEditingMeal(meal))}
+        aria-label={`${selecting ? 'Select' : 'Edit'} ${meal.name}`}
+        aria-pressed={selecting ? checked : undefined}
+        className="w-full min-h-[60px] py-2.5 flex items-center gap-3 text-left cursor-pointer"
+      >
+        {selecting ? (
+          <span
+            className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center ${
+              checked ? 'bg-ink text-on-ink' : 'border-2 border-edge-bright'
+            } ${nested ? 'ml-1.5' : 'mx-1.5'}`}
+          >
+            {checked && <Check className="w-4 h-4 stroke-[3]" aria-hidden="true" />}
+          </span>
+        ) : (
+          <CoreSample item={meal} size={nested ? 32 : 40} />
+        )}
+        <span className="flex-1 min-w-0">
+          <span className="block text-[16px] font-semibold text-ink truncate">{meal.name}</span>
+          <span className="block mt-0.5 text-[14px] text-ink-dim nums truncate">
+            {Math.round(meal.proteinG)}g protein, {meal.servingLabel}
+          </span>
+        </span>
+        <span className="text-[17px] font-bold nums text-ink shrink-0">{Math.round(meal.calories)}</span>
+      </button>
+    );
+  };
+
+  /** Foods from one photo stay together under the name of the dish. */
+  const mealBlocks = (items: MealEntry[]) => {
+    const dishes = new Map<string, MealEntry[]>();
+    const out: { key: string; title?: string; items: MealEntry[] }[] = [];
+    for (const meal of items) {
+      const title = meal.mealGroupTitle?.trim();
+      if (!title) {
+        out.push({ key: meal.id, items: [meal] });
+      } else if (dishes.has(title)) {
+        dishes.get(title)!.push(meal);
+      } else {
+        const list = [meal];
+        dishes.set(title, list);
+        out.push({ key: `dish_${meal.id}`, title, items: list });
+      }
+    }
+    return out;
+  };
+
+  const bandHeight = (kcal: number) => Math.round(Math.min(132, Math.max(64, kcal * 0.15)));
+
   return (
-    <div className="min-h-dvh flex flex-col">
-      {/* Upper Matte Charcoal Food Log Header */}
-      <div className="bg-canvas px-4 pt-5 pb-4 space-y-4">
-        <header className="flex items-center justify-between min-h-[54px] gap-2">
-          <h1 className="mf-display-title text-[27px] max-[359px]:text-[22px] leading-tight whitespace-nowrap">Food Log</h1>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setGapCloserOpen(true)}
-              className="h-9 px-3 rounded-full bg-surface-2 hover:bg-surface-3 border border-edge text-ink font-semibold text-[13px] inline-flex items-center gap-1 cursor-pointer transition-colors"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-carbs max-[359px]:hidden" />
-              <span>Gaps</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setLoggerTab('search');
-                setLoggerOpen(true);
-              }}
-              aria-label="Log Food"
-              className="mf-press w-9 h-9 rounded-full bg-ink text-on-ink inline-flex items-center justify-center shrink-0 cursor-pointer"
-            >
-              <Plus className="w-5 h-5 stroke-[2.5]" />
-            </button>
-            <CoachButton />
-          </div>
-        </header>
+    <div className="min-h-dvh flex flex-col bg-canvas">
+      <TabHeader title="Food">
+        <button type="button" onClick={() => setGapCloserOpen(true)} className="mf-press mf-chip px-3.5">
+          Ideas
+        </button>
+      </TabHeader>
 
-        <FoodLogDateNav />
-
-        {/* 4-Color Progress Bars */}
-        <div className="space-y-2.5">
-          <SegmentedProgressBar
-            label="Calories"
-            value={totals.calories}
-            target={targets.calories}
-            unit=" kcal"
-            color="var(--color-calories)"
-            compact
-          />
-          <div className="grid grid-cols-3 gap-2.5">
-            <SegmentedProgressBar
-              label="P"
-              value={totals.proteinG}
-              target={targets.proteinG}
-              color="var(--color-protein)"
-              compact
-            />
-            <SegmentedProgressBar
-              label="F"
-              value={totals.fatG}
-              target={targets.fatG}
-              color="var(--color-fat)"
-              compact
-            />
-            <SegmentedProgressBar
-              label="C"
-              value={totals.carbsG}
-              target={targets.carbsG}
-              color="var(--color-carbs)"
-              compact
-            />
-          </div>
-        </div>
-
-        {/* Sub-view Switcher */}
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <SegmentedControl
-            fullWidth
-            size="sm"
-            value={subView}
-            onChange={setSubView}
-            options={[
-              { value: 'log', label: 'Timeline' },
-              { value: 'micros', label: '84 Micros' },
+      <div className="pt-3 pb-9">
+        <FoodLogDateNav
+          summary={`${Math.abs(caloriesLeft).toLocaleString('en-US')} calories ${
+            caloriesLeft < 0 ? 'above target' : 'left'
+          }`}
+        />
+        <div className="px-5 mt-6">
+          <MacroFigures
+            figures={[
+              { id: 'protein', eaten: totals.proteinG, goal: targets.proteinG },
+              { id: 'fat', eaten: totals.fatG, goal: targets.fatG },
+              { id: 'carbs', eaten: totals.carbsG, goal: targets.carbsG },
             ]}
           />
+          <div className="mt-6 flex items-center gap-2">
+            <SegmentedControl
+              fullWidth
+              size="sm"
+              value={subView}
+              onChange={setSubView}
+              options={[
+                { value: 'log', label: 'Meals' },
+                { value: 'micros', label: '84 nutrients' },
+              ]}
+            />
+            {subView === 'log' && sections.length > 0 && (
+              <button
+                type="button"
+                aria-pressed={selecting}
+                onClick={() => (selecting ? leaveSelecting() : setSelecting(true))}
+                className="mf-press mf-chip px-4 h-11"
+              >
+                {selecting ? 'Done' : 'Select'}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Lower Deep Dark Timeline / 84 Micros Body */}
-      <div className="flex-1 bg-deep border-t border-hairline px-4 pt-4 pb-6 space-y-3">
-        {subView === 'log' ? (
-          <>
-            <HydrationCard />
+      {subView === 'micros' ? (
+        <>
+          <Ground tone="surface-1" seed={1.3} label="Nutrient coverage">
+            <MicronutrientPanel />
+          </Ground>
+          <Ground tone="deep" seed={4} last title="Closing the gaps">
+            <MicronutrientCoachCard />
+          </Ground>
+        </>
+      ) : (
+        <>
+          {selecting && (
+            <div className="sticky top-0 z-20 bg-ink text-on-ink px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 mf-card-enter">
+              <span className="text-[15px] font-bold nums mr-auto">
+                {selectedMealIds.length === 0 ? 'Tap foods to select' : `${selectedMealIds.length} selected`}
+              </span>
+              <input
+                type="date"
+                aria-label="Day to copy or move to"
+                value={targetTransferDate}
+                onChange={(e) => setTargetTransferDate(e.target.value)}
+                className="h-10 px-3 rounded-full bg-on-ink/10 text-[14px] nums font-semibold [color-scheme:light]"
+              />
+              {(['copy', 'move'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  disabled={selectedMealIds.length === 0}
+                  onClick={() => handleTransfer(mode)}
+                  className="mf-press h-10 px-4 rounded-full bg-on-ink text-ink text-[14px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                >
+                  {mode === 'copy' ? 'Copy' : 'Move'}
+                </button>
+              ))}
+            </div>
+          )}
 
-            {/* Multi-select Copy/Move Toolbar */}
-            {selectedMealIds.length > 0 && (
-              <div className="p-3 rounded-2xl bg-surface-1 border border-ink/40 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[13px] font-semibold text-ink">
-                  {selectedMealIds.length} selected
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="date"
-                    aria-label="Target date for copy or move"
-                    value={targetTransferDate}
-                    onChange={(e) => setTargetTransferDate(e.target.value)}
-                    className="h-9 px-2.5 rounded-xl bg-surface-2 text-[13px] nums text-ink"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleTransfer('copy')}
-                    className="h-9 px-3.5 rounded-full bg-surface-2 hover:bg-surface-3 text-[13px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Copy className="w-3 h-3" /> Copy
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleTransfer('move')}
-                    className="h-9 px-3.5 rounded-full bg-ink text-on-ink text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <ArrowRightLeft className="w-3 h-3" /> Move
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {todayLog?.dayQuickEstimateKcal && (
-              <div className="p-3 rounded-xl bg-surface-1 border border-hairline flex items-center justify-between gap-2 text-[12px]">
-                <span className="text-ink-dim min-w-0">
-                  Day Quick Estimate:{' '}
-                  <strong className="nums text-ink">
-                    {todayLog.dayQuickEstimateKcal} kcal
-                  </strong>
-                </span>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setDayQuickEstimate(selectedDate, undefined)}
-                    className="min-h-[36px] px-3 rounded-full bg-surface-2 hover:bg-surface-3 text-[13px] font-semibold text-ink-dim hover:text-ink cursor-pointer"
-                  >
-                    Clear
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLoggerTab('quick_add');
-                      setLoggerOpen(true);
-                    }}
-                    className="min-h-[36px] px-3.5 rounded-full bg-surface-2 hover:bg-surface-3 text-[13px] font-semibold text-ink cursor-pointer"
-                  >
-                    Edit
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {groupedMeals.length === 0 && (todayLog?.quickAdds.length || 0) === 0 ? (
-              <div className="p-8 rounded-2xl bg-surface-1 border border-hairline text-center space-y-3">
-                <p className="text-[13px] text-ink-dim">
-                  No foods logged for {formatShortDate(selectedDate)} yet.
-                </p>
+          {typeof todayLog?.dayQuickEstimateKcal === 'number' && todayLog.dayQuickEstimateKcal > 0 && (
+            <MealBand
+              label="Day estimate"
+              kcal={todayLog.dayQuickEstimateKcal}
+              height={110}
+              channels={[{ channel: 'calories', kcal: todayLog.dayQuickEstimateKcal }]}
+              seed={3}
+              tone="surface-2"
+            >
+              <p className="text-[15px] text-ink-soft leading-snug">
+                This one number stands in for the whole day.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <button type="button" onClick={() => openLogger('quick_add')} className="mf-press mf-chip">
+                  Edit
+                </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setLoggerTab('search');
-                    setLoggerOpen(true);
-                  }}
-                  className="h-11 px-5 mf-btn-white text-[14px] cursor-pointer"
+                  onClick={() => setDayQuickEstimate(selectedDate, undefined)}
+                  className="mf-press mf-chip"
                 >
-                  Search or Scan Food
+                  Clear
                 </button>
               </div>
-            ) : (
-              <>
-                {groupedMeals.map(([groupLabel, items]) => {
-                  const groupKcal = items.reduce((s, i) => s + i.calories, 0);
-                  const groupP = Math.round(items.reduce((s, i) => s + i.proteinG, 0));
-                  const groupF = Math.round(items.reduce((s, i) => s + i.fatG, 0));
-                  const groupC = Math.round(items.reduce((s, i) => s + i.carbsG, 0));
-                  // Partition items into cohesive AI Photo groups vs regular flat rows
-                  const blocks: Array<
-                    | { kind: 'single'; meal: MealEntry }
-                    | { kind: 'photo_group'; title: string; meals: MealEntry[] }
-                  > = [];
-                  const photoGroupIndex = new Map<string, number>();
+            </MealBand>
+          )}
 
-                  for (const meal of items) {
-                    const title = meal.mealGroupTitle?.trim();
-                    if (title) {
-                      const existingIdx = photoGroupIndex.get(title);
-                      if (existingIdx !== undefined) {
-                        const existing = blocks[existingIdx];
-                        if (existing.kind === 'photo_group') {
-                          existing.meals.push(meal);
-                        }
-                      } else {
-                        photoGroupIndex.set(title, blocks.length);
-                        blocks.push({ kind: 'photo_group', title, meals: [meal] });
-                      }
-                    } else {
-                      blocks.push({ kind: 'single', meal });
-                    }
-                  }
+          {isEmpty && !todayLog?.dayQuickEstimateKcal && (
+            <Ground tone="surface-2" seed={2.6} title="Nothing here yet">
+              <p className="text-[15px] text-ink-soft leading-[1.45]">
+                The first thing you log becomes the bottom layer of the day.
+              </p>
+              <button
+                type="button"
+                onClick={() => openLogger('search')}
+                className="mt-5 h-[52px] w-full mf-btn-white text-[17px] cursor-pointer"
+              >
+                Log food
+              </button>
+            </Ground>
+          )}
 
-                  const renderMealRow = (meal: MealEntry, indented = false) => {
-                    const checked = selectedMealIds.includes(meal.id);
-                    return (
-                      <div
-                        key={meal.id}
-                        className={`${indented ? 'px-3 py-2' : 'px-3.5 py-2.5'} flex items-center justify-between gap-2`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => toggleSelectMeal(meal.id)}
-                            aria-label={`Select ${meal.name}`}
-                            className="w-9 h-9 -ml-2 rounded-full inline-flex items-center justify-center text-ink-faint hover:text-ink cursor-pointer shrink-0"
-                          >
-                            {checked ? (
-                              <CheckSquare className="w-5 h-5 text-ink" />
-                            ) : (
-                              <Square className="w-5 h-5" />
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingMeal(meal)}
-                            aria-label={`Edit ${meal.name}`}
-                            className="min-w-0 flex-1 flex items-center gap-2.5 text-left py-1 rounded-lg hover:bg-surface-2/60 transition-colors cursor-pointer"
-                          >
-                            {!indented && <FoodCategoryIllustration meal={meal} />}
-                            <div className="min-w-0 flex-1">
-                            <div
-                              className={`${indented ? 'text-[14px]' : 'text-[15.5px]'} font-medium text-ink truncate`}
-                            >
-                              {meal.name}
-                            </div>
-                            <div className="text-[12.5px] nums text-ink-dim mt-0.5 truncate">
-                              {meal.calories} kcal • {Math.round(meal.proteinG)}P{' '}
-                              {Math.round(meal.fatG)}F {Math.round(meal.carbsG)}C •{' '}
-                              {meal.servingLabel}
-                            </div>
-                            </div>
-                          </button>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => removeMealEntry(selectedDate, meal.id)}
-                          aria-label={`Delete ${meal.name}`}
-                          className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full text-ink-faint hover:text-ink hover:bg-surface-2 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    );
-                  };
-
-                  return (
-                    <div
-                      key={groupLabel}
-                      className="rounded-[14px] bg-surface-1 border border-hairline overflow-hidden"
+          {quickAdds.length > 0 && (
+            <MealBand
+              label="Quick add"
+              kcal={quickAdds.reduce((s, q) => s + q.calories, 0)}
+              height={bandHeight(quickAdds.reduce((s, q) => s + q.calories, 0))}
+              channels={splitIntoChannels(quickAdds)}
+              seed={7.2}
+              alt={sections.length % 2 === 1}
+              tone="surface-2"
+            >
+              <Rows>
+                {quickAdds.map((qa) => (
+                  <div key={qa.id} className="min-h-[60px] py-2.5 flex items-center gap-3">
+                    <CoreSample item={qa} />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[16px] font-semibold text-ink truncate">{qa.label}</span>
+                      <span className="block mt-0.5 text-[14px] text-ink-dim nums">
+                        {Math.round(qa.proteinG)}g protein
+                      </span>
+                    </span>
+                    <span className="text-[17px] font-bold nums text-ink">{Math.round(qa.calories)}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeQuickAddEntry(selectedDate, qa.id)}
+                      aria-label={`Delete ${qa.label}`}
+                      className="mf-press mf-chip mf-chip-icon -mr-1"
                     >
-                      <div className="px-3.5 min-h-[44px] py-2 bg-surface-inset flex items-center justify-between gap-2">
-                        <span className="text-[12.5px] font-bold text-ink capitalize shrink-0">
-                          {groupLabel}
-                        </span>
-                        <span className="text-[12px] nums font-semibold text-ink-dim truncate text-right">
-                          <span className="text-calories">{groupKcal} kcal</span>
-                          <span className="mx-1.5 text-ink-faint">•</span>
-                          <span className="text-protein">{groupP}P</span>{' '}
-                          <span className="text-fat">{groupF}F</span>{' '}
-                          <span className="text-carbs">{groupC}C</span>
-                        </span>
-                      </div>
-                      <div className="divide-y divide-hairline">
-                        {blocks.map((block) => {
-                          if (block.kind === 'single') {
-                            return renderMealRow(block.meal, false);
-                          }
-                          const gMeals = block.meals;
-                          const totalKcal = gMeals.reduce((s, m) => s + m.calories, 0);
-                          const totalP = Math.round(gMeals.reduce((s, m) => s + m.proteinG, 0));
-                          const totalF = Math.round(gMeals.reduce((s, m) => s + m.fatG, 0));
-                          const totalC = Math.round(gMeals.reduce((s, m) => s + m.carbsG, 0));
-                          const thumb = gMeals.find((m) => m.photoThumbnailUrl)?.photoThumbnailUrl;
-                          const explanation = gMeals.find((m) => m.aiExplanation)?.aiExplanation;
-                          const score = gMeals.find((m) => m.foodScore)?.foodScore;
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </Rows>
+            </MealBand>
+          )}
 
-                          return (
-                            <div
-                              key={`ai_group_${block.title}_${gMeals[0].id}`}
-                              className="p-3 bg-surface-1 space-y-2.5"
-                            >
-                              <div className="flex items-start gap-3">
-                                {thumb ? (
-                                  <img
-                                    src={thumb}
-                                    alt={block.title}
-                                    className="w-12 h-12 rounded-xl object-cover border border-hairline bg-canvas shrink-0"
-                                  />
-                                ) : (
-                                  <div className="w-12 h-12 rounded-xl bg-surface-2 border border-edge flex items-center justify-center shrink-0">
-                                    <Camera className="w-5 h-5 text-ink-dim" aria-hidden="true" />
-                                  </div>
-                                )}
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-start justify-between gap-2">
-                                    <div className="text-[15.5px] font-semibold text-ink leading-snug truncate">
-                                      {block.title}
-                                    </div>
-                                    {score && (
-                                      <span
-                                        className="text-[12px] font-bold nums px-2 py-0.5 rounded-lg bg-canvas border border-hairline shrink-0"
-                                        style={{ color: getScoreColor(score.score) }}
-                                      >
-                                        {score.score}/100
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="text-[12.5px] nums text-ink-dim mt-0.5">
-                                    {totalKcal} kcal • {totalP}P {totalF}F {totalC}C •{' '}
-                                    {gMeals.length} item{gMeals.length > 1 ? 's' : ''}
-                                  </div>
-                                  {explanation && (
-                                    <p className="text-[12.5px] text-ink-soft leading-[1.4] mt-1 line-clamp-2">
-                                      {explanation}
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="rounded-xl bg-canvas-alt border border-hairline divide-y divide-hairline">
-                                {gMeals.map((m) => renderMealRow(m, true))}
-                              </div>
-                            </div>
-                          );
-                        })}
+          {sections.map(({ slot, items, order, channels }, i) => (
+            <MealBand
+              key={slot}
+              label={MEAL_LABELS[slot] ?? slot}
+              time={formatHourLabel(items[0].loggedHour)}
+              kcal={items.reduce((s, m) => s + m.calories, 0)}
+              height={bandHeight(items.reduce((s, m) => s + m.calories, 0))}
+              channels={channels}
+              seed={order * 1.7}
+              alt={order % 2 === 1}
+              tone={MEAL_TONES[Math.min(i + (quickAdds.length ? 1 : 0), MEAL_TONES.length - 1)]}
+            >
+              <Rows>
+                {mealBlocks(items).map((block) => {
+                  if (!block.title) return foodRow(block.items[0]);
+                  const thumb = block.items.find((m) => m.photoThumbnailUrl)?.photoThumbnailUrl;
+                  const explanation = block.items.find((m) => m.aiExplanation)?.aiExplanation;
+                  const score = block.items.find((m) => m.foodScore)?.foodScore;
+                  return (
+                    <div key={block.key} className="py-4">
+                      <div className="flex items-start gap-3.5">
+                        {thumb && (
+                          <img
+                            src={thumb}
+                            alt={block.title}
+                            className="w-20 h-20 rounded-[16px] object-cover shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[17px] font-bold text-ink leading-snug">{block.title}</div>
+                          <div className="mt-0.5 text-[14px] text-ink-dim nums">
+                            {Math.round(block.items.reduce((s, m) => s + m.calories, 0))} calories
+                            {score ? `, food score ${score.score}` : ''}
+                          </div>
+                          {explanation && (
+                            <p className="mt-1.5 text-[14px] text-ink-soft leading-[1.4] line-clamp-3">
+                              {explanation}
+                            </p>
+                          )}
+                        </div>
                       </div>
+                      <div className="mt-1">{block.items.map((m) => foodRow(m, true))}</div>
                     </div>
                   );
                 })}
+              </Rows>
+            </MealBand>
+          ))}
 
-                {(todayLog?.quickAdds.length || 0) > 0 && (
-                  <div className="rounded-2xl bg-surface-1 border border-hairline overflow-hidden">
-                    <div className="px-3.5 h-11 flex items-center bg-surface-inset text-[12.5px] font-bold text-ink">
-                      Quick-Add Entries
-                    </div>
-                    <div className="divide-y divide-hairline">
-                      {todayLog!.quickAdds.map((qa) => (
-                        <div
-                          key={qa.id}
-                          className="px-3.5 py-2.5 flex items-center justify-between"
-                        >
-                          <div>
-                            <div className="text-[15.5px] font-medium text-ink">{qa.label}</div>
-                            <div className="text-[12.5px] nums text-ink-dim mt-0.5">
-                              {qa.calories} kcal • {qa.proteinG}P {qa.fatG}F {qa.carbsG}C
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => removeQuickAddEntry(selectedDate, qa.id)}
-                            aria-label={`Delete ${qa.label}`}
-                            className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full text-ink-faint hover:text-ink hover:bg-surface-2 cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-          </>
-        ) : (
-          <div className="space-y-4">
-            <MicronutrientCoachCard />
-            <MicronutrientPanel />
-          </div>
-        )}
-      </div>
+          <Ground tone="deep" seed={5.5} last title="Water" bleed>
+            <HydrationCard />
+          </Ground>
+        </>
+      )}
 
       <FoodLoggerSheet
         open={loggerOpen}
@@ -595,3 +443,36 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
     </div>
   );
 };
+
+const MEAL_TONES: GroundTone[] = ['surface-2', 'surface-1', 'canvas-alt', 'canvas'];
+
+/** A meal cut out of the day, with what it is made of on the ground below it. */
+const MealBand: React.FC<{
+  label: string;
+  time?: string;
+  kcal: number;
+  height: number;
+  channels: { channel: StrataChannel; kcal: number }[];
+  seed: number;
+  alt?: boolean;
+  tone: GroundTone;
+  children: React.ReactNode;
+}> = ({ label, time, kcal, height, channels, seed, alt, tone, children }) => (
+  <section aria-label={label}>
+    <div className="relative -mt-4 overflow-hidden" style={{ height: height + 16 }}>
+      <Seam channels={channels} seed={seed} alt={alt} />
+      <div className="absolute inset-x-5 inset-y-0 pt-1 flex items-center justify-between gap-3 text-on-ink">
+        <h2 className="text-[20px] font-extrabold tracking-[-0.02em]" style={{ fontStretch: '112%' }}>
+          {label}
+          {time && <span className="ml-2 text-[14px] font-semibold tracking-normal">{time}</span>}
+        </h2>
+        <span className="text-[20px] font-extrabold nums tracking-[-0.02em]">
+          {Math.round(kcal).toLocaleString('en-US')}
+        </span>
+      </div>
+    </div>
+    <Ground tone={tone} seed={seed + 2} label={`${label} foods`} className="!pt-1 !pb-9">
+      {children}
+    </Ground>
+  </section>
+);

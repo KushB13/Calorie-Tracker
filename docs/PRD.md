@@ -14,7 +14,7 @@
 
 ## 1. Product Vision & Target Users
 
-**Obsidian OS** is an adaptive **Nutrition, Strength Training, and 84-Micronutrient Operating System** built on adherence-neutral coaching and a mobile-first dark telemetry UI.
+**Obsidian OS** is an adaptive **Nutrition, Strength Training, and 84-Micronutrient Operating System** built on adherence-neutral coaching and a mobile-first interface that draws every day as layers of rock ([`docs/design.md`](design.md)).
 
 ### Target Users
 1. **Self-Quantified Lifters & Physique Athletes:** Users who track daily calories, macros, scale weight, and resistance training volume, and want evidence-based TDEE/macro adjustments without guilt or red-warning shame states.
@@ -33,19 +33,19 @@
 
 ### A. Authentication & Dynamic Onboarding
 - **US-A1 (Authentication):** As a user, I can sign in with Google or create/sign in with Email & Password.
-  - *Done when:* `AuthGate` routes unauthenticated users to the auth screen, incomplete profiles to Onboarding, and completed profiles to Dashboard without runtime errors.
+  - *Done when:* `AuthGate` routes unauthenticated users to the auth screen, incomplete profiles to Onboarding, and completed profiles to Today without runtime errors.
 - **US-A2 (Branching Onboarding DAG):** As a new user, I can complete a 3-stage (`Basics → Goal → Program`) conditional questionnaire (30+ branching questions) that adapts to my goal (`fat_loss`, `body_recomp`, `muscle_gain`, `maintenance`, `athletic`), training mode, equipment, and diet.
   - *Done when:* Back-navigation prunes hidden branch answers (`pruneHiddenAnswers`), body-fat fallback switches BMR between Katch-McArdle and Mifflin-St Jeor, calorie-deficit safety floors are enforced, and completion writes `users/{uid}` and displays the Blueprint Summary.
 
-### B. Dashboard & Daily Command
-- **US-B1 (Daily Telemetry Overview):** As a user, I can view my daily/weekly calorie and macro progress (`Weekly Nutrition`, `Daily Nutrition`, `Energy Balance`), habit heatmaps, insights (`Expenditure`, `Weight Trend`, `Steps`), and pinned nutrients on the Dashboard.
-  - *Done when:* Widgets reflect live store data, respect `Customize Dashboard` visibility/order settings, and follow `docs/design.md` tokens and `12px` minimum typography.
-- **US-B2 (Quick Capture Dock):** As a user, I can tap the central `+` button from any main tab to log food, scan barcodes, log a workout, record cardio/steps, or log a weigh-in.
+### B. Today & Quick Logging
+- **US-B1 (Daily Overview):** As a user, I can see calories left, my meals as layers rising to the target, macros, this week's food and training, habits, my numbers (`Daily burn`, `Weight trend`, `Steps`, `Energy balance`) and pinned nutrients on Today.
+  - *Done when:* Sections reflect live store data, respect the visibility and order set in `Change Today`, and follow `docs/design.md` tokens and `12px` minimum typography.
+- **US-B2 (Log Something):** As a user, I can tap the central `+` button from any main tab to log food, scan barcodes, log a workout, record cardio/steps, or log a weigh-in.
   - *Done when:* The sheet renders above the bottom navigation (`z-index` / no trapped `transform` ancestors per `LL-002`) and reflects `userDoc.shortcutsConfig`.
 
-### C. Food Log, Multi-Modal Logging & 84-Micronutrient Engine
-- **US-C1 (Hourly Food Log, Date Navigation & In-Place Meal Editing):** As a user, I can view and log foods organized by hour, switch between days via a date stepper and 7-day strip, edit a logged meal's serving/slot/hour in place, and copy/move items across dates.
-  - *Done when:* Date keys use strictly local `YYYY-MM-DD` (never UTC `.toISOString()`), totals update immediately, in-place edits persist cleanly, and the bottom food search bar appears **only** on Food Log (`LL-008`).
+### C. Food, Multi-Modal Logging & 84-Micronutrient Engine
+- **US-C1 (Food by Meal, Date Navigation & In-Place Meal Editing):** As a user, I can view and log foods grouped by meal, switch between days with arrows or by tapping the week, edit a logged meal's serving/slot/hour in place, and copy/move items across dates.
+  - *Done when:* Date keys use strictly local `YYYY-MM-DD` (never UTC `.toISOString()`), totals update immediately, in-place edits persist cleanly, and the bottom food search bar appears **only** on Food (`LL-008`).
 - **US-C2 (Multi-Modal Food Capture & Library Management):** As a user, I can log foods via USDA FoodData Central search, the 60+ whole-food starter DB, live barcode scanning, AI natural-language text, AI meal photo/nutrition-label OCR, user-pinned favorites/recents, custom foods, recipes (with multi-unit serving options like `g`, `oz`, `cup`, `serving`), or quick-add calories/macros, and edit/delete my custom foods and recipes.
   - *Done when:* Each mode produces a valid `MealEntry` or `QuickAddEntry` with deterministic fallback if Gemini/USDA keys are unavailable, and custom foods/recipes are searchable, editable, and deletable.
 - **US-C3 (84-Micronutrient DRI Telemetry):** As a user, I can inspect all 84 micronutrients across 5 collapsible categories (14 Vitamins, 16 Minerals, 19 Amino Acids, 23 Fatty Acids & Lipids, 12 Carbs/Fibers/Bioactives) against personalized DRI/UL targets and see top food contributors.
@@ -53,20 +53,20 @@
 - **US-C4 (Daily Hydration Tracking):** As a user, I can track my daily water intake against a target in `ml` or `fl oz` with `+`, `-`, and quick-add controls.
   - *Done when:* Canonical `ml` persists to `dailyLogs` and UI labels/controls respect `unitSystem`.
 
-### D. Adaptive Expenditure, Strategy & Weekly Check-Ins
+### D. Adaptive Daily Burn, Plan & Weekly Check-Ins
 - **US-D1 (EMA Trend & Adaptive TDEE):** As a user, I can see my EMA (`alpha = 0.13`) scale trend weight and rolling 7–14-day adaptive TDEE expenditure.
   - *Done when:* Unit tests in `adaptiveEngine.test.ts` pass and partial logging weeks never trigger guilt or penalty states.
-- **US-D2 (Program Modes & Weekly Check-In):** As a user, I can choose `Coached`, `Collaborative`, or `Manual` program modes, adjust macro distributions with `HorizontalRulerDial` (no native `<input type="range">`), and `Accept` or `Hold` weekly check-in recommendations.
+- **US-D2 (Program Modes & Weekly Check-In):** As a user, I can choose who sets my targets: `Coach`, `Together` or `Me`, adjust macro distributions with `HorizontalRulerDial` (no native `<input type="range">`), and use the new targets or keep the current ones at each weekly check-in.
   - *Done when:* Check-in snapshots persist to `users/{uid}/checkIns/{YYYY-MM-DD}` and update `activePlan` / `macroTargets`.
 
-### E. Fitness, Strength Training & Cardio
+### E. Train: Strength & Cardio
 - **US-E1 (Gym Profiles & Split Planning):** As a user, I can manage multiple Gym Profiles (equipment sets) that filter the 120+ exercise library, inspect Target Muscles and multi-week RIR progression, and generate or customize splits (including custom exercises).
   - *Done when:* Equipment filtering, exercise swaps, custom exercise lookup, and weekly MEV/MAV/MRV volume landmarks match logged/planned sets.
 - **US-E2 (Active Workout Logger & History):** As a user, I can log sets (`Warmup`, `Working`, `Drop Set`, `Superset`, `Myoreps`, `Partial`), weight, reps, and RIR/RPE alongside previous-session values, exercise notes, an auto rest timer, a live elapsed timer, a plate calculator, and live Epley e1RM / Volume / Rep PR detection, and inspect past workout details in history.
   - *Done when:* Completed sets persist to `users/{uid}/workouts/{workoutId}`, PR badges render in gold (`--color-pr`), elapsed/rest timers use fixed-width numerals (`.nums-fixed`), and past workouts can be inspected in detail.
 
 ### F. Deep Analytics, Profile Lab & Coach
-- **US-F1 (Deep Analytics Drill-Downs):** As a user, I can drill into `Nutrition`, `Expenditure`, and `Weight Trend` charts across `1W / 1M / 3M / 6M / 1Y / All` ranges with Daily/Weekly/Monthly averaging and pointer scrubbing.
+- **US-F1 (Deep Analytics Drill-Downs):** As a user, I can open the `Weight`, `Burn` and `Food` trends across `1W / 1M / 3M / 6M / 1Y / All` ranges with Daily/Weekly/Monthly averaging and pointer scrubbing.
   - *Done when:* Charts scrub smoothly on touch/pointer and display `12px+` axis labels.
 - **US-F2 (Coach):** As a user, I can open Coach from the top right of any tab to chat in plain English, ask about my day, and change my plan with 1-tap `Undo`. Coach has no name, face or character.
   - *Done when:* Coach replies use the Chat AI key (`VITE_GEMINI_CHAT_API_KEY`) with an offline fallback, every change shows its new and old value and can be undone cleanly, and no key, model or status code is ever shown.
