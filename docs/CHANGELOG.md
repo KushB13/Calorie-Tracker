@@ -19,6 +19,11 @@ _Nothing yet._
 
 ---
 
+## 2026-12-23
+
+### Fixed ([#73](https://github.com/KushB13/Calorie-Tracker/pull/73))
+- **Google sign-in redirect loop on production** ([#72](https://github.com/KushB13/Calorie-Tracker/issues/72)): enabled same-origin Firebase Auth by default on `calorie-tracker-murex-seven.vercel.app` so Google sign-in completes cleanly even when browsers block popups or third-party cookies ([`LL-046`](LESSONS-LEARNED.md)).
+
 ## 2026-12-22
 
 ### Fixed ([#71](https://github.com/KushB13/Calorie-Tracker/pull/71))

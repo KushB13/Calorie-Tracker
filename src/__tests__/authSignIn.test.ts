@@ -5,16 +5,25 @@ import { formatFirebaseAuthError } from '@/components/AuthGate';
 import { resolveAuthDomain } from '@/lib/firebase';
 
 describe('resolveAuthDomain', () => {
-  it('keeps the configured firebaseapp domain when same-origin auth is disabled', () => {
+  it('uses same-origin auth by default on the registered production Vercel host', () => {
+    expect(
+      resolveAuthDomain('obsidian-e69d8.firebaseapp.com', 'calorie-tracker-murex-seven.vercel.app')
+    ).toBe('calorie-tracker-murex-seven.vercel.app');
+  });
+
+  it('keeps the configured firebaseapp domain when same-origin auth is explicitly disabled', () => {
     expect(
       resolveAuthDomain('obsidian-e69d8.firebaseapp.com', 'calorie-tracker-murex-seven.vercel.app', false)
     ).toBe('obsidian-e69d8.firebaseapp.com');
   });
 
-  it('uses the current hostname when same-origin auth is enabled on a deployed domain', () => {
+  it('keeps the configured firebaseapp domain on unregistered preview hosts unless explicitly enabled', () => {
     expect(
-      resolveAuthDomain('obsidian-e69d8.firebaseapp.com', 'calorie-tracker-murex-seven.vercel.app', true)
-    ).toBe('calorie-tracker-murex-seven.vercel.app');
+      resolveAuthDomain('obsidian-e69d8.firebaseapp.com', 'calorie-tracker-preview.vercel.app')
+    ).toBe('obsidian-e69d8.firebaseapp.com');
+    expect(
+      resolveAuthDomain('obsidian-e69d8.firebaseapp.com', 'calorie-tracker-preview.vercel.app', true)
+    ).toBe('calorie-tracker-preview.vercel.app');
   });
 
   it('keeps the default domain on localhost and Firebase hosting domains', () => {

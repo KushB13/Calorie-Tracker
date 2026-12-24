@@ -24,24 +24,33 @@ const DEFAULT_FIREBASE_CONFIG = {
   measurementId: 'G-TDQHL90196',
 };
 
+const SAME_ORIGIN_AUTH_HOSTS = new Set(['calorie-tracker-murex-seven.vercel.app']);
+
 export function resolveAuthDomain(
   configuredAuthDomain: string | undefined,
   hostname?: string,
   useSameOriginAuth?: boolean
 ): string {
   const fallback = configuredAuthDomain || DEFAULT_FIREBASE_CONFIG.authDomain;
+  if (useSameOriginAuth === false) {
+    return fallback;
+  }
   if (
-    useSameOriginAuth &&
     hostname &&
     hostname !== 'localhost' &&
     hostname !== '127.0.0.1' &&
     !hostname.endsWith('.firebaseapp.com') &&
-    !hostname.endsWith('.web.app')
+    !hostname.endsWith('.web.app') &&
+    (useSameOriginAuth === true || SAME_ORIGIN_AUTH_HOSTS.has(hostname))
   ) {
     return hostname;
   }
   return fallback;
 }
+
+const sameOriginAuthEnv = import.meta.env.VITE_FIREBASE_SAME_ORIGIN_AUTH as string | undefined;
+const sameOriginAuthOverride =
+  sameOriginAuthEnv === 'true' ? true : sameOriginAuthEnv === 'false' ? false : undefined;
 
 const firebaseConfig = {
   apiKey:
@@ -49,7 +58,7 @@ const firebaseConfig = {
   authDomain: resolveAuthDomain(
     import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
     typeof window !== 'undefined' ? window.location.hostname : undefined,
-    import.meta.env.VITE_FIREBASE_SAME_ORIGIN_AUTH === 'true'
+    sameOriginAuthOverride
   ),
   projectId:
     (import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined) ||
