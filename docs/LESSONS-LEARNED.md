@@ -92,7 +92,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-046: Google sign-in silently loops back to the sign-in screen
 
-- **Seen:** 2026-12-22 · Issue [#70](https://github.com/KushB13/Calorie-Tracker/issues/70) · Fixed in PR [#71](https://github.com/KushB13/Calorie-Tracker/pull/71); follow-up 2026-12-23 · Issue [#72](https://github.com/KushB13/Calorie-Tracker/issues/72)
+- **Seen:** 2026-12-22 · Issue [#70](https://github.com/KushB13/Calorie-Tracker/issues/70) · Fixed in PR [#71](https://github.com/KushB13/Calorie-Tracker/pull/71); follow-up 2026-12-23 · Issue [#72](https://github.com/KushB13/Calorie-Tracker/issues/72) · Fixed in PR [#73](https://github.com/KushB13/Calorie-Tracker/pull/73)
 - **Area:** Auth / Deploy (`src/components/AuthGate.tsx`, `src/lib/firebase.ts`, `vercel.json`)
 - **Symptoms:** On desktop/mobile browsers where popups fall back to redirect, clicking **Continue with Google**, choosing an account, and finishing returns straight back to the sign-in screen (originally with no error, then with `"Your browser didn’t finish Google sign-in after coming back..."`).
 - **Root cause:** The production site runs on `calorie-tracker-murex-seven.vercel.app`, while Firebase Auth used cross-origin `obsidian-e69d8.firebaseapp.com` as `authDomain`. When `signInWithPopup` fell back to `signInWithRedirect` (or third-party storage was partitioned between `vercel.app` and `firebaseapp.com`), `getRedirectResult(auth)` returned `null` and `onAuthStateChanged` emitted `null`. PR #71 kept same-origin auth behind `VITE_FIREBASE_SAME_ORIGIN_AUTH=true` until `https://calorie-tracker-murex-seven.vercel.app/__/auth/handler` was registered in Google Cloud Console.
