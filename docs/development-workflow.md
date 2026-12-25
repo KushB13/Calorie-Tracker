@@ -180,10 +180,8 @@ Rules:
 - If CI is flaky (fails, then passes on retry with no code change), report it and fix the root cause in a separate PR — don't ignore it.
 - **New features should add tests**: unit tests for logic in `src/lib/` and `src/utils/`, and a smoke test in `e2e/smoke.spec.ts` for any new screen or sheet.
 
-> **Local note:** if your `.env.local` contains real Gemini keys, one unit test in
-> `src/__tests__/hardening.test.ts` makes a live AI call and may time out locally.
-> CI has no keys, so it runs fully offline. To reproduce CI exactly, temporarily move
-> `.env.local` aside before running `npm test`.
+> **Local note:** unit tests never call live AI, even with real keys in `.env.local`, because
+> nobody is signed in.
 
 ---
 
@@ -218,6 +216,7 @@ Rules:
 ## 7. Secrets & API Keys
 
 - Real keys go only in **`.env.local`** (already in `.gitignore`) using the variable names in `.env.example`.
+- **A name that starts with `VITE_` is public.** Vite copies its value into the site's script. Secrets have no `VITE_` and are read only in `api/`. The build stops if a Gemini key would end up in the site (`scripts/keepKeysOut.ts`).
 - **Never paste keys into code, commits, PR descriptions, issues, or chat.** If a key is exposed anywhere public or shared, **rotate it immediately** in the provider's console (e.g. Google AI Studio) and update `.env.local`.
 - Before every commit, check what is staged:
   ```bash
@@ -324,8 +323,8 @@ pull requests cannot.
 (Alternatively, run `npx vercel link` locally and copy `orgId` and `projectId` from the generated
 `.vercel/project.json`. The `.vercel/` folder is git-ignored; never commit it.)
 
-The app's `VITE_*` keys used in production (Firebase and Gemini) are **Vercel project
-environment variables** (Vercel → project → **Settings** → **Environment Variables**,
+The app's settings used in production (Firebase's `VITE_*` values and the server-only
+`GEMINI_*` keys) are **Vercel project environment variables** (Vercel → project → **Settings** → **Environment Variables**,
 *Production*). `vercel pull` downloads them during the deploy job; they are never stored in
 GitHub or in the repository.
 

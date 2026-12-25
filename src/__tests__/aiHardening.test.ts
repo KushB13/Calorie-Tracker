@@ -9,6 +9,10 @@ import {
 } from '@/services/aiService';
 import type { BuddyLiveSnapshot } from '@/lib/buddyEngine';
 
+vi.mock('@/lib/signedInUser', () => ({
+  signedInUser: () => ({ getIdToken: async () => 'test-token' }),
+}));
+
 const sampleSnapshot: BuddyLiveSnapshot = {
   displayName: 'Kush B',
   calories: 1500,
@@ -188,15 +192,12 @@ describe('Pixel Buddy Coach AI routing, parsing, dedupe, and 400 fallback', () =
     });
   });
 
-  it('routes askObsidianBuddy exclusively to VITE_GEMINI_CHAT_API_KEY and never VITE_GEMINI_INTELLIGENCE_API_KEY', async () => {
+  it('routes askObsidianBuddy exclusively to the chat channel, and never the intelligence one', async () => {
     const origFetch = globalThis.fetch;
     const seenUrls: string[] = [];
     const seenBodies: string[] = [];
 
     try {
-      vi.stubEnv('VITE_GEMINI_CHAT_API_KEY', 'TEST_COACH_CHAT_KEY_12345');
-      vi.stubEnv('VITE_GEMINI_INTELLIGENCE_API_KEY', 'TEST_INTELLIGENCE_KEY_99999');
-      vi.stubEnv('VITE_GEMINI_API_KEY', '');
       vi.resetModules();
 
       globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -237,8 +238,8 @@ describe('Pixel Buddy Coach AI routing, parsing, dedupe, and 400 fallback', () =
       expect(res.actions).toEqual([{ type: 'set_calories', value: 2250 }]);
       expect(res.visualCard).toBeUndefined();
       expect(seenUrls.length).toBe(1);
-      expect(seenUrls[0]).toContain('TEST_COACH_CHAT_KEY_12345');
-      expect(seenUrls[0]).not.toContain('TEST_INTELLIGENCE_KEY_99999');
+      expect(seenUrls[0]).toBe('/api/ai');
+      expect(JSON.parse(seenBodies[0]).channel).toBe('chat');
       expect(seenBodies[0]).toContain('You are Coach');
       expect(seenBodies[0]).not.toMatch(/pixel|companion|Byte|avatar/i);
     } finally {
@@ -253,13 +254,11 @@ describe('Pixel Buddy Coach AI routing, parsing, dedupe, and 400 fallback', () =
     let callCount = 0;
 
     try {
-      vi.stubEnv('VITE_GEMINI_CHAT_API_KEY', 'TEST_COACH_CHAT_KEY_ABCDE');
-      vi.stubEnv('VITE_GEMINI_INTELLIGENCE_API_KEY', 'TEST_INTELLIGENCE_KEY_ZZZZZ');
       vi.resetModules();
 
       globalThis.fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
         callCount++;
-        const parsedBody = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>;
+        const parsedBody = JSON.parse(String(init?.body || '{}')).payload as Record<string, unknown>;
         bodies.push(parsedBody);
 
         const contents = (parsedBody.contents || []) as { parts?: { text?: string }[] }[];

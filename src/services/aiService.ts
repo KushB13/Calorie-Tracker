@@ -34,42 +34,17 @@ import {
   type BuddyLiveSnapshot,
   type BuddyVisualCardKind,
 } from '@/lib/buddyEngine';
+import { signedInUser } from '@/lib/signedInUser';
 
 // ============================================================================
 // STRICT 3-KEY GEMINI CHANNEL ROUTER (SEPARATE QUOTAS, ZERO MIX-UPS)
-// 1. 'chat'         -> VITE_GEMINI_CHAT_API_KEY         (Coach Chat)
-// 2. 'nutrition'    -> VITE_GEMINI_NUTRITION_API_KEY    (Food Tracking, Photos, Label OCR, Recipes, Gap Closer)
-// 3. 'intelligence' -> VITE_GEMINI_INTELLIGENCE_API_KEY (Plan fine-tuning, Split Architect, Check-In Brief, Readiness, Daily Digest)
+// The keys stay on the server, in api/ai.ts. The app only says which channel it needs.
+// 1. 'chat'         -> GEMINI_CHAT_API_KEY         (Coach Chat)
+// 2. 'nutrition'    -> GEMINI_NUTRITION_API_KEY    (Food Tracking, Photos, Label OCR, Recipes, Gap Closer)
+// 3. 'intelligence' -> GEMINI_INTELLIGENCE_API_KEY (Plan fine-tuning, Split Architect, Check-In Brief, Readiness, Daily Digest)
 // ============================================================================
 
 export type GeminiChannel = 'chat' | 'nutrition' | 'intelligence';
-
-/**
- * Trims whitespace and one pair of matching surrounding quotes, a common mistake when pasting a
- * key into a hosting dashboard (e.g. `"AQ.abc..."`). Returns undefined for empty values.
- */
-export function normalizeApiKey(raw: string | undefined): string | undefined {
-  if (typeof raw !== 'string') return undefined;
-  let key = raw.trim();
-  const quoted = /^(['"`])(.*)\1$/s.exec(key);
-  if (quoted) key = quoted[2].trim();
-  return key || undefined;
-}
-
-const FALLBACK_SHARED_KEY = normalizeApiKey(import.meta.env.VITE_GEMINI_API_KEY as string | undefined);
-
-const CHANNEL_KEYS: Record<GeminiChannel, string | undefined> = {
-  chat:
-    normalizeApiKey(import.meta.env.VITE_GEMINI_CHAT_API_KEY as string | undefined) ||
-    normalizeApiKey(import.meta.env.VITE_GEMINI_COACH_API_KEY as string | undefined) ||
-    FALLBACK_SHARED_KEY,
-  nutrition:
-    normalizeApiKey(import.meta.env.VITE_GEMINI_NUTRITION_API_KEY as string | undefined) ||
-    FALLBACK_SHARED_KEY,
-  intelligence:
-    normalizeApiKey(import.meta.env.VITE_GEMINI_INTELLIGENCE_API_KEY as string | undefined) ||
-    FALLBACK_SHARED_KEY,
-};
 
 const DEPRECATED_MODELS = new Set([
   'gemini-1.5-flash',
@@ -94,21 +69,18 @@ export const GEMINI_MODEL = resolvePrimaryModel(
   import.meta.env.VITE_GEMINI_MODEL as string | undefined
 );
 
+/** Channels the server has no key for, so we stop asking until the next reload. */
+const channelsWithoutKey = new Set<GeminiChannel>();
+
+/** Live AI needs someone signed in and a key on the server (api/ai.ts). */
 export function isGeminiChannelConfigured(channel: GeminiChannel): boolean {
-  const k = CHANNEL_KEYS[channel];
-  return Boolean(k && k.length > 10);
+  return !channelsWithoutKey.has(channel) && signedInUser() !== null;
 }
 
-export const isChatGeminiConfigured = isGeminiChannelConfigured('chat');
-export const isNutritionGeminiConfigured = isGeminiChannelConfigured('nutrition');
-export const isIntelligenceGeminiConfigured = isGeminiChannelConfigured('intelligence');
-export const isGeminiConfigured =
-  isChatGeminiConfigured || isNutritionGeminiConfigured || isIntelligenceGeminiConfigured;
-
 const CHANNEL_LABELS: Record<GeminiChannel, { name: string; envVar: string }> = {
-  chat: { name: 'Coach AI key', envVar: 'VITE_GEMINI_CHAT_API_KEY' },
-  nutrition: { name: 'Nutrition & Photo AI key', envVar: 'VITE_GEMINI_NUTRITION_API_KEY' },
-  intelligence: { name: 'Intelligence AI key', envVar: 'VITE_GEMINI_INTELLIGENCE_API_KEY' },
+  chat: { name: 'Coach AI key', envVar: 'GEMINI_CHAT_API_KEY' },
+  nutrition: { name: 'Nutrition & Photo AI key', envVar: 'GEMINI_NUTRITION_API_KEY' },
+  intelligence: { name: 'Intelligence AI key', envVar: 'GEMINI_INTELLIGENCE_API_KEY' },
 };
 
 // Active GA models only — deprecated/retired IDs (2.0/2.5/3.5-flash) are excluded to prevent 404s.
@@ -145,12 +117,19 @@ export function getLastGeminiChannelError(channel: GeminiChannel): string | unde
   return lastErrorByChannel[channel];
 }
 
-function buildGeminiUrl(host: GeminiHost, model: string, apiKey: string): string {
-  const key = encodeURIComponent(apiKey);
-  if (host === 'vertex') {
-    return `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${key}`;
-  }
-  return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+/** Asks our own server, which adds the key. See api/ai.ts. */
+async function postToAi(
+  request: { channel: GeminiChannel; host: GeminiHost; model: string; payload: unknown },
+  timeoutMs: number,
+  freshToken = false
+): Promise<Response> {
+  const token = await signedInUser()?.getIdToken(freshToken);
+  return fetch('/api/ai', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` },
+    signal: AbortSignal.timeout(timeoutMs),
+    body: JSON.stringify(request),
+  });
 }
 
 function sleep(ms: number): Promise<void> {
@@ -341,14 +320,24 @@ export function formatChannelFailure(
   return `${meta.name} could not reach Gemini right now (${detail || 'network error'}). Tap Retry.`;
 }
 
+/** Why our own server said no. Undefined when the answer came from Google. */
+async function refusalReason(res: Response): Promise<string | undefined> {
+  try {
+    const json = (await res.clone().json()) as { error?: { reason?: string } };
+    return json?.error?.reason;
+  } catch {
+    // Not JSON, so there is no AI server here, such as with `vite preview`
+    return res.status === 404 || res.status === 405 ? 'no_key' : undefined;
+  }
+}
+
 async function executeGeminiGenerateContent(
   channel: GeminiChannel,
   rawPayload: Record<string, unknown>,
   timeoutMs: number
 ): Promise<string | null> {
   const meta = CHANNEL_LABELS[channel];
-  const apiKey = CHANNEL_KEYS[channel];
-  if (!apiKey || apiKey.length <= 10) {
+  if (!isGeminiChannelConfigured(channel)) {
     lastErrorByChannel[channel] = `${meta.name} is not configured (missing ${meta.envVar}).`;
     return null;
   }
@@ -396,12 +385,18 @@ async function executeGeminiGenerateContent(
 
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const res = await fetch(buildGeminiUrl(host, model, apiKey), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: AbortSignal.timeout(timeoutMs),
-            body: JSON.stringify(activePayload),
-          });
+          const request = { channel, host, model, payload: activePayload };
+          let res = await postToAi(request, timeoutMs);
+          let refused = res.ok ? undefined : await refusalReason(res);
+          if (refused === 'signed_out') {
+            res = await postToAi(request, timeoutMs, true);
+            refused = res.ok ? undefined : await refusalReason(res);
+          }
+          if (refused === 'no_key') channelsWithoutKey.add(channel);
+          if (refused === 'no_key' || refused === 'signed_out') {
+            lastErrorByChannel[channel] = `${meta.name} is not configured (${refused}).`;
+            return null;
+          }
 
           if (res.ok) {
             const json = (await res.json()) as {
@@ -670,7 +665,7 @@ export async function compressImageToJpeg1024(file: File): Promise<{
 
 // ============================================================================
 // CHANNEL 2: NUTRITION, AI FOOD TRACKING, MEAL PHOTOS, LABEL OCR & GAP CLOSER
-// (Uses VITE_GEMINI_NUTRITION_API_KEY exclusively)
+// (Uses GEMINI_NUTRITION_API_KEY exclusively)
 // ============================================================================
 
 export interface ParsedMealItem {
@@ -762,7 +757,7 @@ export async function parseNaturalLanguageMeal(
   const guardrailHit = strictNoMeatFishEggs && violatesLactoVegetarianConstraint(text);
   let parseFailureMsg: string | undefined;
 
-  if (isNutritionGeminiConfigured) {
+  if (isGeminiChannelConfigured('nutrition')) {
     try {
       const systemNote = strictNoMeatFishEggs
         ? 'Strictly enforce a lacto-vegetarian diet: dairy is allowed, NEVER output meat, poultry, fish/seafood, or eggs. If mentioned, substitute with paneer, tofu, or Greek yogurt and explain in note.'
@@ -892,8 +887,8 @@ export async function parseNaturalLanguageMeal(
     apiError:
       getLastGeminiChannelError('nutrition') ||
       parseFailureMsg ||
-      (!isNutritionGeminiConfigured
-        ? 'Nutrition & Photo AI key is not configured (missing VITE_GEMINI_NUTRITION_API_KEY).'
+      (!isGeminiChannelConfigured('nutrition')
+        ? 'Nutrition & Photo AI key is not configured (missing GEMINI_NUTRITION_API_KEY).'
         : undefined),
   };
 }
@@ -1181,7 +1176,7 @@ export async function analyzeFoodPhoto(
   const userContext = options?.userContext?.trim();
   let parseFailureMsg: string | undefined;
 
-  if (isNutritionGeminiConfigured && compressed.base64Data) {
+  if (isGeminiChannelConfigured('nutrition') && compressed.base64Data) {
     try {
       const ctxLines = [
         mode === 'nutrition_label'
@@ -1378,8 +1373,8 @@ export async function analyzeFoodPhoto(
     apiError:
       getLastGeminiChannelError('nutrition') ||
       parseFailureMsg ||
-      (!isNutritionGeminiConfigured
-        ? 'Nutrition & Photo AI key is not configured (missing VITE_GEMINI_NUTRITION_API_KEY).'
+      (!isGeminiChannelConfigured('nutrition')
+        ? 'Nutrition & Photo AI key is not configured (missing GEMINI_NUTRITION_API_KEY).'
         : undefined),
   };
 }
@@ -1412,7 +1407,7 @@ export async function parseRecipeIngredients(
 
 /**
  * Feature #3: One-Tap "Close Today's Gaps" Meal & Micronutrient Builder
- * Exclusively uses the NUTRITION Gemini API key (VITE_GEMINI_NUTRITION_API_KEY).
+ * Exclusively uses the NUTRITION Gemini API key (GEMINI_NUTRITION_API_KEY).
  */
 export interface GapCloserSuggestion {
   id: string;
@@ -1488,7 +1483,7 @@ export async function suggestGapCloserMeals(params: {
 
   let parseFailureMsg: string | undefined;
 
-  if (isNutritionGeminiConfigured) {
+  if (isGeminiChannelConfigured('nutrition')) {
     try {
       const microStr = lowestMicros
         .slice(0, 5)
@@ -1624,15 +1619,15 @@ export async function suggestGapCloserMeals(params: {
     apiError:
       getLastGeminiChannelError('nutrition') ||
       parseFailureMsg ||
-      (!isNutritionGeminiConfigured
-        ? 'Nutrition & Photo AI key is not configured (missing VITE_GEMINI_NUTRITION_API_KEY).'
+      (!isGeminiChannelConfigured('nutrition')
+        ? 'Nutrition & Photo AI key is not configured (missing GEMINI_NUTRITION_API_KEY).'
         : undefined),
   };
 }
 
 // ============================================================================
 // CHANNEL 1: AI COACH & WORKOUT COACH CHATS + MULTI-STEP TOOL ACTIONS
-// (Uses VITE_GEMINI_CHAT_API_KEY exclusively)
+// (Uses GEMINI_CHAT_API_KEY exclusively)
 // ============================================================================
 
 export interface CoachHistoryTurn {
@@ -1645,7 +1640,7 @@ export async function askGeminiWorkoutCoach(
   contextSummary: string,
   history: CoachHistoryTurn[] = []
 ): Promise<string | null> {
-  if (!isChatGeminiConfigured) return null;
+  if (!isGeminiChannelConfigured('chat')) return null;
 
   const systemInstruction = [
     'You are Obsidian Coach, an adherence-neutral nutrition, expenditure, 84-micronutrient, and strength/hypertrophy coach inside Obsidian Macro OS.',
@@ -1874,7 +1869,7 @@ export async function askGeminiOmniCoachWithActions(
   contextSummary: string,
   history: CoachHistoryTurn[] = []
 ): Promise<{ reply: string; actions: CoachStructuredAction[] } | null> {
-  if (!isChatGeminiConfigured) return null;
+  if (!isGeminiChannelConfigured('chat')) return null;
 
   const systemInstruction = [
     'You are Obsidian Omni-Coach inside Obsidian Macro OS. You have FULL LIVE READ/WRITE ACCESS to change, create, log, edit, or delete ANYTHING in the user’s app.',
@@ -1968,7 +1963,7 @@ export async function askGeminiOmniCoachWithActions(
 
 // ============================================================================
 // CHANNEL 3: GENERAL INTELLIGENCE & DYNAMIC AI ADD-ONS
-// (Uses VITE_GEMINI_INTELLIGENCE_API_KEY exclusively)
+// (Uses GEMINI_INTELLIGENCE_API_KEY exclusively)
 // ============================================================================
 
 /**
@@ -2009,7 +2004,7 @@ export async function generateDailyBriefing(params: {
 
   let parseFailureMsg: string | undefined;
 
-  if (isIntelligenceGeminiConfigured) {
+  if (isGeminiChannelConfigured('intelligence')) {
     try {
       const prompt = [
         'Synthesize a crisp daily coaching overview for the user’s Dashboard.',
@@ -2071,8 +2066,8 @@ export async function generateDailyBriefing(params: {
     apiError:
       getLastGeminiChannelError('intelligence') ||
       parseFailureMsg ||
-      (!isIntelligenceGeminiConfigured
-        ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
+      (!isGeminiChannelConfigured('intelligence')
+        ? 'Intelligence AI key is not configured (missing GEMINI_INTELLIGENCE_API_KEY).'
         : undefined),
   };
   return fallback;
@@ -2109,7 +2104,7 @@ export async function generateCheckInBrief(params: {
 }): Promise<CheckInExecutiveBrief> {
   let parseFailureMsg: string | undefined;
 
-  if (isIntelligenceGeminiConfigured) {
+  if (isGeminiChannelConfigured('intelligence')) {
     try {
       const prompt = [
         'Write a crisp, adherence-neutral Weekly Check-In executive brief explaining WHY the user’s adaptive expenditure and targets moved this week.',
@@ -2161,8 +2156,8 @@ export async function generateCheckInBrief(params: {
     apiError:
       getLastGeminiChannelError('intelligence') ||
       parseFailureMsg ||
-      (!isIntelligenceGeminiConfigured
-        ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
+      (!isGeminiChannelConfigured('intelligence')
+        ? 'Intelligence AI key is not configured (missing GEMINI_INTELLIGENCE_API_KEY).'
         : undefined),
   };
 }
@@ -2215,7 +2210,7 @@ export async function generateDynamicSplitPlan(params: {
     : buildSplitDays(key, days);
   let parseFailureMsg: string | undefined;
 
-  if (isIntelligenceGeminiConfigured) {
+  if (isGeminiChannelConfigured('intelligence')) {
     try {
       const exerciseCatalog = pool
         .map(
@@ -2299,8 +2294,8 @@ export async function generateDynamicSplitPlan(params: {
     apiError:
       getLastGeminiChannelError('intelligence') ||
       parseFailureMsg ||
-      (!isIntelligenceGeminiConfigured
-        ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
+      (!isGeminiChannelConfigured('intelligence')
+        ? 'Intelligence AI key is not configured (missing GEMINI_INTELLIGENCE_API_KEY).'
         : undefined),
   };
 }
@@ -2328,7 +2323,7 @@ const refinementCache = new Map<string, PlanRefinement>();
  * slow or wrong, `refinement` is null and the app's own plan stands.
  */
 export async function refinePlanWithAi(doc: UserDocument): Promise<PlanRefinementResult> {
-  if (!isIntelligenceGeminiConfigured) return { refinement: null };
+  if (!isGeminiChannelConfigured('intelligence')) return { refinement: null };
 
   const swaps = allowedSwaps(doc);
   const name = (id: string) => EXERCISE_BY_ID[id]?.name ?? id;
@@ -2433,7 +2428,7 @@ export async function generateReadinessAssessment(params: {
 
   let parseFailureMsg: string | undefined;
 
-  if (isIntelligenceGeminiConfigured) {
+  if (isGeminiChannelConfigured('intelligence')) {
     try {
       const prompt = [
         'Act as an evidence-based strength auto-regulation coach.',
@@ -2507,15 +2502,15 @@ export async function generateReadinessAssessment(params: {
     apiError:
       getLastGeminiChannelError('intelligence') ||
       parseFailureMsg ||
-      (!isIntelligenceGeminiConfigured
-        ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
+      (!isGeminiChannelConfigured('intelligence')
+        ? 'Intelligence AI key is not configured (missing GEMINI_INTELLIGENCE_API_KEY).'
         : undefined),
   };
 }
 
 /**
  * Intelligence Add-On A: Overall Body Health & Vitality Score (0–100)
- * Exclusively uses VITE_GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
+ * Exclusively uses GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
  */
 export interface BodyHealthPillar {
   key: 'nutrition' | 'micronutrients' | 'metabolic' | 'strength' | 'recovery';
@@ -2630,7 +2625,7 @@ export async function generateBodyHealthScore(params: {
   const weakest = sortedPillars[sortedPillars.length - 1];
   let parseFailureMsg: string | undefined;
 
-  if (isIntelligenceGeminiConfigured) {
+  if (isGeminiChannelConfigured('intelligence')) {
     try {
       const prompt = [
         'Synthesize a concise, adherence-neutral Overall Body Health & Vitality briefing for an athlete.',
@@ -2712,15 +2707,15 @@ export async function generateBodyHealthScore(params: {
     apiError:
       getLastGeminiChannelError('intelligence') ||
       parseFailureMsg ||
-      (!isIntelligenceGeminiConfigured
-        ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
+      (!isGeminiChannelConfigured('intelligence')
+        ? 'Intelligence AI key is not configured (missing GEMINI_INTELLIGENCE_API_KEY).'
         : undefined),
   };
 }
 
 /**
  * Intelligence Add-On B: 84-Micronutrient Deep-Dive & Deficiency Coach
- * Exclusively uses VITE_GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
+ * Exclusively uses GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
  */
 export interface MicronutrientCoachBrief {
   dateKey: string;
@@ -2760,7 +2755,7 @@ export async function generateMicronutrientCoachBrief(params: {
   const topGaps = params.lowestMicros.slice(0, 4);
   let parseFailureMsg: string | undefined;
 
-  if (isIntelligenceGeminiConfigured) {
+  if (isGeminiChannelConfigured('intelligence')) {
     try {
       const prompt = [
         'Act as a sports nutrition micronutrient specialist.',
@@ -2845,15 +2840,15 @@ export async function generateMicronutrientCoachBrief(params: {
     apiError:
       getLastGeminiChannelError('intelligence') ||
       parseFailureMsg ||
-      (!isIntelligenceGeminiConfigured
-        ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
+      (!isGeminiChannelConfigured('intelligence')
+        ? 'Intelligence AI key is not configured (missing GEMINI_INTELLIGENCE_API_KEY).'
         : undefined),
   };
 }
 
 /**
  * Intelligence Add-On C: AI Weight Trend & Plateau Forecaster
- * Exclusively uses VITE_GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
+ * Exclusively uses GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
  */
 export interface TrendForecast {
   dateKey: string;
@@ -2920,7 +2915,7 @@ export async function generateTrendForecast(params: {
 
   let parseFailureMsg: string | undefined;
 
-  if (isIntelligenceGeminiConfigured) {
+  if (isGeminiChannelConfigured('intelligence')) {
     try {
       const unit = params.unitSystem === 'imperial' ? 'lb' : 'kg';
       const conv = (kg: number) =>
@@ -2993,8 +2988,8 @@ export async function generateTrendForecast(params: {
     apiError:
       getLastGeminiChannelError('intelligence') ||
       parseFailureMsg ||
-      (!isIntelligenceGeminiConfigured
-        ? 'Intelligence AI key is not configured (missing VITE_GEMINI_INTELLIGENCE_API_KEY).'
+      (!isGeminiChannelConfigured('intelligence')
+        ? 'Intelligence AI key is not configured (missing GEMINI_INTELLIGENCE_API_KEY).'
         : undefined),
   };
 }
@@ -3155,12 +3150,12 @@ export async function askObsidianBuddy(params: {
 }): Promise<BuddyAskResult> {
   const offline = () => buildOfflineBuddyReply(params.prompt, params.liveSnapshot);
 
-  if (!isChatGeminiConfigured) {
+  if (!isGeminiChannelConfigured('chat')) {
     return {
       ...offline(),
       actions: [],
       usedGemini: false,
-      apiError: 'Coach AI key is not configured (missing VITE_GEMINI_CHAT_API_KEY).',
+      apiError: 'Coach AI key is not configured (missing GEMINI_CHAT_API_KEY).',
     };
   }
 

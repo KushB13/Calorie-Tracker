@@ -63,4 +63,4 @@ All of these are optional. Without Firebase values, the app uses the project set
 
 - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`
 - `VITE_USDA_API_KEY` *(defaults to USDA `DEMO_KEY`)*
-- `VITE_GEMINI_API_KEY` *(enables live Gemini multimodal photo/label/recipe scanning & Coach chat; falls back to deterministic local parsers when unset)*
+- `GEMINI_API_KEY`, or one key each in `GEMINI_CHAT_API_KEY`, `GEMINI_NUTRITION_API_KEY` and `GEMINI_INTELLIGENCE_API_KEY` *(live photo, label and recipe reading, Coach chat and insights for anyone signed in; offline answers when unset). Used only on the server: never add `VITE_` to these names*

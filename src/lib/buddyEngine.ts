@@ -6,7 +6,7 @@
  *   on the Coach/Chat channel and for offline keyword routing).
  * - `routeBuddyIntent` finds "where is X?" style requests without any network.
  * - `buildOfflineBuddyReply` answers common questions from live telemetry so Coach
- *   still helps when VITE_GEMINI_CHAT_API_KEY is unset or rate-limited.
+ *   still helps when GEMINI_CHAT_API_KEY is unset or rate-limited.
  *
  * Adherence-neutral: never shames exceeded targets or missed days (docs/design.md).
  */

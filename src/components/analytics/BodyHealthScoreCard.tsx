@@ -20,7 +20,7 @@ export interface BodyHealthScoreCardProps {
 
 /**
  * Intelligence Add-On A: Overall Body Health & Vitality Score Card (docs/design.md).
- * Exclusively uses VITE_GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
+ * Exclusively uses GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
  */
 export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compact = false }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;

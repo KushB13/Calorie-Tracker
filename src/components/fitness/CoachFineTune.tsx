@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PlanReasons } from '@/components/fitness/PlanReasons';
 import type { PlanRefinement } from '@/lib/planRefinement';
-import { isIntelligenceGeminiConfigured, refinePlanWithAi } from '@/services/aiService';
+import { isGeminiChannelConfigured, refinePlanWithAi } from '@/services/aiService';
 import type { UserDocument } from '@/types';
 
-/** `off` means no AI key, so nothing about it is shown. */
+/** `off` means live AI isn't available, so nothing about it is shown. */
 type State = 'off' | 'ready' | 'loading' | 'done' | 'failed';
 
 export interface PlanFineTune {
@@ -30,7 +30,7 @@ export function usePlanFineTune(base: UserDocument): PlanFineTune {
   }, [base]);
 
   const start = useCallback(async () => {
-    if (!isIntelligenceGeminiConfigured) return;
+    if (!isGeminiChannelConfigured('intelligence')) return;
     setUsing(true);
     setResult({ base, state: 'loading', refinement: null });
     const { refinement } = await refinePlanWithAi(base);
@@ -43,7 +43,7 @@ export function usePlanFineTune(base: UserDocument): PlanFineTune {
   const refinement = current?.refinement ?? null;
   return {
     plan: refinement && using ? refinement.doc : base,
-    state: !isIntelligenceGeminiConfigured ? 'off' : (current?.state ?? 'ready'),
+    state: !isGeminiChannelConfigured('intelligence') ? 'off' : (current?.state ?? 'ready'),
     refinement,
     using,
     setUsing,

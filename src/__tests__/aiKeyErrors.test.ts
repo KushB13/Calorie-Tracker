@@ -2,10 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   formatChannelFailure,
   isInvalidApiKeyDetail,
-  normalizeApiKey,
 } from '@/services/aiService';
+import { normalizeApiKey } from '../../api/ai';
 
-const FAKE_KEY = 'AQ.test-intelligence-key-0123456789';
+const signedIn = vi.hoisted(() => ({ user: null as null | { getIdToken: (fresh?: boolean) => Promise<string> } }));
+vi.mock('@/lib/signedInUser', () => ({ signedInUser: () => signedIn.user }));
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -14,11 +15,10 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
-/** Loads a fresh copy of aiService with only the Intelligence key set to `rawKey`. */
-async function loadWithIntelligenceKey(rawKey: string) {
+/** Loads a fresh copy of aiService with someone signed in. */
+async function loadSignedIn() {
   vi.resetModules();
-  vi.stubEnv('VITE_GEMINI_API_KEY', '');
-  vi.stubEnv('VITE_GEMINI_INTELLIGENCE_API_KEY', rawKey);
+  signedIn.user = { getIdToken: async (fresh) => (fresh ? 'fresh-token' : 'test-token') };
   return import('@/services/aiService');
 }
 
@@ -68,7 +68,7 @@ describe('Gemini key error messages', () => {
     );
     expect(msg).toContain('Intelligence AI key is not valid');
     expect(msg).toContain('API key not valid');
-    expect(msg).toContain('VITE_GEMINI_INTELLIGENCE_API_KEY');
+    expect(msg).toContain('GEMINI_INTELLIGENCE_API_KEY');
   });
 
   it('includes Google’s reason for a 403', () => {
@@ -79,13 +79,13 @@ describe('Gemini key error messages', () => {
     );
     expect(msg).toContain('HTTP 403');
     expect(msg).toContain('Requests from referer');
-    expect(msg).toContain('VITE_GEMINI_INTELLIGENCE_API_KEY');
+    expect(msg).toContain('GEMINI_INTELLIGENCE_API_KEY');
   });
 });
 
 describe('Intelligence channel failure handling (mocked Gemini)', () => {
   it('stops after one request when Google says the key is invalid', async () => {
-    const ai = await loadWithIntelligenceKey(FAKE_KEY);
+    const ai = await loadSignedIn();
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       jsonResponse(400, {
         error: {
@@ -105,10 +105,10 @@ describe('Intelligence channel failure handling (mocked Gemini)', () => {
   });
 
   it('reports the main endpoint’s 403 reason, not the backup endpoint’s', async () => {
-    const ai = await loadWithIntelligenceKey(FAKE_KEY);
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      const url = String(input);
-      if (url.includes('aiplatform.googleapis.com')) {
+    const ai = await loadSignedIn();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      expect(String(input)).toBe('/api/ai');
+      if (JSON.parse(String(init?.body)).host === 'vertex') {
         return jsonResponse(403, {
           error: { code: 403, message: 'Agent Platform API has not been used in project 1 before or it is disabled.' },
         });
@@ -125,9 +125,9 @@ describe('Intelligence channel failure handling (mocked Gemini)', () => {
     expect(brief.apiError).not.toContain('Agent Platform API');
   });
 
-  it('sends a quoted key without its quotes and succeeds', async () => {
-    const ai = await loadWithIntelligenceKey(`"${FAKE_KEY}"`);
-    expect(ai.isIntelligenceGeminiConfigured).toBe(true);
+  it('asks our own server, with the sign-in and the channel but no key', async () => {
+    const ai = await loadSignedIn();
+    expect(ai.isGeminiChannelConfigured('intelligence')).toBe(true);
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       jsonResponse(200, {
         candidates: [
@@ -152,8 +152,50 @@ describe('Intelligence channel failure handling (mocked Gemini)', () => {
 
     expect(brief.usedGemini).toBe(true);
     expect(brief.apiError).toBeUndefined();
-    const url = String(fetchSpy.mock.calls[0][0]);
-    expect(url).toContain(`key=${encodeURIComponent(FAKE_KEY)}`);
-    expect(url).not.toContain('%22');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(url).toBe('/api/ai');
+    expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer test-token');
+    expect(JSON.parse(String(init?.body)).channel).toBe('intelligence');
+    expect(JSON.stringify(init)).not.toMatch(/api[-_]?key/i);
+  });
+
+  it('stays offline without asking anyone when nobody is signed in', async () => {
+    const ai = await loadSignedIn();
+    signedIn.user = null;
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const brief = await ai.generateDailyBriefing(briefingParams('u-signed-out'));
+    expect(brief.usedGemini).toBe(false);
+    expect(brief.headline.length).toBeGreaterThan(3);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('asks once, then stays offline, when the server has no key or is not there', async () => {
+    for (const answer of [
+      () => jsonResponse(501, { error: { reason: 'no_key', message: 'AI is not set up.' } }),
+      () => new Response('<!doctype html>', { status: 404 }),
+    ]) {
+      const ai = await loadSignedIn();
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => answer());
+      const brief = await ai.generateDailyBriefing(briefingParams('u-no-key'));
+      expect(brief.usedGemini).toBe(false);
+      expect(brief.headline.length).toBeGreaterThan(3);
+      expect(ai.isGeminiChannelConfigured('intelligence')).toBe(false);
+      expect(ai.isGeminiChannelConfigured('chat')).toBe(true);
+      await ai.generateDailyBriefing(briefingParams('u-no-key'));
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('gets a fresh sign-in once when the server turns the old one down', async () => {
+    const ai = await loadSignedIn();
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => jsonResponse(401, { error: { reason: 'signed_out' } }));
+    const brief = await ai.generateDailyBriefing(briefingParams('u-old-token'));
+    expect(brief.usedGemini).toBe(false);
+    const tokens = fetchSpy.mock.calls.map(([, init]) => (init?.headers as Record<string, string>).Authorization);
+    expect(tokens).toEqual(['Bearer test-token', 'Bearer fresh-token']);
   });
 });
