@@ -152,7 +152,7 @@ Food databases are called directly from the browser. Gemini goes through our own
 1. **Google Gemini, through `api/ai.ts` (a Vercel function at `/api/ai`):**
    - **How a question travels:** `aiService.ts` sends the channel, the model and the question with the person's Firebase ID token. The function checks the token's signature, project and expiry, adds the key for that channel, and passes Google's answer back.
    - **Who can use it:** anyone signed in. There is no limit per person (the owner's choice, 2026-12-25). It only forwards questions to Gemini Flash models, or the one set in `VITE_GEMINI_MODEL`.
-   - **Three channels, each with its own key and limit:**
+   - **Three channels, each with its own key.** Google counts limits per project, and the owner keeps all three keys in one project, so they share one limit. Keys from separate projects would split it, with no code change:
      - `chat` (`GEMINI_CHAT_API_KEY`): Coach chat + `coachActionExecutor.ts` live plan edits.
      - `nutrition` (`GEMINI_NUTRITION_API_KEY`): Natural-language meal parsing, compressed 1024px JPEG meal photo & nutrition label OCR, recipe parsing, and `GapCloserModal`.
      - `intelligence` (`GEMINI_INTELLIGENCE_API_KEY`): `CoachFineTune` (setup and Your training), `DailyBriefingCard`, `WeeklyCheckInModal` executive brief, `SplitArchitectModal`, `ReadinessCoachCard`, `BodyHealthScoreCard`, `MicronutrientCoachCard`, `TrendForecastCard`.

@@ -94,7 +94,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-049: The AI keys could be read in the live site
 
-- **Seen:** 2026-12-25 · Issue [#79](https://github.com/KushB13/Calorie-Tracker/issues/79)
+- **Seen:** 2026-12-25 · Issue [#79](https://github.com/KushB13/Calorie-Tracker/issues/79) · Fixed in PR [#102](https://github.com/KushB13/Calorie-Tracker/pull/102)
 - **Area:** AI / Deploy (`api/ai.ts`, `src/services/aiService.ts`)
 - **Symptoms:** all three Gemini keys were in the site's script, so anyone could copy them and use up the quota.
 - **Root cause:** Vite copies every `VITE_` value that the code uses into the public script. Keeping keys in Vercel's settings doesn't change that.
