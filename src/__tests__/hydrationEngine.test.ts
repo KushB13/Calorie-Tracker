@@ -27,7 +27,7 @@ vi.mock('zustand', async (importOriginal) => {
 });
 
 import { HydrationCard } from '@/components/nutrition/HydrationCard';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace, loadSampleWorkspace } from './fixtures/sampleWorkspace';
 import {
   DEFAULT_WATER_TARGET_ML,
   computeHydrationProgress,
@@ -41,8 +41,8 @@ import { flOzToMl, mlToFlOz, waterUnitLabel } from '@/utils/units';
 
 describe('hydrationEngine and HydrationCard', () => {
   beforeEach(() => {
-    const snap = build14DayDemoSnapshot();
-    useAppStore.getState().hydrateFullDemoWorkspace(snap);
+    const snap = build14DaySampleWorkspace();
+    loadSampleWorkspace(snap);
   });
 
   it('converts fl oz and ml cleanly and exposes unit labels', () => {
@@ -53,7 +53,7 @@ describe('hydrationEngine and HydrationCard', () => {
   });
 
   it('resolves water target with priority: profile.waterTargetMl > hydrationBaseline > weight > default', () => {
-    const base = build14DayDemoSnapshot().userDoc!;
+    const base = build14DaySampleWorkspace().userDoc!;
 
     expect(
       resolveDailyWaterTargetMl({

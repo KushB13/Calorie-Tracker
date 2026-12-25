@@ -208,16 +208,8 @@ export async function searchFoods(params: {
 }
 
 /**
- * Looks up a barcode via local custom foods, built-in demo UPCs, and Open Food Facts API.
+ * Looks up a barcode via the person's own foods, then the Open Food Facts API.
  */
-const BUILTIN_DEMO_BARCODES: Record<string, string> = {
-  '0894700010045': 'starter_greek_yogurt_0',
-  '0030000010204': 'starter_rolled_oats',
-  '0025484000107': 'starter_tofu_extra_firm',
-  '0811620020145': 'starter_fairlife_milk',
-  '0748927056587': 'starter_whey_isolate',
-};
-
 export async function lookupBarcode(
   barcode: string,
   customFoods: Record<string, FoodItem> = {},
@@ -230,14 +222,7 @@ export async function lookupBarcode(
   const customMatch = Object.values(customFoods).find((f) => f.barcode === clean);
   if (customMatch) return { food: customMatch };
 
-  // 2. Check demo barcodes mapped to rich 84-micronutrient starter foods
-  const starterId = BUILTIN_DEMO_BARCODES[clean];
-  if (starterId) {
-    const found = STARTER_FOODS.find((f) => f.id === starterId);
-    if (found) return { food: { ...found, barcode: clean } };
-  }
-
-  // 3. Query Open Food Facts
+  // 2. Query Open Food Facts
   try {
     const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json`, {
       signal: AbortSignal.timeout(5000),
@@ -301,7 +286,7 @@ export async function lookupBarcode(
   } catch {
     return {
       food: null,
-      notice: 'Offline — barcode lookup could not reach Open Food Facts. Try a demo UPC or create a Custom Food.',
+      notice: 'The barcode lookup did not answer. Check your connection, or add this food yourself.',
     };
   }
 }

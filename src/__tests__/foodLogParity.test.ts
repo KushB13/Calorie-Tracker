@@ -7,15 +7,15 @@ import {
   rescaleMealEntry,
   servingQuantityToGrams,
 } from '@/lib/nutritionEngine';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace, loadSampleWorkspace } from './fixtures/sampleWorkspace';
 import { recipeToFoodItem, searchFoods } from '@/services/foodService';
 import { useAppStore } from '@/store/useAppStore';
 import type { CustomRecipe, FoodItem, MealEntry } from '@/types';
 
 describe('Food Log Parity (#20)', () => {
   beforeEach(() => {
-    const snap = build14DayDemoSnapshot();
-    useAppStore.getState().hydrateFullDemoWorkspace(snap);
+    const snap = build14DaySampleWorkspace();
+    loadSampleWorkspace(snap);
   });
 
   it('converts and formats multi-unit servings accurately', () => {

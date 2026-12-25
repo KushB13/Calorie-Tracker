@@ -15,7 +15,12 @@ Categories: **Added** (new features), **Changed** (changes to existing behaviour
 
 ## [Unreleased]
 
-_Nothing yet._
+### Removed
+- **The demo is gone** ([#75](https://github.com/KushB13/Calorie-Tracker/issues/75)): its sample data, its own sign-in mode and its separate saving code no longer ship with the app. Anything the old demo left in your browser is cleared.
+- The barcode scanner no longer lists sample products under "Common ones". Every barcode is now looked up in your own foods and Open Food Facts.
+
+### Infrastructure
+- Tests keep the same sample data in `src/__tests__/fixtures`, and a new test fails if the app ever imports it. Browser tests can't reach the live database.
 
 ---
 

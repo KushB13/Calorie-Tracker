@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { executeOmniCoachCommand } from '@/lib/omniCoachEngine';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace } from './fixtures/sampleWorkspace';
 
 describe('omniCoachEngine', () => {
-  const baseUserDoc = build14DayDemoSnapshot().userDoc!;
+  const baseUserDoc = build14DaySampleWorkspace().userDoc!;
 
   it('updates calories and protein targets live while respecting safety floors', () => {
     const res = executeOmniCoachCommand('Set calories to 2350 and protein to 180g', baseUserDoc);
@@ -41,7 +41,7 @@ describe('omniCoachEngine', () => {
   });
 
   it('references live Food Log, 84 Micronutrients, Weight Trend/TDEE, and Workouts in chat', () => {
-    const snap = build14DayDemoSnapshot();
+    const snap = build14DaySampleWorkspace();
     const dates = Object.keys(snap.dailyLogs).sort();
     const latestDate = dates[dates.length - 1];
     const ctx = {

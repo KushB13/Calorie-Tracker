@@ -33,7 +33,7 @@ import { FOOD_BANDS, buildDayStream, buildLiftStream } from '@/components/strata
 import { targetDay } from '@/components/strata/WeekPlan';
 import { computeAdaptiveTDEE } from '@/lib/adaptiveEngine';
 import { DEFAULT_DASHBOARD_CONFIG } from '@/lib/dashboardConfig';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace, loadSampleWorkspace } from './fixtures/sampleWorkspace';
 import { pickPlannedDay } from '@/lib/fitnessEngine';
 import { copyLayerItems, getNextSlot, shortFoodName, suggestNextLayer } from '@/lib/nextLayerEngine';
 import { ALL_ONBOARDING_NODES } from '@/lib/onboardingEngine';
@@ -282,8 +282,8 @@ describe('the planned session (LL-033)', () => {
 
 describe('screens', () => {
   const boot = () => {
-    const snap = build14DayDemoSnapshot();
-    useAppStore.getState().hydrateFullDemoWorkspace(snap);
+    const snap = build14DaySampleWorkspace();
+    loadSampleWorkspace(snap);
     return snap;
   };
   afterEach(() => boot());

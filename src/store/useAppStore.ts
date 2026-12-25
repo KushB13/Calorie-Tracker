@@ -23,14 +23,11 @@ import type {
 } from '@/types';
 import { toLocalDateKey } from '@/utils/date';
 import {
-  clearDemoSnapshot,
   createMutationId,
   deleteRemoteCustomExercise,
   deleteRemoteCustomFood,
   deleteRemoteCustomRecipe,
   deleteRemoteWorkout,
-  loadDemoSnapshot,
-  saveDemoSnapshot,
   syncBiometric,
   syncCheckIn,
   syncCustomExercise,
@@ -39,10 +36,9 @@ import {
   syncDailyLog,
   syncUserDocument,
   syncWorkout,
-  type PersistedWorkspaceSnapshot,
 } from '@/services/firestoreSync';
 
-export type AuthMode = 'initializing' | 'unauthenticated' | 'demo' | 'firebase';
+export type AuthMode = 'initializing' | 'unauthenticated' | 'firebase';
 
 export function computeDailyTotalsAndMicros(
   meals: MealEntry[],
@@ -159,7 +155,6 @@ export interface AppState {
   hydrateCustomFoods: (customFoods: Record<string, FoodItem>) => void;
   hydrateCustomRecipes: (customRecipes: Record<string, CustomRecipe>) => void;
   hydrateCustomExercises: (customExercises: Record<string, ExerciseDefinition>) => void;
-  hydrateFullDemoWorkspace: (snapshot: PersistedWorkspaceSnapshot) => void;
   resetWorkspaceOnSignOut: () => void;
 
   // User-Initiated Local-First Mutations (Optimistic + Sync)
@@ -214,26 +209,12 @@ export interface AppState {
   clearCoachMessages: () => void;
 }
 
-function persistIfDemo(state: AppState) {
-  if (state.authMode !== 'demo') return;
-  saveDemoSnapshot({
-    userDoc: state.userDoc,
-    dailyLogs: state.dailyLogs,
-    biometrics: state.biometrics,
-    workouts: state.workouts,
-    checkIns: state.checkIns,
-    customFoods: state.customFoods,
-    customRecipes: state.customRecipes,
-    customExercises: state.customExercises,
-  });
-}
-
 export const useAppStore = create<AppState>((set, get) => ({
   authMode: 'initializing',
   authUid: null,
   authEmail: '',
   authDisplayName: 'Athlete',
-  syncStatus: 'demo_local',
+  syncStatus: 'offline_cached',
   activeTab: 'hub',
   selectedDate: toLocalDateKey(),
   quickDockOpen: false,
@@ -292,27 +273,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   hydrateCustomRecipes: (customRecipes) => set({ customRecipes }),
   hydrateCustomExercises: (customExercises) => set({ customExercises }),
 
-  hydrateFullDemoWorkspace: (snapshot) => {
-    set({
-      userDoc: snapshot.userDoc,
-      dailyLogs: snapshot.dailyLogs || {},
-      biometrics: snapshot.biometrics || {},
-      workouts: snapshot.workouts || {},
-      checkIns: snapshot.checkIns || {},
-      customFoods: snapshot.customFoods || {},
-      customRecipes: snapshot.customRecipes || {},
-      customExercises: snapshot.customExercises || {},
-    });
-    saveDemoSnapshot(snapshot);
-  },
-
   resetWorkspaceOnSignOut: () =>
     set({
       authMode: 'unauthenticated',
       authUid: null,
       authEmail: '',
       authDisplayName: 'Athlete',
-      syncStatus: 'demo_local',
+      syncStatus: 'offline_cached',
       userDoc: null,
       dailyLogs: {},
       biometrics: {},
@@ -337,7 +304,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     set({ userDoc: stamped });
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncUserDocument(state.authUid, stamped);
     }
@@ -404,7 +370,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncDailyLog(state.authUid, nextLog);
     }
@@ -429,7 +394,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncDailyLog(state.authUid, nextLog);
     }
@@ -454,7 +418,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncDailyLog(state.authUid, nextLog);
     }
@@ -522,7 +485,6 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     set({ dailyLogs: nextLogs });
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncDailyLog(state.authUid, updatedTarget);
       if (updatedSource) void syncDailyLog(state.authUid, updatedSource);
@@ -547,7 +509,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncDailyLog(state.authUid, nextLog);
     }
@@ -572,7 +533,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncDailyLog(state.authUid, nextLog);
     }
@@ -595,7 +555,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncDailyLog(state.authUid, nextLog);
     }
@@ -611,7 +570,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncDailyLog(state.authUid, nextLog);
     }
@@ -627,7 +585,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncDailyLog(state.authUid, nextLog);
     }
@@ -643,7 +600,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncDailyLog(state.authUid, nextLog);
     }
@@ -660,7 +616,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncDailyLog(state.authUid, nextLog);
     }
@@ -676,7 +631,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncDailyLog(state.authUid, nextLog);
     }
@@ -696,7 +650,6 @@ export const useAppStore = create<AppState>((set, get) => ({
         profile: { ...state.userDoc.profile, currentWeightKg: stamped.scaleWeightKg },
       });
     } else {
-      persistIfDemo(state);
     }
     if (state.authMode === 'firebase' && state.authUid) {
       void syncBiometric(state.authUid, stamped);
@@ -718,7 +671,6 @@ export const useAppStore = create<AppState>((set, get) => ({
         macroTargets: stamped.newMacroTargets,
       });
     } else {
-      persistIfDemo(state);
     }
     if (state.authMode === 'firebase' && state.authUid) {
       void syncCheckIn(state.authUid, stamped);
@@ -728,7 +680,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   saveCustomFood: (food) => {
     set((s) => ({ customFoods: { ...s.customFoods, [food.id]: food } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncCustomFood(state.authUid, food);
     }
@@ -741,7 +692,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       return { customFoods: next };
     });
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void deleteRemoteCustomFood(state.authUid, foodId);
     }
@@ -750,7 +700,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   saveCustomRecipe: (recipe) => {
     set((s) => ({ customRecipes: { ...s.customRecipes, [recipe.id]: recipe } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncCustomRecipe(state.authUid, recipe);
     }
@@ -763,7 +712,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       return { customRecipes: next };
     });
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void deleteRemoteCustomRecipe(state.authUid, recipeId);
     }
@@ -772,7 +720,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   saveCustomExercise: (exercise) => {
     set((s) => ({ customExercises: { ...s.customExercises, [exercise.id]: exercise } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncCustomExercise(state.authUid, exercise);
     }
@@ -785,7 +732,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       return { customExercises: next };
     });
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void deleteRemoteCustomExercise(state.authUid, exerciseId);
     }
@@ -820,7 +766,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       workouts: { ...s.workouts, [finished.id]: finished },
     }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncWorkout(state.authUid, finished);
     }
@@ -838,7 +783,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     set((s) => ({ workouts: { ...s.workouts, [stamped.id]: stamped } }));
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void syncWorkout(state.authUid, stamped);
     }
@@ -851,7 +795,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       return { workouts: next };
     });
     const state = get();
-    persistIfDemo(state);
     if (state.authMode === 'firebase' && state.authUid) {
       void deleteRemoteWorkout(state.authUid, workoutId);
     }
@@ -886,5 +829,3 @@ export const useAppStore = create<AppState>((set, get) => ({
       ],
     }),
 }));
-
-export { loadDemoSnapshot, clearDemoSnapshot };

@@ -109,6 +109,6 @@ Unless explicitly requested in a new GitHub Issue approved by the repository own
 - **Third-Party Wearable/Health OAuth Integrations:** Apple HealthKit, Google Fit/Health Connect, Garmin, Oura, or Whoop live OAuth syncs.
 - **Multi-Tenant Coach/Client Portals:** Coach dashboards managing external client accounts.
 - **Custom Backend Server:** Express/Fastify/Node API servers, PostgreSQL/SQLite databases, or custom auth servers (the app is strictly client-side React + Firebase + external APIs). Firebase's own managed services, such as App Check and AI Logic, are allowed ([#79](https://github.com/KushB13/Calorie-Tracker/issues/79)).
-- **Demo Mode:** Sample accounts or preloaded data for visitors. The code left from the old demo is being removed ([#75](https://github.com/KushB13/Calorie-Tracker/issues/75)).
+- **Demo Mode:** Sample accounts or preloaded data for visitors.
 - **Mascots and Streak Pressure:** Characters, pets, confetti, streaks that can be lost, or praise for eating less.
 - **Medical Diagnosis or Prescriptive Claims:** Clinical diagnostics, eating-disorder treatment workflows, or medical advice.

@@ -43,7 +43,7 @@ Where others are ahead today, and what answers it:
 
 Nothing feels polished if it can lose your work.
 
-- [ ] **Remove the demo completely** ([#75](https://github.com/KushB13/Calorie-Tracker/issues/75))
+- [x] **Remove the demo completely** ([#75](https://github.com/KushB13/Calorie-Tracker/issues/75))
 - [ ] **A workout in progress survives a reload**, with a check before an empty one is saved ([#76](https://github.com/KushB13/Calorie-Tracker/issues/76))
 - [ ] **Rest timer keeps real time** and tells you when rest is over ([#77](https://github.com/KushB13/Calorie-Tracker/issues/77))
 - [ ] **Undo for everything you can delete** ([#78](https://github.com/KushB13/Calorie-Tracker/issues/78))
@@ -90,7 +90,7 @@ What people do every day should take almost no effort.
 
 ## Decided against
 
-- **Demo.** The owner has moved on from it. Removal is [#75](https://github.com/KushB13/Calorie-Tracker/issues/75).
+- **Demo.** The owner has moved on from it. Removed in [#75](https://github.com/KushB13/Calorie-Tracker/issues/75).
 - **Light theme** ([#45](https://github.com/KushB13/Calorie-Tracker/issues/45)). It described a screen from the old design.
 - **Sharing recipes and plans as JSON** ([#46](https://github.com/KushB13/Calorie-Tracker/issues/46)). Little everyday value.
 - **The big parity lists** ([#40](https://github.com/KushB13/Calorie-Tracker/issues/40), [#41](https://github.com/KushB13/Calorie-Tracker/issues/41), [#42](https://github.com/KushB13/Calorie-Tracker/issues/42)). Split into the small issues above. What was dropped is written in each one.

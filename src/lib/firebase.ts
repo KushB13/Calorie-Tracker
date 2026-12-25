@@ -89,9 +89,9 @@ let dbInstance: Firestore | null = null;
 let googleProviderInstance: GoogleAuthProvider | null = null;
 let analyticsInstance: Analytics | null = null;
 let analyticsInitStarted = false;
-let persistenceMode: 'indexeddb' | 'memory' | 'demo_local' = isFirebaseConfigured
+let persistenceMode: 'indexeddb' | 'memory' | 'none' = isFirebaseConfigured
   ? 'indexeddb'
-  : 'demo_local';
+  : 'none';
 
 export function getFirebaseServices(): {
   app: FirebaseApp | null;
@@ -100,7 +100,7 @@ export function getFirebaseServices(): {
   googleProvider: GoogleAuthProvider | null;
   analytics: Analytics | null;
   isConfigured: boolean;
-  persistenceMode: 'indexeddb' | 'memory' | 'demo_local';
+  persistenceMode: 'indexeddb' | 'memory' | 'none';
 } {
   if (!isFirebaseConfigured) {
     return {
@@ -110,7 +110,7 @@ export function getFirebaseServices(): {
       googleProvider: null,
       analytics: null,
       isConfigured: false,
-      persistenceMode: 'demo_local',
+      persistenceMode: 'none',
     };
   }
 

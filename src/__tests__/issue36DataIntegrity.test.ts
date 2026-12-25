@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { ExerciseDefinition, FoodItem } from '@/types';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace } from './fixtures/sampleWorkspace';
 import { computeFoodNutritionFacts, type ParsedMealItem } from '@/services/aiService';
 import {
   applyParsedMealItemPatch,
@@ -95,7 +95,7 @@ describe('Issue #36 data-integrity regressions', () => {
   });
 
   it('rebuilds Profile drafts cleanly across Imperial <-> Metric toggles without corrupting goalWeightKg', () => {
-    const seed = build14DayDemoSnapshot();
+    const seed = build14DaySampleWorkspace();
     const baseDoc = seed.userDoc!;
     const imperialDoc = {
       ...baseDoc,

@@ -29,14 +29,14 @@ vi.mock('zustand', async (importOriginal) => {
 import { AnalyticsScreen } from '@/components/analytics/AnalyticsScreen';
 import { computeExpenditureChanges, computeHistoricalTDEESeries } from '@/lib/adaptiveEngine';
 import { aggregateTelemetrySeries, buildNutritionStackedBars } from '@/lib/analyticsEngine';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace, loadSampleWorkspace } from './fixtures/sampleWorkspace';
 import { useAppStore } from '@/store/useAppStore';
 import { getLocalDateWindow } from '@/utils/date';
 
 describe('analyticsEngine, historical TDEE, and AnalyticsScreen sub-screens', () => {
   beforeEach(() => {
-    const snap = build14DayDemoSnapshot();
-    useAppStore.getState().hydrateFullDemoWorkspace(snap);
+    const snap = build14DaySampleWorkspace();
+    loadSampleWorkspace(snap);
   });
 
   it('computes historical TDEE points with valid Flux Range bounds and Expenditure changes', () => {

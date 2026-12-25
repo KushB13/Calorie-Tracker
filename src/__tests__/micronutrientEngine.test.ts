@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MICRONUTRIENTS, NUTRIENT_CATEGORY_META } from '@/data/micronutrients';
 import { STARTER_FOODS, violatesLactoVegetarianConstraint } from '@/data/starterFoods';
 import { computeMicronutrientReport, getPersonalizedDri } from '@/lib/micronutrientEngine';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace } from './fixtures/sampleWorkspace';
 import type { NutrientCategory, NutrientUnit } from '@/types';
 
 describe('micronutrientEngine & lacto-vegetarian dataset invariants', () => {
@@ -34,7 +34,7 @@ describe('micronutrientEngine & lacto-vegetarian dataset invariants', () => {
     }
   });
 
-  it('enforces lacto-vegetarian constraint (dairy allowed, zero meat/fish/eggs) across starterFoods & 14-day demo', () => {
+  it('enforces lacto-vegetarian constraint (dairy allowed, zero meat/fish/eggs) across starterFoods & 14-day sample', () => {
     expect(STARTER_FOODS.length).toBeGreaterThanOrEqual(60);
 
     for (const food of STARTER_FOODS) {
@@ -45,9 +45,9 @@ describe('micronutrientEngine & lacto-vegetarian dataset invariants', () => {
     // Verify dairy foods are present (lacto-vegetarian)
     expect(STARTER_FOODS.some((f) => f.dietaryTags.includes('dairy'))).toBe(true);
 
-    // Verify demo seeder meals contain zero meat, fish, or eggs
-    const demo = build14DayDemoSnapshot();
-    for (const log of Object.values(demo.dailyLogs)) {
+    // Verify sample meals contain zero meat, fish, or eggs
+    const sample = build14DaySampleWorkspace();
+    for (const log of Object.values(sample.dailyLogs)) {
       for (const meal of log.meals) {
         expect(violatesLactoVegetarianConstraint(meal.name)).toBe(false);
       }
@@ -60,12 +60,12 @@ describe('micronutrientEngine & lacto-vegetarian dataset invariants', () => {
     expect(getPersonalizedDri(ironDef, { sex: 'female', age: 55, currentWeightKg: 60 })).toBe(8);
     expect(getPersonalizedDri(ironDef, { sex: 'male', age: 25, currentWeightKg: 80 })).toBe(8);
 
-    const demo = build14DayDemoSnapshot('u', 'Demo', 'd@test.com', '2026-03-14');
+    const sample = build14DaySampleWorkspace('u', 'Sample', 'd@test.com', '2026-03-14');
     const dailyReport = computeMicronutrientReport({
-      dailyLogs: demo.dailyLogs,
+      dailyLogs: sample.dailyLogs,
       dateKey: '2026-03-13',
       mode: 'daily',
-      profile: demo.userDoc!.profile,
+      profile: sample.userDoc!.profile,
     });
     expect(dailyReport.trackedCount).toBe(84);
     expect(dailyReport.categories).toHaveLength(5);
@@ -77,10 +77,10 @@ describe('micronutrientEngine & lacto-vegetarian dataset invariants', () => {
     expect(b12Row.topContributors.length).toBeGreaterThan(0);
 
     const avgReport = computeMicronutrientReport({
-      dailyLogs: demo.dailyLogs,
+      dailyLogs: sample.dailyLogs,
       dateKey: '2026-03-14',
       mode: '7day_avg',
-      profile: demo.userDoc!.profile,
+      profile: sample.userDoc!.profile,
     });
     expect(avgReport.daysIncluded).toBe(7);
   });

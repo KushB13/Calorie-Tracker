@@ -18,7 +18,7 @@ import { parseClearableNumberDraft } from '@/components/ui/ClearableNumberInput'
 import { useCoachStore } from '@/store/useCoachStore';
 import { useAppStore } from '@/store/useAppStore';
 import { restoreCoachUndoSnapshot } from '@/lib/coachActionExecutor';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace } from './fixtures/sampleWorkspace';
 import type { DailyLog, WorkoutSet } from '@/types';
 
 describe('Issue #37 edge-case bug fixes', () => {
@@ -168,13 +168,14 @@ describe('Issue #37 edge-case bug fixes', () => {
     ]);
     expect(useCoachStore.getState().messages).toHaveLength(2);
 
-    const demo = build14DayDemoSnapshot();
+    const sample = build14DaySampleWorkspace();
     useAppStore.setState({
-      authMode: 'demo',
-      userDoc: demo.userDoc,
-      dailyLogs: demo.dailyLogs,
-      biometrics: demo.biometrics,
-      workouts: demo.workouts,
+      authMode: 'firebase',
+      authUid: null,
+      userDoc: sample.userDoc,
+      dailyLogs: sample.dailyLogs,
+      biometrics: sample.biometrics,
+      workouts: sample.workouts,
       activeWorkout: null,
       customFoods: {
         f_orig: {
@@ -198,7 +199,7 @@ describe('Issue #37 edge-case bug fixes', () => {
 
     const snapshot = {
       dateKey: '2026-12-21',
-      userDoc: JSON.parse(JSON.stringify(demo.userDoc)),
+      userDoc: JSON.parse(JSON.stringify(sample.userDoc)),
       activeWorkout: null,
       workouts: {},
       customFoods: JSON.parse(JSON.stringify(useAppStore.getState().customFoods)),
