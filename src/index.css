@@ -319,6 +319,21 @@
   }
 }
 
+/* Rest running out, and the bar turning solid when it is over */
+@keyframes restDrain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes restSolidify {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 /* A dotted suggestion settling on top of the day */
 @keyframes ghostSettle {
   from {
@@ -405,6 +420,14 @@
   animation: layerPour var(--dur-data) var(--ease-data-flow) var(--stagger, 0ms) backwards;
 }
 
+.mf-rest-drain {
+  animation: restDrain linear;
+}
+
+.mf-rest-over {
+  animation: restSolidify var(--dur-sheet) var(--ease-data-flow) backwards;
+}
+
 .mf-ghost-in {
   animation: ghostSettle 420ms var(--ease-out-snappy) var(--stagger, 0ms) backwards;
 }
@@ -431,6 +454,8 @@
   .mf-checkin-pulse,
   .mf-strata-rise,
   .mf-layer-pour,
+  .mf-rest-drain,
+  .mf-rest-over,
   .mf-ghost-in,
   .mf-layer-stack {
     animation: none !important;

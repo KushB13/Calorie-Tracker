@@ -115,7 +115,7 @@ Calorie-Tracker/
    - **Authenticated Mode:** Writes to Cloud Firestore via `src/services/firestoreSync.ts`, which relies on Firebase's IndexedDB `persistentLocalCache` for instant offline reads/writes and automatic background sync.
    - There is no local-only mode. If Firebase can't start, sign-in says so.
    - **Workout in progress:** kept on the device in `localStorage`, one key for each account (`src/lib/activeWorkoutStorage.ts`). The store saves it on every change and brings it back when that account signs in. It reaches Firestore on Finish.
-   - **Known gap:** the rest timer counts ticks instead of reading the clock ([#77](https://github.com/KushB13/Calorie-Tracker/issues/77)).
+   - **Rest timer:** the store keeps the time rest ends, and time left is read from the clock. `useRestTimer` and `useWorkoutSession` (`src/components/layout/useWorkoutSession.ts`) run it, keep the screen on during a workout and get the sound ready. `src/lib/restAlert.ts` makes the sound and vibration. Its on/off switch is kept on the device.
 3. **Anti-Loop Snapshot Hydration:** `firestoreSync.ts` attaches a client-generated mutation ID (`createMutationId()`, bounded to 300 entries). Incoming `onSnapshot` listeners check `isLocalMutationEcho(mutationId)` so local writes do not trigger redundant re-hydration loops.
 4. **Canonical Units & Local Dates:**
    - All stored weights (`kg`), heights (`cm`), and fluids (`ml`) are metric; `src/utils/units.ts` converts at UI boundaries.

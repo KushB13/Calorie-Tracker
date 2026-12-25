@@ -8,6 +8,7 @@ import { Ground } from '@/components/strata/Ground';
 import { Row, Rows } from '@/components/strata/Rows';
 import { InvertedToggleSwitch } from '@/components/ui/InvertedToggleSwitch';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { restAlertsOn, setRestAlerts } from '@/lib/restAlert';
 import { performSignOut } from '@/components/AuthGate';
 import { reconcileSafeMacroTargets, setCalorieCycling } from '@/lib/adaptiveEngine';
 import { buildSplitDays } from '@/lib/onboardingEngine';
@@ -121,6 +122,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
   const selectedDate = useAppStore((s) => s.selectedDate);
 
   const saveUserDocument = useAppStore((s) => s.saveUserDocument);
+  const [restAlerts, setRestAlertsShown] = useState(restAlertsOn);
   const updateProgramMode = useAppStore((s) => s.updateProgramMode);
   const updateUnitSystem = useAppStore((s) => s.updateUnitSystem);
   const updateShortcutsConfig = useAppStore((s) => s.updateShortcutsConfig);
@@ -627,6 +629,20 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
               ]}
             />
             <Rows className="mt-4">
+              <Row
+                title="Rest alerts"
+                detail="A sound and a vibration when rest is over"
+                action={
+                  <InvertedToggleSwitch
+                    checked={restAlerts}
+                    label="Rest alerts"
+                    onChange={() => {
+                      setRestAlerts(!restAlerts);
+                      setRestAlertsShown(restAlertsOn());
+                    }}
+                  />
+                }
+              />
               <Row
                 title="Cycle tracking"
                 detail="Adds an optional tag to each day"

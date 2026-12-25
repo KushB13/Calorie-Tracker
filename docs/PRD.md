@@ -78,7 +78,8 @@
 - **US-E2 (Active Workout Logger & History):** As a user, I can log sets (`Warmup`, `Working`, `Drop Set`, `Superset`, `Myoreps`, `Partial`), weight, reps, and RIR/RPE alongside previous-session values, exercise notes, an auto rest timer, a live elapsed timer, a plate calculator, and live Epley e1RM / Volume / Rep PR detection, and inspect past workout details in history.
   - *Done when:* Completed sets persist to `users/{uid}/workouts/{workoutId}`, PR badges render in gold (`--color-pr`), elapsed/rest timers use fixed-width numerals (`.nums-fixed`), and past workouts can be inspected in detail.
   - A workout in progress survives a reload, and asks before it is saved with no sets done.
-  - *Planned:* rest keeps real time and signals the end ([#77](https://github.com/KushB13/Calorie-Tracker/issues/77)), finishing shows a summary ([#82](https://github.com/KushB13/Calorie-Tracker/issues/82)), and each exercise has its own progress page ([#91](https://github.com/KushB13/Calorie-Tracker/issues/91)).
+  - Rest keeps real time while the app is in the background, can be changed by 15 seconds, and ends with a sound, a vibration where the phone has one, and something to see. Profile turns the sound and vibration off. The app never promises a sound while the phone is locked.
+  - *Planned:* finishing shows a summary ([#82](https://github.com/KushB13/Calorie-Tracker/issues/82)), and each exercise has its own progress page ([#91](https://github.com/KushB13/Calorie-Tracker/issues/91)).
 
 ### F. Deep Analytics, Profile Lab & Coach
 - **US-F1 (Deep Analytics Drill-Downs):** As a user, I can open the `Weight`, `Burn` and `Food` trends across `1W / 1M / 3M / 6M / 1Y / All` ranges with Daily/Weekly/Monthly averaging and pointer scrubbing.

@@ -131,6 +131,9 @@ export interface AppState {
   restTimerSeconds: number;
   restTimerTarget: number;
   restTimerRunning: boolean;
+  restTimerEndsAt: number | null;
+  /** When the last rest ran out, while that is still on screen. */
+  restTimerOverAt: number | null;
   coachMessages: CoachMessage[];
 
   // UI Helpers
@@ -208,9 +211,30 @@ export interface AppState {
   deleteWorkout: (workoutId: string) => void;
   startRestTimer: (seconds: number) => void;
   tickRestTimer: () => void;
+  /** Adds or takes away seconds while it runs. Taking away the rest of it skips it. */
+  adjustRestTimer: (seconds: number) => void;
   stopRestTimer: () => void;
   appendCoachMessage: (msg: CoachMessage) => void;
   clearCoachMessages: () => void;
+}
+
+const REST_OFF = {
+  restTimerRunning: false,
+  restTimerSeconds: 0,
+  restTimerEndsAt: null,
+  restTimerOverAt: null,
+};
+
+/** Time left is always read from the clock: a paused page misses ticks (LL-048). */
+function restUntil(endsAt: number, total: number) {
+  const seconds = Math.ceil((endsAt - Date.now()) / 1000);
+  return {
+    restTimerRunning: true,
+    restTimerSeconds: seconds,
+    restTimerTarget: Math.max(total, seconds),
+    restTimerEndsAt: endsAt,
+    restTimerOverAt: null,
+  };
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -236,9 +260,8 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   activeWorkout: null,
   activeExerciseId: null,
-  restTimerSeconds: 0,
+  ...REST_OFF,
   restTimerTarget: 90,
-  restTimerRunning: false,
   coachMessages: [
     {
       id: 'welcome-coach',
@@ -273,6 +296,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         ...session,
         activeWorkout: saved?.workout ?? null,
         activeExerciseId: saved?.exerciseId ?? null,
+        ...REST_OFF,
+        ...(saved?.rest && saved.rest.endsAt > Date.now()
+          ? restUntil(saved.rest.endsAt, saved.rest.total)
+          : {}),
         ...(saved ? { activeTab: 'fitness' as const } : {}),
       };
     }),
@@ -306,8 +333,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       customExercises: {},
       activeWorkout: null,
       activeExerciseId: null,
-      restTimerRunning: false,
-      restTimerSeconds: 0,
+      ...REST_OFF,
       openModalCount: 0,
       activeTab: 'hub',
     }),
@@ -782,8 +808,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((s) => ({
       activeWorkout: null,
       activeExerciseId: null,
-      restTimerRunning: false,
-      restTimerSeconds: 0,
+      ...REST_OFF,
       workouts: { ...s.workouts, [finished.id]: finished },
     }));
     const state = get();
@@ -794,7 +819,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   discardActiveWorkout: () =>
-    set({ activeWorkout: null, activeExerciseId: null, restTimerRunning: false, restTimerSeconds: 0 }),
+    set({ activeWorkout: null, activeExerciseId: null, ...REST_OFF }),
 
   saveCompletedWorkout: (workout) => {
     const stamped: WorkoutSession = {
@@ -822,18 +847,24 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   startRestTimer: (seconds) =>
-    set({ restTimerSeconds: seconds, restTimerTarget: seconds, restTimerRunning: true }),
+    set(restUntil(Date.now() + seconds * 1000, seconds)),
 
   tickRestTimer: () =>
     set((s) => {
-      if (!s.restTimerRunning) return s;
-      if (s.restTimerSeconds <= 1) {
-        return { restTimerSeconds: 0, restTimerRunning: false };
-      }
-      return { restTimerSeconds: s.restTimerSeconds - 1 };
+      if (!s.restTimerRunning || s.restTimerEndsAt === null) return s;
+      const seconds = Math.ceil((s.restTimerEndsAt - Date.now()) / 1000);
+      if (seconds <= 0) return { ...REST_OFF, restTimerOverAt: s.restTimerEndsAt };
+      return seconds === s.restTimerSeconds ? s : { restTimerSeconds: seconds };
     }),
 
-  stopRestTimer: () => set({ restTimerRunning: false, restTimerSeconds: 0 }),
+  adjustRestTimer: (seconds) =>
+    set((s) => {
+      if (!s.restTimerRunning || s.restTimerEndsAt === null) return s;
+      const endsAt = s.restTimerEndsAt + seconds * 1000;
+      return endsAt <= Date.now() ? REST_OFF : restUntil(endsAt, s.restTimerTarget);
+    }),
+
+  stopRestTimer: () => set(REST_OFF),
 
   appendCoachMessage: (msg) =>
     set((s) => ({ coachMessages: [...s.coachMessages, msg] })),
@@ -856,14 +887,21 @@ useAppStore.subscribe((state, prev) => {
   if (!state.authUid || state.authUid !== prev.authUid) return;
   if (
     state.activeWorkout === prev.activeWorkout &&
-    state.activeExerciseId === prev.activeExerciseId
+    state.activeExerciseId === prev.activeExerciseId &&
+    state.restTimerEndsAt === prev.restTimerEndsAt
   ) {
     return;
   }
   saveActiveWorkout(
     state.authUid,
     state.activeWorkout
-      ? { workout: state.activeWorkout, exerciseId: state.activeExerciseId }
+      ? {
+          workout: state.activeWorkout,
+          exerciseId: state.activeExerciseId,
+          rest: state.restTimerEndsAt
+            ? { endsAt: state.restTimerEndsAt, total: state.restTimerTarget }
+            : null,
+        }
       : null
   );
 });
