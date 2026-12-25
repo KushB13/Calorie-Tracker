@@ -49,10 +49,10 @@ Calorie-Tracker/
 │   ├── LESSONS-LEARNED.md        # Bug post-mortems & prevention rules
 │   └── prompt.md                 # Original master product & engineering brief
 ├── e2e/
-│   └── smoke.spec.ts             # Playwright Chromium smoke tests (boots via Demo Sandbox)
+│   └── smoke.spec.ts             # Playwright Chromium smoke tests (load sample data into the store)
 ├── src/
 │   ├── components/
-│   │   ├── AuthGate.tsx          # Google/Email Auth + Demo Sandbox entry + onboarding gate
+│   │   ├── AuthGate.tsx          # Google/Email Auth + onboarding gate
 │   │   ├── analytics/            # AnalyticsScreen, BodyHealthScoreCard, TrendForecastCard
 │   │   ├── coach/                # CoachButton, CoachSheet, useCoachConversation, DayStrata, CoachTelemetryCard
 │   │   ├── fitness/              # FitnessScreen (Train), SessionStrata, MuscleSets, TrainingBlock, ActiveWorkoutLogger, etc.
@@ -73,7 +73,7 @@ Calorie-Tracker/
 │   │   ├── nextLayerEngine.ts    # Coach's next-meal idea, picked from the person's own past meals
 │   │   ├── allergens.ts          # Leaves out food that clashes with a saved allergy (names only)
 │   │   ├── coachActionExecutor.ts# Live plan read/write mutations + Undo snapshots
-│   │   ├── demoSeeder.ts         # 14-day realistic Demo Sandbox dataset generator
+│   │   ├── demoSeeder.ts         # Sample data, used only by tests now. Moves out of the app in #75
 │   │   ├── firebase.ts           # Firebase initialization + persistentLocalCache
 │   │   ├── fitnessEngine.ts      # Epley e1RM, PR detection, MEV/MAV/MRV volume landmarks, MET cardio
 │   │   ├── micronutrientEngine.ts# 84-micronutrient DRI/UL aggregation & top contributors
@@ -86,7 +86,7 @@ Calorie-Tracker/
 │   │   └── trainingPlan.ts       # Answers → split, exercises, sets, reps, weekdays & the reasons shown
 │   ├── services/                 # Side-effectful I/O & external APIs
 │   │   ├── aiService.ts          # 3-channel Gemini REST router + deterministic fallbacks
-│   │   ├── firestoreSync.ts      # Firestore CRUD, anti-loop mutation IDs, Demo localStorage
+│   │   ├── firestoreSync.ts      # Firestore CRUD, anti-loop mutation IDs
 │   │   └── foodService.ts        # USDA FoodData Central, Open Food Facts, starter DB search
 │   ├── store/                    # Zustand stores
 │   │   ├── useAppStore.ts        # Central workspace state (userDoc, dailyLogs, biometrics, workouts, checkIns, custom items, UI route)
@@ -113,7 +113,8 @@ Calorie-Tracker/
 1. **Unidirectional Store Pattern:** React components read from and dispatch actions to `useAppStore` (`src/store/useAppStore.ts`) and `useCoachStore` (`src/store/useCoachStore.ts`).
 2. **Optimistic Local Writes:** Every mutation updates Zustand state immediately, then persists asynchronously:
    - **Authenticated Mode:** Writes to Cloud Firestore via `src/services/firestoreSync.ts`, which relies on Firebase's IndexedDB `persistentLocalCache` for instant offline reads/writes and automatic background sync.
-   - **Demo Sandbox Mode:** Writes the entire `PersistedWorkspaceSnapshot` to `localStorage` under `obsidian_demo_v1` with zero network calls.
+   - **Demo mode (being removed, [#75](https://github.com/KushB13/Calorie-Tracker/issues/75)):** old code that writes everything to `localStorage` under `obsidian_demo_v1`. No screen opens it. Only the tests still use it. Don't build on it.
+   - **Known gap:** a workout in progress is only in memory until Finish, so a reload loses it ([#76](https://github.com/KushB13/Calorie-Tracker/issues/76)). The rest timer counts ticks instead of reading the clock ([#77](https://github.com/KushB13/Calorie-Tracker/issues/77)).
 3. **Anti-Loop Snapshot Hydration:** `firestoreSync.ts` attaches a client-generated mutation ID (`createMutationId()`, bounded to 300 entries). Incoming `onSnapshot` listeners check `isLocalMutationEcho(mutationId)` so local writes do not trigger redundant re-hydration loops.
 4. **Canonical Units & Local Dates:**
    - All stored weights (`kg`), heights (`cm`), and fluids (`ml`) are metric; `src/utils/units.ts` converts at UI boundaries.
@@ -149,6 +150,7 @@ All external APIs are called directly from the browser client with graceful dete
      - `intelligence` (`VITE_GEMINI_INTELLIGENCE_API_KEY`): `CoachFineTune` (setup and Your training), `DailyBriefingCard`, `WeeklyCheckInModal` executive brief, `SplitArchitectModal`, `ReadinessCoachCard`, `BodyHealthScoreCard`, `MicronutrientCoachCard`, `TrendForecastCard`.
      - Optional shared fallback: `VITE_GEMINI_API_KEY`; default model `gemini-3.5-flash-lite` (`VITE_GEMINI_MODEL`), skipping retired models in `DEPRECATED_MODELS`.
    - **Error Handling Invariants (see `LL-000`, `LL-006`, `LL-007`):** `normalizeApiKey` strips accidental surrounding quotes/whitespace; invalid keys (HTTP 400) fail fast without retrying every fallback model; primary endpoint errors are preserved rather than masked by backup endpoints.
+   - **Known risk:** the keys are built into the public script, so anyone can read them. The plan is Firebase AI Logic with App Check ([#79](https://github.com/KushB13/Calorie-Tracker/issues/79)). Until then, don't add another key this way.
    - **Protected Boundary:** Never modify `src/services/aiService.ts`, `src/lib/firebase.ts`, `firestore.rules`, or API-key handling as a side effect of another change.
 2. **USDA FoodData Central (`VITE_USDA_API_KEY`, defaults to `DEMO_KEY`):**
    - Queries `Foundation` and `SR Legacy` datasets first for complete 84-micronutrient lab profiles, then `Branded` foods, merged with `src/data/starterFoods.ts`.
@@ -157,7 +159,14 @@ All external APIs are called directly from the browser client with graceful dete
 
 ---
 
-## 6. Build, CI/CD & Deployment Pipeline
+## 6. Motion and Loading (planned)
+
+- **Motion** ([#80](https://github.com/KushB13/Calorie-Tracker/issues/80)): one shared set of moves, a counting number, and one helper for vibration and sound. Screens use these and don't write their own keyframes. Tokens stay in `src/styles/tokens.css` and keyframes in `src/index.css`. Prefer CSS and the browser's own animation tools over a library.
+- **Loading** ([#60](https://github.com/KushB13/Calorie-Tracker/issues/60)): the app is one script of 1.5 MB (419 KB compressed) plus the barcode scanner. Screens and the scanner should load when they are opened.
+
+---
+
+## 7. Build, CI/CD & Deployment Pipeline
 
 - **Build-Time Env Injection:** Vite inlines `VITE_*` variables into the client bundle at build time (`LL-006`). Updating keys in Vercel requires a new `main` deploy to take effect.
 - **CI Gates (`.github/workflows/ci.yml`, `.github/workflows/changelog.yml`):**

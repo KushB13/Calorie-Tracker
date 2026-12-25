@@ -19,6 +19,17 @@ _Nothing yet._
 
 ---
 
+## 2026-12-25
+
+### Changed ([#95](https://github.com/KushB13/Calorie-Tracker/pull/95))
+- **Docs, roadmap and issues match the real app** ([#74](https://github.com/KushB13/Calorie-Tracker/issues/74)):
+  - The roadmap has four stages: Trust, Feel, Everyday speed, Later. Each open item has its own small issue ([#75](https://github.com/KushB13/Calorie-Tracker/issues/75) to [#94](https://github.com/KushB13/Calorie-Tracker/issues/94)), and says what makes the app better than others.
+  - `docs/design.md` section 8 now defines the signature motion: five shared moves, where each is used, which moments are rare, and rules for touch and sound.
+  - The demo is out of scope. The code left from it is removed in [#75](https://github.com/KushB13/Calorie-Tracker/issues/75).
+  - Known gaps are written down: a workout lost on reload, a rest timer that falls behind, and AI keys in the public script.
+  - The PRD, architecture and README describe the app as it is, and mark what is planned.
+  - The old parity lists were split up and closed ([#40](https://github.com/KushB13/Calorie-Tracker/issues/40), [#41](https://github.com/KushB13/Calorie-Tracker/issues/41), [#42](https://github.com/KushB13/Calorie-Tracker/issues/42)). A light theme ([#45](https://github.com/KushB13/Calorie-Tracker/issues/45)) and JSON sharing ([#46](https://github.com/KushB13/Calorie-Tracker/issues/46)) are not planned.
+
 ## 2026-12-23
 
 ### Fixed ([#73](https://github.com/KushB13/Calorie-Tracker/pull/73))
