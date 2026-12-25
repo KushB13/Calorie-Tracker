@@ -1051,6 +1051,16 @@ test('rest keeps real time while the page is paused, can be changed, and ends wi
   // The screen is let go when the workout ends
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
   await expect.poll(seen).toEqual({ knocks: 2, buzzes: 1, awake: 0 });
+
+  // A rest that Coach starts with no workout open ends with the same alert
+  await page.evaluate(`(async () => {
+    const { useAppStore } = await import('/src/store/useAppStore.ts');
+    useAppStore.getState().startRestTimer(15);
+  })()`);
+  await expect(page.getByRole('timer', { name: 'Rest' })).toBeVisible();
+  await page.clock.runFor(16_000);
+  await expect(page.getByText('Rest is over')).toBeVisible();
+  expect(await seen()).toEqual({ knocks: 4, buzzes: 2, awake: 0 });
   await check();
 });
 

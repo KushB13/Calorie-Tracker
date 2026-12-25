@@ -53,9 +53,23 @@ export function useRestTimer() {
   return { running, seconds, total, over: overAt !== null, drain };
 }
 
-/** During a workout the screen stays on and the rest sound is ready. Both are let go after. */
+/** Keeps the screen on during a workout, and the sound ready for any rest. Both are let go after. */
 export function useWorkoutSession() {
   const active = useAppStore((s) => s.activeWorkout !== null);
+  // Coach can start a rest with no workout open
+  const needsSound = useAppStore(
+    (s) => s.activeWorkout !== null || s.restTimerRunning || s.restTimerOverAt !== null
+  );
+
+  useEffect(() => {
+    if (!needsSound) return;
+    readySound();
+    document.addEventListener('click', readySound, true);
+    return () => {
+      document.removeEventListener('click', readySound, true);
+      releaseSound();
+    };
+  }, [needsSound]);
 
   useEffect(() => {
     if (!active) return;
@@ -74,13 +88,10 @@ export function useWorkoutSession() {
     };
     void keepAwake();
     document.addEventListener('visibilitychange', keepAwake);
-    document.addEventListener('click', readySound, true);
     return () => {
       ended = true;
       void lock?.release();
       document.removeEventListener('visibilitychange', keepAwake);
-      document.removeEventListener('click', readySound, true);
-      releaseSound();
     };
   }, [active]);
 }
