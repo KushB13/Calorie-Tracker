@@ -83,6 +83,7 @@ Calorie-Tracker/
 │   │   ├── planExplanation.ts    # Why each number is what it is, and what a changed food answer does to it
 │   │   ├── planRefinement.ts     # Swaps the AI may pick from, and the check of its answer
 │   │   ├── plannedWorkout.ts     # Planned exercise → sets ready to log (last weight or a careful guess)
+│   │   ├── undo.ts               # Deletes that can be undone, and putting things back in place
 │   │   └── trainingPlan.ts       # Answers → split, exercises, sets, reps, weekdays & the reasons shown
 │   ├── services/                 # Side-effectful I/O & external APIs
 │   │   ├── aiService.ts          # 3-channel Gemini REST router + deterministic fallbacks
@@ -91,7 +92,7 @@ Calorie-Tracker/
 │   ├── store/                    # Zustand stores
 │   │   ├── useAppStore.ts        # Central workspace state (userDoc, dailyLogs, biometrics, workouts, checkIns, custom items, UI route)
 │   │   ├── useCoachStore.ts      # Coach open state and this session's chat (in memory only)
-│   │   └── useToastStore.ts      # One short confirmation at a time
+│   │   └── useToastStore.ts      # One short confirmation at a time, with one button if needed
 │   ├── styles/
 │   │   └── tokens.css            # Canonical CSS variables for surfaces, channels, motion
 │   ├── types/

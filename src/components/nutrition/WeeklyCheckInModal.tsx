@@ -13,6 +13,7 @@ import {
   type CheckInExecutiveBrief,
 } from '@/services/aiService';
 import { describePersonForAi } from '@/lib/personForAi';
+import { offerUndo } from '@/lib/undo';
 import { getLocalDateWindow } from '@/utils/date';
 
 export interface WeeklyCheckInModalProps {
@@ -106,6 +107,20 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
   const next = proposal.newMacroTargets;
   const change = proposal.deltaCalories;
 
+  const choose = (accept: boolean) => {
+    const { checkIns, undoCheckIn } = useAppStore.getState();
+    const { currentTDEE, macroTargets } = userDoc;
+    const before = {
+      checkIn: checkIns[proposal.date],
+      targets: accept ? { currentTDEE, macroTargets } : undefined,
+    };
+    saveCheckIn({ ...proposal, status: accept ? 'accepted' : 'held' }, accept);
+    onClose();
+    offerUndo(accept ? 'New targets set' : 'Targets kept', () =>
+      undoCheckIn(proposal.date, before)
+    );
+  };
+
   return (
     <BottomSheetModal
       open={open}
@@ -170,20 +185,14 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
         <div className="mt-6 grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={() => {
-              saveCheckIn({ ...proposal, status: 'held' }, false);
-              onClose();
-            }}
+            onClick={() => choose(false)}
             className="mf-press mf-chip px-2 h-[52px] !rounded-[14px] !text-[15px]"
           >
             Keep current
           </button>
           <button
             type="button"
-            onClick={() => {
-              saveCheckIn({ ...proposal, status: 'accepted' }, true);
-              onClose();
-            }}
+            onClick={() => choose(true)}
             className="h-[52px] mf-btn-white text-[15px] cursor-pointer"
           >
             Use new targets

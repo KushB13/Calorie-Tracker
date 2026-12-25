@@ -93,6 +93,12 @@ export async function syncCheckIn(uid: string, checkIn: WeeklyCheckIn): Promise<
   await saveRecord([uid, 'checkIns', checkIn.date], checkIn);
 }
 
+export async function deleteRemoteCheckIn(uid: string, dateKey: string): Promise<void> {
+  const { db } = getFirebaseServices();
+  if (!db) return;
+  await deleteDoc(doc(db, 'users', uid, 'checkIns', dateKey));
+}
+
 export async function syncCustomFood(uid: string, food: FoodItem): Promise<void> {
   await saveRecord([uid, 'customFoods', food.id], food);
 }

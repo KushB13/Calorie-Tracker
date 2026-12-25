@@ -10,6 +10,7 @@ import {
   isExerciseAvailableInGym,
 } from '@/data/exercises';
 import { useAppStore } from '@/store/useAppStore';
+import { deleteOwnExercise } from '@/lib/undo';
 import type { EquipmentId, ExerciseDefinition, MovementPattern, MuscleGroup } from '@/types';
 
 export interface ExerciseLibraryModalProps {
@@ -56,7 +57,6 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
 }) => {
   const customExercises = useAppStore((s) => s.customExercises);
   const saveCustomExercise = useAppStore((s) => s.saveCustomExercise);
-  const deleteCustomExercise = useAppStore((s) => s.deleteCustomExercise);
 
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<MuscleGroup | 'all'>('all');
@@ -441,7 +441,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        deleteCustomExercise(ex.id);
+                        deleteOwnExercise(ex);
                         if (editingExerciseId === ex.id) {
                           resetCustomForm();
                           setShowCustomForm(false);
