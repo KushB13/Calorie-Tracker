@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   Apple,
   Barcode,
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { Crest } from '@/components/strata/Ground';
+import { useRestTimer, useWorkoutSession } from '@/components/layout/useWorkoutSession';
 import { Toast } from '@/components/ui/Toast';
 import type { NavTab } from '@/types';
 import type { QuickActionType } from '@/components/layout/QuickActionDock';
@@ -61,21 +62,10 @@ export const AppShell: React.FC<AppShellProps> = ({
   const activeTab = useAppStore((s) => s.activeTab);
   const openQuickDock = useAppStore((s) => s.openQuickDock);
   const quickDockOpen = useAppStore((s) => s.quickDockOpen);
-  const restTimerRunning = useAppStore((s) => s.restTimerRunning);
-  const restTimerSeconds = useAppStore((s) => s.restTimerSeconds);
-  const tickRestTimer = useAppStore((s) => s.tickRestTimer);
+  const adjustRestTimer = useAppStore((s) => s.adjustRestTimer);
   const stopRestTimer = useAppStore((s) => s.stopRestTimer);
-
-  useEffect(() => {
-    if (!restTimerRunning) return;
-    const id = window.setInterval(() => tickRestTimer(), 1000);
-    return () => window.clearInterval(id);
-  }, [restTimerRunning, tickRestTimer]);
-
-  // How long this rest was when it started, so the bar can drain
-  const [restTotal, setRestTotal] = useState(0);
-  if (restTimerRunning && restTimerSeconds > restTotal) setRestTotal(restTimerSeconds);
-  if (!restTimerRunning && restTotal !== 0) setRestTotal(0);
+  const rest = useRestTimer();
+  useWorkoutSession();
 
   const formatTimer = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -101,30 +91,61 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Fixed Bottom Dock (Anchored cleanly to the 430px mobile shell on both Mobile & Web) */}
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30">
-        {restTimerRunning && (
+        {rest.running && (
           <div className="px-3.5 pb-4">
             <div
               role="timer"
               aria-label="Rest"
-              className="relative h-[52px] rounded-[18px] bg-surface-3 overflow-hidden flex items-center justify-between pl-4 pr-1.5 mf-bubble-in"
+              className="relative h-[52px] rounded-[18px] bg-surface-3 overflow-hidden flex items-center justify-between pl-4 max-[359px]:pl-3 pr-1.5 mf-bubble-in"
             >
               <span
+                key={rest.drain.key}
                 aria-hidden="true"
-                className="absolute inset-0 origin-left bg-strength/35"
+                className="absolute inset-0 origin-left bg-strength/35 mf-rest-drain"
                 style={{
-                  transform: `scaleX(${restTotal ? restTimerSeconds / restTotal : 0})`,
-                  transition: 'transform 1s linear',
+                  transform: `scaleX(${rest.seconds / rest.total})`,
+                  animationDuration: rest.drain.animationDuration,
+                  animationDelay: rest.drain.animationDelay,
                 }}
               />
-              <span className="relative text-[17px] font-bold text-ink">
-                Rest <span className="nums-fixed">{formatTimer(restTimerSeconds)}</span>
+              <span className="relative text-[17px] font-bold text-ink whitespace-nowrap">
+                Rest <span className="nums-fixed">{formatTimer(rest.seconds)}</span>
               </span>
-              <button type="button" onClick={stopRestTimer} className="relative mf-press mf-chip">
-                Skip
-              </button>
+              <span className="relative flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => adjustRestTimer(-15)}
+                  aria-label="15 seconds less"
+                  className="mf-press mf-chip !px-3 max-[359px]:!px-2 nums"
+                >
+                  −15
+                </button>
+                <button
+                  type="button"
+                  onClick={() => adjustRestTimer(15)}
+                  aria-label="15 seconds more"
+                  className="mf-press mf-chip !px-3 max-[359px]:!px-2 nums"
+                >
+                  +15
+                </button>
+                <button type="button" onClick={stopRestTimer} className="mf-press mf-chip max-[359px]:!px-3">
+                  Skip
+                </button>
+              </span>
             </div>
           </div>
         )}
+        {/* The one beat at zero: the emptied bar fills from the bottom and turns solid */}
+        <div role="status">
+          {rest.over && (
+            <div className="px-3.5 pb-4">
+              <div className="relative h-[52px] rounded-[18px] bg-surface-3 overflow-hidden flex items-center justify-center">
+                <span aria-hidden="true" className="absolute inset-0 bg-strength mf-rest-over" />
+                <span className="relative text-[17px] font-bold text-on-ink">Rest is over</span>
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Food search and barcode */}
         {showSearchPillBar && (

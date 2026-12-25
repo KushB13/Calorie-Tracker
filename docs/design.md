@@ -223,6 +223,7 @@ Deleting is Pour backwards: the layer thins out and the gap closes. Undo pours i
 | Changing an amount | The layer gets thicker or thinner under your finger | [#85](https://github.com/KushB13/Calorie-Tracker/issues/85) |
 | Adding Coach's idea | The dotted layer solidifies | [#81](https://github.com/KushB13/Calorie-Tracker/issues/81) |
 | Finishing a set | The row solidifies and the exercise's tile fills by one step | [#82](https://github.com/KushB13/Calorie-Tracker/issues/82) |
+| Rest running out | The bar empties without a step. At zero it solidifies once | Built |
 | A record | One gold vein runs through the layer | [#82](https://github.com/KushB13/Calorie-Tracker/issues/82) |
 | Finishing a workout | The session builds up layer by layer, then the numbers | [#82](https://github.com/KushB13/Calorie-Tracker/issues/82) |
 | Opening a meal, exercise or trend | It opens out of its own layer, and closes back into it | [#83](https://github.com/KushB13/Calorie-Tracker/issues/83) |
@@ -244,12 +245,12 @@ Only these get a big moment: the first food ever, a finished setup, a finished w
 
 ### Touch and sound
 
-([#80](https://github.com/KushB13/Calorie-Tracker/issues/80), [#77](https://github.com/KushB13/Calorie-Tracker/issues/77))
+The end of rest is built. The rest comes in [#80](https://github.com/KushB13/Calorie-Tracker/issues/80).
 
 - **A light vibration** goes with a finished set, a step on a ruler or wheel, and something you delete. A stronger one goes with the end of rest and a record.
 - **Sound** is only for the end of rest: short, low and soft, like stone on stone.
 - iPhone browsers don't vibrate, so nothing may depend on it. There is always something to see as well.
-- One setting in Profile turns both off.
+- One switch in Profile, Rest alerts, turns both off.
 
 ### Building it
 

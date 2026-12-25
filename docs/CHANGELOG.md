@@ -21,6 +21,14 @@ _Nothing yet._
 
 ## 2026-12-25
 
+### Fixed ([#98](https://github.com/KushB13/Calorie-Tracker/pull/98))
+- **The rest timer keeps real time** ([#77](https://github.com/KushB13/Calorie-Tracker/issues/77)): it no longer falls behind when the app is in the background, and a running rest comes back after a reload ([`LL-048`](LESSONS-LEARNED.md)).
+
+### Added ([#98](https://github.com/KushB13/Calorie-Tracker/pull/98))
+- **You know when rest is over**: two soft knocks, a vibration on phones that have one, and the bar turns solid. Rest alerts in Profile turns the sound and vibration off.
+- Add or take away 15 seconds while rest is running. The bar now empties smoothly.
+- The screen stays on during a workout, in browsers that allow it.
+
 ### Fixed ([#97](https://github.com/KushB13/Calorie-Tracker/pull/97))
 - **A workout in progress survives a reload** ([#76](https://github.com/KushB13/Calorie-Tracker/issues/76)): your sets, notes, running time and the exercise you were on are saved on your device after every change, and come back when you open the app. Another account on the same device never sees them ([`LL-047`](LESSONS-LEARNED.md)).
 - A workout you forgot to finish ends with your last set, not hours later when you come back to it.

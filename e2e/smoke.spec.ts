@@ -989,6 +989,81 @@ test('a workout in progress survives a reload, and an empty one asks before it i
   await check();
 });
 
+test('rest keeps real time while the page is paused, can be changed, and ends with one alert', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const seen = { knocks: 0, buzzes: 0, awake: 0 };
+    Object.assign(window, { seen });
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (at) {
+      seen.knocks += 1;
+      return start.call(this, at);
+    };
+    navigator.vibrate = () => {
+      seen.buzzes += 1;
+      return true;
+    };
+    Object.defineProperty(navigator, 'wakeLock', {
+      value: {
+        request: async () => {
+          seen.awake += 1;
+          return {
+            released: false,
+            release: async () => {
+              seen.awake -= 1;
+            },
+          };
+        },
+      },
+    });
+  });
+  const seen = () => page.evaluate('window.seen');
+  const secondsLeft = async () => {
+    const [, m, s] = (await page.getByRole('timer', { name: 'Rest' }).innerText()).match(/(\d+):(\d+)/)!;
+    return Number(m) * 60 + Number(s);
+  };
+
+  await boot(page, 'fitness');
+  await page.getByRole('button', { name: 'Start session' }).first().click();
+  await expect.poll(seen).toEqual({ knocks: 0, buzzes: 0, awake: 1 });
+  await page.getByRole('button', { name: 'Complete set 1', exact: true }).click();
+
+  await page.getByRole('button', { name: '15 seconds more' }).click();
+  const before = await secondsLeft();
+  // Jumps the clock like a phone waking up: every timer runs at most once
+  await page.clock.fastForward(40_000);
+  await expect.poll(secondsLeft).toBeLessThanOrEqual(before - 40);
+  const later = await secondsLeft();
+  expect(later).toBeGreaterThan(before - 50);
+  await page.getByRole('button', { name: '15 seconds less' }).click();
+  expect(await secondsLeft()).toBeLessThanOrEqual(later - 15);
+
+  await page.clock.runFor(((await secondsLeft()) + 1) * 1000);
+  await expect(page.getByText('Rest is over')).toBeVisible();
+  await expect(page.getByRole('timer', { name: 'Rest' })).toHaveCount(0);
+  expect(await seen()).toEqual({ knocks: 2, buzzes: 1, awake: 1 });
+  await page.clock.runFor(5000);
+  await expect(page.getByText('Rest is over')).toHaveCount(0);
+
+  // The screen is let go when the workout ends
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await expect.poll(seen).toEqual({ knocks: 2, buzzes: 1, awake: 0 });
+
+  // A rest that Coach starts with no workout open ends with the same alert
+  await page.evaluate(`(async () => {
+    const { useAppStore } = await import('/src/store/useAppStore.ts');
+    useAppStore.getState().startRestTimer(15);
+  })()`);
+  await expect(page.getByRole('timer', { name: 'Rest' })).toBeVisible();
+  await page.clock.runFor(16_000);
+  await expect(page.getByText('Rest is over')).toBeVisible();
+  expect(await seen()).toEqual({ knocks: 4, buzzes: 2, awake: 0 });
+  await check();
+});
+
 test('onboarding completes full Basics -> Goal -> Program flow and stageIntro Back steps backward', async ({
   page,
 }) => {

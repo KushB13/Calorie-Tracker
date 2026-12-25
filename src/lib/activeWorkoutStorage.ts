@@ -8,6 +8,8 @@ export interface SavedActiveWorkout {
   workout: WorkoutSession;
   /** The exercise that was on screen. */
   exerciseId: string | null;
+  /** A rest that is still running. */
+  rest: { endsAt: number; total: number } | null;
 }
 
 const keyFor = (uid: string) => `obsidian_active_workout_v1:${uid}`;
@@ -38,9 +40,11 @@ export function loadActiveWorkout(uid: string): SavedActiveWorkout | null {
     if (!raw) return null;
     const saved = JSON.parse(raw) as Partial<SavedActiveWorkout> | null;
     if (!isWorkout(saved?.workout)) return null;
+    const rest = saved.rest;
     return {
       workout: saved.workout,
       exerciseId: typeof saved.exerciseId === 'string' ? saved.exerciseId : null,
+      rest: typeof rest?.endsAt === 'number' && typeof rest.total === 'number' ? rest : null,
     };
   } catch {
     return null;

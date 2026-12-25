@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-048](#ll-048-the-rest-timer-falls-behind-when-the-app-is-in-the-background) | The rest timer falls behind when the app is in the background | Fitness |
 | [LL-047](#ll-047-a-workout-in-progress-is-lost-when-the-page-reloads) | A workout in progress is lost when the page reloads | Fitness |
 | [LL-046](#ll-046-google-sign-in-silently-loops-back-to-the-sign-in-screen) | Google sign-in silently loops back to the sign-in screen | Auth / Deploy |
 | [LL-045](#ll-045-a-reason-promises-a-pace-the-plan-doesnt-reach) | A reason promises a pace the plan doesn't reach | Nutrition / plan explanation |
@@ -90,6 +91,16 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-048: The rest timer falls behind when the app is in the background
+
+- **Seen:** 2026-12-25 · Issue [#77](https://github.com/KushB13/Calorie-Tracker/issues/77) · Fixed in PR [#98](https://github.com/KushB13/Calorie-Tracker/pull/98)
+- **Area:** Fitness (`src/store/useAppStore.ts`, `src/components/layout/AppShell.tsx`)
+- **Symptoms:** after a look at another app, rest had far more time left than it should. In a test, 5.5 seconds with the page frozen took 1 second off.
+- **Root cause:** the timer took away one second each time an interval ran. Browsers slow down or stop intervals on a hidden page.
+- **Fix:** the store keeps the time rest ends (`restTimerEndsAt`) and works out what is left from the clock. The interval only refreshes the screen, and the app also refreshes when it comes back into view.
+- **How to spot it:** start a rest, switch apps for 30 seconds, come back. 30 seconds should be gone.
+- **Prevention:** never count ticks to measure time. Save the start or end and compare it with `Date.now()`. `restTimer.test.ts` and a browser test skip the clock forward.
 
 ## LL-047: A workout in progress is lost when the page reloads
 
