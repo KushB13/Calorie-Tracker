@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { scrollToTop } from '@/components/layout/useScreenScroll';
 import { Award, Check, Plus, Trash2, X } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
@@ -19,7 +19,9 @@ import {
   resolveExerciseById,
   rirBadgeColors,
 } from '@/lib/fitnessEngine';
-import { offerUndo, putBack } from '@/lib/undo';
+import { buzz } from '@/lib/feel';
+import { offerUndoDelete, putBack } from '@/lib/undo';
+import { OpenFrom } from '@/components/ui/OpenFrom';
 import { useFoldingList } from '@/components/ui/useFoldingList';
 import {
   displayWeightValue,
@@ -98,6 +100,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
     if (added) setFocusedExerciseId(added.id);
     setSeenIds(session.exercises.map((e) => e.id));
   }
+  const tappedTile = useRef<DOMRect | null>(null);
   const [openInfoId, setOpenInfoId] = useState<string | null>(null);
   const [openTargetsId, setOpenTargetsId] = useState<string | null>(null);
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
@@ -260,7 +263,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
 
   /** Undo only touches the workout it came from. */
   const undoInWorkout = (text: string, updater: (exs: LoggedExercise[]) => LoggedExercise[]) =>
-    offerUndo(text, () => {
+    offerUndoDelete(text, () => {
       if (useAppStore.getState().activeWorkout?.id === session.id) commitExerciseMutation(updater);
     });
 
@@ -330,7 +333,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
       'grid grid-cols-[42px_64px_minmax(0,1fr)_minmax(0,1fr)_44px] max-[359px]:grid-cols-[38px_52px_minmax(0,1fr)_minmax(0,1fr)_40px] gap-2 px-5 items-center';
 
     return (
-      <div key={ex.id} className="mf-drill-enter">
+      <OpenFrom key={ex.id} origin={tappedTile}>
         <div className="px-5 pt-5">
           <h2 className="mf-hero text-[34px] max-[359px]:text-[28px] !leading-[1.02] break-words">{ex.name}</h2>
           <p className="mt-2.5 text-[16px] text-ink-dim nums">
@@ -338,7 +341,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
             {prevBest !== '—' ? `, best ${prevBest}` : ''}
           </p>
           {exPr && (
-            <p className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-bold text-pr nums mf-bubble-in">
+            <p className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-bold text-pr nums mf-settle-in">
               <Award className="w-4 h-4" aria-hidden="true" />
               {exPr.label}
             </p>
@@ -402,7 +405,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         </div>
 
         {confirmRemoveExId === ex.id && (
-          <div className="mt-4 px-5 flex items-center gap-2 mf-card-enter">
+          <div className="mt-4 px-5 flex items-center gap-2 mf-settle-in">
             <span className="flex-1 text-[15px] text-ink-soft">Remove this exercise and its sets?</span>
             <button type="button" onClick={() => setConfirmRemoveExId(null)} className="mf-press mf-chip px-3.5">
               Cancel
@@ -418,7 +421,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         )}
 
         {openInfoId === ex.id && (
-          <div className="mt-4 px-5 space-y-1.5 text-[15px] leading-snug mf-card-enter">
+          <div className="mt-4 px-5 space-y-1.5 text-[15px] leading-snug mf-settle-in">
             <p className="text-ink">
               Works your {ex.primaryMuscle}
               {ex.secondaryMuscles.length > 0 ? `, with help from ${ex.secondaryMuscles.join(' and ')}` : ''}.
@@ -431,7 +434,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         )}
 
         {openTargetsId === ex.id && (
-          <div className="mt-4 px-5 flex items-center gap-3 mf-card-enter">
+          <div className="mt-4 px-5 flex items-center gap-3 mf-settle-in">
             <p className="flex-1 min-w-0 text-[15px] text-ink-soft leading-snug">{overload.rationale}</p>
             <button
               type="button"
@@ -444,7 +447,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         )}
 
         {openGroupId === ex.id && (
-          <div className="mt-4 px-5 flex flex-wrap gap-2 mf-card-enter">
+          <div className="mt-4 px-5 flex flex-wrap gap-2 mf-settle-in">
             {GROUP_PRESETS.map((preset) => {
               const active =
                 preset.id === 'standard'
@@ -568,7 +571,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                   >
                     <span
                       key={rirVal}
-                      className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[12px] font-bold nums mf-rir-pop"
+                      className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[12px] font-bold nums mf-settle-in [--drop:4px]"
                       style={{ backgroundColor: rirColors.background, color: rirColors.ink }}
                     >
                       {rirVal}
@@ -580,6 +583,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                   type="button"
                   onClick={() => {
                     const nextDone = !s.completed;
+                    if (nextDone) buzz('light');
                     updateSet(
                       ex.id,
                       s.id,
@@ -634,7 +638,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
             className="mf-field mt-4 w-full"
           />
         </div>
-      </div>
+      </OpenFrom>
     );
   };
 
@@ -703,7 +707,10 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
             <button
               key={item.id}
               type="button"
-              onClick={() => setFocusedExerciseId(item.id)}
+              onClick={(e) => {
+                if (!isFocused) tappedTile.current = e.currentTarget.getBoundingClientRect();
+                setFocusedExerciseId(item.id);
+              }}
               aria-current={isFocused}
               aria-label={`${idx + 1}. ${item.name} (${doneCount}/${item.sets.length} sets)`}
               title={item.name}
@@ -714,10 +721,9 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
               <svg
                 aria-hidden="true"
                 viewBox="0 0 68 68"
-                className="absolute inset-0 w-full h-full"
+                className="mf-settle absolute inset-0 w-full h-full"
                 style={{
                   transform: `translateY(${((1 - level) * 105).toFixed(1)}%)`,
-                  transition: 'transform var(--dur-data) var(--ease-data-flow)',
                 }}
               >
                 <path d="M0 0q17 -6 34 0t34 0V68H0Z" fill="var(--color-strength)" />

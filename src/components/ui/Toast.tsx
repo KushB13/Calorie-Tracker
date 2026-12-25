@@ -56,7 +56,7 @@ export const Toast: React.FC<{ bottom?: number }> = ({ bottom = 84 }) => {
           onPointerLeave={() => setHeld(false)}
           onFocus={() => setHeld(true)}
           onBlur={() => setHeld(false)}
-          className={`mf-bubble-in max-w-full rounded-full bg-surface-3 text-ink pl-3 text-[14px] font-semibold flex items-center gap-2 ${
+          className={`mf-settle-in max-w-full rounded-full bg-surface-3 text-ink pl-3 text-[14px] font-semibold flex items-center gap-2 ${
             action ? 'pr-1.5 py-1.5 pointer-events-auto' : 'pr-4 py-2.5'
           }`}
         >

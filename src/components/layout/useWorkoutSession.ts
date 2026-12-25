@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { playRestOver, readySound, releaseSound } from '@/lib/restAlert';
+import { playRestOver, readySound, releaseSound } from '@/lib/feel';
 import { useAppStore } from '@/store/useAppStore';
 
 const OVER_SHOWN_MS = 4000;

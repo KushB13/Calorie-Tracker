@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { MOTION_MS } from '@/lib/motion';
 import { putBack } from '@/lib/undo';
 
-/** Just past --dur-ui in tokens.css */
-const FOLD_MS = 260;
+/** Just past the end of Split */
+const FOLD_MS = MOTION_MS.ui + 20;
 
 interface Folding<T> {
   listKey: string;
@@ -71,5 +72,5 @@ export function useFoldingList<T extends { id: string }>(items: T[] | undefined,
 }
 
 export function foldClass(closing: boolean, opening: boolean): string {
-  return closing ? 'mf-fold-out' : opening ? 'mf-fold-in' : '';
+  return `mf-split ${closing ? 'mf-split-shut' : opening ? 'mf-split-new' : ''}`;
 }

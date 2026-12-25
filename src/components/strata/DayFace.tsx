@@ -92,7 +92,7 @@ export const DayFace: React.FC<{
       >
         {ghost && (
           <path
-            className="mf-ghost-in"
+            className="mf-settle-in"
             d={between(
               crestPoints(4.2, 0.8).map(([x, y]) => [x, y + ghostBottom - ghostHeight] as const),
               [
@@ -107,7 +107,7 @@ export const DayFace: React.FC<{
         )}
         {ghost && (
           <path
-            className="mf-ghost-in"
+            className="mf-settle-in"
             d={smoothLine(crestPoints(4.2, 0.8).map(([x, y]) => [x, y + ghostBottom - ghostHeight] as const))}
             fill="none"
             stroke="var(--color-ink-dim)"
@@ -120,13 +120,13 @@ export const DayFace: React.FC<{
         {[...layers].reverse().map((layer, i) => (
           <path
             key={layer.key}
-            className="mf-layer-pour"
+            className="mf-pour mf-settle"
             d={filledBelow(crestPoints(layer.seed, Math.min(1, (layer.kcal * scale) / 14)), FACE + 20)}
             fill={layer.color}
             style={
               {
                 transform: `translateY(${yOf(layer.topKcal).toFixed(2)}px)`,
-                transition: 'transform var(--dur-data) var(--ease-data-flow)',
+                '--spread': 1,
                 '--from': `${(settled.current ? yOf(layer.base) : FACE + 10).toFixed(2)}px`,
                 '--stagger': settled.current ? '0ms' : `${(layers.length - 1 - i) * 40}ms`,
               } as React.CSSProperties
@@ -158,16 +158,15 @@ export const DayFace: React.FC<{
           <div
             key={meal.key}
             aria-hidden="true"
-            className="absolute inset-x-5 top-0 h-5 flex justify-between text-[15px] leading-5 font-bold text-on-ink nums"
+            className="mf-settle absolute inset-x-5 top-0 h-5 flex justify-between text-[15px] leading-5 font-bold text-on-ink nums"
             style={{
               transform: `translateY(${(yOf(meal.baseKcal + meal.kcal / 2) * px - 9).toFixed(1)}px)`,
-              transition: 'transform var(--dur-data) var(--ease-data-flow)',
             }}
           >
-            <span className="mf-ghost-in" style={{ '--stagger': '420ms' } as React.CSSProperties}>
+            <span className="mf-settle-in" style={{ '--stagger': '420ms' } as React.CSSProperties}>
               {meal.label}
             </span>
-            <span className="mf-ghost-in" style={{ '--stagger': '420ms' } as React.CSSProperties}>
+            <span className="mf-settle-in" style={{ '--stagger': '420ms' } as React.CSSProperties}>
               {kcalText(meal.kcal)}
             </span>
           </div>
@@ -179,7 +178,7 @@ export const DayFace: React.FC<{
           type="button"
           onClick={ghost.onOpen}
           aria-label={`Coach suggests ${ghost.title}, ${ghost.detail}`}
-          className="mf-ghost-in absolute inset-x-0 px-5 flex items-center gap-3.5 text-left text-ink cursor-pointer"
+          className="mf-settle-in absolute inset-x-0 px-5 flex items-center gap-3.5 text-left text-ink cursor-pointer"
           style={
             {
               top: (ghostBottom - ghostHeight) * px,

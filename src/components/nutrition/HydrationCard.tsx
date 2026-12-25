@@ -79,10 +79,10 @@ export const HydrationCard: React.FC = () => {
         >
           <path
             d={filledBelow(crestPoints(1.1, 0.7), 130)}
+            className="mf-settle"
             fill="var(--color-water)"
             style={{
               transform: `translateY(${(96 - progress.pct * 0.9).toFixed(1)}px)`,
-              transition: 'transform var(--dur-data) var(--ease-data-flow)',
             }}
           />
         </svg>
@@ -137,7 +137,7 @@ export const HydrationCard: React.FC = () => {
       </div>
 
       {customOpen && (
-        <div className="px-5 pt-4 space-y-3 mf-card-enter">
+        <div className="px-5 pt-4 space-y-3 mf-settle-in">
           {(
             [
               {

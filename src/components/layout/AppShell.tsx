@@ -38,7 +38,7 @@ const NavButton: React.FC<{
       active ? 'text-ink' : 'text-ink-faint'
     }`}
   >
-    <span className={`relative ${active ? 'mf-nav-pop' : ''}`}>
+    <span className={`relative ${active ? 'mf-settle-in [--drop:3px]' : ''}`}>
       <Icon className="w-6 h-6" strokeWidth={active ? 2.5 : 2} aria-hidden="true" />
       {badge}
     </span>
@@ -98,7 +98,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             <div
               role="timer"
               aria-label="Rest"
-              className="relative h-[52px] rounded-[18px] bg-surface-3 overflow-hidden flex items-center justify-between pl-4 max-[359px]:pl-3 pr-1.5 mf-bubble-in"
+              className="relative h-[52px] rounded-[18px] bg-surface-3 overflow-hidden flex items-center justify-between pl-4 max-[359px]:pl-3 pr-1.5 mf-settle-in"
             >
               <span
                 key={rest.drain.key}
@@ -142,7 +142,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           {rest.over && (
             <div className="px-3.5 pb-4">
               <div className="relative h-[52px] rounded-[18px] bg-surface-3 overflow-hidden flex items-center justify-center">
-                <span aria-hidden="true" className="absolute inset-0 bg-strength mf-rest-over" />
+                <span aria-hidden="true" className="absolute inset-0 bg-strength mf-solidify" />
                 <span className="relative text-[17px] font-bold text-on-ink">Rest is over</span>
               </div>
             </div>

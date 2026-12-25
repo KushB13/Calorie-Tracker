@@ -78,9 +78,11 @@ Calorie-Tracker/
 │   │   ├── nextLayerEngine.ts    # Coach's next-meal idea, picked from the person's own past meals
 │   │   ├── allergens.ts          # Leaves out food that clashes with a saved allergy (names only)
 │   │   ├── coachActionExecutor.ts# Live plan read/write mutations + Undo snapshots
+│   │   ├── feel.ts               # Every vibration and sound, and the switch that turns them off
 │   │   ├── firebase.ts           # Firebase initialization + persistentLocalCache
 │   │   ├── fitnessEngine.ts      # Epley e1RM, PR detection, MEV/MAV/MRV volume landmarks, MET cardio
 │   │   ├── micronutrientEngine.ts# 84-micronutrient DRI/UL aggregation & top contributors
+│   │   ├── motion.ts             # Times for motion that runs in code, counting, and Open
 │   │   ├── omniCoachEngine.ts    # Deterministic coaching insights & readiness scoring
 │   │   ├── onboardingEngine.ts   # 30+ question conditional DAG, pruneHiddenAnswers & rebuildTrainingWeek
 │   │   ├── personForAi.ts        # Setup answers in words, for every AI prompt (no name, email or birth date)
@@ -120,7 +122,7 @@ Calorie-Tracker/
    - **Authenticated Mode:** Writes to Cloud Firestore via `src/services/firestoreSync.ts`, which relies on Firebase's IndexedDB `persistentLocalCache` for instant offline reads/writes and automatic background sync.
    - There is no local-only mode. If Firebase can't start, sign-in says so.
    - **Workout in progress:** kept on the device in `localStorage`, one key for each account (`src/lib/activeWorkoutStorage.ts`). The store saves it on every change and brings it back when that account signs in. It reaches Firestore on Finish.
-   - **Rest timer:** the store keeps the time rest ends, and time left is read from the clock. `useRestTimer` and `useWorkoutSession` (`src/components/layout/useWorkoutSession.ts`) run it, keep the screen on during a workout and get the sound ready. `src/lib/restAlert.ts` makes the sound and vibration. Its on/off switch is kept on the device.
+   - **Rest timer:** the store keeps the time rest ends, and time left is read from the clock. `useRestTimer` and `useWorkoutSession` (`src/components/layout/useWorkoutSession.ts`) run it, keep the screen on during a workout and get the sound ready. `src/lib/feel.ts` makes the sound and every vibration. Its on/off switch is kept on the device.
 3. **Anti-Loop Snapshot Hydration:** `firestoreSync.ts` attaches a client-generated mutation ID (`createMutationId()`, bounded to 300 entries). Incoming `onSnapshot` listeners check `isLocalMutationEcho(mutationId)` so local writes do not trigger redundant re-hydration loops.
    - **Clearing a value:** set its key to `undefined`. Records under `users/{uid}` are saved by `saveRecord`, which replaces each named part whole and removes keys set to `undefined`. Keys left out are not touched. Weigh-ins only remove values that had loaded, and save measurements one by one (`LL-049`).
 4. **Canonical Units & Local Dates:**
@@ -172,7 +174,7 @@ Food databases are called directly from the browser. Gemini goes through our own
 
 ## 6. Motion and Loading (planned)
 
-- **Motion** ([#80](https://github.com/KushB13/Calorie-Tracker/issues/80)): one shared set of moves, a counting number, and one helper for vibration and sound. Screens use these and don't write their own keyframes. Tokens stay in `src/styles/tokens.css` and keyframes in `src/index.css`. Prefer CSS and the browser's own animation tools over a library.
+- **Motion:** one shared set of moves (classes in `src/index.css`, and `OpenFrom` with `src/lib/motion.ts` for the one that is measured), a counting number (`useAnimatedNumber`), and one helper for vibration and sound (`src/lib/feel.ts`). Screens use these and don't write their own keyframes (tested). Tokens stay in `src/styles/tokens.css` and keyframes in `src/index.css`. Prefer CSS and the browser's own animation tools over a library.
 - **Loading** ([#60](https://github.com/KushB13/Calorie-Tracker/issues/60)): the app is one script of 1.5 MB (419 KB compressed) plus the barcode scanner. Screens and the scanner should load when they are opened.
 
 ---

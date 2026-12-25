@@ -1027,14 +1027,15 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
             <span className="ml-auto text-[15px] font-semibold text-ink">{sessionLoggedCount} added</span>
           )}
         </div>
-        <div
-          className="mt-2.5 shrink-0 overflow-hidden bg-surface-2"
-          style={{
-            height: 10 + Math.min(1, consumedKcal / Math.max(1, targets.calories)) * 34,
-            transition: 'height var(--dur-ui) var(--ease-out-snappy)',
-          }}
-        >
-          {consumedKcal > 0 && <Seam channels={splitIntoChannels(dayItems)} seed={0.7} />}
+        <div className="mt-2.5 h-11 shrink-0 overflow-hidden bg-surface-2">
+          <div
+            className="mf-settle h-full origin-bottom"
+            style={{
+              transform: `scaleY(${((10 + Math.min(1, consumedKcal / Math.max(1, targets.calories)) * 34) / 44).toFixed(3)})`,
+            }}
+          >
+            {consumedKcal > 0 && <Seam channels={splitIntoChannels(dayItems)} seed={0.7} />}
+          </div>
         </div>
 
         {/* Ways to add food */}
@@ -1077,7 +1078,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
 
         <div
           key={selectedFood ? 'food' : tab}
-          className="flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-8 mf-ghost-in"
+          className="flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-8 mf-settle-in"
         >
           {selectedFood ? (() => {
             const unitOptions = getServingUnitsForFood(selectedFood);
@@ -1257,7 +1258,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                     </p>
                   )}
                   {aiParsed.length > 0 && (
-                    <div className="mf-card-enter">
+                    <div className="mf-settle-in">
                       <FoodCore {...describedTotals} />
                       <div className="mt-3">
                         <ParsedItems
@@ -1353,7 +1354,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                   )}
 
                   {photoItems.length > 0 && (
-                    <div className="mf-card-enter space-y-5">
+                    <div className="mf-settle-in space-y-5">
                       <input
                         type="text"
                         aria-label="Meal title"
@@ -1625,7 +1626,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                     {recipeNotice && <p className="text-[15px] text-ink-dim leading-snug">{recipeNotice}</p>}
 
                     {recipeIngredients.length > 0 && (
-                      <div className="space-y-4 mf-card-enter">
+                      <div className="space-y-4 mf-settle-in">
                         <div className="divide-y divide-ink/10">
                           {recipeIngredients.map((ing, idx) => (
                             <div key={`${ing.foodId}_${idx}`} className="py-3 flex items-center gap-2">
@@ -1919,7 +1920,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
             <div
               role="status"
               aria-live="polite"
-              className="absolute left-5 right-5 bottom-full mb-2 h-12 px-4 rounded-full bg-ink text-on-ink text-[15px] font-semibold flex items-center gap-2 mf-bubble-in"
+              className="absolute left-5 right-5 bottom-full mb-2 h-12 px-4 rounded-full bg-ink text-on-ink text-[15px] font-semibold flex items-center gap-2 mf-settle-in"
             >
               <Check className="w-4 h-4 shrink-0 stroke-[2.5]" aria-hidden="true" />
               <span className="truncate">{quickLogToast}</span>

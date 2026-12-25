@@ -995,15 +995,17 @@ test('rest keeps real time while the page is paused, can be changed, and ends wi
   const check = guardErrors(page);
   await page.clock.install();
   await page.addInitScript(() => {
-    const seen = { knocks: 0, buzzes: 0, awake: 0 };
+    const seen = { knocks: 0, buzzes: 0, taps: 0, awake: 0 };
     Object.assign(window, { seen });
     const start = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (at) {
       seen.knocks += 1;
       return start.call(this, at);
     };
-    navigator.vibrate = () => {
-      seen.buzzes += 1;
+    // The end of rest is a pattern, a finished set is one light tap
+    navigator.vibrate = (pattern) => {
+      if (Array.isArray(pattern)) seen.buzzes += 1;
+      else seen.taps += 1;
       return true;
     };
     Object.defineProperty(navigator, 'wakeLock', {
@@ -1028,7 +1030,7 @@ test('rest keeps real time while the page is paused, can be changed, and ends wi
 
   await boot(page, 'fitness');
   await page.getByRole('button', { name: 'Start session' }).first().click();
-  await expect.poll(seen).toEqual({ knocks: 0, buzzes: 0, awake: 1 });
+  await expect.poll(seen).toEqual({ knocks: 0, buzzes: 0, taps: 0, awake: 1 });
   await page.getByRole('button', { name: 'Complete set 1', exact: true }).click();
 
   await page.getByRole('button', { name: '15 seconds more' }).click();
@@ -1044,13 +1046,13 @@ test('rest keeps real time while the page is paused, can be changed, and ends wi
   await page.clock.runFor(((await secondsLeft()) + 1) * 1000);
   await expect(page.getByText('Rest is over')).toBeVisible();
   await expect(page.getByRole('timer', { name: 'Rest' })).toHaveCount(0);
-  expect(await seen()).toEqual({ knocks: 2, buzzes: 1, awake: 1 });
+  expect(await seen()).toEqual({ knocks: 2, buzzes: 1, taps: 1, awake: 1 });
   await page.clock.runFor(5000);
   await expect(page.getByText('Rest is over')).toHaveCount(0);
 
   // The screen is let go when the workout ends
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
-  await expect.poll(seen).toEqual({ knocks: 2, buzzes: 1, awake: 0 });
+  await expect.poll(seen).toEqual({ knocks: 2, buzzes: 1, taps: 1, awake: 0 });
 
   // A rest that Coach starts with no workout open ends with the same alert
   await page.evaluate(`(async () => {
@@ -1060,7 +1062,86 @@ test('rest keeps real time while the page is paused, can be changed, and ends wi
   await expect(page.getByRole('timer', { name: 'Rest' })).toBeVisible();
   await page.clock.runFor(16_000);
   await expect(page.getByText('Rest is over')).toBeVisible();
-  expect(await seen()).toEqual({ knocks: 4, buzzes: 2, awake: 0 });
+  expect(await seen()).toEqual({ knocks: 4, buzzes: 2, taps: 1, awake: 0 });
+  await check();
+});
+
+test('motion is taken over by the next tap, and there is none with reduced motion', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'fitness');
+  await page.getByRole('button', { name: 'Start session' }).first().click();
+  const tiles = page.getByRole('region', { name: 'Workout exercises carousel' }).getByRole('button', { name: /^\d+\. / });
+  await expect(tiles.nth(2)).toBeVisible();
+
+  // Open starts at the tapped tile, and a second tap straight after wins
+  const opened = await tiles.evaluateAll(async (all) => {
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    const running = () =>
+      document.getAnimations().filter((a) => a instanceof Animation && !(a instanceof CSSAnimation) && !(a instanceof CSSTransition));
+    (all[1] as HTMLElement).click();
+    await frame();
+    (all[2] as HTMLElement).click();
+    await frame();
+    const [open, ...rest] = running();
+    const el = (open.effect as KeyframeEffect).target as HTMLElement;
+    open.pause();
+    open.currentTime = 0;
+    const from = el.getBoundingClientRect();
+    const tile = all[2].getBoundingClientRect();
+    open.finish();
+    return {
+      others: rest.length,
+      off: Math.abs(from.left - tile.left) + Math.abs(from.top - tile.top),
+      left: getComputedStyle(el).transform,
+      name: el.querySelector('h2')!.textContent!,
+    };
+  });
+  expect(opened.others).toBe(0);
+  expect(opened.off).toBeLessThan(2);
+  expect(opened.left).toBe('none');
+  await expect(tiles.nth(2)).toHaveAttribute('aria-current', 'true');
+  expect(await tiles.nth(2).getAttribute('aria-label')).toContain(opened.name);
+
+  // A row that is opening closes from where it got to, not from fully open
+  await page.getByRole('button', { name: 'Discard session' }).click();
+  await page.getByRole('button', { name: 'Discard', exact: true }).click();
+  await page.getByRole('button', { name: 'Change plan' }).click();
+  const row = page.getByRole('dialog', { name: 'Your training' }).getByRole('button', { name: /^Where you train/ });
+  const heights = await row.evaluate(async (button: HTMLElement) => {
+    const inside = document.getElementById(button.getAttribute('aria-controls')!)!;
+    const halfway = () => {
+      const [move] = inside.getAnimations().filter((a) => (a as CSSTransition).transitionProperty === 'grid-template-rows');
+      move.pause();
+      move.currentTime = 40;
+      return inside.offsetHeight;
+    };
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    button.click();
+    await frame();
+    const reached = halfway();
+    button.click();
+    await frame();
+    const [back] = inside.getAnimations().filter((a) => (a as CSSTransition).transitionProperty === 'grid-template-rows');
+    back.pause();
+    back.currentTime = 0;
+    const turned = inside.offsetHeight;
+    const full = (inside.firstElementChild!.firstElementChild as HTMLElement).offsetHeight;
+    back.play();
+    return { reached, turned, full };
+  });
+  expect(heights.reached).toBeGreaterThan(0);
+  expect(heights.reached).toBeLessThan(heights.full);
+  expect(Math.abs(heights.turned - heights.reached)).toBeLessThanOrEqual(1);
+  await page.keyboard.press('Escape');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: 'Start session' }).first().click();
+  const moving = await tiles.evaluateAll(async (all) => {
+    (all[1] as HTMLElement).click();
+    await new Promise((r) => requestAnimationFrame(r));
+    return document.getAnimations().filter((a) => !(a instanceof CSSTransition)).length;
+  });
+  expect(moving).toBe(0);
   await check();
 });
 

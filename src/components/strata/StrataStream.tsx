@@ -93,7 +93,7 @@ export const StrataStream: React.FC<{
           preserveAspectRatio="none"
           className="absolute inset-0 w-full h-full"
         >
-          <g className="mf-strata-rise">
+          <g className="mf-rise">
             {drawing.paths.map((p) => (
               <path key={p.id} d={p.d} fill={`var(--color-${p.color})`} />
             ))}

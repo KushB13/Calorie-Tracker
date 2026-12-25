@@ -30,15 +30,15 @@ export const DayStrata: React.FC<{
       className="block w-full"
       style={{ height }}
     >
-      <g className="mf-strata-rise">
+      <g className="mf-rise">
         {[...layers].reverse().map((layer) => (
           <path
             key={layer.key}
+            className="mf-settle"
             d={`M${crest} V${height * 2} H0 Z`}
             fill={`var(--color-${layer.channel})`}
             style={{
               transform: `translateY(${(height - layer.topKcal * scale).toFixed(2)}px)`,
-              transition: 'transform var(--dur-data) var(--ease-data-flow)',
             }}
           />
         ))}

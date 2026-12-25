@@ -1,3 +1,4 @@
+import { buzz } from '@/lib/feel';
 import { useAppStore } from '@/store/useAppStore';
 import { useToastStore } from '@/store/useToastStore';
 import type { CustomRecipe, DailyLog, ExerciseDefinition, FoodItem } from '@/types';
@@ -31,6 +32,12 @@ export function offerUndo(text: string, undo: () => void): void {
   });
 }
 
+/** For something deleted: a light vibration, and a way back. */
+export function offerUndoDelete(text: string, undo: () => void): void {
+  buzz('light');
+  offerUndo(text, undo);
+}
+
 /** Deletes from one of a day's lists. Undo leaves everything logged since then alone. */
 function deleteFromDay<K extends 'meals' | 'quickAdds' | 'cardioSessions'>(
   dateKey: string,
@@ -45,7 +52,7 @@ function deleteFromDay<K extends 'meals' | 'quickAdds' | 'cardioSessions'>(
   editDailyLog(dateKey, (log) => ({
     [list]: (log[list] as { id: string }[]).filter((x) => !gone.has(x.id)),
   }) as Partial<DailyLog>);
-  offerUndo(text, () =>
+  offerUndoDelete(text, () =>
     editDailyLog(dateKey, (log) => ({
       [list]: putBack(before, log[list] as { id: string }[], gone),
     }) as Partial<DailyLog>)
@@ -84,7 +91,7 @@ function putBackRecord<T extends { id: string }>(
 export function deleteOwnFood(food: FoodItem): void {
   const { customFoods: before, deleteCustomFood, saveCustomFood } = useAppStore.getState();
   deleteCustomFood(food.id);
-  offerUndo('Food deleted', () => {
+  offerUndoDelete('Food deleted', () => {
     useAppStore.setState((s) => ({ customFoods: putBackRecord(before, s.customFoods, food.id) }));
     saveCustomFood(food);
   });
@@ -93,7 +100,7 @@ export function deleteOwnFood(food: FoodItem): void {
 export function deleteOwnRecipe(recipe: CustomRecipe): void {
   const { customRecipes: before, deleteCustomRecipe, saveCustomRecipe } = useAppStore.getState();
   deleteCustomRecipe(recipe.id);
-  offerUndo('Recipe deleted', () => {
+  offerUndoDelete('Recipe deleted', () => {
     useAppStore.setState((s) => ({
       customRecipes: putBackRecord(before, s.customRecipes, recipe.id),
     }));
@@ -105,7 +112,7 @@ export function deleteOwnExercise(exercise: ExerciseDefinition): void {
   const { customExercises: before, deleteCustomExercise, saveCustomExercise } =
     useAppStore.getState();
   deleteCustomExercise(exercise.id);
-  offerUndo('Exercise deleted', () => {
+  offerUndoDelete('Exercise deleted', () => {
     useAppStore.setState((s) => ({
       customExercises: putBackRecord(before, s.customExercises, exercise.id),
     }));

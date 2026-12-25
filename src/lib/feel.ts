@@ -1,10 +1,11 @@
 /**
- * What tells someone that rest is over: two soft knocks, like stone on stone, and a vibration.
- * The switch in Profile turns both off, on this device only.
+ * Everything the app does with vibration and sound. Phones without them stay silent, so there is
+ * always something to see as well. One switch in Profile turns both off, on this device only.
  */
+// Named for what the switch was first about. Kept, so nobody's choice is lost.
 const OFF_KEY = 'obsidian_rest_alerts_off';
 
-export function restAlertsOn(): boolean {
+export function feelOn(): boolean {
   try {
     return globalThis.localStorage?.getItem(OFF_KEY) !== '1';
   } catch {
@@ -12,12 +13,12 @@ export function restAlertsOn(): boolean {
   }
 }
 
-export function setRestAlerts(on: boolean): void {
+export function setFeel(on: boolean): void {
   try {
     if (on) globalThis.localStorage?.removeItem(OFF_KEY);
     else globalThis.localStorage?.setItem(OFF_KEY, '1');
   } catch {
-    // Storage is blocked. The alert stays on.
+    // Storage is blocked. It stays on.
   }
 }
 
@@ -25,7 +26,7 @@ let audio: AudioContext | null = null;
 
 /** Browsers only allow sound after a tap, so this runs on taps, before rest is over. */
 export function readySound(): void {
-  if (typeof AudioContext === 'undefined' || !restAlertsOn()) return;
+  if (typeof AudioContext === 'undefined' || !feelOn()) return;
   try {
     // Plays along with someone's music instead of stopping it (Safari)
     const session = (navigator as { audioSession?: { type: string } }).audioSession;
@@ -56,9 +57,17 @@ function knock(ctx: AudioContext, at: number, pitch: number) {
   tone.stop(at + 0.22);
 }
 
+const BUZZ = { light: 12, strong: [180, 90, 180] };
+
+/** Light: a finished set, something deleted. Strong: the end of rest. */
+export function buzz(strength: keyof typeof BUZZ): void {
+  if (typeof navigator !== 'undefined' && feelOn()) navigator.vibrate?.(BUZZ[strength]);
+}
+
+/** Two soft knocks, like stone on stone, and a vibration. */
 export function playRestOver(): void {
-  if (!restAlertsOn()) return;
-  if (typeof navigator !== 'undefined') navigator.vibrate?.([180, 90, 180]);
+  if (!feelOn()) return;
+  buzz('strong');
   // A sound that can't play now must not play late, on the next tap
   if (audio?.state !== 'running') return;
   knock(audio, audio.currentTime + 0.01, 420);

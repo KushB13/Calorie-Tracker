@@ -386,7 +386,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
           </div>
           <p className="mt-2 text-[16px] text-ink-dim nums leading-snug">{hero.note}</p>
           {showInfoTip && subScreen === 'expenditure' && (
-            <p className="mt-4 text-[15px] text-ink-soft leading-[1.45] mf-card-enter">
+            <p className="mt-4 text-[15px] text-ink-soft leading-[1.45] mf-settle-in">
               Your daily burn is worked out from what you eat and how your weight moves. The lighter
               band is how sure the number is: it gets thinner the more you log.
             </p>

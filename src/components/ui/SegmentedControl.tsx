@@ -78,7 +78,7 @@ export function SegmentedControl<T extends string>({
       {showSlidingThumb && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-ink transition-[transform,width] duration-[220ms]"
+          className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-ink transition-transform duration-[240ms]"
           style={{
             transform: `translate3d(${thumb.left}px, 0, 0)`,
             width: thumb.width,

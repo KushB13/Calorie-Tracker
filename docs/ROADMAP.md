@@ -53,7 +53,7 @@ Nothing feels polished if it can lose your work.
 
 The signature feel, in every screen. The rules are in [`docs/design.md`](design.md) section 8.
 
-- [ ] **Motion 1: the shared pieces** ([#80](https://github.com/KushB13/Calorie-Tracker/issues/80)). Everything below uses them
+- [x] **Motion 1: the shared pieces** ([#80](https://github.com/KushB13/Calorie-Tracker/issues/80)). Everything below uses them
 - [ ] **Motion 2: logging pours a layer into your day** ([#81](https://github.com/KushB13/Calorie-Tracker/issues/81))
 - [ ] **Motion 3: finished sets, records and the end of a workout** ([#82](https://github.com/KushB13/Calorie-Tracker/issues/82))
 - [ ] **Speed, large text, loading and empty states** ([#60](https://github.com/KushB13/Calorie-Tracker/issues/60)). Motion is only as good as the start is fast

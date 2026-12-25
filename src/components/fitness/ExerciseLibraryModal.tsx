@@ -262,7 +262,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
         </div>
 
         {showCustomForm && (
-          <form onSubmit={handleSaveCustom} className="space-y-4 mf-card-enter">
+          <form onSubmit={handleSaveCustom} className="space-y-4 mf-settle-in">
             <h3 className="mf-bed-title">{editingExerciseId ? 'Edit your exercise' : 'Your own exercise'}</h3>
             <input
               type="text"

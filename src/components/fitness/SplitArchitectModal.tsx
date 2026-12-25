@@ -264,7 +264,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
         </button>
 
         {proposal && (
-          <section aria-label="Your new plan" className="mf-card-enter">
+          <section aria-label="Your new plan" className="mf-settle-in">
             {proposal.apiError && (
               <div className="mb-4">
                 <AiErrorBanner

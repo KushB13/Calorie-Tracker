@@ -365,7 +365,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
 
         {/* The trend as a landscape: the values are the skyline, the rock below is layered */}
         {mode !== 'bar' && !hidePrimaryLine && computed.primaryPts.length > 0 && (
-          <g className="mf-strata-rise">
+          <g className="mf-rise">
             {mode === 'line' &&
               ROCK.map(({ from, to, opacity }) => (
                 <path

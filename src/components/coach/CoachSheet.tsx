@@ -258,7 +258,7 @@ const CoachMessageRow: React.FC<{
 }> = ({ msg, snapshot, busy, onUndo, onRetry, onNavigate }) => {
   if (msg.role === 'user') {
     return (
-      <div className="flex justify-end mf-bubble-in">
+      <div className="flex justify-end mf-settle-in">
         <div className="max-w-[82%] rounded-[18px] rounded-br-md bg-surface-2 px-4 py-2.5 text-[16px] leading-[1.45] whitespace-pre-line break-words">
           {msg.text}
         </div>
@@ -267,7 +267,7 @@ const CoachMessageRow: React.FC<{
   }
 
   return (
-    <div className="space-y-3 mf-bubble-in">
+    <div className="space-y-3 mf-settle-in">
       <p className="text-[16px] leading-[1.45] text-ink whitespace-pre-line break-words">{msg.text}</p>
 
       {msg.changes && msg.changes.length > 0 && (

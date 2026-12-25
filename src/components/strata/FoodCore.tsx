@@ -19,7 +19,8 @@ export const FoodCore: React.FC<{
   compact?: boolean;
 }> = ({ calories, proteinG, fatG, carbsG, seed = 2.4, compact = false }) => {
   const kcal = Math.max(0, Math.round(calories));
-  const height = 28 + Math.min(1, kcal / FULL_KCAL) * (compact ? 44 : 84);
+  const full = compact ? 48 : 72;
+  const height = 24 + Math.min(1, kcal / FULL_KCAL) * (full - 24);
   return (
     <div className="nums">
       {!compact && (
@@ -28,11 +29,14 @@ export const FoodCore: React.FC<{
           <span className="text-[17px] text-ink-dim">calories</span>
         </p>
       )}
-      <div
-        className={`-mx-5 overflow-hidden ${compact ? '' : 'mt-4'}`}
-        style={{ height, transition: 'height var(--dur-ui) var(--ease-out-snappy)' }}
-      >
-        <Seam channels={splitIntoChannels([{ calories: kcal, proteinG, fatG, carbsG }])} seed={seed} />
+      {/* The room for a full layer is always there, so nothing below moves under a finger */}
+      <div className="-mx-5 overflow-hidden" style={{ height: full }}>
+        <div
+          className="mf-settle h-full origin-bottom"
+          style={{ transform: `scaleY(${(height / full).toFixed(3)})` }}
+        >
+          <Seam channels={splitIntoChannels([{ calories: kcal, proteinG, fatG, carbsG }])} seed={seed} />
+        </div>
       </div>
       <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
         {(

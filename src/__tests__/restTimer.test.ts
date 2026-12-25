@@ -7,7 +7,7 @@ vi.stubGlobal('localStorage', {
   removeItem: (k: string) => void disk.delete(k),
 });
 
-import { playRestOver, restAlertsOn, setRestAlerts } from '@/lib/restAlert';
+import { feelOn, playRestOver, setFeel } from '@/lib/feel';
 import { useAppStore } from '@/store/useAppStore';
 import type { WorkoutSession } from '@/types';
 
@@ -86,13 +86,13 @@ describe('Rest timer (#77)', () => {
   it('gives no vibration when alerts are off', () => {
     const vibrate = vi.fn();
     vi.stubGlobal('navigator', { vibrate });
-    expect(restAlertsOn()).toBe(true);
+    expect(feelOn()).toBe(true);
     playRestOver();
-    setRestAlerts(false);
-    expect(restAlertsOn()).toBe(false);
+    setFeel(false);
+    expect(feelOn()).toBe(false);
     playRestOver();
     expect(vibrate).toHaveBeenCalledTimes(1);
-    setRestAlerts(true);
-    expect(restAlertsOn()).toBe(true);
+    setFeel(true);
+    expect(feelOn()).toBe(true);
   });
 });

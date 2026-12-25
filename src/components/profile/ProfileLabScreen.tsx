@@ -8,7 +8,7 @@ import { Ground } from '@/components/strata/Ground';
 import { Row, Rows } from '@/components/strata/Rows';
 import { InvertedToggleSwitch } from '@/components/ui/InvertedToggleSwitch';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { restAlertsOn, setRestAlerts } from '@/lib/restAlert';
+import { feelOn, setFeel } from '@/lib/feel';
 import { performSignOut } from '@/components/AuthGate';
 import { reconcileSafeMacroTargets, setCalorieCycling } from '@/lib/adaptiveEngine';
 import { buildSplitDays } from '@/lib/onboardingEngine';
@@ -122,7 +122,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
   const selectedDate = useAppStore((s) => s.selectedDate);
 
   const saveUserDocument = useAppStore((s) => s.saveUserDocument);
-  const [restAlerts, setRestAlertsShown] = useState(restAlertsOn);
+  const [feel, setFeelShown] = useState(feelOn);
   const updateProgramMode = useAppStore((s) => s.updateProgramMode);
   const updateUnitSystem = useAppStore((s) => s.updateUnitSystem);
   const updateShortcutsConfig = useAppStore((s) => s.updateShortcutsConfig);
@@ -477,7 +477,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
       {savedToast && (
         <div
           role="status"
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100%-32px)] px-4 h-11 rounded-full bg-ink text-on-ink text-[15px] font-semibold inline-flex items-center gap-2 mf-card-enter"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100%-32px)] px-4 h-11 rounded-full bg-ink text-on-ink text-[15px] font-semibold inline-flex items-center gap-2 mf-settle-in"
         >
           <Check className="w-4 h-4 shrink-0 stroke-[2.5]" aria-hidden="true" />
           <span className="truncate">{savedToast}</span>
@@ -630,15 +630,15 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
             />
             <Rows className="mt-4">
               <Row
-                title="Rest alerts"
-                detail="A sound and a vibration when rest is over"
+                title="Sounds and vibration"
+                detail="A sound when rest is over, and small vibrations on phones that have them"
                 action={
                   <InvertedToggleSwitch
-                    checked={restAlerts}
-                    label="Rest alerts"
+                    checked={feel}
+                    label="Sounds and vibration"
                     onChange={() => {
-                      setRestAlerts(!restAlerts);
-                      setRestAlertsShown(restAlertsOn());
+                      setFeel(!feel);
+                      setFeelShown(feelOn());
                     }}
                   />
                 }
