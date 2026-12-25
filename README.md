@@ -2,14 +2,14 @@
 
 A production-grade adaptive **Nutrition, Strength Training, and 84-Micronutrient Operating System** with its own **Strata** design system and adherence-neutral coaching.
 
-Built with **Vite + React 19 + TypeScript + Tailwind CSS + Zustand + Firebase (Auth + Offline-First Firestore)** with full zero-key **Demo Sandbox** support.
+Built with **Vite + React 19 + TypeScript + Tailwind CSS + Zustand + Firebase (Auth + Offline-First Firestore)**.
 
 ---
 
 ## Documentation
 - **[Product Requirements Document (`docs/PRD.md`)](docs/PRD.md)** — Product vision, target users, core user stories, acceptance criteria, and explicit out-of-scope boundaries.
 - **[System Architecture (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)** — Folder structure, tech stack, Firestore schema, state management, and 3-channel AI/API communication.
-- **[Roadmap & Sprint Queue (`docs/ROADMAP.md`)](docs/ROADMAP.md)** — Ordered delivery phases, active sprint tasks (open GitHub Issues), and upcoming milestones.
+- **[Roadmap & Sprint Queue (`docs/ROADMAP.md`)](docs/ROADMAP.md)** — What to build next, in four stages, with a GitHub issue for each item.
 - **[Design System](docs/design.md)** — Strata: colour tokens, type, motion, shared components and screen layouts.
 - **[Development Workflow & Main-Branch Protection Rules](docs/development-workflow.md)** — Branch-per-change, pull-request-only workflow, CI requirements, secrets handling, and what to do / not do so `main` always works. **Read before contributing.** AI assistants are pointed to it by `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md`.
 - **[Changelog](docs/CHANGELOG.md)** — Every notable change, newest first. Each pull request adds an entry.
@@ -20,12 +20,15 @@ Built with **Vite + React 19 + TypeScript + Tailwind CSS + Zustand + Firebase (A
 
 ## Key Capabilities
 
-- **Strata Design System**: Dark aubergine surfaces, one self-hosted variable typeface (Mona Sans), meals drawn as layers that rise to the day's target, and calm above-target styling with no red shame states.
-- **Offline-First Firebase Sync + Demo Sandbox**: Google & Email/Password Auth, Cloud Firestore with `persistentLocalCache` + `persistentMultipleTabManager`, strict user-scoped `firestore.rules`, anti-loop snapshot hydration, and an instant 14-day pre-seeded Demo Sandbox that runs with zero API keys.
-- **30+ Question Dynamic Onboarding DAG**: Conditional branching across Biometrics, 5 Goal Modes (`fat_loss`, `body_recomp`, `muscle_gain`, `maintenance`, `athletic`), Training Splits, Equipment, Cardio/NEAT, and Nutrition rules—with automatic back-navigation state pruning, Katch-McArdle / Mifflin-St Jeor switching, and calorie-deficit safety floors.
-- **Adaptive TDEE & Multi-Modal Nutrition Wing**: EMA (`alpha = 0.13`) scale trend weight, rolling 7–14-day true TDEE, Weekly Coach Check-In (`Accept`/`Hold`), USDA FoodData Central (`Foundation` & `SR Legacy` prioritized) + 65+ lacto-vegetarian whole-food starter DB (dairy allowed; zero meat, fish, or eggs) + Open Food Facts live barcode scanner + Gemini/local AI text/photo/label/recipe importer + **exact 84-Micronutrient DRI Engine** (`14 Vitamins + 16 Minerals + 19 Amino Acids + 23 Fatty Acids & Lipids + 12 Carbs/Fibers/Bioactives`).
-- **Fitness & Strength Wing + Workout Coach Bot**: Multiple Gym Profiles filtering a 125+ Exercise Library, set-by-set logger (RIR/RPE, Warmup/Working/Drop/Superset/Myoreps/Partial sets), auto rest timer, plate calculator, Epley e1RM & live gold PR badges, rule-based + Gemini Workout Coach Bot, weekly MEV/MAV/MRV muscle volume landmarks, and MET-based Cardio/NEAT tracker.
-- **Longitudinal Analytics & Profile Lab**: Interactive SVG scrub charts (`30D / 90D / All`), progress photos & body measurements, customizable shortcuts bar, cycle tracking toggle, JSON export, and one-click 14-day demo seeder.
+- **Your day as rock:** every meal is a layer that rises toward the day's target. One typeface, dark aubergine ground, and no red when you go over. The rules for how it looks and moves are in [`docs/design.md`](docs/design.md).
+- **Food:** USDA search, a built-in whole-food list (dairy, no meat, fish or eggs), barcode scanning, custom foods and recipes, and AI that reads a sentence, a meal photo or a label. Tracks **84 nutrients** against personal targets.
+- **A plan that adapts:** a smoothed weight trend, daily burn learned from your own data, and a weekly check-in you can accept or skip. **Why this plan** shows where every number comes from.
+- **Training:** a week built from your gear, sport, time and sore joints, a set-by-set logger with a rest timer and plate calculator, records, sets for each muscle, and cardio.
+- **Trends:** weight, burn and food from one week to all time, with progress photos and data export.
+- **Coach:** plain-English help that can change your plan, always with Undo.
+- **Offline first:** Google or email sign-in, and Firestore with an offline cache and strict per-user rules.
+
+What comes next is in the [roadmap](docs/ROADMAP.md).
 
 ---
 
@@ -35,17 +38,17 @@ Built with **Vite + React 19 + TypeScript + Tailwind CSS + Zustand + Firebase (A
 # 1. Install dependencies
 npm install
 
-# 2. (Optional) Configure Firebase, USDA, and Gemini keys
-cp .env.example .env
+# 2. Add your Firebase keys (needed to sign in). USDA and Gemini are optional
+cp .env.example .env.local
 
-# 3. Start local development server (works out of the box via Demo Sandbox even without .env)
+# 3. Start the local development server
 npm run dev
 ```
 
 ### Scripts
 - `npm run dev` — Start Vite development server
 - `npm run build` — Type-check and build production bundle
-- `npm test` — Run Vitest unit test suites across all 4 core telemetry engines
+- `npm test` — Run the Vitest unit tests
 - `npm run test:watch` — Run Vitest in watch mode
 - `npm run typecheck` — Type-check without building
 - `npm run test:e2e` — Run Playwright browser smoke tests (first run: `npx playwright install chromium`)
@@ -56,8 +59,8 @@ Every pull request runs typecheck, unit tests, build and browser smoke tests in 
 
 ## Environment Variables (`.env.example`)
 
-All external keys are optional—if omitted, Obsidian OS boots smoothly into local/offline Demo Sandbox mode with deterministic fallbacks:
+Firebase keys are needed to sign in. The others are optional, and the app falls back to local data and answers without them:
 
 - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`
 - `VITE_USDA_API_KEY` *(defaults to USDA `DEMO_KEY`)*
-- `VITE_GEMINI_API_KEY` *(enables live Gemini multimodal photo/label/recipe scanning & Coach Bot chat; falls back to deterministic local parsers when unset)*
+- `VITE_GEMINI_API_KEY` *(enables live Gemini multimodal photo/label/recipe scanning & Coach chat; falls back to deterministic local parsers when unset)*

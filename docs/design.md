@@ -169,14 +169,27 @@ All shapes come from `src/lib/strataShapes.ts`. Don't draw a new kind of wave.
 | **Amounts** `HorizontalRulerDial`, `ScrollWheelPicker`, `NumericKeypadStepper` | Ruler, wheel, minus and plus | Never `<input type="range">` (tested) |
 
 - Touch areas are `44px` for main actions and never under `36px`.
-- Removing something always asks once, in place, or offers Undo.
+- Removing something always asks once, in place, or offers Undo in the toast. Undo is better for anything small ([#78](https://github.com/KushB13/Calorie-Tracker/issues/78)).
 - Icons are `lucide-react`, 2px stroke. An icon never stands in for a word that would be clearer.
 
 ---
 
 ## 8. Motion
 
-Things move like material: they rise, settle and slide. Motion answers what someone did or shows what changed. One main movement at a time.
+Motion is what makes this app feel like itself. Everything is rock, so everything moves like rock: it pours, settles, splits and turns solid. If a movement could belong to any other app, change it.
+
+Parts of this section describe where the app is going. The issue beside a rule means that part isn't built yet.
+
+### Rules
+
+1. **Motion answers or explains.** It answers what someone did, or shows what changed and where it went. It never decorates.
+2. **The first tenth of a second counts most.** Something moves under the finger at once, before anything loads or saves.
+3. **One main movement at a time.** Everything else is quieter or waits.
+4. **Never in the way.** No movement blocks a tap. A new tap takes over from where things are ([#80](https://github.com/KushB13/Calorie-Tracker/issues/80)).
+5. **Weight follows importance.** A tap is tiny, logging is clear, a record is rare. If everything celebrates, nothing does.
+6. **Things come from somewhere.** A detail opens out of what was tapped and goes back into it.
+
+### Timing
 
 | Token | Value | Use |
 |---|---|---|
@@ -185,20 +198,67 @@ Things move like material: they rise, settle and slide. Motion answers what some
 | `--dur-sheet` / `--dur-sheet-exit` | 420ms / 200ms | Sheets in / out. Leaving is always quicker |
 | `--dur-data` | 700ms | Layers, bars, counting numbers |
 
-- **Press:** every button sinks to `0.975`.
-- **Opening Today:** the day's layers rise once.
-- **Logging food, the signature moment:** the new layer pours in, those above it shift, and the calories left count down, all in one movement.
-- **A finished set** turns to solid rock, and the exercise's tile fills from the bottom.
-- **Going deeper** pushes in from the right. **Changing tab** fades up. Tabs never slide sideways.
-- **Sheets** follow the finger exactly and leave from wherever they are let go.
-- **Waiting** is layers stacking up, not a spinner.
-- **Reduced motion:** everything has an instant version. Add each new animation class to the reduced-motion block in `src/index.css` (tested).
+A daily action is finished in under a second. A rare moment is finished in under two, and any tap skips it.
 
-Only `transform` and `opacity` animate, apart from a fill colour changing.
+### The five moves
 
-**Two traps:**
-- Entry animations use `backwards` fill, never `both`. A held transform puts sheets under the bottom bar (LL-002) and stops them following a drag (LL-029).
-- Content must be readable even if its entry animation never runs.
+Every movement is one of these. They become shared pieces in [#80](https://github.com/KushB13/Calorie-Tracker/issues/80). Don't write a new one for a single screen.
+
+| Move | What it looks like | What it means |
+|---|---|---|
+| **Pour** | A layer comes in from above and spreads to both edges | Something was added |
+| **Settle** | Layers around it shift, sink slightly and come to rest | The rest made room |
+| **Split** | A layer parts along its crest and the rows inside appear | There is more inside |
+| **Solidify** | A dotted or pale shape fills from the bottom and turns solid | Done, or accepted |
+| **Open** | The thing you tapped grows into the next screen | You are going into this |
+
+Deleting is Pour backwards: the layer thins out and the gap closes. Undo pours it back.
+
+### Where they are used
+
+| Moment | What happens | Issue |
+|---|---|---|
+| **Logging food, the signature moment** | You stay on Today. The layer pours in, those above settle, and calories left counts down, all in one movement | [#81](https://github.com/KushB13/Calorie-Tracker/issues/81) |
+| Opening Today | The day's layers rise once | Built |
+| Changing an amount | The layer gets thicker or thinner under your finger | [#85](https://github.com/KushB13/Calorie-Tracker/issues/85) |
+| Adding Coach's idea | The dotted layer solidifies | [#81](https://github.com/KushB13/Calorie-Tracker/issues/81) |
+| Finishing a set | The row solidifies and the exercise's tile fills by one step | [#82](https://github.com/KushB13/Calorie-Tracker/issues/82) |
+| A record | One gold vein runs through the layer | [#82](https://github.com/KushB13/Calorie-Tracker/issues/82) |
+| Finishing a workout | The session builds up layer by layer, then the numbers | [#82](https://github.com/KushB13/Calorie-Tracker/issues/82) |
+| Opening a meal, exercise or trend | It opens out of its own layer, and closes back into it | [#83](https://github.com/KushB13/Calorie-Tracker/issues/83) |
+| Changing day | The stream moves and the layers change into the new day's | [#83](https://github.com/KushB13/Calorie-Tracker/issues/83) |
+| Changing tab | Fades up. Tabs never slide sideways | Built |
+| Sheets | Follow the finger exactly and leave from where they are let go | Built |
+| Weekly check-in | The sun rises, then old targets change into the new ones | [#84](https://github.com/KushB13/Calorie-Tracker/issues/84) |
+| Finishing setup | The plan is built from your answers | [#84](https://github.com/KushB13/Calorie-Tracker/issues/84) |
+| Pressing anything | It sinks to `0.975` | Built on most controls, the rest in [#85](https://github.com/KushB13/Calorie-Tracker/issues/85) |
+| Waiting | Layers stack up. Never a spinner | [#85](https://github.com/KushB13/Calorie-Tracker/issues/85) |
+
+### Rare moments
+
+Only these get a big moment: the first food ever, a finished setup, a finished workout, a record and the weekly check-in or recap. Each plays in full once, and never again on a reload.
+
+- **Never** for eating less, for staying under a target or for a streak.
+- **Never** confetti, characters, badges or exclamation marks. The rock does the work.
+- A short workout or a day over target gets the same care as any other.
+
+### Touch and sound
+
+([#80](https://github.com/KushB13/Calorie-Tracker/issues/80), [#77](https://github.com/KushB13/Calorie-Tracker/issues/77))
+
+- **A light vibration** goes with a finished set, a step on a ruler or wheel, and something you delete. A stronger one goes with the end of rest and a record.
+- **Sound** is only for the end of rest: short, low and soft, like stone on stone.
+- iPhone browsers don't vibrate, so nothing may depend on it. There is always something to see as well.
+- One setting in Profile turns both off.
+
+### Building it
+
+- **Only `transform` and `opacity` animate**, apart from a fill colour changing.
+- **Test on a mid-range phone.** If it drops frames, make it simpler.
+- **Reduced motion:** everything has an instant version, and rare moments become a still picture. Add each new animation class to the reduced-motion block in `src/index.css` (tested).
+- **Content must be readable even if its animation never runs.**
+- **Entry animations use `backwards` fill, never `both`.** A held transform puts sheets under the bottom bar (LL-002) and stops them following a drag (LL-029).
+- **Show it.** A pull request that changes motion has a short recording.
 
 ---
 
@@ -219,7 +279,8 @@ Write for someone who has never tracked anything.
 - **A button says what happens** and keeps its name: "Log dinner", then "Dinner logged".
 - **One sentence at most** beside a drawing. If a chart needs a paragraph, it's the wrong chart.
 - **Errors** say what happened and what to do next. They never show key names, model names or status codes.
-- **Empty screens** offer the first step.
+- **Empty screens** offer the first step. No score, trend or takeaway is shown before there is enough data for it ([#86](https://github.com/KushB13/Calorie-Tracker/issues/86)).
+- **AI that isn't available** is said once on a screen, not in every section ([#86](https://github.com/KushB13/Calorie-Tracker/issues/86)).
 - **Missed days are never mentioned as failures.** Say what the person did.
 - No status pills such as "Synced", "Live" or "AI powered". No jokes about health.
 - **One name per thing** across the app. Goal names come from `GOAL_OPTIONS`.
@@ -275,7 +336,7 @@ Use these before drawing anything new.
 | `onboarding/SetupLayers`, `ChoiceLayers` | Setup's progress and its answers |
 | `ui/BottomSheetModal` | Every sheet: focus kept inside, Escape, drag to close, exit animation |
 | `ui/InteractiveTelemetryChart` | Trend charts: rock below the line, touch and keyboard scrubbing |
-| `ui/Toast` | One short confirmation at a time |
+| `ui/Toast` | One short confirmation at a time. Gets one Undo button in [#78](https://github.com/KushB13/Calorie-Tracker/issues/78) |
 
 ---
 
@@ -285,7 +346,7 @@ Use these before drawing anything new.
 Today, Food, `+`, Train, Plan. Bedrock with a wavy top edge. The chosen tab is `ink` with a heavier icon. `+` opens **Log something**. A yellow dot on Plan means a check-in is ready. The food search bar sits above the bar on Food only (LL-008).
 
 ### Today
-Hero: calories left (tap to see eaten). Then the day's face with each meal named, Coach's dotted layer, macros, and one white button for the likely next step. Below: food this week, training this week, vitamins and minerals, what is still open today, habits, and **Your numbers**. **Change Today** decides what shows and in what order.
+Hero: calories left (tap to see eaten). Then the day's face with each meal named, Coach's dotted layer, macros, and one white button for the likely next step. Below: food this week, training this week, vitamins and minerals, what is still open today, habits, and **Your numbers**. **Change Today** decides what shows and in what order. The default is meant to fit in two phone screens; it is about 3.6 now ([#54](https://github.com/KushB13/Calorie-Tracker/issues/54)).
 
 ### Food
 Hero: the day. The week as a stream you tap to change day. Then the meals, newest first: each is a band of its own layers with its foods as rows below. The 84 nutrients are the second view. Water is the last ground, as a level that rises.
@@ -297,7 +358,7 @@ Hero: the session's name. Its exercises are violet layers, with **Start session*
 
 **Change plan** opens the answers behind the week. Each is a row that shows the answer and opens to change it. The new week and the reasons for it are drawn below, and nothing is saved until **Use this plan**. Undo stays in reach after. If exercises were changed to fit the gym, say how many.
 
-**During a workout:** time, progress and Finish are always in view. One tile for each exercise fills as sets are done. One exercise is shown at a time, and the rest timer is a draining bar above the bottom bar that never covers a control (LL-034).
+**During a workout:** time, progress and Finish are always in view. One tile for each exercise fills as sets are done. One exercise is shown at a time, and the rest timer is a draining bar above the bottom bar that never covers a control (LL-034). After Finish comes the summary: the session as layers, the numbers, and one next step ([#82](https://github.com/KushB13/Calorie-Tracker/issues/82)).
 
 ### Plan
 Hero: the check-in as a sunrise. The sun climbs from behind the hills as the day gets closer, then becomes the button. Below: the goal, the week of targets, who sets the targets, and past check-ins.
@@ -336,4 +397,6 @@ Three parts: you, your goal, your plan. Each part adds a layer to the strip at t
 5. Is there one white button in each area?
 6. Would someone new understand every word?
 7. Did you look at it at `390px` and `320px`, and with reduced motion?
-8. Are before and after screenshots in the pull request?
+8. Does every action answer at once, with one of the five moves?
+9. Does anything move only for show? Take it out.
+10. Are before and after screenshots in the pull request, and a recording if motion changed?

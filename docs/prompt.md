@@ -2,7 +2,7 @@
 
 > Complete specification for building the adaptive Nutrition, Strength Training, and 84-Micronutrient operating system modeled on MacroFactor's **Obsidian & Telemetry** design system and adherence-neutral coaching philosophy.
 >
-> **Note:** This is the original master product & engineering brief. It is now operationalized across [`docs/PRD.md`](PRD.md) (scope & acceptance criteria), [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) (technical blueprint & schema), [`docs/ROADMAP.md`](ROADMAP.md) (phased delivery & active sprint), and [`docs/design.md`](design.md) (authoritative UI/UX & styling).
+> **Note:** This is the original master product & engineering brief. Where it differs from the other documents, they win. The Demo Sandbox it describes, for example, has been dropped. It is now operationalized across [`docs/PRD.md`](PRD.md) (scope & acceptance criteria), [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) (technical blueprint & schema), [`docs/ROADMAP.md`](ROADMAP.md) (phased delivery & active sprint), and [`docs/design.md`](design.md) (authoritative UI/UX & styling).
 
 ## Table of Contents
 1. [Frontend Design System: "Obsidian & Telemetry"](#1-frontend-design-system-obsidian--telemetry)

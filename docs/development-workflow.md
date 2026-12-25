@@ -167,7 +167,7 @@ CI runs automatically on **every pull request** and on every push to `main`
 | Job | What it checks | Run locally |
 |---|---|---|
 | **Typecheck, unit tests & build** | TypeScript compiles (`tsc -b`); all Vitest unit tests in `src/__tests__/` pass; the production `vite build` succeeds | `npm run typecheck` · `npm test` · `npm run build` |
-| **Browser smoke tests** | Playwright opens the real app in Chromium with demo data and confirms the auth screen, onboarding, all 4 tabs, the bottom bar, Log something, Add food, Profile and Trends render with **no runtime errors** | `npm run test:e2e` |
+| **Browser smoke tests** | Playwright opens the real app in Chromium with sample data and confirms the auth screen, onboarding, all 4 tabs, the bottom bar, Log something, Add food, Profile and Trends render with **no runtime errors** | `npm run test:e2e` |
 | **Changelog updated** | Pull requests only: the PR changes `docs/CHANGELOG.md`, unless it has the `skip-changelog` label | `git diff --name-only origin/main...` |
 | **Deploy to Vercel (production)** | Runs **only on pushes to `main`**, and only after both jobs above pass. Deploys the app to production (see §11). Shown as *skipped* on pull requests — that is expected. | — |
 
