@@ -4,7 +4,7 @@ const PORT = 4173;
 
 /**
  * Browser smoke tests: boot the real app in Chromium against the Vite dev server,
- * hydrate the built-in 14-day demo workspace, and confirm every primary screen,
+ * load the test-only 14-day sample workspace, and confirm every primary screen,
  * drill-in and sheet renders without runtime errors.
  */
 export default defineConfig({

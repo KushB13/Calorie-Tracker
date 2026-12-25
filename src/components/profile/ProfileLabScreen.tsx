@@ -13,7 +13,6 @@ import { reconcileSafeMacroTargets, setCalorieCycling } from '@/lib/adaptiveEngi
 import { buildSplitDays } from '@/lib/onboardingEngine';
 import { MICRONUTRIENTS } from '@/data/micronutrients';
 import { compressImageToJpeg1024 } from '@/services/aiService';
-import { getEstimatedDemoStorageBytes } from '@/services/firestoreSync';
 import {
   formatHeight,
   formatMeasurement,
@@ -366,15 +365,6 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
       if (!isProgressPhotoWithinBudget(safeDataUrl)) {
         setPhotoError(
           `Photo is still too large after compression (limit ${Math.round(MAX_PROGRESS_PHOTO_BYTES / 1000)} KB). Try a smaller or lower-resolution photo.`
-        );
-        return;
-      }
-      if (
-        useAppStore.getState().authMode === 'demo' &&
-        getEstimatedDemoStorageBytes() + safeDataUrl.length > 4_200_000
-      ) {
-        setPhotoError(
-          'This device is nearly out of room for photos. Download your data, then sign in to keep adding.'
         );
         return;
       }

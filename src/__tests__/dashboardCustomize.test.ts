@@ -37,13 +37,13 @@ import {
   moveListItem,
   resolveDashboardConfig,
 } from '@/lib/dashboardConfig';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace, loadSampleWorkspace } from './fixtures/sampleWorkspace';
 import { useAppStore } from '@/store/useAppStore';
 
 describe('dashboardConfig, CustomizeDashboardScreen, and real historical TDEE sparkline', () => {
   beforeEach(() => {
-    const snap = build14DayDemoSnapshot();
-    useAppStore.getState().hydrateFullDemoWorkspace(snap);
+    const snap = build14DaySampleWorkspace();
+    loadSampleWorkspace(snap);
   });
 
   it('resolves dashboard config safely and guarantees at least one visible primaryFocus widget', () => {

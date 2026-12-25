@@ -9,13 +9,6 @@ export interface BarcodeScannerProps {
   onCreateCustomFoodWithBarcode?: (barcode: string) => void;
 }
 
-const QUICK_LOOKUP_UPCS = [
-  { code: '0894700010045', label: '0% Greek Yogurt' },
-  { code: '0030000010204', label: 'Rolled Oats' },
-  { code: '0025484000107', label: 'Extra-Firm Tofu' },
-  { code: '0811620020145', label: 'Ultra-Filtered Milk' },
-];
-
 export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
   customFoods,
   strictNoMeatFishEggs,
@@ -135,7 +128,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
             id="barcode-manual"
             type="text"
             inputMode="numeric"
-            placeholder="0894700010045"
+            placeholder="0123456789012"
             value={manualCode}
             onChange={(e) => {
               setManualCode(e.target.value);
@@ -163,22 +156,6 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
           )}
         </div>
       )}
-
-      <div>
-        <h3 className="mb-2.5 text-[16px] font-semibold text-ink">Common ones</h3>
-        <div className="flex flex-wrap gap-2">
-          {QUICK_LOOKUP_UPCS.map((btn) => (
-            <button
-              key={btn.code}
-              type="button"
-              onClick={() => void handleLookup(btn.code)}
-              className="mf-press mf-chip"
-            >
-              {btn.label}
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   );
 };

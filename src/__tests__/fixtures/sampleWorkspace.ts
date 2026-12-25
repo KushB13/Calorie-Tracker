@@ -1,21 +1,42 @@
 import type {
   BiometricEntry,
   CardioEntry,
+  CustomRecipe,
   DailyLog,
+  ExerciseDefinition,
   FoodItem,
   LoggedExercise,
   MealEntry,
   MicronutrientMap,
+  UserDocument,
+  WeeklyCheckIn,
   WorkoutSession,
 } from '@/types';
-import type { PersistedWorkspaceSnapshot } from '@/services/firestoreSync';
 import { STARTER_FOOD_BY_ID } from '@/data/starterFoods';
 import { EXERCISE_BY_ID } from '@/data/exercises';
 import { buildUserDocumentFromOnboarding } from '@/lib/onboardingEngine';
 import { computeEmaWeightSeries, generateWeeklyCheckIn } from '@/lib/adaptiveEngine';
 import { computeWorkoutMetrics, detectSessionPRs, estimateCardioCalories } from '@/lib/fitnessEngine';
-import { computeDailyTotalsAndMicros } from '@/store/useAppStore';
+import { computeDailyTotalsAndMicros, useAppStore } from '@/store/useAppStore';
 import { addDaysToLocalKey, toLocalDateKey } from '@/utils/date';
+
+// Test data only. Nothing in the app may import this file, so it never reaches the production build.
+
+export interface SampleWorkspace {
+  userDoc: UserDocument | null;
+  dailyLogs: Record<string, DailyLog>;
+  biometrics: Record<string, BiometricEntry>;
+  workouts: Record<string, WorkoutSession>;
+  checkIns: Record<string, WeeklyCheckIn>;
+  customFoods: Record<string, FoodItem>;
+  customRecipes: Record<string, CustomRecipe>;
+  customExercises: Record<string, ExerciseDefinition>;
+}
+
+/** Puts a workspace in the store. It never sets a signed-in account, so nothing is written to Firestore. */
+export function loadSampleWorkspace(sample: SampleWorkspace): void {
+  useAppStore.setState({ ...sample });
+}
 
 function buildMealFromStarter(
   foodId: string,
@@ -33,7 +54,7 @@ function buildMealFromStarter(
   }
 
   return {
-    id: `demo_meal_${dateOffset}_${idx}_${foodId}`,
+    id: `sample_meal_${dateOffset}_${idx}_${foodId}`,
     foodId: food.id,
     name: food.name,
     mealSlot,
@@ -56,12 +77,12 @@ function buildMealFromStarter(
  * (dairy allowed; zero meat, fish, or eggs) with scale weigh-ins, EMA trend,
  * progressive strength workouts with PR badges, cardio sessions, and a weekly check-in.
  */
-export function build14DayDemoSnapshot(
-  uid = 'demo-obsidian-user',
-  displayName = 'Kush (Demo)',
-  email = 'demo@obsidian-os.local',
+export function build14DaySampleWorkspace(
+  uid = 'sample-user',
+  displayName = 'Sample Person',
+  email = 'sample@example.com',
   endDateKey = toLocalDateKey()
-): PersistedWorkspaceSnapshot {
+): SampleWorkspace {
   const userDoc = buildUserDocumentFromOnboarding(uid, displayName, email, {
     unitSystem: 'imperial',
     sex: 'male',
@@ -233,7 +254,7 @@ export function build14DayDemoSnapshot(
         weightKg: 78.3,
       });
       cardioSessions.push({
-        id: `demo_cardio_${i}`,
+        id: `sample_cardio_${i}`,
         modality: i % 2 === 0 ? 'incline_walk' : 'indoor_cycling',
         label: i % 2 === 0 ? 'Incline Treadmill Walk' : 'Zone 2 Indoor Cycling',
         durationMinutes: 28,
@@ -277,7 +298,7 @@ export function build14DayDemoSnapshot(
         const baseW = (baseWeightsKg[exId] ?? 30) + (exId === 'hanging_leg_raise' ? 0 : sched.weekBoostKg);
         const repTarget = def ? def.defaultRepRange : ([8, 12] as [number, number]);
         return {
-          id: `demo_ex_${i}_${exIdx}`,
+          id: `sample_ex_${i}_${exIdx}`,
           exerciseId: exId,
           name: def?.name || exId,
           primaryMuscle: def?.primaryMuscle || 'chest',
@@ -286,7 +307,7 @@ export function build14DayDemoSnapshot(
           restSeconds: def?.defaultRestSeconds || 90,
           sets: [
             {
-              id: `demo_s_${i}_${exIdx}_1`,
+              id: `sample_s_${i}_${exIdx}_1`,
               setNumber: 1,
               weightKg: Math.round(baseW * 0.6),
               reps: 8,
@@ -294,7 +315,7 @@ export function build14DayDemoSnapshot(
               completed: true,
             },
             {
-              id: `demo_s_${i}_${exIdx}_2`,
+              id: `sample_s_${i}_${exIdx}_2`,
               setNumber: 2,
               weightKg: baseW,
               reps: repTarget[1] - 1,
@@ -304,7 +325,7 @@ export function build14DayDemoSnapshot(
               completed: true,
             },
             {
-              id: `demo_s_${i}_${exIdx}_3`,
+              id: `sample_s_${i}_${exIdx}_3`,
               setNumber: 3,
               weightKg: baseW,
               reps: repTarget[1] - 1,
@@ -314,7 +335,7 @@ export function build14DayDemoSnapshot(
               completed: true,
             },
             {
-              id: `demo_s_${i}_${exIdx}_4`,
+              id: `sample_s_${i}_${exIdx}_4`,
               setNumber: 4,
               weightKg: baseW,
               reps: repTarget[1],
@@ -329,7 +350,7 @@ export function build14DayDemoSnapshot(
 
       const { totalVolumeKg, hardSetsCount } = computeWorkoutMetrics(exercises);
       const session: WorkoutSession = {
-        id: `demo_workout_${dateKey}`,
+        id: `sample_workout_${dateKey}`,
         date: dateKey,
         gymProfileId: userDoc.activeGymProfileId,
         splitDayName: sched.splitName,

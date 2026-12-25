@@ -3,7 +3,7 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getTargetMacrosForDate, setCalorieCycling } from '@/lib/adaptiveEngine';
 import { executeCoachActions } from '@/lib/coachActionExecutor';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace, loadSampleWorkspace } from './fixtures/sampleWorkspace';
 import { getCalorieSafetyFloor } from '@/lib/onboardingEngine';
 import { buildLiveAppTelemetry, executeOmniCoachCommand } from '@/lib/omniCoachEngine';
 import { buildStrataLayers } from '@/lib/strataEngine';
@@ -125,7 +125,7 @@ describe('AI errors shown to people', () => {
 
 describe('Coach reads the same day as the rest of the app', () => {
   it('uses the training-day target on a scheduled day before the workout is logged (LL-031)', () => {
-    const userDoc = build14DayDemoSnapshot().userDoc!;
+    const userDoc = build14DaySampleWorkspace().userDoc!;
     const date = '2026-12-22'; // a Tuesday
     const doc = {
       ...userDoc,
@@ -150,7 +150,7 @@ describe('Coach reads the same day as the rest of the app', () => {
 });
 
 describe('Coach changes the day on screen, not just the base target (LL-032)', () => {
-  const snap = build14DayDemoSnapshot();
+  const snap = build14DaySampleWorkspace();
   const plan = snap.userDoc!;
   const say = (text: string) =>
     executeOmniCoachCommand(text, plan, {
@@ -177,7 +177,7 @@ describe('Coach changes the day on screen, not just the base target (LL-032)', (
   });
 
   it('does the same when the AI switches cycling on', () => {
-    useAppStore.getState().hydrateFullDemoWorkspace(snap);
+    loadSampleWorkspace(snap);
     executeCoachActions([{ type: 'toggle_calorie_cycling', enabled: true, trainingDeltaKcal: 200, restDeltaKcal: 100 }]);
     const { macroTargets } = useAppStore.getState().userDoc!;
     expect(macroTargets.trainingDayCalories).toBe(macroTargets.calories + 200);
@@ -191,7 +191,7 @@ describe('Coach changes the day on screen, not just the base target (LL-032)', (
     doc.macroTargets.calories = floor + 40;
 
     // Coach
-    useAppStore.getState().hydrateFullDemoWorkspace({ ...snap, userDoc: structuredClone(doc) });
+    loadSampleWorkspace({ ...snap, userDoc: structuredClone(doc) });
     executeCoachActions([{ type: 'toggle_calorie_cycling', enabled: true, trainingDeltaKcal: 200, restDeltaKcal: 300 }]);
     expect(useAppStore.getState().userDoc!.macroTargets.restDayCalories).toBe(floor);
 
@@ -207,7 +207,7 @@ describe('Coach changes the day on screen, not just the base target (LL-032)', (
 
 describe('Coach state', () => {
   beforeEach(() => {
-    useAppStore.getState().hydrateFullDemoWorkspace(build14DayDemoSnapshot());
+    loadSampleWorkspace(build14DaySampleWorkspace());
     useCoachStore.setState({ open: false, messages: [] });
   });
 

@@ -31,7 +31,7 @@ import { SessionStrata } from '@/components/fitness/SessionStrata';
 import { AppShell } from '@/components/layout/AppShell';
 import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
 import { EXERCISE_LIBRARY } from '@/data/exercises';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace, loadSampleWorkspace } from './fixtures/sampleWorkspace';
 import { resolveExerciseById, resolveSplitExercises } from '@/lib/fitnessEngine';
 import {
   getVisibleOnboardingNodes,
@@ -57,8 +57,8 @@ const CUSTOM_EXERCISE: ExerciseDefinition = {
 
 describe('Issue #19 audit bug fixes', () => {
   beforeEach(() => {
-    const snap = build14DayDemoSnapshot();
-    useAppStore.getState().hydrateFullDemoWorkspace(snap);
+    const snap = build14DaySampleWorkspace();
+    loadSampleWorkspace(snap);
     useAppStore.setState({ openModalCount: 0, activeTab: 'hub' });
     useCoachStore.setState({ open: false, messages: [] });
   });

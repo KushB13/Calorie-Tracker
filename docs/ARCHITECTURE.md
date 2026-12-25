@@ -49,7 +49,7 @@ Calorie-Tracker/
 │   ├── LESSONS-LEARNED.md        # Bug post-mortems & prevention rules
 │   └── prompt.md                 # Original master product & engineering brief
 ├── e2e/
-│   └── smoke.spec.ts             # Playwright Chromium smoke tests (load sample data into the store)
+│   └── smoke.spec.ts             # Playwright Chromium smoke tests (load `fixtures/sampleWorkspace.ts` into the store)
 ├── src/
 │   ├── components/
 │   │   ├── AuthGate.tsx          # Google/Email Auth + onboarding gate
@@ -73,7 +73,6 @@ Calorie-Tracker/
 │   │   ├── nextLayerEngine.ts    # Coach's next-meal idea, picked from the person's own past meals
 │   │   ├── allergens.ts          # Leaves out food that clashes with a saved allergy (names only)
 │   │   ├── coachActionExecutor.ts# Live plan read/write mutations + Undo snapshots
-│   │   ├── demoSeeder.ts         # Sample data, used only by tests now. Moves out of the app in #75
 │   │   ├── firebase.ts           # Firebase initialization + persistentLocalCache
 │   │   ├── fitnessEngine.ts      # Epley e1RM, PR detection, MEV/MAV/MRV volume landmarks, MET cardio
 │   │   ├── micronutrientEngine.ts# 84-micronutrient DRI/UL aggregation & top contributors
@@ -99,7 +98,7 @@ Calorie-Tracker/
 │   ├── utils/
 │   │   ├── date.ts               # Local YYYY-MM-DD helpers (never UTC .toISOString())
 │   │   └── units.ts              # Canonical metric (kg/cm/ml) <-> Imperial display conversions
-│   └── __tests__/                # Vitest unit & smoke test suites
+│   └── __tests__/                # Vitest unit & smoke test suites; `fixtures/` holds sample data the app never imports
 ├── firestore.rules               # Strict per-user Firestore security rules
 ├── playwright.config.ts          # Playwright E2E configuration
 ├── vercel.json                   # Disables Vercel automatic Git builds
@@ -113,7 +112,7 @@ Calorie-Tracker/
 1. **Unidirectional Store Pattern:** React components read from and dispatch actions to `useAppStore` (`src/store/useAppStore.ts`) and `useCoachStore` (`src/store/useCoachStore.ts`).
 2. **Optimistic Local Writes:** Every mutation updates Zustand state immediately, then persists asynchronously:
    - **Authenticated Mode:** Writes to Cloud Firestore via `src/services/firestoreSync.ts`, which relies on Firebase's IndexedDB `persistentLocalCache` for instant offline reads/writes and automatic background sync.
-   - **Demo mode (being removed, [#75](https://github.com/KushB13/Calorie-Tracker/issues/75)):** old code that writes everything to `localStorage` under `obsidian_demo_v1`. No screen opens it. Only the tests still use it. Don't build on it.
+   - There is no local-only mode. If Firebase can't start, sign-in says so.
    - **Known gap:** a workout in progress is only in memory until Finish, so a reload loses it ([#76](https://github.com/KushB13/Calorie-Tracker/issues/76)). The rest timer counts ticks instead of reading the clock ([#77](https://github.com/KushB13/Calorie-Tracker/issues/77)).
 3. **Anti-Loop Snapshot Hydration:** `firestoreSync.ts` attaches a client-generated mutation ID (`createMutationId()`, bounded to 300 entries). Incoming `onSnapshot` listeners check `isLocalMutationEcho(mutationId)` so local writes do not trigger redundant re-hydration loops.
 4. **Canonical Units & Local Dates:**

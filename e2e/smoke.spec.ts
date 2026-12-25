@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 type BootState = 'auth' | 'onboarding' | 'hub' | 'nutrition' | 'fitness' | 'analytics';
 
 /**
- * Hydrates the app's own demo workspace through the Vite-served store modules, so the
+ * Loads the test-only sample workspace through the Vite-served store modules, so the
  * smoke tests exercise real screens without Firebase credentials or AI keys.
  * Passed as a string so the browser (not the test transpiler) resolves the imports.
  */
@@ -12,8 +12,10 @@ async function boot(page: Page, state: BootState) {
   await page.waitForFunction(() => document.getElementById('root')?.childElementCount);
   await page.evaluate(`(async () => {
     const { useAppStore } = await import('/src/store/useAppStore.ts');
-    const { build14DayDemoSnapshot } = await import('/src/lib/demoSeeder.ts');
-    // Let the app's own auth bootstrap settle first so it cannot overwrite the demo state.
+    const { build14DaySampleWorkspace, loadSampleWorkspace } = await import(
+      '/src/__tests__/fixtures/sampleWorkspace.ts'
+    );
+    // Let the app's own auth bootstrap settle first so it cannot overwrite the sample data.
     const deadline = Date.now() + 15000;
     while (useAppStore.getState().authMode === 'initializing' && Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 50));
@@ -23,9 +25,10 @@ async function boot(page: Page, state: BootState) {
       useAppStore.setState({ authMode: 'unauthenticated', authUid: null });
       return;
     }
-    const snap = build14DayDemoSnapshot();
-    useAppStore.getState().hydrateFullDemoWorkspace(snap);
-    useAppStore.setState({ authMode: 'demo', authUid: 'demo-obsidian-user' });
+    const snap = build14DaySampleWorkspace();
+    loadSampleWorkspace(snap);
+    // Signed in, but with no account id: the store then never writes to the live Firestore.
+    useAppStore.setState({ authMode: 'firebase', authUid: null });
     if (${JSON.stringify(state)} === 'onboarding') {
       useAppStore.setState({ userDoc: { ...snap.userDoc, onboardingCompleted: false } });
     } else {
@@ -42,6 +45,8 @@ test.beforeEach(async ({ page }) => {
   await page.route(/generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com/, (r) =>
     r.abort()
   );
+  // A second lock, in case a test ever tries to reach the live database.
+  await page.route(/firestore\.googleapis\.com/, (r) => r.abort());
   await page.route(/googletagmanager\.com|google-analytics\.com/, (r) => r.abort());
 });
 
@@ -150,7 +155,7 @@ test('Today draws the meals as layers and shows the habits', async ({ page }) =>
   for (const habit of ['Weigh-in', 'Food log', 'Training']) {
     const card = page.getByRole('region', { name: `${habit} habit` });
     await expect(card).toBeVisible();
-    // One grain for each of the last 30 days, and the 14-day demo data fills some of them.
+    // One grain for each of the last 30 days, and the 14-day sample data fills some of them.
     const grid = card.getByRole('img');
     await expect(grid.locator('span')).toHaveCount(30);
     await expect(grid).not.toHaveAttribute('aria-label', /: 0 of 30/);
@@ -228,7 +233,7 @@ test('Train shows the session, sets for each muscle and the next three weeks', a
   const check = guardErrors(page);
   await boot(page, 'fitness');
 
-  // The 14-day demo data includes workouts in the last 7 days.
+  // The 14-day sample data includes workouts in the last 7 days.
   const muscles = page.getByRole('region', { name: 'Sets this week' });
   const first = muscles.getByTestId('muscle-sets').first();
   await first.scrollIntoViewIfNeeded();
@@ -292,7 +297,7 @@ test('Plan shows the goal actions and counts down after a check-in', async ({
   const check = guardErrors(page);
   await boot(page, 'analytics');
 
-  // The demo's last check-in was a week ago, so the sun is up and is the button
+  // The sample's last check-in was a week ago, so the sun is up and is the button
   const checkIn = page.getByRole('button', { name: "Check in, it's time" });
   await expect(checkIn).toBeVisible();
   await expect(page.getByRole('button', { name: 'Check in early' })).toHaveCount(0);

@@ -2,12 +2,12 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CheckInCountdownHero } from '@/components/strategy/CheckInCountdownHero';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace } from './fixtures/sampleWorkspace';
 import { computeCheckInCountdown } from '@/lib/strategyEngine';
 import type { WeeklyCheckIn } from '@/types';
 
 function makeCheckIn(date: string, status: WeeklyCheckIn['status'] = 'accepted'): WeeklyCheckIn {
-  const base = build14DayDemoSnapshot().userDoc!;
+  const base = build14DaySampleWorkspace().userDoc!;
   return {
     date,
     previousTDEE: 2400,
@@ -27,7 +27,7 @@ function makeCheckIn(date: string, status: WeeklyCheckIn['status'] = 'accepted')
 
 describe('strategyEngine and CheckInCountdownHero', () => {
   it('marks check-in ready when no check-ins exist or latest is 7+ days old', () => {
-    const base = build14DayDemoSnapshot().userDoc!;
+    const base = build14DaySampleWorkspace().userDoc!;
     const none = computeCheckInCountdown({
       userDoc: base,
       checkIns: {},
@@ -49,7 +49,7 @@ describe('strategyEngine and CheckInCountdownHero', () => {
   });
 
   it('computes exact days until next checkInDay after checking in today or earlier this week', () => {
-    const base = build14DayDemoSnapshot().userDoc!;
+    const base = build14DaySampleWorkspace().userDoc!;
     const fridayDoc = {
       ...base,
       activePlan: { ...base.activePlan, checkInDay: 'Monday' },
@@ -93,7 +93,7 @@ describe('strategyEngine and CheckInCountdownHero', () => {
   });
 
   it('computes goal progress percentages for fat_loss, muscle_gain, and maintenance', () => {
-    const base = build14DayDemoSnapshot().userDoc!;
+    const base = build14DaySampleWorkspace().userDoc!;
 
     const fatLoss = computeCheckInCountdown({
       userDoc: {

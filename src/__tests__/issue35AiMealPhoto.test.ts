@@ -28,7 +28,7 @@ vi.mock('zustand', async (importOriginal) => {
   };
 });
 
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace, loadSampleWorkspace } from './fixtures/sampleWorkspace';
 import { rescaleMealEntry } from '@/lib/nutritionEngine';
 import {
   analyzeFoodPhoto,
@@ -79,8 +79,8 @@ const SAMPLE_SCORE = {
 
 describe('Issue #35 AI Meal Photo redesign & state fixes', () => {
   beforeEach(() => {
-    const snap = build14DayDemoSnapshot();
-    useAppStore.getState().hydrateFullDemoWorkspace(snap);
+    const snap = build14DaySampleWorkspace();
+    loadSampleWorkspace(snap);
   });
 
   afterEach(() => {

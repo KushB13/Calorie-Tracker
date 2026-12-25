@@ -26,7 +26,7 @@ vi.mock('zustand', async (importOriginal) => {
   };
 });
 
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace, loadSampleWorkspace } from './fixtures/sampleWorkspace';
 import { parseLocalDateKey } from '@/utils/date';
 import { useAppStore } from '@/store/useAppStore';
 import { useCoachStore } from '@/store/useCoachStore';
@@ -43,8 +43,8 @@ import { CoachPanel } from '@/components/coach/CoachSheet';
 
 describe('Full App Screen Smoke & AI Photo Meal Logging Verification', () => {
   beforeEach(() => {
-    const snap = build14DayDemoSnapshot();
-    useAppStore.getState().hydrateFullDemoWorkspace(snap);
+    const snap = build14DaySampleWorkspace();
+    loadSampleWorkspace(snap);
     useCoachStore.setState({ open: false, messages: [] });
   });
 

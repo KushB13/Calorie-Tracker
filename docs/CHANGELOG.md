@@ -21,6 +21,13 @@ _Nothing yet._
 
 ## 2026-12-25
 
+### Removed ([#96](https://github.com/KushB13/Calorie-Tracker/pull/96))
+- **The demo is gone** ([#75](https://github.com/KushB13/Calorie-Tracker/issues/75)): its sample data, its own sign-in mode and its separate saving code no longer ship with the app. Anything the old demo left in your browser is cleared.
+- The barcode scanner no longer lists sample products under "Common ones". Every barcode is now looked up in your own foods and Open Food Facts.
+
+### Infrastructure ([#96](https://github.com/KushB13/Calorie-Tracker/pull/96))
+- Tests keep the same sample data in `src/__tests__/fixtures`, and a new test fails if the app ever imports it. Browser tests can't reach the live database.
+
 ### Changed ([#95](https://github.com/KushB13/Calorie-Tracker/pull/95))
 - **Docs, roadmap and issues match the real app** ([#74](https://github.com/KushB13/Calorie-Tracker/issues/74)):
   - The roadmap has four stages: Trust, Feel, Everyday speed, Later. Each open item has its own small issue ([#75](https://github.com/KushB13/Calorie-Tracker/issues/75) to [#94](https://github.com/KushB13/Calorie-Tracker/issues/94)), and says what makes the app better than others.

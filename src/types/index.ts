@@ -9,7 +9,7 @@ export type PrimaryGoal = 'fat_loss' | 'body_recomp' | 'muscle_gain' | 'maintena
 export type TrainingMode = 'strength_hypertrophy' | 'sports_endurance' | 'hybrid' | 'none';
 export type DietaryPattern = 'vegetarian_dairy' | 'vegan' | 'pescatarian' | 'omnivore' | 'custom';
 export type NavTab = 'hub' | 'nutrition' | 'fitness' | 'analytics' | 'profile';
-export type SyncStatus = 'synced' | 'offline_cached' | 'syncing' | 'demo_local';
+export type SyncStatus = 'synced' | 'offline_cached' | 'syncing';
 
 export type NutrientCategory =
   | 'vitamins'

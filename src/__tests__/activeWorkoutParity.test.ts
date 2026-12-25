@@ -30,7 +30,7 @@ import { ActiveWorkoutLogger } from '@/components/fitness/ActiveWorkoutLogger';
 import { CardioLoggerModal } from '@/components/fitness/CardioLoggerModal';
 import { ExerciseLibraryModal } from '@/components/fitness/ExerciseLibraryModal';
 import { WorkoutHistoryDetailModal } from '@/components/fitness/WorkoutHistoryDetailModal';
-import { build14DayDemoSnapshot } from '@/lib/demoSeeder';
+import { build14DaySampleWorkspace, loadSampleWorkspace } from './fixtures/sampleWorkspace';
 import {
   cycleRirValue,
   formatElapsedSessionTime,
@@ -44,8 +44,8 @@ import type { ExerciseDefinition, WorkoutSession } from '@/types';
 
 describe('Active Workout Logger Parity (#24)', () => {
   beforeEach(() => {
-    const snap = build14DayDemoSnapshot();
-    useAppStore.getState().hydrateFullDemoWorkspace(snap);
+    const snap = build14DaySampleWorkspace();
+    loadSampleWorkspace(snap);
   });
 
   it('formats elapsed session duration including hours and clamps negative diffs', () => {

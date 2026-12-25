@@ -47,9 +47,10 @@ useAppStore.subscribe((state, prev) => {
   if (state.userDoc?.uid !== prev.userDoc?.uid) useCoachStore.setState({ open: false, messages: [] });
 });
 
-// The removed Pixel Buddy kept its settings here.
+// The removed Pixel Buddy and demo kept their data here.
 try {
   globalThis.localStorage?.removeItem('obsidian_buddy_v1');
+  globalThis.localStorage?.removeItem('obsidian_demo_v1');
 } catch {
   // Storage can be blocked in private browsing; there is nothing to clean up then.
 }

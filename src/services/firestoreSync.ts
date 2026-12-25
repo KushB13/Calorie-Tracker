@@ -19,19 +19,6 @@ import type {
   WorkoutSession,
 } from '@/types';
 
-const DEMO_STORAGE_KEY = 'obsidian_demo_v1';
-
-export interface PersistedWorkspaceSnapshot {
-  userDoc: UserDocument | null;
-  dailyLogs: Record<string, DailyLog>;
-  biometrics: Record<string, BiometricEntry>;
-  workouts: Record<string, WorkoutSession>;
-  checkIns: Record<string, WeeklyCheckIn>;
-  customFoods: Record<string, FoodItem>;
-  customRecipes: Record<string, CustomRecipe>;
-  customExercises: Record<string, ExerciseDefinition>;
-}
-
 /**
  * Tracks client-originated mutation IDs to prevent circular onSnapshot write/hydrate loops.
  */
@@ -51,46 +38,6 @@ export function createMutationId(): string {
 export function isLocalMutationEcho(mutationId?: string): boolean {
   if (!mutationId) return false;
   return pendingMutationIds.has(mutationId);
-}
-
-// ----------------------------------------------------------------------------
-// ISOLATED DEMO SANDBOX STORAGE (obsidian_demo_v1)
-// ----------------------------------------------------------------------------
-
-export function loadDemoSnapshot(): PersistedWorkspaceSnapshot | null {
-  try {
-    const raw = localStorage.getItem(DEMO_STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as PersistedWorkspaceSnapshot;
-  } catch {
-    return null;
-  }
-}
-
-export function getEstimatedDemoStorageBytes(): number {
-  try {
-    return localStorage.getItem(DEMO_STORAGE_KEY)?.length ?? 0;
-  } catch {
-    return 0;
-  }
-}
-
-export function saveDemoSnapshot(snapshot: PersistedWorkspaceSnapshot): boolean {
-  try {
-    localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(snapshot));
-    return true;
-  } catch {
-    // Storage quota exceeded — report false so callers can notify the user
-    return false;
-  }
-}
-
-export function clearDemoSnapshot(): void {
-  try {
-    localStorage.removeItem(DEMO_STORAGE_KEY);
-  } catch {
-    // ignore
-  }
 }
 
 // ----------------------------------------------------------------------------
@@ -212,7 +159,7 @@ export function subscribeToUserWorkspace(
 ): () => void {
   const { db } = getFirebaseServices();
   if (!db) {
-    handlers.onSyncStatus('demo_local');
+    handlers.onSyncStatus('offline_cached');
     handlers.onInitialReady();
     return () => {};
   }
