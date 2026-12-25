@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-050](#ll-050-the-ai-keys-could-be-read-in-the-live-site) | The AI keys could be read in the live site | AI / Deploy |
 | [LL-049](#ll-049-a-cleared-value-comes-back-after-a-reload) | A cleared value comes back after a reload | Sync |
 | [LL-048](#ll-048-the-rest-timer-falls-behind-when-the-app-is-in-the-background) | The rest timer falls behind when the app is in the background | Fitness |
 | [LL-047](#ll-047-a-workout-in-progress-is-lost-when-the-page-reloads) | A workout in progress is lost when the page reloads | Fitness |
