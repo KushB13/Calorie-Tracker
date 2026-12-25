@@ -94,7 +94,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-048: The rest timer falls behind when the app is in the background
 
-- **Seen:** 2026-12-25 · Issue [#77](https://github.com/KushB13/Calorie-Tracker/issues/77)
+- **Seen:** 2026-12-25 · Issue [#77](https://github.com/KushB13/Calorie-Tracker/issues/77) · Fixed in PR [#98](https://github.com/KushB13/Calorie-Tracker/pull/98)
 - **Area:** Fitness (`src/store/useAppStore.ts`, `src/components/layout/AppShell.tsx`)
 - **Symptoms:** after a look at another app, rest had far more time left than it should. In a test, 5.5 seconds with the page frozen took 1 second off.
 - **Root cause:** the timer took away one second each time an interval ran. Browsers slow down or stop intervals on a hidden page.
