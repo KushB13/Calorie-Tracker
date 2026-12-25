@@ -66,7 +66,11 @@ export function useModalFocusTrap({
 
       if (e.key !== 'Tab') return;
 
-      const focusable = getFocusableElements(container);
+      // A toast above the sheet can hold Undo, so it comes after the sheet's own controls
+      const own = getFocusableElements(container);
+      const toast = getFocusableElements(document.querySelector<HTMLElement>('[data-toast]'));
+      const focusable = [...own, ...toast];
+      const lastOwn = own.length - 1;
       if (focusable.length === 0) {
         e.preventDefault();
         container.focus({ preventScroll: true });
@@ -75,9 +79,9 @@ export function useModalFocusTrap({
 
       const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const currentIdx = active ? focusable.indexOf(active) : -1;
-      const isAtFirstShift = e.shiftKey && (currentIdx <= 0 || !container.contains(active));
+      const isAtFirstShift = e.shiftKey && (currentIdx <= 0 || currentIdx > lastOwn);
       const isAtLastForward =
-        !e.shiftKey && (currentIdx === -1 || currentIdx === focusable.length - 1 || !container.contains(active));
+        !e.shiftKey && (currentIdx === -1 || currentIdx >= lastOwn);
 
       if (isAtFirstShift || isAtLastForward) {
         e.preventDefault();

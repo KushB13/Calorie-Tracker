@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { deleteCardio } from '@/lib/undo';
+import { useFoldingList } from '@/components/ui/useFoldingList';
 import { Row, Rows } from '@/components/strata/Rows';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import { useAppStore } from '@/store/useAppStore';
@@ -39,7 +41,6 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
   const selectedDate = useAppStore((s) => s.selectedDate);
   const dailyLogs = useAppStore((s) => s.dailyLogs);
   const addCardioSession = useAppStore((s) => s.addCardioSession);
-  const removeCardioSession = useAppStore((s) => s.removeCardioSession);
   const updateSteps = useAppStore((s) => s.updateSteps);
 
   const storedSteps = dailyLogs[selectedDate]?.steps ?? 0;
@@ -83,6 +84,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
   }
 
   const loggedSessions = dailyLogs[selectedDate]?.cardioSessions || [];
+  const foldingSessions = useFoldingList(loggedSessions, selectedDate);
   const dateLabel = formatShortDate(selectedDate);
 
   const preview = estimateCardioCalories({
@@ -192,19 +194,19 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
           </button>
         </section>
 
-        {loggedSessions.length > 0 && (
+        {foldingSessions.shown.length > 0 && (
           <section aria-label="Logged cardio">
             <h3 className="text-[16px] font-semibold text-ink">Logged</h3>
             <Rows>
-              {loggedSessions.map((c) => (
+              {foldingSessions.shown.map((c) => (
+                <div key={c.id} className={foldingSessions.fold(c.id)} inert={foldingSessions.isClosing(c.id)}>
                 <Row
-                  key={c.id}
                   title={CARDIO_NAME[c.modality] ?? c.label}
                   detail={`${c.durationMinutes} minutes, about ${c.estimatedCaloriesBurned} calories`}
                   action={
                     <button
                       type="button"
-                      onClick={() => removeCardioSession(selectedDate, c.id)}
+                      onClick={() => deleteCardio(selectedDate, c.id)}
                       aria-label={`Delete ${c.label}`}
                       className="mf-press mf-chip mf-chip-icon"
                     >
@@ -212,6 +214,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
                     </button>
                   }
                 />
+                </div>
               ))}
             </Rows>
           </section>

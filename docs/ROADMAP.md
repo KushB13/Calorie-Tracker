@@ -46,7 +46,7 @@ Nothing feels polished if it can lose your work.
 - [x] **Remove the demo completely** ([#75](https://github.com/KushB13/Calorie-Tracker/issues/75))
 - [x] **A workout in progress survives a reload**, with a check before an empty one is saved ([#76](https://github.com/KushB13/Calorie-Tracker/issues/76))
 - [x] **Rest timer keeps real time** and tells you when rest is over ([#77](https://github.com/KushB13/Calorie-Tracker/issues/77))
-- [ ] **Undo for everything you can delete** ([#78](https://github.com/KushB13/Calorie-Tracker/issues/78))
+- [x] **Undo for everything you can delete** ([#78](https://github.com/KushB13/Calorie-Tracker/issues/78))
 - [ ] **Move the AI keys out of the public site** ([#79](https://github.com/KushB13/Calorie-Tracker/issues/79)). Needs the owner's choice and console access, so it can run beside the others
 
 ## Stage 2: Feel

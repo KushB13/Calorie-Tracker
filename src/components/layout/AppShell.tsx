@@ -87,7 +87,9 @@ export const AppShell: React.FC<AppShellProps> = ({
         {children}
       </main>
 
-      <Toast aboveSearchBar={showSearchPillBar} />
+      <Toast
+        bottom={84 + (showSearchPillBar ? 68 : 0) + (rest.running || rest.over ? 76 : 0)}
+      />
 
       {/* Fixed Bottom Dock (Anchored cleanly to the 430px mobile shell on both Mobile & Web) */}
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30">

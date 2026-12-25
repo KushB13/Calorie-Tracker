@@ -19,6 +19,8 @@ import {
   resolveExerciseById,
   rirBadgeColors,
 } from '@/lib/fitnessEngine';
+import { offerUndo, putBack } from '@/lib/undo';
+import { useFoldingList } from '@/components/ui/useFoldingList';
 import {
   displayWeightValue,
   formatVolume,
@@ -89,13 +91,12 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
       return (back ?? next ?? session.exercises[0])?.id ?? null;
     }
   );
-  // A newly added exercise comes into view straight away
-  const [seenCount, setSeenCount] = useState(session.exercises.length);
-  if (session.exercises.length !== seenCount) {
-    if (session.exercises.length > seenCount) {
-      setFocusedExerciseId(session.exercises[session.exercises.length - 1].id);
-    }
-    setSeenCount(session.exercises.length);
+  // An exercise that was added or put back comes into view straight away
+  const [seenIds, setSeenIds] = useState(() => session.exercises.map((e) => e.id));
+  if (seenIds.join() !== session.exercises.map((e) => e.id).join()) {
+    const added = session.exercises.filter((e) => !seenIds.includes(e.id)).pop();
+    if (added) setFocusedExerciseId(added.id);
+    setSeenIds(session.exercises.map((e) => e.id));
   }
   const [openInfoId, setOpenInfoId] = useState<string | null>(null);
   const [openTargetsId, setOpenTargetsId] = useState<string | null>(null);
@@ -257,8 +258,27 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
     return order[(order.indexOf(current) + 1) % order.length];
   };
 
+  /** Undo only touches the workout it came from. */
+  const undoInWorkout = (text: string, updater: (exs: LoggedExercise[]) => LoggedExercise[]) =>
+    offerUndo(text, () => {
+      if (useAppStore.getState().activeWorkout?.id === session.id) commitExerciseMutation(updater);
+    });
+
+  const removeLastSet = (from: LoggedExercise) => {
+    const last = from.sets[from.sets.length - 1];
+    const change = (sets: (now: WorkoutSet[]) => WorkoutSet[]) => (exs: LoggedExercise[]) =>
+      exs.map((e) => (e.id === from.id ? { ...e, sets: sets(e.sets) } : e));
+    commitExerciseMutation(change((now) => now.filter((s) => s.id !== last.id)));
+    undoInWorkout(
+      `Set ${last.setNumber} removed`,
+      change((now) => putBack(from.sets, now, new Set([last.id])))
+    );
+  };
+
   const removeExercise = (exId: string) => {
+    const before = session.exercises;
     commitExerciseMutation((exs) => exs.filter((e) => e.id !== exId));
+    undoInWorkout('Exercise removed', (now) => putBack(before, now, new Set([exId])));
     if (focusedExerciseId === exId) setFocusedExerciseId(null);
     setConfirmRemoveExId(null);
   };
@@ -273,6 +293,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
   const focusIndex = Math.max(0, session.exercises.findIndex((e) => e.id === focusedExerciseId));
   const ex = session.exercises[focusIndex];
   const nextExercise = session.exercises[focusIndex + 1];
+  const foldingSets = useFoldingList(ex?.sets, ex?.id);
 
   const togglePanel = (panel: 'info' | 'targets' | 'group') => {
     if (!ex) return;
@@ -460,7 +481,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
           <span className="sr-only">Done</span>
         </div>
         <ol className="overflow-hidden">
-          {ex.sets.map((s, idx) => {
+          {foldingSets.shown.map((s, idx) => {
             const tag = SET_TYPES[s.setType] ?? SET_TYPES.working;
             const prevSet = prevSets[idx];
             const rirVal = typeof s.rir === 'number' ? s.rir : 2;
@@ -471,10 +492,14 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
               <li
                 key={s.id}
                 data-done={s.completed}
-                className={`${setGrid} relative py-2 transition-[background-color] duration-[240ms] ${
-                  s.completed ? (idx % 2 ? 'bg-strength-alt' : 'bg-strength') : ''
-                }`}
+                inert={foldingSets.isClosing(s.id)}
+                className={foldingSets.fold(s.id)}
               >
+                <div
+                  className={`${setGrid} relative py-2 transition-[background-color] duration-[240ms] ${
+                    s.completed ? (idx % 2 ? 'bg-strength-alt' : 'bg-strength') : ''
+                  }`}
+                >
                 {s.completed && idx > 0 && <Crest tone={tone} seed={idx * 1.9} height={10} />}
                 <button
                   type="button"
@@ -574,6 +599,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                     <Check className="w-[18px] h-[18px] stroke-[3]" aria-hidden="true" />
                   </span>
                 </button>
+                </div>
               </li>
             );
           })}
@@ -587,6 +613,11 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
             <button type="button" onClick={() => addSet(ex.id)} className="mf-press mf-chip">
               Add set
             </button>
+            {ex.sets.length > 1 && (
+              <button type="button" onClick={() => removeLastSet(ex)} className="mf-press mf-chip">
+                Remove last set
+              </button>
+            )}
             <button type="button" onClick={() => startRestTimer(ex.restSeconds)} className="mf-press mf-chip nums">
               Rest {ex.restSeconds}s
             </button>

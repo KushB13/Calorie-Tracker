@@ -25,6 +25,7 @@ import { toLocalDateKey } from '@/utils/date';
 import { loadActiveWorkout, saveActiveWorkout, workoutEndTime } from '@/lib/activeWorkoutStorage';
 import {
   createMutationId,
+  deleteRemoteCheckIn,
   deleteRemoteCustomExercise,
   deleteRemoteCustomFood,
   deleteRemoteCustomRecipe,
@@ -174,6 +175,8 @@ export interface AppState {
   addMealEntry: (dateKey: string, meal: MealEntry) => void;
   updateMealEntry: (dateKey: string, mealId: string, updated: MealEntry) => void;
   removeMealEntry: (dateKey: string, mealId: string) => void;
+  /** Changes a day's lists in one go, with its totals. */
+  editDailyLog: (dateKey: string, change: (log: DailyLog) => Partial<DailyLog>) => void;
   toggleFavoriteFood: (foodId: string) => void;
   copyOrMoveMeals: (
     fromDate: string,
@@ -194,6 +197,11 @@ export interface AppState {
   ) => void;
   saveBiometricEntry: (entry: BiometricEntry) => void;
   saveCheckIn: (checkIn: WeeklyCheckIn, applyTargets?: boolean) => void;
+  /** Puts back the check-in saved for that day, if any, and the targets from before. */
+  undoCheckIn: (
+    dateKey: string,
+    before: { checkIn?: WeeklyCheckIn; targets?: Pick<UserDocument, 'currentTDEE' | 'macroTargets'> }
+  ) => void;
   saveCustomFood: (food: FoodItem) => void;
   deleteCustomFood: (foodId: string) => void;
   saveCustomRecipe: (recipe: CustomRecipe) => void;
@@ -466,6 +474,26 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  editDailyLog: (dateKey, change) => {
+    const existing = get().dailyLogs[dateKey] || createEmptyDailyLog(dateKey);
+    const changed = { ...existing, ...change(existing) };
+    const nextLog: DailyLog = {
+      ...changed,
+      ...computeDailyTotalsAndMicros(
+        changed.meals,
+        changed.quickAdds,
+        changed.dayQuickEstimateKcal
+      ),
+      updatedAt: Date.now(),
+      clientMutationId: createMutationId(),
+    };
+    set((s) => ({ dailyLogs: { ...s.dailyLogs, [dateKey]: nextLog } }));
+    const state = get();
+    if (state.authMode === 'firebase' && state.authUid) {
+      void syncDailyLog(state.authUid, nextLog);
+    }
+  },
+
   toggleFavoriteFood: (foodId) => {
     const current = get().userDoc;
     if (!current || !foodId) return;
@@ -718,6 +746,22 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (state.authMode === 'firebase' && state.authUid) {
       void syncCheckIn(state.authUid, stamped);
     }
+  },
+
+  undoCheckIn: (dateKey, before) => {
+    if (before.checkIn) {
+      get().saveCheckIn(before.checkIn);
+    } else {
+      set((s) => {
+        const next = { ...s.checkIns };
+        delete next[dateKey];
+        return { checkIns: next };
+      });
+      const { authMode, authUid } = get();
+      if (authMode === 'firebase' && authUid) void deleteRemoteCheckIn(authUid, dateKey);
+    }
+    const { userDoc } = get();
+    if (userDoc && before.targets) get().saveUserDocument({ ...userDoc, ...before.targets });
   },
 
   saveCustomFood: (food) => {

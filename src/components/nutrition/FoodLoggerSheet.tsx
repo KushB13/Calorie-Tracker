@@ -16,6 +16,8 @@ import { ParsedItems, totalOfItems } from '@/components/nutrition/ParsedItems';
 import { BarcodeScanner } from '@/components/nutrition/BarcodeScanner';
 import { computeNextTabIndex } from '@/utils/a11y';
 import { useAppStore } from '@/store/useAppStore';
+import { deleteOwnFood, deleteOwnRecipe } from '@/lib/undo';
+import { useFoldingList } from '@/components/ui/useFoldingList';
 import { useToastStore } from '@/store/useToastStore';
 import {
   createMealEntryFromFood,
@@ -227,13 +229,13 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const workouts = useAppStore((s) => s.workouts);
   const customFoods = useAppStore((s) => s.customFoods);
   const customRecipes = useAppStore((s) => s.customRecipes);
+  const ownFoods = useFoldingList(Object.values(customFoods));
+  const ownRecipes = useFoldingList(Object.values(customRecipes));
   const addMealEntry = useAppStore((s) => s.addMealEntry);
   const addQuickAddEntry = useAppStore((s) => s.addQuickAddEntry);
   const setDayQuickEstimate = useAppStore((s) => s.setDayQuickEstimate);
   const saveCustomFood = useAppStore((s) => s.saveCustomFood);
-  const deleteCustomFood = useAppStore((s) => s.deleteCustomFood);
   const saveCustomRecipe = useAppStore((s) => s.saveCustomRecipe);
-  const deleteCustomRecipe = useAppStore((s) => s.deleteCustomRecipe);
   const toggleFavoriteFood = useAppStore((s) => s.toggleFavoriteFood);
 
   const [tab, setTab] = useState<LoggerTab>(initialTab);
@@ -1495,12 +1497,13 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
 
               {tab === 'recipe' && (
                 <div className="space-y-9">
-                  {Object.values(customRecipes).length > 0 && (
+                  {ownRecipes.shown.length > 0 && (
                     <section aria-label="Your recipes">
                       <h2 className="mf-bed-title">Your recipes</h2>
                       <div className="mt-1 divide-y divide-ink/10">
-                        {Object.values(customRecipes).map((rec) => (
-                          <div key={rec.id} className="py-3 flex items-center gap-2">
+                        {ownRecipes.shown.map((rec) => (
+                          <div key={rec.id} className={ownRecipes.fold(rec.id)} inert={ownRecipes.isClosing(rec.id)}>
+                          <div className="py-3 flex items-center gap-2">
                             <CoreSample
                               item={{
                                 calories: rec.caloriesPerServing,
@@ -1526,7 +1529,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             <button
                               type="button"
                               onClick={() => {
-                                deleteCustomRecipe(rec.id);
+                                deleteOwnRecipe(rec);
                                 if (editingRecipeId === rec.id) resetRecipeForm();
                               }}
                               aria-label={`Delete recipe ${rec.name}`}
@@ -1547,6 +1550,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             >
                               <Plus className="w-[18px] h-[18px]" />
                             </button>
+                          </div>
                           </div>
                         ))}
                       </div>
@@ -1813,13 +1817,13 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                     </div>
                   </form>
 
-                  {Object.values(customFoods).length > 0 && (
+                  {ownFoods.shown.length > 0 && (
                     <section aria-label="Foods you added">
                       <h2 className="mf-bed-title">Foods you added</h2>
                       <div className="mt-1 divide-y divide-ink/10">
-                        {Object.values(customFoods).map((food) => (
+                        {ownFoods.shown.map((food) => (
+                          <div key={food.id} className={ownFoods.fold(food.id)} inert={ownFoods.isClosing(food.id)}>
                           <FoodRow
-                            key={food.id}
                             food={food}
                             onOpen={() => handleSelectFood(food)}
                             onAdd={() => quickLogFood(food, food.servingSizeG, food.servingLabel)}
@@ -1836,7 +1840,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             <button
                               type="button"
                               onClick={() => {
-                                deleteCustomFood(food.id);
+                                deleteOwnFood(food);
                                 if (editingCustomFoodId === food.id) resetCustomFoodForm();
                               }}
                               aria-label={`Delete custom food ${food.name}`}
@@ -1845,6 +1849,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                               <Trash2 className="w-4 h-4" />
                             </button>
                           </FoodRow>
+                          </div>
                         ))}
                       </div>
                     </section>
