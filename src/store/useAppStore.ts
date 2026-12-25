@@ -22,6 +22,7 @@ import type {
   WorkoutSession,
 } from '@/types';
 import { toLocalDateKey } from '@/utils/date';
+import { loadActiveWorkout, saveActiveWorkout, workoutEndTime } from '@/lib/activeWorkoutStorage';
 import {
   createMutationId,
   deleteRemoteCustomExercise,
@@ -125,6 +126,8 @@ export interface AppState {
 
   // Live Active Workout & Coach Bot State
   activeWorkout: WorkoutSession | null;
+  /** The exercise on screen in the workout, so it opens there again. */
+  activeExerciseId: string | null;
   restTimerSeconds: number;
   restTimerTarget: number;
   restTimerRunning: boolean;
@@ -198,6 +201,7 @@ export interface AppState {
   // Workout Session Actions
   startWorkoutSession: (session: WorkoutSession) => void;
   updateActiveWorkout: (updater: (session: WorkoutSession) => WorkoutSession) => void;
+  setActiveExercise: (exerciseId: string | null) => void;
   finishActiveWorkout: () => WorkoutSession | null;
   discardActiveWorkout: () => void;
   saveCompletedWorkout: (workout: WorkoutSession) => void;
@@ -231,6 +235,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   customExercises: {},
 
   activeWorkout: null,
+  activeExerciseId: null,
   restTimerSeconds: 0,
   restTimerTarget: 90,
   restTimerRunning: false,
@@ -253,13 +258,24 @@ export const useAppStore = create<AppState>((set, get) => ({
   unregisterOpenModal: () => set((s) => ({ openModalCount: Math.max(0, s.openModalCount - 1) })),
 
   setAuthSession: ({ authMode, uid, email, displayName, syncStatus }) =>
-    set((s) => ({
-      authMode,
-      authUid: uid,
-      authEmail: email ?? s.authEmail,
-      authDisplayName: displayName ?? s.authDisplayName,
-      syncStatus: syncStatus ?? s.syncStatus,
-    })),
+    set((s) => {
+      const session = {
+        authMode,
+        authUid: uid,
+        authEmail: email ?? s.authEmail,
+        authDisplayName: displayName ?? s.authDisplayName,
+        syncStatus: syncStatus ?? s.syncStatus,
+      };
+      if (uid === s.authUid) return session;
+      // Another account, or the app just opened: bring back this account's workout, and only this one's
+      const saved = uid ? loadActiveWorkout(uid) : null;
+      return {
+        ...session,
+        activeWorkout: saved?.workout ?? null,
+        activeExerciseId: saved?.exerciseId ?? null,
+        ...(saved ? { activeTab: 'fitness' as const } : {}),
+      };
+    }),
 
   setSyncStatus: (syncStatus) => set({ syncStatus }),
 
@@ -289,6 +305,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       customRecipes: {},
       customExercises: {},
       activeWorkout: null,
+      activeExerciseId: null,
       restTimerRunning: false,
       restTimerSeconds: 0,
       openModalCount: 0,
@@ -737,17 +754,20 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  startWorkoutSession: (session) => set({ activeWorkout: session }),
+  startWorkoutSession: (session) => set({ activeWorkout: session, activeExerciseId: null }),
 
   updateActiveWorkout: (updater) =>
     set((s) => ({
       activeWorkout: s.activeWorkout ? updater(s.activeWorkout) : null,
     })),
 
+  setActiveExercise: (exerciseId) => set({ activeExerciseId: exerciseId }),
+
   finishActiveWorkout: () => {
     const active = get().activeWorkout;
     if (!active) return null;
-    const completedAt = Date.now();
+    const now = Date.now();
+    const completedAt = workoutEndTime(active, now);
     const durationMinutes = Math.max(
       1,
       Math.round((completedAt - active.startedAt) / 60_000)
@@ -756,11 +776,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       ...active,
       completedAt,
       durationMinutes,
-      updatedAt: completedAt,
+      updatedAt: now,
       clientMutationId: createMutationId(),
     };
     set((s) => ({
       activeWorkout: null,
+      activeExerciseId: null,
       restTimerRunning: false,
       restTimerSeconds: 0,
       workouts: { ...s.workouts, [finished.id]: finished },
@@ -773,7 +794,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   discardActiveWorkout: () =>
-    set({ activeWorkout: null, restTimerRunning: false, restTimerSeconds: 0 }),
+    set({ activeWorkout: null, activeExerciseId: null, restTimerRunning: false, restTimerSeconds: 0 }),
 
   saveCompletedWorkout: (workout) => {
     const stamped: WorkoutSession = {
@@ -829,3 +850,20 @@ export const useAppStore = create<AppState>((set, get) => ({
       ],
     }),
 }));
+
+// Every change to the workout is saved here, whoever made it: a tap, Coach or an Undo (LL-047).
+useAppStore.subscribe((state, prev) => {
+  if (!state.authUid || state.authUid !== prev.authUid) return;
+  if (
+    state.activeWorkout === prev.activeWorkout &&
+    state.activeExerciseId === prev.activeExerciseId
+  ) {
+    return;
+  }
+  saveActiveWorkout(
+    state.authUid,
+    state.activeWorkout
+      ? { workout: state.activeWorkout, exerciseId: state.activeExerciseId }
+      : null
+  );
+});
