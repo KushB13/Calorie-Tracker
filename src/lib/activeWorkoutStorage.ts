@@ -51,14 +51,14 @@ const FORGOTTEN_AFTER_MS = 3 * 60 * 60 * 1000;
 
 /**
  * When a workout really ended. One left open for hours ended with its last set, not when
- * somebody came back and tapped Finish.
+ * somebody came back and tapped Finish. With no sets done there is nothing to go by, so it ends now.
  */
 export function workoutEndTime(workout: WorkoutSession, now: number): number {
-  let last = workout.startedAt;
+  let last = 0;
   for (const set of workout.exercises.flatMap((e) => e.sets)) {
     if (!set.completed) continue;
     if (!set.completedAt) return now;
     last = Math.max(last, set.completedAt);
   }
-  return now - last > FORGOTTEN_AFTER_MS ? last : now;
+  return last > 0 && now - last > FORGOTTEN_AFTER_MS ? last : now;
 }

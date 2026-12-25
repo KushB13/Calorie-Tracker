@@ -135,6 +135,8 @@ describe('A workout in progress is kept on the device (#76)', () => {
   it('counts a normal workout up to now', () => {
     const w = workout(0);
     expect(workoutEndTime(w, HOUR)).toBe(HOUR);
+    // No sets done: however long it was open, it ends when it is finished
+    expect(workoutEndTime(w, 5 * HOUR)).toBe(5 * HOUR);
     // A set with no time on it gives nothing to go by
     w.exercises[0].sets[0].completed = true;
     expect(workoutEndTime(w, 5 * HOUR)).toBe(5 * HOUR);
