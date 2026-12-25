@@ -9,6 +9,8 @@ import { Seam } from '@/components/strata/Seam';
 import { useAppStore } from '@/store/useAppStore';
 import { useToastStore } from '@/store/useToastStore';
 import { MEAL_LABELS, splitIntoChannels, type StrataChannel } from '@/lib/strataEngine';
+import { deleteMeals, deleteQuickAdd, offerUndo } from '@/lib/undo';
+import { foldClass, useFoldingList } from '@/components/ui/useFoldingList';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { MicronutrientPanel } from '@/components/nutrition/MicronutrientPanel';
 import { FoodLoggerSheet, type LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
@@ -41,8 +43,6 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
   const customFoods = useAppStore((s) => s.customFoods);
   const customRecipes = useAppStore((s) => s.customRecipes);
   const updateMealEntry = useAppStore((s) => s.updateMealEntry);
-  const removeMealEntry = useAppStore((s) => s.removeMealEntry);
-  const removeQuickAddEntry = useAppStore((s) => s.removeQuickAddEntry);
   const setDayQuickEstimate = useAppStore((s) => s.setDayQuickEstimate);
   const copyOrMoveMeals = useAppStore((s) => s.copyOrMoveMeals);
 
@@ -95,17 +95,29 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
     fiberG: 0,
   };
 
+  const foldingMeals = useFoldingList(todayLog?.meals, selectedDate);
+  const foldingQuickAdds = useFoldingList(todayLog?.quickAdds, selectedDate);
+  const allClosing = (items: MealEntry[]) => items.every((m) => foldingMeals.isClosing(m.id));
+
   // One section per meal, newest first, so the list reads down through the day like the face on Today
   const sections = useMemo(() => {
     const bySlot = new Map<string, MealEntry[]>();
-    const meals = [...(todayLog?.meals || [])].sort((a, b) => a.loggedHour - b.loggedHour);
+    const meals = [...foldingMeals.shown].sort((a, b) => a.loggedHour - b.loggedHour);
     for (const m of meals) bySlot.set(m.mealSlot, [...(bySlot.get(m.mealSlot) ?? []), m]);
     return [...bySlot.entries()]
-      .map(([slot, items], order) => ({ slot, items, order, channels: splitIntoChannels(items) }))
+      .map(([slot, items], order) => ({ slot, items, order }))
       .reverse();
-  }, [todayLog?.meals]);
+  }, [foldingMeals.shown]);
   const caloriesLeft = Math.round(targets.calories - (todayLog?.dayQuickEstimateKcal ?? totals.calories));
-  const quickAdds = todayLog?.quickAdds ?? [];
+  const quickAdds = foldingQuickAdds.shown;
+  const quickAddsClosing = quickAdds.every((q) => foldingQuickAdds.isClosing(q.id));
+  /** A row on its way out no longer counts, unless its whole section goes with it. */
+  const counted = <T extends { id: string }>(items: T[], isClosing: (id: string) => boolean) => {
+    const staying = items.filter((x) => !isClosing(x.id));
+    return staying.length ? staying : items;
+  };
+  const countedQuickAdds = counted(quickAdds, foldingQuickAdds.isClosing);
+  const quickAddKcal = countedQuickAdds.reduce((s, q) => s + q.calories, 0);
   const isEmpty = sections.length === 0 && quickAdds.length === 0;
 
   const openLogger = (tab: LoggerTab) => {
@@ -138,7 +150,6 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
     const checked = selectedMealIds.includes(meal.id);
     return (
       <button
-        key={meal.id}
         type="button"
         onClick={() => (selecting ? toggleSelectMeal(meal.id) : setEditingMeal(meal))}
         aria-label={`${selecting ? 'Select' : 'Edit'} ${meal.name}`}
@@ -166,6 +177,12 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
       </button>
     );
   };
+
+  const foldingRow = (meal: MealEntry, nested = false) => (
+    <div key={meal.id} className={foldingMeals.fold(meal.id)} inert={foldingMeals.isClosing(meal.id)}>
+      {foodRow(meal, nested)}
+    </div>
+  );
 
   /** Foods from one photo stay together under the name of the dish. */
   const mealBlocks = (items: MealEntry[]) => {
@@ -269,6 +286,18 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                   {mode === 'copy' ? 'Copy' : 'Move'}
                 </button>
               ))}
+              <button
+                type="button"
+                disabled={selectedMealIds.length === 0}
+                onClick={() => {
+                  deleteMeals(selectedDate, selectedMealIds);
+                  leaveSelecting();
+                }}
+                aria-label="Delete selected foods"
+                className="mf-press h-10 w-10 rounded-full bg-on-ink text-ink flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-default"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
             </div>
           )}
 
@@ -290,7 +319,13 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDayQuickEstimate(selectedDate, undefined)}
+                  onClick={() => {
+                    const before = todayLog.dayQuickEstimateKcal;
+                    setDayQuickEstimate(selectedDate, undefined);
+                    offerUndo('Day estimate cleared', () =>
+                      setDayQuickEstimate(selectedDate, before)
+                    );
+                  }}
                   className="mf-press mf-chip"
                 >
                   Clear
@@ -317,16 +352,18 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
           {quickAdds.length > 0 && (
             <MealBand
               label="Quick add"
-              kcal={quickAdds.reduce((s, q) => s + q.calories, 0)}
-              height={bandHeight(quickAdds.reduce((s, q) => s + q.calories, 0))}
-              channels={splitIntoChannels(quickAdds)}
+              kcal={quickAddKcal}
+              height={bandHeight(quickAddKcal)}
+              channels={splitIntoChannels(countedQuickAdds)}
+              closing={quickAddsClosing}
               seed={7.2}
               alt={sections.length % 2 === 1}
               tone="surface-2"
             >
               <Rows>
                 {quickAdds.map((qa) => (
-                  <div key={qa.id} className="min-h-[60px] py-2.5 flex items-center gap-3">
+                  <div key={qa.id} className={foldingQuickAdds.fold(qa.id)} inert={foldingQuickAdds.isClosing(qa.id)}>
+                  <div className="min-h-[60px] py-2.5 flex items-center gap-3">
                     <CoreSample item={qa} />
                     <span className="flex-1 min-w-0">
                       <span className="block text-[16px] font-semibold text-ink truncate">{qa.label}</span>
@@ -337,38 +374,44 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                     <span className="text-[17px] font-bold nums text-ink">{Math.round(qa.calories)}</span>
                     <button
                       type="button"
-                      onClick={() => removeQuickAddEntry(selectedDate, qa.id)}
+                      onClick={() => deleteQuickAdd(selectedDate, qa.id)}
                       aria-label={`Delete ${qa.label}`}
                       className="mf-press mf-chip mf-chip-icon -mr-1"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
+                  </div>
                 ))}
               </Rows>
             </MealBand>
           )}
 
-          {sections.map(({ slot, items, order, channels }, i) => (
+          {sections.map(({ slot, items, order }, i) => {
+            const live = counted(items, foldingMeals.isClosing);
+            const kcal = live.reduce((s, m) => s + m.calories, 0);
+            return (
             <MealBand
               key={slot}
               label={MEAL_LABELS[slot] ?? slot}
-              time={formatHourLabel(items[0].loggedHour)}
-              kcal={items.reduce((s, m) => s + m.calories, 0)}
-              height={bandHeight(items.reduce((s, m) => s + m.calories, 0))}
-              channels={channels}
+              time={formatHourLabel(live[0].loggedHour)}
+              kcal={kcal}
+              height={bandHeight(kcal)}
+              channels={splitIntoChannels(live)}
+              closing={allClosing(items)}
               seed={order * 1.7}
               alt={order % 2 === 1}
               tone={MEAL_TONES[Math.min(i + (quickAdds.length ? 1 : 0), MEAL_TONES.length - 1)]}
             >
               <Rows>
                 {mealBlocks(items).map((block) => {
-                  if (!block.title) return foodRow(block.items[0]);
+                  if (!block.title) return foldingRow(block.items[0]);
                   const thumb = block.items.find((m) => m.photoThumbnailUrl)?.photoThumbnailUrl;
                   const explanation = block.items.find((m) => m.aiExplanation)?.aiExplanation;
                   const score = block.items.find((m) => m.foodScore)?.foodScore;
                   return (
-                    <div key={block.key} className="py-4">
+                    <div key={block.key} className={foldClass(allClosing(block.items), false)}>
+                    <div className="py-4">
                       <div className="flex items-start gap-3.5">
                         {thumb && (
                           <img
@@ -390,13 +433,15 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                           )}
                         </div>
                       </div>
-                      <div className="mt-1">{block.items.map((m) => foodRow(m, true))}</div>
+                      <div className="mt-1">{block.items.map((m) => foldingRow(m, true))}</div>
+                    </div>
                     </div>
                   );
                 })}
               </Rows>
             </MealBand>
-          ))}
+            );
+          })}
 
           <Ground tone="deep" seed={5.5} last title="Water" bleed>
             <HydrationCard />
@@ -435,7 +480,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
             : undefined
         }
         onSave={(updated) => updateMealEntry(selectedDate, updated.id, updated)}
-        onDelete={(mealId) => removeMealEntry(selectedDate, mealId)}
+        onDelete={(mealId) => deleteMeals(selectedDate, [mealId])}
         onClose={() => setEditingMeal(null)}
       />
 
@@ -456,9 +501,11 @@ const MealBand: React.FC<{
   seed: number;
   alt?: boolean;
   tone: GroundTone;
+  closing?: boolean;
   children: React.ReactNode;
-}> = ({ label, time, kcal, height, channels, seed, alt, tone, children }) => (
-  <section aria-label={label}>
+}> = ({ label, time, kcal, height, channels, seed, alt, tone, closing = false, children }) => (
+  <section aria-label={label} className={foldClass(closing, false)} inert={closing}>
+   <div>
     <div className="relative -mt-4 overflow-hidden" style={{ height: height + 16 }}>
       <Seam channels={channels} seed={seed} alt={alt} />
       <div className="absolute inset-x-5 inset-y-0 pt-1 flex items-center justify-between gap-3 text-on-ink">
@@ -474,5 +521,6 @@ const MealBand: React.FC<{
     <Ground tone={tone} seed={seed + 2} label={`${label} foods`} className="!pt-1 !pb-9">
       {children}
     </Ground>
+   </div>
   </section>
 );

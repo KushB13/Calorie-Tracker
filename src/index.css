@@ -334,6 +334,20 @@
   }
 }
 
+/* A row folding shut when it is deleted, and opening again on Undo */
+@keyframes foldShut {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+@keyframes foldOpen {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
 /* A dotted suggestion settling on top of the day */
 @keyframes ghostSettle {
   from {
@@ -428,6 +442,24 @@
   animation: restSolidify var(--dur-sheet) var(--ease-data-flow) backwards;
 }
 
+.mf-fold-out,
+.mf-fold-in {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.mf-fold-out > *,
+.mf-fold-in > * {
+  min-height: 0;
+  overflow: hidden;
+}
+.mf-fold-out {
+  pointer-events: none;
+  animation: foldShut var(--dur-ui) var(--ease-out-snappy) forwards;
+}
+.mf-fold-in {
+  animation: foldOpen var(--dur-ui) var(--ease-out-snappy) backwards;
+}
+
 .mf-ghost-in {
   animation: ghostSettle 420ms var(--ease-out-snappy) var(--stagger, 0ms) backwards;
 }
@@ -456,9 +488,14 @@
   .mf-layer-pour,
   .mf-rest-drain,
   .mf-rest-over,
+  .mf-fold-out,
+  .mf-fold-in,
   .mf-ghost-in,
   .mf-layer-stack {
     animation: none !important;
+  }
+  .mf-fold-out {
+    display: none;
   }
   .mf-press:active,
   button:active {

@@ -169,7 +169,7 @@ All shapes come from `src/lib/strataShapes.ts`. Don't draw a new kind of wave.
 | **Amounts** `HorizontalRulerDial`, `ScrollWheelPicker`, `NumericKeypadStepper` | Ruler, wheel, minus and plus | Never `<input type="range">` (tested) |
 
 - Touch areas are `44px` for main actions and never under `36px`.
-- Removing something always asks once, in place, or offers Undo in the toast. Undo is better for anything small ([#78](https://github.com/KushB13/Calorie-Tracker/issues/78)).
+- Removing something always asks once, in place, or offers Undo in the toast. Undo is better for anything small. An exercise in a workout does both, because its finished sets go with it.
 - Icons are `lucide-react`, 2px stroke. An icon never stands in for a word that would be clearer.
 
 ---
@@ -212,7 +212,7 @@ Every movement is one of these. They become shared pieces in [#80](https://githu
 | **Solidify** | A dotted or pale shape fills from the bottom and turns solid | Done, or accepted |
 | **Open** | The thing you tapped grows into the next screen | You are going into this |
 
-Deleting is Pour backwards: the layer thins out and the gap closes. Undo pours it back.
+Deleting is Pour backwards: the layer thins out and the gap closes. Undo pours it back. In a list, the row folds shut and opens again.
 
 ### Where they are used
 
@@ -254,7 +254,7 @@ The end of rest is built. The rest comes in [#80](https://github.com/KushB13/Cal
 
 ### Building it
 
-- **Only `transform` and `opacity` animate**, apart from a fill colour changing.
+- **Only `transform` and `opacity` animate**, apart from a fill colour changing and a row folding open or shut.
 - **Test on a mid-range phone.** If it drops frames, make it simpler.
 - **Reduced motion:** everything has an instant version, and rare moments become a still picture. Add each new animation class to the reduced-motion block in `src/index.css` (tested).
 - **Content must be readable even if its animation never runs.**
@@ -337,7 +337,8 @@ Use these before drawing anything new.
 | `onboarding/SetupLayers`, `ChoiceLayers` | Setup's progress and its answers |
 | `ui/BottomSheetModal` | Every sheet: focus kept inside, Escape, drag to close, exit animation |
 | `ui/InteractiveTelemetryChart` | Trend charts: rock below the line, touch and keyboard scrubbing |
-| `ui/Toast` | One short confirmation at a time. Gets one Undo button in [#78](https://github.com/KushB13/Calorie-Tracker/issues/78) |
+| `ui/Toast` | One short confirmation at a time, for 2.6 seconds. It can hold one button, usually Undo; then it stays for 8, and waits while the mouse or keyboard is on it |
+| `ui/useFoldingList` | Rows that fold shut when they are deleted and open again on Undo |
 
 ---
 

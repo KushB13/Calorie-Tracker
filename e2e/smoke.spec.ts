@@ -1064,6 +1064,82 @@ test('rest keeps real time while the page is paused, can be changed, and ends wi
   await check();
 });
 
+test('deleting food, a set, an exercise or a check-in can be undone', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'nutrition');
+  const foods = page.getByRole('button', { name: /^Edit / });
+  const names = () => foods.evaluateAll((all) => all.map((el) => el.getAttribute('aria-label')));
+  const undo = page.getByRole('status').getByRole('button', { name: 'Undo' });
+  await expect(foods.first()).toBeVisible();
+  const before = await names();
+  expect(before.length).toBeGreaterThan(2);
+
+  // One food, with only a keyboard: Undo takes the focus and waits
+  await foods.nth(1).focus();
+  await page.keyboard.press('Enter');
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: 'Delete', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(foods).toHaveCount(before.length - 1);
+  await expect(undo).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(names).toEqual(before);
+  await expect(undo).toHaveCount(0);
+
+  // Several at once
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  const picks = page.getByRole('button', { name: /^Select ./ });
+  await picks.nth(0).click();
+  await picks.nth(2).click();
+  await page.getByRole('button', { name: 'Delete selected foods' }).click();
+  await expect(foods).toHaveCount(before.length - 2);
+  await undo.click();
+  await expect.poll(names).toEqual(before);
+
+  // In a sheet, Undo sits above it and Tab reaches it
+  await boot(page, 'fitness');
+  await page.getByRole('button', { name: 'Cardio', exact: true }).click();
+  await page.getByRole('button', { name: 'Add cardio', exact: true }).click();
+  await page.getByRole('button', { name: 'Cardio', exact: true }).click();
+  const cardio = page.getByRole('button', { name: /^Delete Incline Treadmill Walk/ });
+  await cardio.click();
+  await expect(cardio).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close modal' }).focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(undo).toBeFocused();
+  await undo.click();
+  await expect(cardio).toBeVisible();
+  await page.getByRole('button', { name: 'Close modal' }).click();
+
+  // A set and an exercise come back in place, with the exercise on screen
+  await page.getByRole('button', { name: 'Start session' }).first().click();
+  const sets = page.getByRole('button', { name: /^Complete set / });
+  const setCount = await sets.count();
+  await page.getByRole('button', { name: 'Remove last set' }).click();
+  await expect(sets).toHaveCount(setCount - 1);
+  await undo.click();
+  await expect(sets).toHaveCount(setCount);
+  const tiles = page.getByRole('region', { name: 'Workout exercises carousel' }).getByRole('button');
+  const tileNames = () => tiles.evaluateAll((all) => all.map((el) => el.getAttribute('aria-label')));
+  const allTiles = await tileNames();
+  await page.getByRole('button', { name: 'Remove exercise' }).click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(tiles).toHaveCount(allTiles.length - 1);
+  await undo.click();
+  await expect.poll(tileNames).toEqual(allTiles);
+  await expect(tiles.first()).toHaveAttribute('aria-current', 'true');
+
+  // A check-in answer
+  await boot(page, 'analytics');
+  const checkIn = page.getByRole('button', { name: "Check in, it's time" });
+  await checkIn.click();
+  await page.getByRole('button', { name: 'Use new targets' }).click();
+  await expect(checkIn).toHaveCount(0);
+  await undo.click();
+  await expect(checkIn).toBeVisible();
+  await check();
+});
+
 test('onboarding completes full Basics -> Goal -> Program flow and stageIntro Back steps backward', async ({
   page,
 }) => {
