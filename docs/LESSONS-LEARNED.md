@@ -92,6 +92,16 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ---
 
+## LL-049: The AI keys could be read in the live site
+
+- **Seen:** 2026-12-25 · Issue [#79](https://github.com/KushB13/Calorie-Tracker/issues/79)
+- **Area:** AI / Deploy (`api/ai.ts`, `src/services/aiService.ts`)
+- **Symptoms:** all three Gemini keys were in the site's script, so anyone could copy them and use up the quota.
+- **Root cause:** Vite copies every `VITE_` value that the code uses into the public script. Keeping keys in Vercel's settings doesn't change that.
+- **Fix:** a Vercel function (`api/ai.ts`) holds the keys, checks the person's Firebase sign-in and calls Gemini. The browser only talks to `/api/ai`. Keys that were ever public must be deleted, not reused.
+- **How to spot it:** search the live site's script for `AQ.` or `AIza`. The only match should be Firebase's web key, which is meant to be public.
+- **Prevention:** `scripts/keepKeysOut.ts` stops any build with a Gemini key in it, production included. `aiServer.test.ts` covers the check, the sign-in and which key each channel uses.
+
 ## LL-048: The rest timer falls behind when the app is in the background
 
 - **Seen:** 2026-12-25 · Issue [#77](https://github.com/KushB13/Calorie-Tracker/issues/77) · Fixed in PR [#98](https://github.com/KushB13/Calorie-Tracker/pull/98)

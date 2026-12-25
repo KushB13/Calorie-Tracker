@@ -11,7 +11,7 @@ import {
 
 /**
  * Weight Trend & Plateau Forecaster Card (docs/design.md).
- * Exclusively uses VITE_GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
+ * Exclusively uses GEMINI_INTELLIGENCE_API_KEY and caches once per local YYYY-MM-DD.
  */
 export const TrendForecastCard: React.FC = () => {
   const userDoc = useAppStore((s) => s.userDoc)!;

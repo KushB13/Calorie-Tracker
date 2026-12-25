@@ -140,7 +140,9 @@ describe('Issue #35 AI Meal Photo redesign & state fixes', () => {
 
   it('parses mealTitle, explanation, and confidence from mocked Gemini response (with fallback when omitted)', async () => {
     vi.resetModules();
-    vi.stubEnv('VITE_GEMINI_NUTRITION_API_KEY', 'mock-nutrition-key');
+    vi.doMock('@/lib/signedInUser', () => ({
+      signedInUser: () => ({ getIdToken: async () => 'test-token' }),
+    }));
 
     const mockFetch = vi.fn().mockResolvedValueOnce(
       new Response(
@@ -188,6 +190,7 @@ describe('Issue #35 AI Meal Photo redesign & state fixes', () => {
       },
     });
     expect(parsed.usedGemini).toBe(true);
+    expect(JSON.parse(mockFetch.mock.calls[0][1].body).channel).toBe('nutrition');
     expect(parsed.mealTitle).toBe('Paneer & Basmati Power Bowl');
     expect(parsed.explanation).toBe(
       'Detected grilled low-fat paneer over steamed basmati rice with broccoli.'

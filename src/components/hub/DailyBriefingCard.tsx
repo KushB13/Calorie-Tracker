@@ -15,7 +15,7 @@ export interface DailyBriefingCardProps {
 
 /**
  * Daily Cross-Domain Overview Card (strictly docs/design.md).
- * Uses VITE_GEMINI_INTELLIGENCE_API_KEY exclusively and caches once per local YYYY-MM-DD day.
+ * Uses GEMINI_INTELLIGENCE_API_KEY exclusively and caches once per local YYYY-MM-DD day.
  */
 export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = () => {
   const userDoc = useAppStore((s) => s.userDoc)!;

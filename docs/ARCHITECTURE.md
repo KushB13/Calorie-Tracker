@@ -25,7 +25,7 @@
 | **Icons** | `lucide-react` + `CoachMark` | Quiet, single-colour icons |
 | **AI & Nutrition APIs** | Google Gemini REST (`generativelanguage.googleapis.com`), USDA FoodData Central, Open Food Facts | 3-channel AI coaching/parsing, lab-grade micronutrient lookup, barcode lookup |
 | **Testing & CI** | Vitest 3 (`src/__tests__/`) + Playwright (`e2e/smoke.spec.ts`) + GitHub Actions | Unit tests, typecheck, production build, Chromium smoke tests |
-| **Hosting** | Vercel (`vercel.json` disables auto Git builds; deployed only from GitHub Actions on `main`) | Production static hosting |
+| **Hosting** | Vercel (`vercel.json` disables auto Git builds; deployed only from GitHub Actions on `main`) | Production hosting, and the one server function in `api/` |
 
 ---
 
@@ -48,6 +48,9 @@ Calorie-Tracker/
 │   ├── CHANGELOG.md              # Release & PR history (updated every PR)
 │   ├── LESSONS-LEARNED.md        # Bug post-mortems & prevention rules
 │   └── prompt.md                 # Original master product & engineering brief
+├── api/
+│   └── ai.ts                     # Server function that holds the Gemini keys (Vercel, /api/ai)
+├── scripts/                      # Vite plugins: keepKeysOut (no keys in the build), localAi (/api/ai in dev)
 ├── e2e/
 │   └── smoke.spec.ts             # Playwright Chromium smoke tests (load `fixtures/sampleWorkspace.ts` into the store)
 ├── src/
@@ -69,6 +72,7 @@ Calorie-Tracker/
 │   │   ├── activeWorkoutStorage.ts # Keeps the workout in progress through a reload
 │   │   ├── adaptiveEngine.ts     # EMA trend weight (alpha=0.13) & rolling TDEE
 │   │   ├── buddyEngine.ts        # Coach offline replies and app map (name predates Coach)
+│   │   ├── signedInUser.ts       # Who is signed in, for the AI server
 │   │   ├── strataEngine.ts       # Turns a day's food into the layers drawn on screen
 │   │   ├── strataShapes.ts       # The wave shapes every layer is drawn with
 │   │   ├── nextLayerEngine.ts    # Coach's next-meal idea, picked from the person's own past meals
@@ -86,7 +90,7 @@ Calorie-Tracker/
 │   │   ├── undo.ts               # Deletes that can be undone, and putting things back in place
 │   │   └── trainingPlan.ts       # Answers → split, exercises, sets, reps, weekdays & the reasons shown
 │   ├── services/                 # Side-effectful I/O & external APIs
-│   │   ├── aiService.ts          # 3-channel Gemini REST router + deterministic fallbacks
+│   │   ├── aiService.ts          # 3-channel AI calls to /api/ai + deterministic fallbacks
 │   │   ├── firestoreSync.ts      # Firestore CRUD, anti-loop mutation IDs
 │   │   └── foodService.ts        # USDA FoodData Central, Open Food Facts, starter DB search
 │   ├── store/                    # Zustand stores
@@ -143,17 +147,21 @@ Calorie-Tracker/
 
 ## 5. External APIs & 3-Channel Gemini AI Architecture
 
-All external APIs are called directly from the browser client with graceful deterministic fallbacks when keys are omitted or offline:
+Food databases are called directly from the browser. Gemini goes through our own server function, so its keys never reach the browser. Everything falls back to local data or offline answers.
 
-1. **Google Gemini REST API (`https://generativelanguage.googleapis.com/v1beta`):**
-   - **Strict 3-Channel Quota Isolation (`src/services/aiService.ts`):**
-     - `chat` (`VITE_GEMINI_CHAT_API_KEY`): Coach chat + `coachActionExecutor.ts` live plan edits.
-     - `nutrition` (`VITE_GEMINI_NUTRITION_API_KEY`): Natural-language meal parsing, compressed 1024px JPEG meal photo & nutrition label OCR, recipe parsing, and `GapCloserModal`.
-     - `intelligence` (`VITE_GEMINI_INTELLIGENCE_API_KEY`): `CoachFineTune` (setup and Your training), `DailyBriefingCard`, `WeeklyCheckInModal` executive brief, `SplitArchitectModal`, `ReadinessCoachCard`, `BodyHealthScoreCard`, `MicronutrientCoachCard`, `TrendForecastCard`.
-     - Optional shared fallback: `VITE_GEMINI_API_KEY`; default model `gemini-3.5-flash-lite` (`VITE_GEMINI_MODEL`), skipping retired models in `DEPRECATED_MODELS`.
+1. **Google Gemini, through `api/ai.ts` (a Vercel function at `/api/ai`):**
+   - **How a question travels:** `aiService.ts` sends the channel, the model and the question with the person's Firebase ID token. The function checks the token's signature, project and expiry, adds the key for that channel, and passes Google's answer back.
+   - **Who can use it:** anyone signed in. There is no limit per person (the owner's choice, 2026-12-25). It only forwards questions to Gemini Flash models, or the one set in `VITE_GEMINI_MODEL`.
+   - **Three channels, each with its own key and limit:**
+     - `chat` (`GEMINI_CHAT_API_KEY`): Coach chat + `coachActionExecutor.ts` live plan edits.
+     - `nutrition` (`GEMINI_NUTRITION_API_KEY`): Natural-language meal parsing, compressed 1024px JPEG meal photo & nutrition label OCR, recipe parsing, and `GapCloserModal`.
+     - `intelligence` (`GEMINI_INTELLIGENCE_API_KEY`): `CoachFineTune` (setup and Your training), `DailyBriefingCard`, `WeeklyCheckInModal` executive brief, `SplitArchitectModal`, `ReadinessCoachCard`, `BodyHealthScoreCard`, `MicronutrientCoachCard`, `TrendForecastCard`.
+     - Optional shared fallback: `GEMINI_API_KEY`. The old `VITE_` names still work on the server until they are deleted. Default model `gemini-3.5-flash-lite` (`VITE_GEMINI_MODEL`, not a secret), skipping retired models in `DEPRECATED_MODELS`.
+   - **Keys can't come back:** `scripts/keepKeysOut.ts` stops every build, production included, that would put a Gemini key in the site. Never read a secret through a `VITE_` name in `src/`: Vite copies those into the public script.
+   - **Without a key or a sign-in:** offline answers. If the server has no key for a channel, the app stops asking until the next reload.
+   - **Local development:** `npm run dev` answers `/api/ai` itself (`scripts/localAi.ts`) with the keys in `.env.local`.
    - **Error Handling Invariants (see `LL-000`, `LL-006`, `LL-007`):** `normalizeApiKey` strips accidental surrounding quotes/whitespace; invalid keys (HTTP 400) fail fast without retrying every fallback model; primary endpoint errors are preserved rather than masked by backup endpoints.
-   - **Known risk:** the keys are built into the public script, so anyone can read them. The plan is Firebase AI Logic with App Check ([#79](https://github.com/KushB13/Calorie-Tracker/issues/79)). Until then, don't add another key this way.
-   - **Protected Boundary:** Never modify `src/services/aiService.ts`, `src/lib/firebase.ts`, `firestore.rules`, or API-key handling as a side effect of another change.
+   - **Protected Boundary:** Never modify `api/ai.ts`, `src/services/aiService.ts`, `src/lib/firebase.ts`, `firestore.rules`, or API-key handling as a side effect of another change.
 2. **USDA FoodData Central (`VITE_USDA_API_KEY`, defaults to `DEMO_KEY`):**
    - Queries `Foundation` and `SR Legacy` datasets first for complete 84-micronutrient lab profiles, then `Branded` foods, merged with `src/data/starterFoods.ts`.
 3. **Open Food Facts:**

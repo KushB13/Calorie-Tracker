@@ -10,7 +10,7 @@ import { useExitPresence } from '@/components/ui/useExitPresence';
 import { useModalFocusTrap } from '@/components/ui/useModalFocusTrap';
 import { BUDDY_DESTINATIONS, type BuddyDestination } from '@/lib/buddyEngine';
 import { buildStrataLayers } from '@/lib/strataEngine';
-import { isChatGeminiConfigured } from '@/services/aiService';
+import { isGeminiChannelConfigured } from '@/services/aiService';
 import { useAppStore } from '@/store/useAppStore';
 import { useCoachStore, type CoachMessage } from '@/store/useCoachStore';
 import { prefersReducedMotion } from '@/utils/a11y';
@@ -158,7 +158,7 @@ export const CoachPanel: React.FC<{
           className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-2 pb-4 space-y-5"
         >
           <p className="text-[16px] leading-[1.45] text-ink">
-            {isChatGeminiConfigured
+            {isGeminiChannelConfigured('chat')
               ? `Hi${firstName ? ` ${firstName}` : ''}. Ask about your food or training, or tell me what to change in your plan.`
               : "I can't chat freely right now, but I can still read your log and make changes. Try one of these."}
           </p>
@@ -306,7 +306,7 @@ const CoachMessageRow: React.FC<{
         </button>
       )}
 
-      {msg.apiError && isChatGeminiConfigured && msg.retryPrompt && (
+      {msg.apiError && isGeminiChannelConfigured('chat') && msg.retryPrompt && (
         <div className="flex items-center gap-3 text-[14px] text-ink-dim">
           <span className="flex-1">The AI didn't answer, so this came from your log.</span>
           <button

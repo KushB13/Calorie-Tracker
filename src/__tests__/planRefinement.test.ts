@@ -22,6 +22,10 @@ afterEach(() => {
   vi.resetModules();
 });
 
+vi.mock('@/lib/signedInUser', () => ({
+  signedInUser: () => ({ getIdToken: async () => 'test-token' }),
+}));
+
 describe('the AI can only make checked changes', () => {
   it('offers swaps that do the same job, fit the gear and spare the knees', () => {
     for (const [id, options] of Object.values(swaps).flatMap((d) => Object.entries(d))) {
@@ -79,7 +83,6 @@ describe('the AI can only make checked changes', () => {
 
 describe('asking the AI', () => {
   const load = async (reply: () => Promise<Response>) => {
-    vi.stubEnv('VITE_GEMINI_INTELLIGENCE_API_KEY', 'test-intelligence');
     vi.resetModules();
     const fetchMock = vi.fn((..._args: unknown[]) => reply());
     vi.stubGlobal('fetch', fetchMock);
@@ -88,12 +91,12 @@ describe('asking the AI', () => {
   const answer = (value: unknown) => async () =>
     new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(value) }] } }] }), { status: 200 });
 
-  it('sends the answers to the intelligence key, and asks once for the same plan', async () => {
+  it('sends the answers to the intelligence channel, and asks once for the same plan', async () => {
     const { ai, fetchMock } = await load(answer({ changes: [good], tips: [] }));
     const { refinement } = await ai.refinePlanWithAi(doc);
     expect(refinement?.changes).toHaveLength(1);
     const sent = JSON.stringify(fetchMock.mock.calls[0]);
-    expect(sent).toContain('test-intelligence');
+    expect(JSON.parse(String((fetchMock.mock.calls[0][1] as RequestInit).body)).channel).toBe('intelligence');
     expect(sent).toContain('Soccer');
     await ai.refinePlanWithAi(doc);
     expect(fetchMock).toHaveBeenCalledTimes(1);

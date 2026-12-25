@@ -24,7 +24,7 @@ export interface ReadinessCoachCardProps {
 
 /**
  * Feature #4: Auto-Regulation & Deload Readiness Coach Card (strictly docs/design.md).
- * Exclusively uses VITE_GEMINI_INTELLIGENCE_API_KEY and calm semantic badges (NEVER red shame).
+ * Exclusively uses GEMINI_INTELLIGENCE_API_KEY and calm semantic badges (NEVER red shame).
  */
 export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVolume }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
