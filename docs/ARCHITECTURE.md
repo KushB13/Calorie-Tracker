@@ -66,6 +66,7 @@ Calorie-Tracker/
 │   │   └── ui/                   # Reusable primitives (BottomSheetModal, HorizontalRulerDial, ScrollWheelPicker, InteractiveTelemetryChart, SegmentedControl, etc.)
 │   ├── data/                     # Static datasets: exercises.ts (130+), sports.ts (what each sport and position needs), micronutrients.ts (84 DRI), starterFoods.ts (60+ whole foods)
 │   ├── lib/                      # Pure domain engines & Firebase init (no UI)
+│   │   ├── activeWorkoutStorage.ts # Keeps the workout in progress through a reload
 │   │   ├── adaptiveEngine.ts     # EMA trend weight (alpha=0.13) & rolling TDEE
 │   │   ├── buddyEngine.ts        # Coach offline replies and app map (name predates Coach)
 │   │   ├── strataEngine.ts       # Turns a day's food into the layers drawn on screen
@@ -113,7 +114,8 @@ Calorie-Tracker/
 2. **Optimistic Local Writes:** Every mutation updates Zustand state immediately, then persists asynchronously:
    - **Authenticated Mode:** Writes to Cloud Firestore via `src/services/firestoreSync.ts`, which relies on Firebase's IndexedDB `persistentLocalCache` for instant offline reads/writes and automatic background sync.
    - There is no local-only mode. If Firebase can't start, sign-in says so.
-   - **Known gap:** a workout in progress is only in memory until Finish, so a reload loses it ([#76](https://github.com/KushB13/Calorie-Tracker/issues/76)). The rest timer counts ticks instead of reading the clock ([#77](https://github.com/KushB13/Calorie-Tracker/issues/77)).
+   - **Workout in progress:** kept on the device in `localStorage`, one key for each account (`src/lib/activeWorkoutStorage.ts`). The store saves it on every change and brings it back when that account signs in. It reaches Firestore on Finish.
+   - **Known gap:** the rest timer counts ticks instead of reading the clock ([#77](https://github.com/KushB13/Calorie-Tracker/issues/77)).
 3. **Anti-Loop Snapshot Hydration:** `firestoreSync.ts` attaches a client-generated mutation ID (`createMutationId()`, bounded to 300 entries). Incoming `onSnapshot` listeners check `isLocalMutationEcho(mutationId)` so local writes do not trigger redundant re-hydration loops.
 4. **Canonical Units & Local Dates:**
    - All stored weights (`kg`), heights (`cm`), and fluids (`ml`) are metric; `src/utils/units.ts` converts at UI boundaries.

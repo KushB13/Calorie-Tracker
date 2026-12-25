@@ -942,6 +942,53 @@ test('fitness covers cardio step save, deload undo, warmup generator, plate calc
   await check();
 });
 
+test('a workout in progress survives a reload, and an empty one asks before it is saved', async ({
+  page,
+}) => {
+  const check = guardErrors(page);
+  // The workout is kept for each account, so this test needs an account id. Nothing here syncs,
+  // and the live database is blocked above.
+  const signIn = () =>
+    page.evaluate(`(async () => {
+      const { useAppStore } = await import('/src/store/useAppStore.ts');
+      useAppStore.getState().setAuthSession({ authMode: 'firebase', uid: 'sample-user' });
+    })()`);
+
+  await boot(page, 'fitness');
+  await signIn();
+  await page.getByRole('button', { name: 'Start session' }).first().click();
+
+  // Finish with nothing done asks first, and Keep going changes nothing
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  const empty = page.getByRole('dialog', { name: 'No sets done yet' });
+  await expect(empty).toBeVisible();
+  await empty.getByRole('button', { name: 'Keep going' }).click();
+  await expect(empty).toHaveCount(0);
+
+  const exercises = page.getByRole('region', { name: 'Workout exercises carousel' }).getByRole('button');
+  await exercises.nth(1).click();
+  await page.getByRole('button', { name: 'Complete set 1', exact: true }).click();
+  const second = await exercises.nth(1).getAttribute('aria-label');
+  expect(second).toContain('(1/');
+
+  // Reload, then sign in from Today: the workout opens on the same exercise with the set done
+  await page.reload();
+  await boot(page, 'hub');
+  await signIn();
+  await expect(page.getByLabel('Session elapsed time')).toBeVisible();
+  await expect(exercises.nth(1)).toHaveAttribute('aria-label', second!);
+  await expect(exercises.nth(1)).toHaveAttribute('aria-current', 'true');
+
+  // Discarded means gone, also after another reload
+  await page.getByRole('button', { name: 'Discard session' }).click();
+  await page.getByRole('button', { name: 'Discard', exact: true }).click();
+  await boot(page, 'fitness');
+  await signIn();
+  await expect(page.getByRole('button', { name: 'Start session' }).first()).toBeVisible();
+  await expect(page.getByLabel('Session elapsed time')).toHaveCount(0);
+  await check();
+});
+
 test('onboarding completes full Basics -> Goal -> Program flow and stageIntro Back steps backward', async ({
   page,
 }) => {

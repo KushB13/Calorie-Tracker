@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { scrollToTop } from '@/components/layout/useScreenScroll';
 import { Award, Check, Plus, Trash2, X } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { ClearableNumberInput } from '@/components/ui/ClearableNumberInput';
 import { Crest, Ground } from '@/components/strata/Ground';
 import { PlateCalculatorModal } from '@/components/fitness/PlateCalculatorModal';
@@ -76,11 +77,17 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
   const finishActiveWorkout = useAppStore((s) => s.finishActiveWorkout);
   const discardActiveWorkout = useAppStore((s) => s.discardActiveWorkout);
   const startRestTimer = useAppStore((s) => s.startRestTimer);
+  const setActiveExercise = useAppStore((s) => s.setActiveExercise);
 
   const [plateCalcWeight, setPlateCalcWeight] = useState<number | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [focusedExerciseId, setFocusedExerciseId] = useState<string | null>(
-    () => (session.exercises.find((e) => e.sets.some((s) => !s.completed)) ?? session.exercises[0])?.id ?? null
+    () => {
+      const last = useAppStore.getState().activeExerciseId;
+      const back = session.exercises.find((e) => e.id === last);
+      const next = session.exercises.find((e) => e.sets.some((s) => !s.completed));
+      return (back ?? next ?? session.exercises[0])?.id ?? null;
+    }
   );
   // A newly added exercise comes into view straight away
   const [seenCount, setSeenCount] = useState(session.exercises.length);
@@ -94,12 +101,17 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
   const [openTargetsId, setOpenTargetsId] = useState<string | null>(null);
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmEmptyFinish, setConfirmEmptyFinish] = useState(false);
   const [confirmRemoveExId, setConfirmRemoveExId] = useState<string | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    setActiveExercise(focusedExerciseId);
+  }, [focusedExerciseId, setActiveExercise]);
 
   const unitSystem = userDoc.profile.unitSystem;
   const unitLbl = weightUnitLabel(unitSystem);
@@ -254,6 +266,10 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
   const elapsedLabel = formatElapsedSessionTime(session.startedAt, nowMs);
   const allSets = session.exercises.flatMap((e) => e.sets);
   const doneSets = allSets.filter((s) => s.completed).length;
+  const handleFinish = () => {
+    if (doneSets === 0) setConfirmEmptyFinish(true);
+    else finishActiveWorkout();
+  };
   const focusIndex = Math.max(0, session.exercises.findIndex((e) => e.id === focusedExerciseId));
   const ex = session.exercises[focusIndex];
   const nextExercise = session.exercises[focusIndex + 1];
@@ -632,7 +648,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
               >
                 <X className="w-4 h-4" />
               </button>
-              <button type="button" onClick={() => finishActiveWorkout()} className="mf-press mf-chip">
+              <button type="button" onClick={handleFinish} className="mf-press mf-chip">
                 Finish
               </button>
             </>
@@ -713,7 +729,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         ) : session.exercises.length > 0 ? (
           <button
             type="button"
-            onClick={() => finishActiveWorkout()}
+            onClick={handleFinish}
             className="w-full h-[52px] mf-btn-white text-[17px] cursor-pointer"
           >
             Finish workout
@@ -728,6 +744,31 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
           Add an exercise
         </button>
       </Ground>
+
+      <BottomSheetModal
+        open={confirmEmptyFinish}
+        onClose={() => setConfirmEmptyFinish(false)}
+        title="No sets done yet"
+      >
+        <p className="text-[16px] text-ink-soft leading-[1.45]">
+          Tap the circle beside a set when you finish it. You can also save this workout empty, or discard it.
+        </p>
+        <button
+          type="button"
+          onClick={() => setConfirmEmptyFinish(false)}
+          className="mf-press mt-6 w-full h-[52px] mf-btn-white text-[17px] cursor-pointer"
+        >
+          Keep going
+        </button>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" onClick={discardActiveWorkout} className="mf-press mf-chip h-12">
+            Discard workout
+          </button>
+          <button type="button" onClick={() => finishActiveWorkout()} className="mf-press mf-chip h-12">
+            Save it empty
+          </button>
+        </div>
+      </BottomSheetModal>
 
       <PlateCalculatorModal
         open={plateCalcWeight !== null}

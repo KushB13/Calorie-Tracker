@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-047](#ll-047-a-workout-in-progress-is-lost-when-the-page-reloads) | A workout in progress is lost when the page reloads | Fitness |
 | [LL-046](#ll-046-google-sign-in-silently-loops-back-to-the-sign-in-screen) | Google sign-in silently loops back to the sign-in screen | Auth / Deploy |
 | [LL-045](#ll-045-a-reason-promises-a-pace-the-plan-doesnt-reach) | A reason promises a pace the plan doesn't reach | Nutrition / plan explanation |
 | [LL-044](#ll-044-check-in-lowers-the-calorie-minimum) | Check-in lowers the calorie minimum | Nutrition / safety |
@@ -89,6 +90,16 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-047: A workout in progress is lost when the page reloads
+
+- **Seen:** 2026-12-25 · Issue [#76](https://github.com/KushB13/Calorie-Tracker/issues/76)
+- **Area:** Fitness (`src/store/useAppStore.ts`, `src/components/fitness/ActiveWorkoutLogger.tsx`)
+- **Symptoms:** every set was gone after the phone reloaded the app in the background. One tap on Finish also saved a workout with nothing in it.
+- **Root cause:** `activeWorkout` lived only in the store's memory. Nothing was saved until Finish.
+- **Fix:** a store subscription saves the workout and the exercise on screen to `localStorage` after every change, under the account's id. `setAuthSession` brings it back. A workout left open for more than three hours ends with its last set, so coming back the next day doesn't record a 14-hour session. Finish asks first when no set is done.
+- **How to spot it:** start a workout, tick a set, reload. The set should still be ticked, on the same exercise.
+- **Prevention:** anything a person types or ticks is saved when it changes, not at the end. `activeWorkoutStorage.test.ts` and a browser test cover reload, finish, discard and switching account.
 
 ## LL-046: Google sign-in silently loops back to the sign-in screen
 

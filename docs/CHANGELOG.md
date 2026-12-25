@@ -21,6 +21,13 @@ _Nothing yet._
 
 ## 2026-12-25
 
+### Fixed
+- **A workout in progress survives a reload** ([#76](https://github.com/KushB13/Calorie-Tracker/issues/76)): your sets, notes, running time and the exercise you were on are saved on your device after every change, and come back when you open the app. Another account on the same device never sees them ([`LL-047`](LESSONS-LEARNED.md)).
+- A workout you forgot to finish ends with your last set, not hours later when you come back to it.
+
+### Changed
+- Finishing a workout with no sets done asks first: keep going, discard it, or save it empty.
+
 ### Removed ([#96](https://github.com/KushB13/Calorie-Tracker/pull/96))
 - **The demo is gone** ([#75](https://github.com/KushB13/Calorie-Tracker/issues/75)): its sample data, its own sign-in mode and its separate saving code no longer ship with the app. Anything the old demo left in your browser is cleared.
 - The barcode scanner no longer lists sample products under "Common ones". Every barcode is now looked up in your own foods and Open Food Facts.
