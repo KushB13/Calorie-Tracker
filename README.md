@@ -38,7 +38,7 @@ What comes next is in the [roadmap](docs/ROADMAP.md).
 # 1. Install dependencies
 npm install
 
-# 2. Add your Firebase keys (needed to sign in). USDA and Gemini are optional
+# 2. (Optional) Add your own keys. Without them the app uses its built-in Firebase project
 cp .env.example .env.local
 
 # 3. Start the local development server
@@ -59,7 +59,7 @@ Every pull request runs typecheck, unit tests, build and browser smoke tests in 
 
 ## Environment Variables (`.env.example`)
 
-Firebase keys are needed to sign in. The others are optional, and the app falls back to local data and answers without them:
+All of these are optional. Without Firebase values, the app uses the project set in `src/lib/firebase.ts`, which is the live one: sign-in works, and what you save goes there. Fill them in to use your own project. Without the other keys, the app falls back to shared limits, local data and offline answers:
 
 - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`
 - `VITE_USDA_API_KEY` *(defaults to USDA `DEMO_KEY`)*
