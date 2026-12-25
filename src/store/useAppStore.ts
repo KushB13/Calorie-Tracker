@@ -713,6 +713,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       updatedAt: Date.now(),
       clientMutationId: createMutationId(),
     };
+    const before = get().biometrics[entry.date];
     set((s) => ({ biometrics: { ...s.biometrics, [entry.date]: stamped } }));
     const state = get();
     if (stamped.scaleWeightKg && state.userDoc) {
@@ -723,7 +724,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     } else {
     }
     if (state.authMode === 'firebase' && state.authUid) {
-      void syncBiometric(state.authUid, stamped);
+      void syncBiometric(state.authUid, stamped, before);
     }
   },
 

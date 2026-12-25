@@ -49,6 +49,15 @@ function stripUndefined<T>(obj: T): T {
   return JSON.parse(JSON.stringify(obj)) as T;
 }
 
+/** A copy that is ready to save, where a key set to `undefined` is removed from the server. */
+function withRemovals(obj: object): Record<string, unknown> {
+  const data: Record<string, unknown> = stripUndefined({ ...obj });
+  for (const [key, value] of Object.entries(obj)) {
+    if (value === undefined) data[key] = deleteField();
+  }
+  return data;
+}
+
 /**
  * Saves a record so that what was taken out also leaves the server (LL-049). Each part is replaced
  * whole, and a key set to `undefined` is removed. A key that isn't there at all is left alone.
@@ -56,10 +65,7 @@ function stripUndefined<T>(obj: T): T {
 async function saveRecord(path: [string, ...string[]], record: object): Promise<void> {
   const { db } = getFirebaseServices();
   if (!db) return;
-  const data: Record<string, unknown> = stripUndefined({ ...record });
-  for (const [key, value] of Object.entries(record)) {
-    if (value === undefined) data[key] = deleteField();
-  }
+  const data = withRemovals(record);
   await setDoc(doc(db, 'users', ...path), data, { mergeFields: Object.keys(data) });
 }
 
@@ -75,8 +81,32 @@ export async function syncDailyLog(uid: string, log: DailyLog): Promise<void> {
   await saveRecord([uid, 'dailyLogs', log.date], log);
 }
 
-export async function syncBiometric(uid: string, entry: BiometricEntry): Promise<void> {
-  await saveRecord([uid, 'biometrics', entry.date], entry);
+/**
+ * A weigh-in can be saved before that day has loaded, so only values that `before` had are removed,
+ * and measurements are saved one by one. Anything else on the server stays.
+ */
+export async function syncBiometric(
+  uid: string,
+  entry: BiometricEntry,
+  before: BiometricEntry | undefined
+): Promise<void> {
+  const { db } = getFirebaseServices();
+  if (!db) return;
+  const { measurements, ...rest } = entry;
+  const cleared = Object.keys(before?.measurements ?? {}).map((key) => [key, undefined]);
+  const tape = withRemovals({ ...Object.fromEntries(cleared), ...measurements });
+  const data = withRemovals(
+    Object.fromEntries(
+      Object.entries(rest).filter(
+        ([key, value]) => value !== undefined || before?.[key as keyof BiometricEntry] !== undefined
+      )
+    )
+  );
+  await setDoc(
+    doc(db, 'users', uid, 'biometrics', entry.date),
+    { ...data, measurements: tape },
+    { mergeFields: [...Object.keys(data), ...Object.keys(tape).map((key) => `measurements.${key}`)] }
+  );
 }
 
 export async function syncWorkout(uid: string, workout: WorkoutSession): Promise<void> {

@@ -103,11 +103,12 @@ Copy this block, use the next free number, and put the newest entry first.
 - **Root cause:** same family as LL-041. Records were saved with `merge: true` after `undefined` keys were
   dropped. A merge keeps every key it isn't given, at every level, so the old value stayed on the server and
   the `onSnapshot` listener put it back on screen.
-- **Fix:** all seven record types save through `saveRecord`. It names each part in `mergeFields`, so maps are
+- **Fix:** records save through `saveRecord`, and weigh-ins through `syncBiometric`. `saveRecord` names each part in `mergeFields`, so maps are
   replaced whole, and sends `deleteField()` for a key set to `undefined`. A key that isn't in the record at
   all is left alone. The whole document is not replaced, because a save can leave keys out: Coach's weigh-in
   left out the day's photo and notes, and replacing would have deleted them. Weigh-ins now start from the
-  saved entry too.
+  saved entry too. A weigh-in only removes values that had loaded, and saves measurements one by one, so
+  saving before the day has loaded can't erase them (found in review).
 - **How to spot it:** a value is gone on screen but still in the record in Firestore.
 - **Prevention:** to clear a value, set its key to `undefined`. Don't leave the key out, and never save with
   `merge: true`. `clearedFieldsSync.test.ts` runs the real Firestore SDK offline and checks what each save

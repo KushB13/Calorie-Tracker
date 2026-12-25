@@ -9,7 +9,6 @@ import {
 } from 'firebase/firestore';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  syncBiometric,
   syncCheckIn,
   syncCustomExercise,
   syncCustomFood,
@@ -53,7 +52,7 @@ describe('a cleared value stays cleared in Firestore (LL-049)', () => {
     ({ id, name: id, calories: 100, proteinG: 1, carbsG: 1, fatG: 1, micronutrients }) as unknown as MealEntry;
 
   beforeEach(() => {
-    useAppStore.setState({ authMode: 'firebase', authUid: UID, dailyLogs: {} });
+    useAppStore.setState({ authMode: 'firebase', authUid: UID, dailyLogs: {}, biometrics: {} });
   });
 
   it('removes the calorie estimate for a day', async () => {
@@ -83,33 +82,42 @@ describe('a cleared value stays cleared in Firestore (LL-049)', () => {
     expect((await saved('dailyLogs', DAY))?.dailyMicronutrients).toEqual({ iron: 2 });
   });
 
+  const weighIn: BiometricEntry = {
+    date: DAY,
+    scaleWeightKg: 80,
+    bodyFatPct: 20,
+    measurements: { waistCm: 85, armCm: 35 },
+    progressPhotoRef: 'photo',
+    notes: 'After breakfast',
+    updatedAt: 1,
+  };
+
   it('removes body fat, notes and a measurement from a weigh-in', async () => {
-    const entry: BiometricEntry = {
-      date: DAY,
-      scaleWeightKg: 80,
-      bodyFatPct: 20,
-      measurements: { waistCm: 85, armCm: 35 },
-      notes: 'After breakfast',
-      updatedAt: 1,
-    };
-    void syncBiometric(UID, entry);
-    void syncBiometric(UID, { ...entry, bodyFatPct: undefined, notes: undefined, measurements: { armCm: 35 } });
-    expect(await saved('biometrics', DAY)).toEqual({
-      date: DAY,
-      scaleWeightKg: 80,
-      measurements: { armCm: 35 },
-      updatedAt: 1,
-    });
+    const { saveBiometricEntry } = useAppStore.getState();
+    saveBiometricEntry(weighIn);
+    saveBiometricEntry({ ...weighIn, bodyFatPct: undefined, notes: undefined, measurements: { armCm: 35 } });
+    const entry = await saved('biometrics', DAY);
+    expect(entry).not.toHaveProperty('bodyFatPct');
+    expect(entry).not.toHaveProperty('notes');
+    expect(entry).toMatchObject({ scaleWeightKg: 80, progressPhotoRef: 'photo' });
+    expect(entry?.measurements).toEqual({ armCm: 35 });
   });
 
-  it('keeps a photo and notes that a weigh-in does not mention', async () => {
-    void syncBiometric(UID, { date: 'photo-day', measurements: {}, progressPhotoRef: 'photo', notes: 'n', updatedAt: 1 });
-    void syncBiometric(UID, { date: 'photo-day', scaleWeightKg: 80, measurements: {}, updatedAt: 2 });
-    expect(await saved('biometrics', 'photo-day')).toMatchObject({
-      scaleWeightKg: 80,
+  it.each([
+    [{}, weighIn.measurements],
+    [{ waistCm: 84 }, { waistCm: 84, armCm: 35 }],
+  ])('keeps what was saved when a weigh-in with %o comes before the day has loaded', async (tape, expected) => {
+    const { saveBiometricEntry } = useAppStore.getState();
+    saveBiometricEntry(weighIn);
+    useAppStore.setState({ biometrics: {} });
+    saveBiometricEntry({ date: DAY, scaleWeightKg: 79, bodyFatPct: undefined, notes: undefined, measurements: tape, updatedAt: 2 });
+    expect(await saved('biometrics', DAY)).toMatchObject({
+      scaleWeightKg: 79,
+      bodyFatPct: 20,
       progressPhotoRef: 'photo',
-      notes: 'n',
+      notes: 'After breakfast',
     });
+    expect((await saved('biometrics', DAY))?.measurements).toEqual(expected);
   });
 
   it('removes cleared details from foods, recipes, exercises, workouts and check-ins', async () => {
