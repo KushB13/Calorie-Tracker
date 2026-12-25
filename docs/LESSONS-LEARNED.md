@@ -95,7 +95,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-049: A cleared value comes back after a reload
 
-- **Seen:** 2026-12-25 · Found by reading the code, then reproduced in a test
+- **Seen:** 2026-12-25 · Issue [#100](https://github.com/KushB13/Calorie-Tracker/issues/100) · Fixed in PR [#101](https://github.com/KushB13/Calorie-Tracker/pull/101) (found by reading the code)
 - **Area:** Sync (`src/services/firestoreSync.ts`)
 - **Symptoms:** a day's calorie estimate was cleared, then came back after a reload or a change from
   another device. The same happened to a cycle phase, a weigh-in's body fat, notes and measurements, the brand and barcode
