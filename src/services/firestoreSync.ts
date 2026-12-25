@@ -4,6 +4,7 @@ import {
   onSnapshot,
   setDoc,
   deleteDoc,
+  deleteField,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { getFirebaseServices } from '@/lib/firebase';
@@ -48,6 +49,26 @@ function stripUndefined<T>(obj: T): T {
   return JSON.parse(JSON.stringify(obj)) as T;
 }
 
+/** A copy that is ready to save, where a key set to `undefined` is removed from the server. */
+function withRemovals(obj: object): Record<string, unknown> {
+  const data: Record<string, unknown> = stripUndefined({ ...obj });
+  for (const [key, value] of Object.entries(obj)) {
+    if (value === undefined) data[key] = deleteField();
+  }
+  return data;
+}
+
+/**
+ * Saves a record so that what was taken out also leaves the server (LL-049). Each part is replaced
+ * whole, and a key set to `undefined` is removed. A key that isn't there at all is left alone.
+ */
+async function saveRecord(path: [string, ...string[]], record: object): Promise<void> {
+  const { db } = getFirebaseServices();
+  if (!db) return;
+  const data = withRemovals(record);
+  await setDoc(doc(db, 'users', ...path), data, { mergeFields: Object.keys(data) });
+}
+
 export async function syncUserDocument(uid: string, userDoc: UserDocument): Promise<void> {
   const { db } = getFirebaseServices();
   if (!db) return;
@@ -57,25 +78,39 @@ export async function syncUserDocument(uid: string, userDoc: UserDocument): Prom
 }
 
 export async function syncDailyLog(uid: string, log: DailyLog): Promise<void> {
-  const { db } = getFirebaseServices();
-  if (!db) return;
-  await setDoc(doc(db, 'users', uid, 'dailyLogs', log.date), stripUndefined(log), { merge: true });
+  await saveRecord([uid, 'dailyLogs', log.date], log);
 }
 
-export async function syncBiometric(uid: string, entry: BiometricEntry): Promise<void> {
+/**
+ * A weigh-in can be saved before that day has loaded, so only values that `before` had are removed,
+ * and measurements are saved one by one. Anything else on the server stays.
+ */
+export async function syncBiometric(
+  uid: string,
+  entry: BiometricEntry,
+  before: BiometricEntry | undefined
+): Promise<void> {
   const { db } = getFirebaseServices();
   if (!db) return;
-  await setDoc(doc(db, 'users', uid, 'biometrics', entry.date), stripUndefined(entry), {
-    merge: true,
-  });
+  const { measurements, ...rest } = entry;
+  const cleared = Object.keys(before?.measurements ?? {}).map((key) => [key, undefined]);
+  const tape = withRemovals({ ...Object.fromEntries(cleared), ...measurements });
+  const data = withRemovals(
+    Object.fromEntries(
+      Object.entries(rest).filter(
+        ([key, value]) => value !== undefined || before?.[key as keyof BiometricEntry] !== undefined
+      )
+    )
+  );
+  await setDoc(
+    doc(db, 'users', uid, 'biometrics', entry.date),
+    { ...data, measurements: tape },
+    { mergeFields: [...Object.keys(data), ...Object.keys(tape).map((key) => `measurements.${key}`)] }
+  );
 }
 
 export async function syncWorkout(uid: string, workout: WorkoutSession): Promise<void> {
-  const { db } = getFirebaseServices();
-  if (!db) return;
-  await setDoc(doc(db, 'users', uid, 'workouts', workout.id), stripUndefined(workout), {
-    merge: true,
-  });
+  await saveRecord([uid, 'workouts', workout.id], workout);
 }
 
 export async function deleteRemoteWorkout(uid: string, workoutId: string): Promise<void> {
@@ -85,11 +120,7 @@ export async function deleteRemoteWorkout(uid: string, workoutId: string): Promi
 }
 
 export async function syncCheckIn(uid: string, checkIn: WeeklyCheckIn): Promise<void> {
-  const { db } = getFirebaseServices();
-  if (!db) return;
-  await setDoc(doc(db, 'users', uid, 'checkIns', checkIn.date), stripUndefined(checkIn), {
-    merge: true,
-  });
+  await saveRecord([uid, 'checkIns', checkIn.date], checkIn);
 }
 
 export async function deleteRemoteCheckIn(uid: string, dateKey: string): Promise<void> {
@@ -99,11 +130,7 @@ export async function deleteRemoteCheckIn(uid: string, dateKey: string): Promise
 }
 
 export async function syncCustomFood(uid: string, food: FoodItem): Promise<void> {
-  const { db } = getFirebaseServices();
-  if (!db) return;
-  await setDoc(doc(db, 'users', uid, 'customFoods', food.id), stripUndefined(food), {
-    merge: true,
-  });
+  await saveRecord([uid, 'customFoods', food.id], food);
 }
 
 export async function deleteRemoteCustomFood(uid: string, foodId: string): Promise<void> {
@@ -113,11 +140,7 @@ export async function deleteRemoteCustomFood(uid: string, foodId: string): Promi
 }
 
 export async function syncCustomRecipe(uid: string, recipe: CustomRecipe): Promise<void> {
-  const { db } = getFirebaseServices();
-  if (!db) return;
-  await setDoc(doc(db, 'users', uid, 'customRecipes', recipe.id), stripUndefined(recipe), {
-    merge: true,
-  });
+  await saveRecord([uid, 'customRecipes', recipe.id], recipe);
 }
 
 export async function deleteRemoteCustomRecipe(uid: string, recipeId: string): Promise<void> {
@@ -127,11 +150,7 @@ export async function deleteRemoteCustomRecipe(uid: string, recipeId: string): P
 }
 
 export async function syncCustomExercise(uid: string, exercise: ExerciseDefinition): Promise<void> {
-  const { db } = getFirebaseServices();
-  if (!db) return;
-  await setDoc(doc(db, 'users', uid, 'customExercises', exercise.id), stripUndefined(exercise), {
-    merge: true,
-  });
+  await saveRecord([uid, 'customExercises', exercise.id], exercise);
 }
 
 export async function deleteRemoteCustomExercise(uid: string, exerciseId: string): Promise<void> {

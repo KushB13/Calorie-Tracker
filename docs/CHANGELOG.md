@@ -22,8 +22,12 @@ _Nothing yet._
 ## 2026-12-25
 
 ### Security ([#102](https://github.com/KushB13/Calorie-Tracker/pull/102))
-- **The AI keys are no longer in the public site** ([#79](https://github.com/KushB13/Calorie-Tracker/issues/79), [`LL-049`](LESSONS-LEARNED.md)). AI questions go through our own server function, `api/ai.ts`, which holds the keys and only answers people who are signed in. Chat, food and insights keep separate keys, now named `GEMINI_*` with no `VITE_`.
+- **The AI keys are no longer in the public site** ([#79](https://github.com/KushB13/Calorie-Tracker/issues/79), [`LL-050`](LESSONS-LEARNED.md)). AI questions go through our own server function, `api/ai.ts`, which holds the keys and only answers people who are signed in. Chat, food and insights keep separate keys, now named `GEMINI_*` with no `VITE_`.
 - The build stops if a Gemini key would end up in the site.
+
+### Fixed ([#101](https://github.com/KushB13/Calorie-Tracker/pull/101))
+- **What you clear stays cleared** ([#100](https://github.com/KushB13/Calorie-Tracker/issues/100)): a day's calorie estimate you removed could come back after a reload or on another device. So could a cycle phase, a weigh-in's body fat, notes or measurements, and details you took out of your own foods and exercises ([`LL-049`](LESSONS-LEARNED.md)).
+- Logging your weight through Coach no longer hides that day's photo and notes until the app reloads.
 
 ### Added ([#99](https://github.com/KushB13/Calorie-Tracker/pull/99))
 - **Undo for what you delete** ([#78](https://github.com/KushB13/Calorie-Tracker/issues/78)): food, quick adds, a day estimate, cardio, exercises in a workout, and your own foods, recipes and exercises. Undo puts it back where it was and keeps anything you logged since. It stays for 8 seconds and works with a keyboard.

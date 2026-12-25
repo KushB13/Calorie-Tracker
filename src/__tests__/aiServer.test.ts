@@ -51,7 +51,7 @@ describe('the AI server (#79)', () => {
 
   beforeEach(async () => {
     vi.resetModules();
-    for (const name of ['GEMINI_API_KEY', ...Object.keys(KEYS), 'FIREBASE_PROJECT_ID']) {
+    for (const name of ['GEMINI_API_KEY', 'GEMINI_COACH_API_KEY', ...Object.keys(KEYS), 'FIREBASE_PROJECT_ID']) {
       vi.stubEnv(name, (KEYS as Record<string, string>)[name] ?? '');
       vi.stubEnv(`VITE_${name}`, '');
     }
@@ -142,6 +142,19 @@ describe('the AI server (#79)', () => {
     vi.stubEnv('GEMINI_CHAT_API_KEY', '"AQ.quoted-key"');
     await ask();
     expect((sent()[1].headers as Record<string, string>)['x-goog-api-key']).toBe('AQ.quoted-key');
+  });
+
+  it('still accepts the old names, until they are deleted', async () => {
+    vi.stubEnv('GEMINI_CHAT_API_KEY', '');
+    const keyUsed = async () => {
+      google.mockClear();
+      await ask();
+      return (sent()[1].headers as Record<string, string>)['x-goog-api-key'];
+    };
+    for (const name of ['VITE_GEMINI_API_KEY', 'VITE_GEMINI_COACH_API_KEY', 'VITE_GEMINI_CHAT_API_KEY']) {
+      vi.stubEnv(name, `key-from-${name}`);
+      expect(await keyUsed()).toBe(`key-from-${name}`);
+    }
   });
 
   it("passes on Google's errors without ever repeating the key", async () => {

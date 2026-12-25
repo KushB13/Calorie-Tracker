@@ -1485,9 +1485,10 @@ export function executeCoachActions(
         if (typeof act.armsCm === 'number') nextMeasurements.armsCm = act.armsCm;
         if (typeof act.thighsCm === 'number') nextMeasurements.thighsCm = act.thighsCm;
         const draft: BiometricEntry = {
+          ...existing,
           date: dateKey,
           scaleWeightKg: kg,
-          bodyFatPct: typeof act.bodyFatPct === 'number' ? act.bodyFatPct : existing?.bodyFatPct,
+          ...(typeof act.bodyFatPct === 'number' ? { bodyFatPct: act.bodyFatPct } : {}),
           measurements: nextMeasurements,
           updatedAt: Date.now(),
         };

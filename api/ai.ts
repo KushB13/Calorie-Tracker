@@ -6,7 +6,7 @@
 type Channel = 'chat' | 'nutrition' | 'intelligence';
 
 const KEY_NAMES: Record<Channel, string[]> = {
-  chat: ['GEMINI_CHAT_API_KEY', 'GEMINI_API_KEY'],
+  chat: ['GEMINI_CHAT_API_KEY', 'GEMINI_COACH_API_KEY', 'GEMINI_API_KEY'],
   nutrition: ['GEMINI_NUTRITION_API_KEY', 'GEMINI_API_KEY'],
   intelligence: ['GEMINI_INTELLIGENCE_API_KEY', 'GEMINI_API_KEY'],
 };

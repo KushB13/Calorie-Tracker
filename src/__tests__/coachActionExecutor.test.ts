@@ -76,6 +76,14 @@ describe('Universal CoachActionExecutor — Full Read/Write Control & 1-Tap Undo
     expect(reverted.userDoc?.macroTargets.calories).not.toBe(2350);
   });
 
+  it("keeps the day's photo, notes and body fat when Coach logs a weight (LL-049)", () => {
+    const day = '2026-12-07';
+    const before = { date: day, measurements: { waistCm: 85 }, progressPhotoRef: 'photo', notes: 'n', bodyFatPct: 20 };
+    useAppStore.setState({ biometrics: { [day]: { ...before, updatedAt: 1 } } });
+    executeCoachActions([{ type: 'log_weight_kg', value: 80 }]);
+    expect(useAppStore.getState().biometrics[day]).toMatchObject({ ...before, scaleWeightKg: 80 });
+  });
+
   it('starts workouts, swaps/adds exercises, logs & bulk-updates sets, finishes workout, and edits split days', () => {
     const startRes = executeCoachActions([
       { type: 'add_exercise_to_split_day', dayMatch: '#1', exerciseName: 'Lateral Raise' },
