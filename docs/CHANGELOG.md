@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## 2026-12-25
 
-### Added
+### Added ([#99](https://github.com/KushB13/Calorie-Tracker/pull/99))
 - **Undo for what you delete** ([#78](https://github.com/KushB13/Calorie-Tracker/issues/78)): food, quick adds, a day estimate, cardio, exercises in a workout, and your own foods, recipes and exercises. Undo puts it back where it was and keeps anything you logged since. It stays for 8 seconds and works with a keyboard.
 - A weekly check-in answer can be undone, with the targets from before.
 - Delete several foods at once from Select, and remove the last set of an exercise.
