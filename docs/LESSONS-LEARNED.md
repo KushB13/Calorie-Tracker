@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-049](#ll-049-a-cleared-value-comes-back-after-a-reload) | A cleared value comes back after a reload | Sync |
 | [LL-048](#ll-048-the-rest-timer-falls-behind-when-the-app-is-in-the-background) | The rest timer falls behind when the app is in the background | Fitness |
 | [LL-047](#ll-047-a-workout-in-progress-is-lost-when-the-page-reloads) | A workout in progress is lost when the page reloads | Fitness |
 | [LL-046](#ll-046-google-sign-in-silently-loops-back-to-the-sign-in-screen) | Google sign-in silently loops back to the sign-in screen | Auth / Deploy |
@@ -91,6 +92,26 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-049: A cleared value comes back after a reload
+
+- **Seen:** 2026-12-25 · Found by reading the code, then reproduced in a test
+- **Area:** Sync (`src/services/firestoreSync.ts`)
+- **Symptoms:** a day's calorie estimate was cleared, then came back after a reload or a change from
+  another device. The same happened to a cycle phase, a weigh-in's body fat, notes and measurements, the brand and barcode
+  of your own foods, exercise cues, and nutrients of a deleted food.
+- **Root cause:** same family as LL-041. Records were saved with `merge: true` after `undefined` keys were
+  dropped. A merge keeps every key it isn't given, at every level, so the old value stayed on the server and
+  the `onSnapshot` listener put it back on screen.
+- **Fix:** all seven record types save through `saveRecord`. It names each part in `mergeFields`, so maps are
+  replaced whole, and sends `deleteField()` for a key set to `undefined`. A key that isn't in the record at
+  all is left alone. The whole document is not replaced, because a save can leave keys out: Coach's weigh-in
+  left out the day's photo and notes, and replacing would have deleted them. Weigh-ins now start from the
+  saved entry too.
+- **How to spot it:** a value is gone on screen but still in the record in Firestore.
+- **Prevention:** to clear a value, set its key to `undefined`. Don't leave the key out, and never save with
+  `merge: true`. `clearedFieldsSync.test.ts` runs the real Firestore SDK offline and checks what each save
+  leaves behind.
 
 ## LL-048: The rest timer falls behind when the app is in the background
 
@@ -181,8 +202,8 @@ Copy this block, use the next free number, and put the newest entry first.
 - **Fix:** `syncUserDocument` names each part in `mergeFields`, so every part it sends is replaced whole.
   Parts it doesn't send are still left alone.
 - **How to spot it:** a value is gone on screen but still in `users/{uid}` in Firestore.
-- **Prevention:** `profileSave.test.ts` checks how the profile is saved. Daily logs and other records still
-  use `merge: true`, so set a value to empty there instead of deleting its key.
+- **Prevention:** `profileSave.test.ts` checks how the profile is saved. Daily logs and
+  other records had the same problem until LL-049.
 
 ## LL-040: Suggested answers in setup never update
 

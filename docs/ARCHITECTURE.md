@@ -117,6 +117,7 @@ Calorie-Tracker/
    - **Workout in progress:** kept on the device in `localStorage`, one key for each account (`src/lib/activeWorkoutStorage.ts`). The store saves it on every change and brings it back when that account signs in. It reaches Firestore on Finish.
    - **Rest timer:** the store keeps the time rest ends, and time left is read from the clock. `useRestTimer` and `useWorkoutSession` (`src/components/layout/useWorkoutSession.ts`) run it, keep the screen on during a workout and get the sound ready. `src/lib/restAlert.ts` makes the sound and vibration. Its on/off switch is kept on the device.
 3. **Anti-Loop Snapshot Hydration:** `firestoreSync.ts` attaches a client-generated mutation ID (`createMutationId()`, bounded to 300 entries). Incoming `onSnapshot` listeners check `isLocalMutationEcho(mutationId)` so local writes do not trigger redundant re-hydration loops.
+   - **Clearing a value:** set its key to `undefined`. Records under `users/{uid}` are saved by `saveRecord`, which replaces each named part whole and removes keys set to `undefined`. Keys left out are not touched (`LL-049`).
 4. **Canonical Units & Local Dates:**
    - All stored weights (`kg`), heights (`cm`), and fluids (`ml`) are metric; `src/utils/units.ts` converts at UI boundaries.
    - All daily log, biometric, and check-in keys use local `YYYY-MM-DD` strings from `src/utils/date.ts` — never UTC `.toISOString().slice(0, 10)`.

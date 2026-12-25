@@ -116,11 +116,11 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
           : existing?.bodyFatPct;
 
     const draft = {
+      ...existing,
       date: selectedDate,
       scaleWeightKg,
       bodyFatPct: nextBodyFatPct,
       measurements,
-      progressPhotoRef: existing?.progressPhotoRef,
       notes: notes.trim() || undefined,
       updatedAt: Date.now(),
     };

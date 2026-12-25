@@ -199,9 +199,9 @@ export function useCoachConversation() {
             if (typeof result.logActions.weighInKg === 'number') {
               const existing = biometrics[selectedDate];
               const draft = {
+                ...existing,
                 date: selectedDate,
                 scaleWeightKg: result.logActions.weighInKg,
-                bodyFatPct: existing?.bodyFatPct,
                 measurements: existing?.measurements || {},
                 updatedAt: Date.now(),
               };
