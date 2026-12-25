@@ -93,7 +93,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-047: A workout in progress is lost when the page reloads
 
-- **Seen:** 2026-12-25 · Issue [#76](https://github.com/KushB13/Calorie-Tracker/issues/76)
+- **Seen:** 2026-12-25 · Issue [#76](https://github.com/KushB13/Calorie-Tracker/issues/76) · Fixed in PR [#97](https://github.com/KushB13/Calorie-Tracker/pull/97)
 - **Area:** Fitness (`src/store/useAppStore.ts`, `src/components/fitness/ActiveWorkoutLogger.tsx`)
 - **Symptoms:** every set was gone after the phone reloaded the app in the background. One tap on Finish also saved a workout with nothing in it.
 - **Root cause:** `activeWorkout` lived only in the store's memory. Nothing was saved until Finish.
