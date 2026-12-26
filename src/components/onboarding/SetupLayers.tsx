@@ -38,8 +38,8 @@ export const SetupLayers: React.FC<{ stage: OnboardingStage }> = ({ stage }) => 
               aria-hidden="true"
               viewBox={`0 0 ${STRATA_WIDTH} ${82 * (i + 1)}`}
               preserveAspectRatio="none"
-              className={`absolute inset-x-0 top-[-12px] w-full h-[calc(100%+12px)] ${reached ? 'mf-layer-pour' : ''}`}
-              style={{ '--stagger': `${i * 90}ms` } as React.CSSProperties}
+              className={`absolute inset-x-0 top-[-12px] w-full h-[calc(100%+12px)] ${reached ? 'mf-pour' : ''}`}
+              style={{ '--from': '-94px', '--stagger': `${i * 90}ms` } as React.CSSProperties}
             >
               <path
                 d={shifted(1.1 + i * 1.6, 12, 1.3, 82 * (i + 1) + 20)}
@@ -90,11 +90,11 @@ export const SetupProgress: React.FC<{ done: Record<OnboardingStage, number> }> 
         {layers.map(({ id, channel, i, y }) => (
           <path
             key={id}
+            className="mf-settle"
             d={shifted(0.6 + i * 1.3, 0, 0.55, PROGRESS_HEIGHT)}
             fill={`var(--color-${channel})`}
             style={{
               transform: `translateY(${y}px)`,
-              transition: 'transform var(--dur-data) var(--ease-data-flow)',
             }}
           />
         ))}

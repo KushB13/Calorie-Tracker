@@ -185,7 +185,7 @@ Parts of this section describe where the app is going. The issue beside a rule m
 1. **Motion answers or explains.** It answers what someone did, or shows what changed and where it went. It never decorates.
 2. **The first tenth of a second counts most.** Something moves under the finger at once, before anything loads or saves.
 3. **One main movement at a time.** Everything else is quieter or waits.
-4. **Never in the way.** No movement blocks a tap. A new tap takes over from where things are ([#80](https://github.com/KushB13/Calorie-Tracker/issues/80)).
+4. **Never in the way.** No movement blocks a tap. A new tap takes over from where things are.
 5. **Weight follows importance.** A tap is tiny, logging is clear, a record is rare. If everything celebrates, nothing does.
 6. **Things come from somewhere.** A detail opens out of what was tapped and goes back into it.
 
@@ -202,15 +202,17 @@ A daily action is finished in under a second. A rare moment is finished in under
 
 ### The five moves
 
-Every movement is one of these. They become shared pieces in [#80](https://github.com/KushB13/Calorie-Tracker/issues/80). Don't write a new one for a single screen.
+Every movement is one of these. They are shared pieces. Don't write a new one for a single screen.
 
-| Move | What it looks like | What it means |
-|---|---|---|
-| **Pour** | A layer comes in from above and spreads to both edges | Something was added |
-| **Settle** | Layers around it shift, sink slightly and come to rest | The rest made room |
-| **Split** | A layer parts along its crest and the rows inside appear | There is more inside |
-| **Solidify** | A dotted or pale shape fills from the bottom and turns solid | Done, or accepted |
-| **Open** | The thing you tapped grows into the next screen | You are going into this |
+| Move | What it looks like | What it means | In code |
+|---|---|---|---|
+| **Pour** | A layer comes in from above and spreads to both edges | Something was added | `mf-pour`. `mf-rise` when a whole stack comes up from the ground |
+| **Settle** | Layers around it shift, sink slightly and come to rest | The rest made room | `mf-settle` for what is already there, `mf-settle-in` for something new |
+| **Split** | A layer parts along its crest and the rows inside appear | There is more inside | `mf-split`, shut with `mf-split-shut`. Lists use `useFoldingList` |
+| **Solidify** | A dotted or pale shape fills from the bottom and turns solid | Done, or accepted | `mf-solidify` |
+| **Open** | The thing you tapped grows into the next screen | You are going into this | `OpenFrom` |
+
+A number that changes counts there with `useAnimatedNumber`. If it changes again halfway, it carries on from what it shows. The sheet, the tab fade and the press have their own movement, described below.
 
 Deleting is Pour backwards: the layer thins out and the gap closes. Undo pours it back. In a list, the row folds shut and opens again.
 
@@ -227,6 +229,7 @@ Deleting is Pour backwards: the layer thins out and the gap closes. Undo pours i
 | A record | One gold vein runs through the layer | [#82](https://github.com/KushB13/Calorie-Tracker/issues/82) |
 | Finishing a workout | The session builds up layer by layer, then the numbers | [#82](https://github.com/KushB13/Calorie-Tracker/issues/82) |
 | Opening a meal, exercise or trend | It opens out of its own layer, and closes back into it | [#83](https://github.com/KushB13/Calorie-Tracker/issues/83) |
+| Changing exercise in a workout | The exercise opens out of its tile | Built |
 | Changing day | The stream moves and the layers change into the new day's | [#83](https://github.com/KushB13/Calorie-Tracker/issues/83) |
 | Changing tab | Fades up. Tabs never slide sideways | Built |
 | Sheets | Follow the finger exactly and leave from where they are let go | Built |
@@ -245,12 +248,12 @@ Only these get a big moment: the first food ever, a finished setup, a finished w
 
 ### Touch and sound
 
-The end of rest is built. The rest comes in [#80](https://github.com/KushB13/Calorie-Tracker/issues/80).
+`src/lib/feel.ts` does both. Nothing else calls the phone directly.
 
-- **A light vibration** goes with a finished set, a step on a ruler or wheel, and something you delete. A stronger one goes with the end of rest and a record.
+- **A light vibration** goes with a finished set and something you delete, and later with a step on a ruler or wheel ([#85](https://github.com/KushB13/Calorie-Tracker/issues/85)). A stronger one goes with the end of rest, and later with a record ([#82](https://github.com/KushB13/Calorie-Tracker/issues/82)).
 - **Sound** is only for the end of rest: short, low and soft, like stone on stone.
 - iPhone browsers don't vibrate, so nothing may depend on it. There is always something to see as well.
-- One switch in Profile, Rest alerts, turns both off.
+- One switch in Profile, Sounds and vibration, turns both off on that device.
 
 ### Building it
 

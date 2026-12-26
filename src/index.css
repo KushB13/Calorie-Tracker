@@ -224,15 +224,6 @@
   }
 }
 
-@keyframes navPop {
-  from {
-    transform: translateY(3px) scale(0.86);
-  }
-  to {
-    transform: none;
-  }
-}
-
 @keyframes backdropFadeIn {
   from {
     opacity: 0;
@@ -250,109 +241,6 @@
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes cardReveal {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes bubblePop {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes checkInHalo {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ink) 28%, transparent);
-  }
-  70%,
-  100% {
-    box-shadow: 0 0 0 15px transparent;
-  }
-}
-
-@keyframes drillInPush {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes rirPop {
-  from {
-    transform: scale(0.85);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-
-/* The day's layers rising into place */
-@keyframes strataRise {
-  from {
-    transform: translateY(100%);
-  }
-}
-
-/* One layer pouring in: it starts tucked under the layer below and rises to its place */
-@keyframes layerPour {
-  from {
-    transform: translateY(var(--from, 100%));
-  }
-}
-
-/* Rest running out, and the bar turning solid when it is over */
-@keyframes restDrain {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
-@keyframes restSolidify {
-  from {
-    transform: translateY(100%);
-  }
-}
-
-/* A row folding shut when it is deleted, and opening again on Undo */
-@keyframes foldShut {
-  to {
-    grid-template-rows: 0fr;
-    opacity: 0;
-  }
-}
-@keyframes foldOpen {
-  from {
-    grid-template-rows: 0fr;
-    opacity: 0;
-  }
-}
-
-/* A dotted suggestion settling on top of the day */
-@keyframes ghostSettle {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
   }
 }
 
@@ -385,36 +273,12 @@
   animation: backdropFadeOut var(--dur-sheet-exit) var(--ease-exit) forwards;
 }
 
-.mf-nav-pop {
-  animation: navPop 320ms var(--ease-spring-subtle) backwards;
-}
-
 .mf-backdrop-in {
   animation: backdropFadeIn var(--dur-ui) var(--ease-out-snappy) both;
 }
 
 .mf-screen-enter {
   animation: screenFadeSlide 280ms var(--ease-out-snappy) backwards;
-}
-
-.mf-drill-enter {
-  animation: drillInPush 240ms var(--ease-out-snappy) backwards;
-}
-
-.mf-rir-pop {
-  animation: rirPop 160ms var(--ease-spring-subtle) both;
-}
-
-.mf-card-enter {
-  animation: cardReveal 0.28s var(--ease-out-snappy) var(--stagger, 0ms) backwards;
-}
-
-.mf-bubble-in {
-  animation: bubblePop 0.22s var(--ease-out-snappy) backwards;
-}
-
-.mf-checkin-pulse {
-  animation: checkInHalo 3.2s ease-in-out infinite;
 }
 
 .mf-press {
@@ -426,75 +290,142 @@
   filter: brightness(1.12);
 }
 
-.mf-strata-rise {
-  animation: strataRise var(--dur-data) var(--ease-data-flow) backwards;
+.mf-layer-stack {
+  animation: layerStack 1.1s var(--ease-sheet) var(--stagger, 0ms) infinite;
 }
 
-.mf-layer-pour {
-  animation: layerPour var(--dur-data) var(--ease-data-flow) var(--stagger, 0ms) backwards;
+/* ----------------------------------------------------------------------------
+   The five moves (docs/design.md section 8). Every screen uses these.
+   Open is measured from what was tapped, so it lives in src/lib/motion.ts.
+   ---------------------------------------------------------------------------- */
+
+/* Pour: a layer comes in from above and spreads to both edges. `mf-rise` is the same move for a
+   whole stack that comes up from the ground. `--from` sets where it starts. */
+@keyframes pour {
+  from {
+    transform: translateY(var(--from, -100%)) scaleX(var(--spread, 0.7));
+  }
+}
+.mf-pour,
+.mf-rise {
+  animation: pour var(--dur-data) var(--ease-data-flow) var(--stagger, 0ms) backwards;
+}
+.mf-rise {
+  --from: 100%;
+  --spread: 1;
 }
 
+/* Settle: what is already there slides to its new place, from wherever it is right now.
+   `mf-settle-in` is for something new that sinks the last bit and comes to rest. */
+.mf-settle {
+  transition: transform var(--dur-data) var(--ease-data-flow);
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--drop, 10px)));
+  }
+}
+.mf-settle-in {
+  animation: settle var(--dur-ui) var(--ease-out-snappy) var(--stagger, 0ms) backwards;
+}
+
+/* Split: a layer parts and what is inside appears. The element has one child. A transition, so
+   closing and opening can take over from each other halfway. */
+.mf-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--dur-ui) var(--ease-out-snappy),
+    opacity var(--dur-ui) var(--ease-out-snappy);
+}
+.mf-split > * {
+  min-height: 0;
+}
+.mf-split-shut > *,
+.mf-split-new > * {
+  overflow: hidden;
+}
+.mf-split-shut {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+@starting-style {
+  .mf-split-new {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+/* Solidify: a pale shape fills from the bottom and turns solid. Its parent hides the overflow. */
+@keyframes solidify {
+  from {
+    transform: translateY(100%);
+  }
+}
+.mf-solidify {
+  animation: solidify var(--dur-sheet) var(--ease-data-flow) backwards;
+}
+
+/* Time and waiting: these run on their own and answer no tap */
+@keyframes restDrain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
 .mf-rest-drain {
   animation: restDrain linear;
 }
 
-.mf-rest-over {
-  animation: restSolidify var(--dur-sheet) var(--ease-data-flow) backwards;
+@keyframes checkInHalo {
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
 }
-
-.mf-fold-out,
-.mf-fold-in {
-  display: grid;
-  grid-template-rows: 1fr;
+.mf-checkin-pulse {
+  isolation: isolate;
 }
-.mf-fold-out > *,
-.mf-fold-in > * {
-  min-height: 0;
-  overflow: hidden;
-}
-.mf-fold-out {
-  pointer-events: none;
-  animation: foldShut var(--dur-ui) var(--ease-out-snappy) forwards;
-}
-.mf-fold-in {
-  animation: foldOpen var(--dur-ui) var(--ease-out-snappy) backwards;
-}
-
-.mf-ghost-in {
-  animation: ghostSettle 420ms var(--ease-out-snappy) var(--stagger, 0ms) backwards;
-}
-
-.mf-layer-stack {
-  animation: layerStack 1.1s var(--ease-sheet) var(--stagger, 0ms) infinite;
+.mf-checkin-pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--color-ink);
+  opacity: 0.28;
+  animation: checkInHalo 3.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-up,
   .mf-sheet-exit,
   .mf-backdrop-out,
-  .mf-nav-pop,
   .animate-pulse,
   .animate-spin,
   .animate-bounce,
   .animate-ping,
   .mf-backdrop-in,
   .mf-screen-enter,
-  .mf-drill-enter,
-  .mf-rir-pop,
-  .mf-card-enter,
-  .mf-bubble-in,
-  .mf-checkin-pulse,
-  .mf-strata-rise,
-  .mf-layer-pour,
+  .mf-checkin-pulse::after,
+  .mf-pour,
+  .mf-rise,
+  .mf-settle-in,
+  .mf-solidify,
   .mf-rest-drain,
-  .mf-rest-over,
-  .mf-fold-out,
-  .mf-fold-in,
-  .mf-ghost-in,
   .mf-layer-stack {
     animation: none !important;
   }
-  .mf-fold-out {
+  .mf-settle,
+  .mf-split {
+    transition: none !important;
+  }
+  .mf-split-shut {
     display: none;
   }
   .mf-press:active,

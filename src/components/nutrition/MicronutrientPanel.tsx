@@ -148,7 +148,8 @@ export const MicronutrientPanel: React.FC = () => {
                           />
                         </button>
                         {isExpanded && (
-                          <div className="pb-4 pt-1 space-y-2.5 text-[14px] leading-snug mf-card-enter">
+                          <div className="mf-split mf-split-new">
+                          <div className="pb-4 pt-1 space-y-2.5 text-[14px] leading-snug">
                             <p className="text-ink-soft">
                               {row.definition.description}
                               {row.upperLimit
@@ -168,6 +169,7 @@ export const MicronutrientPanel: React.FC = () => {
                                 </div>
                               ))
                             )}
+                          </div>
                           </div>
                         )}
                       </div>

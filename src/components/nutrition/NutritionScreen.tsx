@@ -9,7 +9,7 @@ import { Seam } from '@/components/strata/Seam';
 import { useAppStore } from '@/store/useAppStore';
 import { useToastStore } from '@/store/useToastStore';
 import { MEAL_LABELS, splitIntoChannels, type StrataChannel } from '@/lib/strataEngine';
-import { deleteMeals, deleteQuickAdd, offerUndo } from '@/lib/undo';
+import { deleteMeals, deleteQuickAdd, offerUndoDelete } from '@/lib/undo';
 import { foldClass, useFoldingList } from '@/components/ui/useFoldingList';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { MicronutrientPanel } from '@/components/nutrition/MicronutrientPanel';
@@ -264,7 +264,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
       ) : (
         <>
           {selecting && (
-            <div className="sticky top-0 z-20 bg-ink text-on-ink px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 mf-card-enter">
+            <div className="sticky top-0 z-20 bg-ink text-on-ink px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 mf-settle-in">
               <span className="text-[15px] font-bold nums mr-auto">
                 {selectedMealIds.length === 0 ? 'Tap foods to select' : `${selectedMealIds.length} selected`}
               </span>
@@ -322,7 +322,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
                   onClick={() => {
                     const before = todayLog.dayQuickEstimateKcal;
                     setDayQuickEstimate(selectedDate, undefined);
-                    offerUndo('Day estimate cleared', () =>
+                    offerUndoDelete('Day estimate cleared', () =>
                       setDayQuickEstimate(selectedDate, before)
                     );
                   }}

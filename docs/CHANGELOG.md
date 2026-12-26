@@ -21,6 +21,13 @@ _Nothing yet._
 
 ## 2026-12-25
 
+### Changed ([#103](https://github.com/KushB13/Calorie-Tracker/pull/103))
+- **One set of movements everywhere** ([#80](https://github.com/KushB13/Calorie-Tracker/issues/80)): pour, settle, split, solidify and open replace the separate animations screens had. The next tap takes over halfway, and reduced motion shows everything at once.
+- An exercise in a workout opens out of the tile you tap.
+- Finishing a set or deleting something gives a light vibration, on phones that have one.
+- "Rest alerts" in Profile is now **Sounds and vibration**, and covers both. What you chose before is kept.
+- The food layer keeps the same room as its amount changes, so buttons below it stay still.
+
 ### Security ([#102](https://github.com/KushB13/Calorie-Tracker/pull/102))
 - **The AI keys are no longer in the public site** ([#79](https://github.com/KushB13/Calorie-Tracker/issues/79), [`LL-050`](LESSONS-LEARNED.md)). AI questions go through our own server function, `api/ai.ts`, which holds the keys and only answers people who are signed in. Chat, food and insights keep separate keys, now named `GEMINI_*` with no `VITE_`.
 - The build stops if a Gemini key would end up in the site.

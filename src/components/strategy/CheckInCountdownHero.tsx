@@ -62,13 +62,12 @@ export const CheckInCountdownHero: React.FC<CheckInCountdownHeroProps> = ({
     <div className="relative h-[262px] overflow-hidden">
       <div
         aria-hidden="true"
-        className="absolute right-6 rounded-full bg-ink/90"
+        className="mf-settle absolute right-6 rounded-full bg-ink/90"
         style={{
           width: SUN,
           height: SUN,
           bottom: 0,
           transform: `translateY(${(118 - height * 1.1).toFixed(0)}px)`,
-          transition: 'transform var(--dur-data) var(--ease-data-flow)',
         }}
       />
       <Hills />

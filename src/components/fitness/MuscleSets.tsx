@@ -42,11 +42,8 @@ export const MuscleSets: React.FC<{
                       style={{ left: `${(m.mev / scale) * 100}%`, width: `${((m.mrv - m.mev) / scale) * 100}%` }}
                     />
                     <div
-                      className="absolute inset-y-0 left-0 rounded-full bg-strength"
-                      style={{
-                        width: `${(m.completedSets / scale) * 100}%`,
-                        transition: 'width var(--dur-data) var(--ease-data-flow)',
-                      }}
+                      className="mf-settle absolute inset-0 rounded-full bg-strength"
+                      style={{ transform: `translateX(${(m.completedSets / scale) * 100 - 100}%)` }}
                     />
                   </div>
                   <div className="mt-1.5 text-[14px] text-ink-dim nums">

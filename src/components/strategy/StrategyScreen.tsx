@@ -217,7 +217,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
         />
 
         {userDoc.programMode !== 'coached' && (
-          <div className="mt-5 mf-card-enter">
+          <div className="mt-5 mf-settle-in">
             <div className="grid grid-cols-4 gap-2" role="group" aria-label="Target to change">
               {(Object.keys(tuneMeta) as TuneChannel[]).map((id) => {
                 const selected = activeChannel === id;

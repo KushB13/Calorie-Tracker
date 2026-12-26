@@ -84,11 +84,7 @@ export const FoldRow: React.FC<{
       </button>
       <div
         id={id}
-        className="grid"
-        style={{
-          gridTemplateRows: open ? '1fr' : '0fr',
-          transition: 'grid-template-rows var(--dur-ui) var(--ease-out-snappy)',
-        }}
+        className={`mf-split ${open ? '' : 'mf-split-shut'}`}
       >
         <div className="overflow-hidden" inert={!open}>
           <div className="pt-1 pb-5">{children}</div>

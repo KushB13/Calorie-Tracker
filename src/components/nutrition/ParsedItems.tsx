@@ -82,7 +82,7 @@ export const ParsedItems: React.FC<{
           </div>
 
           {isEditing && (
-            <div className="mt-3 space-y-3 mf-card-enter">
+            <div className="mt-3 space-y-3 mf-settle-in">
               <input
                 type="text"
                 aria-label={nameLabel}

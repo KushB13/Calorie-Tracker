@@ -344,7 +344,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
       <div role="status" className="mf-mobile-shell flex flex-col justify-end bg-canvas text-ink">
         <p className="px-5 pb-8 mf-hero text-[clamp(48px,16.5vw,72px)]">Obsidian</p>
         <div aria-hidden="true" className="h-[46dvh] animate-pulse">
-          <Seam channels={BRAND_LAYERS} seed={0.9} className="mf-strata-rise" />
+          <Seam channels={BRAND_LAYERS} seed={0.9} className="mf-rise" />
         </div>
         <span className="sr-only">Loading your data</span>
       </div>
@@ -362,7 +362,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
           </p>
         </div>
         <div aria-hidden="true" className="h-[24dvh] min-h-[120px] overflow-hidden">
-          <Seam channels={BRAND_LAYERS} seed={0.9} className="mf-strata-rise" />
+          <Seam channels={BRAND_LAYERS} seed={0.9} className="mf-rise" />
         </div>
 
         <main className="relative flex-1 bg-surface-1 px-5 pt-6 pb-10 space-y-6">

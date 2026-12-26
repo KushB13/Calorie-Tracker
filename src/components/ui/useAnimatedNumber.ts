@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { MOTION_MS, countAt } from '@/lib/motion';
 import { prefersReducedMotion } from '@/utils/a11y';
-
-/** Matches --dur-data in tokens.css */
-const DATA_MS = 700;
 
 /** Counts from the last value to the new one, so a change can be seen and not just read. */
 export function useAnimatedNumber(value: number): number {
@@ -22,9 +20,8 @@ export function useAnimatedNumber(value: number): number {
     }
     const start = performance.now();
     let raf = window.requestAnimationFrame(function step(now) {
-      const p = Math.min(1, Math.max(0, now - start) / DATA_MS);
-      set(p === 1 ? value : Math.round(from + (value - from) * (1 - (1 - p) ** 4)));
-      if (p < 1) raf = window.requestAnimationFrame(step);
+      set(countAt(from, value, now - start));
+      if (now - start < MOTION_MS.data) raf = window.requestAnimationFrame(step);
     });
     return () => window.cancelAnimationFrame(raf);
   }, [value]);

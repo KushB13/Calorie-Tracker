@@ -48,11 +48,10 @@ export const LevelBar: React.FC<{ pct: number; color: string; label?: string; cl
       className={`${className} w-full rounded-full bg-ink/12 overflow-hidden`}
     >
       <div
-        className="h-full rounded-full"
+        className="mf-settle h-full rounded-full"
         style={{
-          width: `${value}%`,
+          transform: `translateX(${value - 100}%)`,
           backgroundColor: color.startsWith('var(') ? color : `var(--color-${color})`,
-          transition: 'width var(--dur-data) var(--ease-data-flow)',
         }}
       />
     </div>
