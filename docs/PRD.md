@@ -67,7 +67,7 @@
   - *Done when:* Check-in snapshots persist to `users/{uid}/checkIns/{YYYY-MM-DD}` and update `activePlan` / `macroTargets`.
 
 ### E. Train: Strength & Cardio
-- **US-E1 (Gym Profiles & Split Planning):** As a user, I can manage multiple Gym Profiles (equipment sets) that filter the 120+ exercise library, inspect Target Muscles and multi-week RIR progression, and generate or customize splits (including custom exercises).
+- **US-E1 (Gym Profiles & Split Planning):** As a user, I can manage multiple Gym Profiles (equipment sets) that filter the exercises, search 650 of them by name, muscle or gear, add any of them to a day or a workout, inspect Target Muscles and multi-week RIR progression, and generate or customize splits (including custom exercises).
   - *Done when:* Equipment filtering, exercise swaps, custom exercise lookup, and weekly MEV/MAV/MRV volume landmarks match logged/planned sets.
   - *Planned:* create and edit gyms and routines by hand ([#90](https://github.com/KushB13/Calorie-Tracker/issues/90)). Today gyms can only be picked.
 - **US-E1a (Training That Fits Me):** As a user, I get a training week built from where I train, what I have there, my sport, position, season, practice and game days, days a week, time, experience, focus, effort and sore joints. I can see why, change any answer, preview the new week, and undo it.

@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { AuthGate } from '@/components/AuthGate';
 import { AppShell } from '@/components/layout/AppShell';
 import { scrollToTop, useScreenScroll } from '@/components/layout/useScreenScroll';
+import type { FitnessScreenProps } from '@/components/fitness/FitnessScreen';
 import { QuickActionDock, type QuickActionType } from '@/components/layout/QuickActionDock';
 import type { LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
 import type { AnalyticsSubScreen } from '@/lib/analyticsEngine';
@@ -74,7 +75,7 @@ export const App: React.FC = () => {
     photoMode: 'meal_photo' | 'nutrition_label';
   }>({ open: false, tab: 'search', photoMode: 'meal_photo' });
   const loggerOpenedWith = useRef(new Set<string>());
-  const [fitnessTrigger, setFitnessTrigger] = useState<'start_coach' | 'solo' | 'cardio' | null>(
+  const [fitnessTrigger, setFitnessTrigger] = useState<FitnessScreenProps['externalTrigger']>(
     null
   );
   const [rerunningOnboarding, setRerunningOnboarding] = useState(false);
@@ -149,6 +150,11 @@ export const App: React.FC = () => {
     }
     if (action === 'log_cardio') {
       setFitnessTrigger('cardio');
+      setActiveTab('fitness');
+      return;
+    }
+    if (action === 'search_exercises') {
+      setFitnessTrigger('search');
       setActiveTab('fitness');
       return;
     }

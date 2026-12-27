@@ -29,6 +29,7 @@ export type QuickActionType =
   | 'start_workout_coach'
   | 'solo_workout'
   | 'log_cardio'
+  | 'search_exercises'
   | 'log_weight';
 
 export interface QuickActionDockProps {

@@ -49,8 +49,8 @@ const NavButton: React.FC<{
 );
 
 /**
- * App frame, the same on phones and in the centred 430px web frame: rest timer pill, the food
- * search bar on Food Log only, confirmations, and the 5-slot bottom bar (docs/design.md).
+ * App frame, the same on phones and in the centred 430px web frame: rest timer pill, the search bar
+ * for food on Food and for exercises on Train, confirmations, and the 5-slot bottom bar (docs/design.md).
  */
 export const AppShell: React.FC<AppShellProps> = ({
   children,
@@ -73,10 +73,12 @@ export const AppShell: React.FC<AppShellProps> = ({
     return `${m}:${String(s).padStart(2, '0')}`;
   };
 
-  // docs/design.md: the floating food search bar is pinned above the nav on FOOD LOG only,
-  // never duplicated onto screens where food search isn't the primary action.
-  const showSearchPillBar = !hideSearchPillBar && activeTab === 'nutrition';
-
+  // docs/design.md: the search bar sits above the nav on Food (foods) and Train (exercises) only,
+  // never on screens where search isn't a main action (LL-008). A workout has its own way in.
+  const trainingNow = useAppStore((s) => Boolean(s.activeWorkout || s.finishedWorkout));
+  const showFoodSearch = !hideSearchPillBar && activeTab === 'nutrition';
+  const showExerciseSearch = !hideSearchPillBar && activeTab === 'fitness' && !trainingNow;
+  const showSearchPillBar = showFoodSearch || showExerciseSearch;
 
   return (
     <div className="mf-mobile-shell flex flex-col bg-canvas text-ink">
@@ -149,7 +151,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           )}
         </div>
 
-        {/* Food search and barcode */}
+        {/* Food search and barcode, or exercise search */}
         {showSearchPillBar && (
           <div
             className="px-3.5 pb-4 pt-2 flex items-center"
@@ -157,23 +159,25 @@ export const AppShell: React.FC<AppShellProps> = ({
             <div className="flex-1 min-h-[46px] rounded-full bg-ink text-on-ink pl-4 pr-1 flex items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={() => onQuickAction('search_usda')}
-                aria-label="Search for a food"
+                onClick={() => onQuickAction(showFoodSearch ? 'search_usda' : 'search_exercises')}
+                aria-label={showFoodSearch ? 'Search for a food' : 'Search exercises'}
                 className="flex-1 self-stretch flex items-center gap-2.5 text-left cursor-pointer"
               >
                 <Search className="w-[18px] h-[18px] shrink-0" />
                 <span className="text-[1rem] text-on-ink-dim">
-                  Search<span className="big:hidden"> for a food</span>
+                  Search<span className="big:hidden">{showFoodSearch ? ' for a food' : ' exercises'}</span>
                 </span>
               </button>
-              <button
-                type="button"
-                onClick={() => onQuickAction('scan_barcode')}
-                aria-label="Scan barcode"
-                className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-on-ink/10 cursor-pointer"
-              >
-                <Barcode className="w-5 h-5" />
-              </button>
+              {showFoodSearch && (
+                <button
+                  type="button"
+                  onClick={() => onQuickAction('scan_barcode')}
+                  aria-label="Scan barcode"
+                  className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-on-ink/10 cursor-pointer"
+                >
+                  <Barcode className="w-5 h-5" />
+                </button>
+              )}
             </div>
           </div>
         )}

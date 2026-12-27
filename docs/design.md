@@ -340,6 +340,7 @@ Use these before drawing anything new.
 | `hub/MacroFigures` | Protein, fat and carbs against target |
 | `hub/HabitGrains` | Thirty days as grains, filled when done |
 | `fitness/SessionStrata` | Exercises as layers; thickness is the number of sets |
+| `fitness/ExercisePage` | One exercise: its muscles drawn, the main one largest, then a tip, what you need and where to add it |
 | `fitness/PlanReasons` | One row for each answer that shaped the training plan |
 | `strategy/WhyPlanScreen` | Where the numbers and workouts come from. Every reason names an answer, a check-in or a change |
 | `onboarding/AnswerRow` | One setup answer that opens in place to change it |
@@ -356,7 +357,7 @@ Use these before drawing anything new.
 ## 12. Screens
 
 ### Bottom bar
-Today, Food, `+`, Train, Plan. Bedrock with a wavy top edge. The chosen tab is `ink` with a heavier icon. `+` opens **Log something**. A yellow dot on Plan means a check-in is ready. The food search bar sits above the bar on Food only (LL-008).
+Today, Food, `+`, Train, Plan. Bedrock with a wavy top edge. The chosen tab is `ink` with a heavier icon. `+` opens **Log something**. A yellow dot on Plan means a check-in is ready. The search bar sits above the bar on Food (foods) and Train (exercises) only, and not during a workout (LL-008).
 
 ### Today
 Hero: calories left (tap to see eaten). Then the day's face with each meal named, Coach's dotted layer, macros, and one white button for the likely next step. Below: food this week, training this week, vitamins and minerals, what is still open today, habits, and **Your numbers**. **Change Today** decides what shows and in what order. The default is meant to fit in two phone screens; it is about 3.6 now ([#54](https://github.com/KushB13/Calorie-Tracker/issues/54)).
@@ -367,7 +368,7 @@ Hero: the day. The week as a stream you tap to change day. Then the meals, newes
 **Add food:** the meal and the day's total stay at the top and grow as food is added. Foods the person often eats come first, so a repeat takes two taps. A food opens as `FoodCore` and changes thickness with the amount. After a photo is read, the name and numbers come first and the photo moves below them.
 
 ### Train
-Hero: the session's name. Its exercises are violet layers, with **Start session** right below. Below: recovery, sets for each muscle, the next three weeks as a rising slope, past workouts, and where you train.
+Hero: the session's name. Its exercises are violet layers, with **Start session** right below. Below: recovery, sets for each muscle, the next three weeks as a rising slope, past workouts, and where you train. The search bar opens every exercise, and tapping one opens its page. During a workout a tap adds it at once, and the info button opens the page.
 
 **Change plan** opens the answers behind the week. Each is a row that shows the answer and opens to change it. The new week and the reasons for it are drawn below, and nothing is saved until **Use this plan**. Undo stays in reach after. If exercises were changed to fit the gym, say how many.
 

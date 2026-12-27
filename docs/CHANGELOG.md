@@ -21,6 +21,15 @@ _Nothing yet._
 
 ## 2026-12-27
 
+### Added ([#114](https://github.com/KushB13/Calorie-Tracker/pull/114))
+- **Search exercises from Train** ([#107](https://github.com/KushB13/Calorie-Tracker/issues/107)): a search bar above the bottom bar, in the same place as food search. It steps aside during a workout.
+- **A page for each exercise**: the muscles it works, drawn, what you need, a tip and a good start for sets, reps and rest.
+- **Add an exercise to any day in your plan**, or to the workout you are in. Adding and swapping both have Undo.
+
+### Changed ([#114](https://github.com/KushB13/Calorie-Tracker/pull/114))
+- During a workout, a tap in exercise search still adds at once. A new info button opens the exercise's page first.
+- The roadmap has the new Habits issues ([#111](https://github.com/KushB13/Calorie-Tracker/issues/111), [#112](https://github.com/KushB13/Calorie-Tracker/issues/112), [#113](https://github.com/KushB13/Calorie-Tracker/issues/113)).
+
 ### Added ([#110](https://github.com/KushB13/Calorie-Tracker/pull/110))
 - **Search 650 exercises during a workout** ([#107](https://github.com/KushB13/Calorie-Tracker/issues/107)), up from 135. It understands short forms ("db press", "rdl") and small typos, and finds by name, muscle or gear. The new ones come from the public domain Free Exercise DB, tidied, with well-known missing ones added.
 - **Filters for muscle and gear**, with what you did recently first. An exercise your gym lacks gear for still shows, with what it needs.

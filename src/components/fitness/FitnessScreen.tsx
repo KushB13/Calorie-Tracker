@@ -24,6 +24,7 @@ import {
 } from '@/lib/fitnessEngine';
 import { needsTrainingAnswers } from '@/lib/onboardingEngine';
 import { keepExercise } from '@/lib/moreExercises';
+import { addToPlanDay, offerUndoInWorkout } from '@/lib/planDays';
 import { buildPlannedExercise } from '@/lib/plannedWorkout';
 import { fitSessionToGear } from '@/lib/trainingPlan';
 import { formatShortDate, getDayOfWeekIndex } from '@/utils/date';
@@ -31,7 +32,7 @@ import { formatVolume } from '@/utils/units';
 import type { ExerciseDefinition, LoggedExercise, SplitDayPlan, WorkoutSession } from '@/types';
 
 export interface FitnessScreenProps {
-  externalTrigger?: 'start_coach' | 'solo' | 'cardio' | null;
+  externalTrigger?: 'start_coach' | 'solo' | 'cardio' | 'search' | null;
   onClearExternalTrigger?: () => void;
   onOpenWhyPlan?: () => void;
   onLogFood?: () => void;
@@ -146,6 +147,8 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
     if (!externalTrigger) return;
     if (externalTrigger === 'cardio') {
       setCardioOpen(true);
+    } else if (externalTrigger === 'search') {
+      setLibraryOpen(true);
     } else if (externalTrigger === 'solo') {
       if (!activeWorkout) launchSplitWorkout(undefined);
     } else if (externalTrigger === 'start_coach') {
@@ -160,25 +163,26 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
   const handleSelectOrSwapExercise = (exDef: ExerciseDefinition) => {
     if (!activeWorkout) return;
     keepExercise(exDef);
+    const before = activeWorkout.exercises.find((e) => e.exerciseId === swapForExerciseId);
+    const added: LoggedExercise = before
+      ? {
+          ...before,
+          exerciseId: exDef.id,
+          name: exDef.name,
+          primaryMuscle: exDef.primaryMuscle,
+          secondaryMuscles: exDef.secondaryMuscles,
+          targetRepRange: exDef.defaultRepRange,
+          restSeconds: exDef.defaultRestSeconds,
+        }
+      : buildPlannedExercise(exDef, undefined, userDoc, workouts);
     updateActiveWorkout((cur) => {
-      const nextExercises = swapForExerciseId
-        ? cur.exercises.map((e) =>
-            e.exerciseId === swapForExerciseId
-              ? {
-                  ...e,
-                  exerciseId: exDef.id,
-                  name: exDef.name,
-                  primaryMuscle: exDef.primaryMuscle,
-                  secondaryMuscles: exDef.secondaryMuscles,
-                  targetRepRange: exDef.defaultRepRange,
-                  restSeconds: exDef.defaultRestSeconds,
-                }
-              : e
-          )
-        : [...cur.exercises, buildPlannedExercise(exDef, undefined, userDoc, workouts)];
+      const nextExercises = before
+        ? cur.exercises.map((e) => (e.id === before.id ? added : e))
+        : [...cur.exercises, added];
       const metrics = computeWorkoutMetrics(nextExercises);
       return { ...cur, exercises: nextExercises, ...metrics };
     });
+    offerUndoInWorkout(added, before);
     setSwapForExerciseId(null);
   };
 
@@ -388,7 +392,12 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
         }}
         gymEquipment={activeGym?.equipment || ['bodyweight']}
         swapForExerciseId={swapForExerciseId}
-        onSelectExercise={handleSelectOrSwapExercise}
+        onSelectExercise={activeWorkout ? handleSelectOrSwapExercise : undefined}
+        days={days}
+        onAddToDay={(ex, day) => {
+          addToPlanDay(ex, day);
+          setDayId(day.id);
+        }}
       />
 
       <WorkoutHistoryDetailModal

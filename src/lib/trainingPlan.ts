@@ -520,7 +520,7 @@ export function targetFor(ex: ExerciseDefinition, order: number, p: TrainingProf
 
 const WARM_UP_MIN = 5;
 
-function minutesFor(ex: ExerciseDefinition, target: ExerciseTarget): number {
+export function minutesFor(ex: ExerciseDefinition, target: ExerciseTarget): number {
   return (target.sets * (40 + ex.defaultRestSeconds) + 45) / 60;
 }
 
