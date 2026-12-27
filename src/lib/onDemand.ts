@@ -16,6 +16,20 @@ export function forgetFailedLoads(): void {
   failed.clear();
 }
 
+/**
+ * For when trying again failed too. Some browsers remember a failed download until the page reloads,
+ * and after an update the old file is gone for good (LL-052). A reload fixes both, but only with a
+ * connection: without one it would swap the app for the browser's offline page.
+ */
+export async function reloadIfOnline(): Promise<void> {
+  try {
+    const res = await fetch('/', { method: 'HEAD', cache: 'no-store' });
+    if (res.ok) window.location.reload();
+  } catch {
+    // Still no connection, so the message stays
+  }
+}
+
 export type OnDemand<P> = FC<P> & { preload: () => Promise<void> };
 
 /**

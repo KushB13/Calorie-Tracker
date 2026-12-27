@@ -15,6 +15,7 @@ import { Crest } from '@/components/strata/Ground';
 import { Seam } from '@/components/strata/Seam';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { getFirebaseServices, isFirebaseConfigured } from '@/lib/firebase';
+import { reloadIfOnline } from '@/lib/onDemand';
 import { NotLoaded } from '@/components/ui/OnDemandView';
 import { loadFirestore, subscribeToUserWorkspace } from '@/services/firestoreSync';
 import { useAppStore } from '@/store/useAppStore';
@@ -206,7 +207,10 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
         onCustomExercises: hydrateCustomExercises,
         onSyncStatus: setSyncStatus,
         onInitialReady: () => setWorkspaceReady(true),
-        onLoadFailed: () => setLoadFailed(true),
+        onLoadFailed: () => {
+          setLoadFailed(true);
+          if (attempt > 0) void reloadIfOnline();
+        },
       });
     });
 

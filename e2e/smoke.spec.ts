@@ -1791,29 +1791,45 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   });
 }
 
-test('a screen that did not download says so, and Try again gets it (#60)', async ({ page }) => {
-  await page.route(FOOD_SCREEN, (r) => r.abort());
+/**
+ * Some browsers remember a failed download until the page reloads, and some ask again (LL-052).
+ * Code that crashes as it arrives is remembered by all of them, so these tests see the harder case.
+ */
+const remembered = { contentType: 'text/javascript', body: 'throw new Error("did not arrive")' };
+
+test('a screen that did not download says so, and Try again gets a fresh copy (#60)', async ({ page }) => {
+  await page.route(FOOD_SCREEN, (r) => r.fulfill(remembered));
   await boot(page, 'hub');
   await page.getByRole('navigation', { name: 'Primary Navigation' }).getByRole('button', { name: 'Food' }).click();
-  await expect(page.getByRole('heading', { name: 'This part didn’t load' })).toBeVisible();
+  const message = page.getByRole('heading', { name: 'This part didn’t load' });
+  await expect(message).toBeVisible();
   await expect(page.getByText('This screen hit a problem')).toHaveCount(0);
+
+  // No connection: the message stays, and the app is not swapped for the browser's offline page
+  await page.context().setOffline(true);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.waitForTimeout(500);
+  await expect(message).toBeVisible();
+
+  // Back online: the page reloads. The sample data is gone then, so sign-in shows.
+  await page.context().setOffline(false);
   await page.unroute(FOOD_SCREEN);
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByRole('heading', { name: 'Food', exact: true })).toBeVisible();
+  await expect(page.getByText('Continue with Google')).toBeVisible();
 });
 
 test('a sheet that did not download can be closed or tried again (#60)', async ({ page }) => {
-  await page.route(FOOD_SHEET, (r) => r.abort());
+  await page.route(FOOD_SHEET, (r) => r.fulfill(remembered));
   await boot(page, 'nutrition');
   const open = page.getByRole('button', { name: 'Search for a food' });
   await open.click();
-  await expect(page.getByRole('dialog').getByText('This part didn’t load')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'This part didn’t load' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.unroute(FOOD_SHEET);
   await open.click();
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByRole('dialog').getByRole('tab', { name: 'Search' })).toBeVisible();
+  await expect(page.getByText('Continue with Google')).toBeVisible();
 });
 
 test('the barcode scanner downloads only when the camera is opened (#60)', async ({ page }) => {
@@ -1846,7 +1862,7 @@ test('signed in without the database code: the app waits, says so, and Try again
       createdAt: '1', lastLoginAt: '1', apiKey, appName: '[DEFAULT]', authDomain,
     }));
   })()`);
-  await page.route(DATABASE_CODE, (r) => r.abort());
+  await page.route(DATABASE_CODE, (r) => r.fulfill(remembered));
   await page.reload();
   await expect(page.getByRole('heading', { name: 'This part didn’t load' })).toBeVisible();
   await expect(page.getByText('Continue with Google')).toHaveCount(0);

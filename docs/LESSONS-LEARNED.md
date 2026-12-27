@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-052](#ll-052-try-again-never-worked-where-the-browser-remembers-a-failed-download) | Try again never worked where the browser remembers a failed download | Loading |
 | [LL-051](#ll-051-seconds-counted-as-reps-in-records) | Seconds counted as reps in records | Fitness |
 | [LL-050](#ll-050-the-ai-keys-could-be-read-in-the-live-site) | The AI keys could be read in the live site | AI / Deploy |
 | [LL-049](#ll-049-a-cleared-value-comes-back-after-a-reload) | A cleared value comes back after a reload | Sync |
@@ -94,6 +95,16 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-052: Try again never worked where the browser remembers a failed download
+
+- **Seen:** 2026-12-27 · Fixed in PR [#106](https://github.com/KushB13/Calorie-Tracker/pull/106), before release
+- **Area:** Loading (`src/lib/onDemand.ts`, `src/components/ui/OnDemandView.tsx`, `src/components/AuthGate.tsx`)
+- **Symptoms:** a screen failed to download, the connection came back, and Try again showed the same message again. Tests passed locally (Chromium 159) and failed in CI (Chromium 153).
+- **Root cause:** some browsers remember that an `import()` failed until the page reloads, so asking for the same file again fails without a request. After an update the old file is gone for good, with the same result.
+- **Fix:** if trying again fails too, `reloadIfOnline` reloads the page, but only when the server answers. Without a connection the message stays.
+- **How to spot it:** a retry of `import()` fails and the network panel shows no new request.
+- **Prevention:** the #60 browser tests use code that crashes as it arrives, which every browser remembers. Never count on a second `import()` of the same file working.
 
 ## LL-051: Seconds counted as reps in records
 

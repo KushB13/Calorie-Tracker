@@ -1,6 +1,6 @@
 import React, { Suspense, useState } from 'react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
-import { LoadError, forgetFailedLoads } from '@/lib/onDemand';
+import { LoadError, forgetFailedLoads, reloadIfOnline } from '@/lib/onDemand';
 
 /** Waiting: the app's own layers stack up, again and again. */
 export const StackingLayers: React.FC = () => (
@@ -38,9 +38,6 @@ export const NotLoaded: React.FC<{ onRetry: () => void; inSheet?: boolean }> = (
     <button type="button" onClick={onRetry} className="mf-press mt-6 w-full h-[52px] mf-btn-white text-[17px]">
       Try again
     </button>
-    <button type="button" onClick={() => window.location.reload()} className="mf-press mf-chip mt-3 w-full h-12">
-      Reload the app
-    </button>
   </div>
 );
 
@@ -60,7 +57,14 @@ class LoadBoundary extends React.Component<
     return { error };
   }
 
+  retried = false;
+
+  componentDidCatch() {
+    if (this.retried) void reloadIfOnline();
+  }
+
   retry = () => {
+    this.retried = true;
     forgetFailedLoads();
     this.setState({ error: null });
   };
