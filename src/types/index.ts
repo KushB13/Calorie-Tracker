@@ -412,6 +412,10 @@ export interface ExerciseDefinition {
   defaultRestSeconds: number;
   swapIds?: string[];
   isCustom?: boolean;
+  /** From the big search list. A copy is saved with their own exercises once they use it. */
+  fromBigList?: boolean;
+  /** Gear the app has no name for, like "a sled" */
+  needs?: string;
   cues?: string;
 }
 

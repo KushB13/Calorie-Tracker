@@ -65,7 +65,13 @@ function findExerciseByNameOrId(
   if (customExercises[raw]) return customExercises[raw];
   if (EXERCISE_BY_ID[raw]) return EXERCISE_BY_ID[raw];
 
-  const all = [...Object.values(customExercises), ...EXERCISE_LIBRARY];
+  const saved = Object.values(customExercises);
+  // Ones from the big list come last, or "bench press" could find a rare version they once tried
+  const all = [
+    ...saved.filter((e) => !e.fromBigList),
+    ...EXERCISE_LIBRARY,
+    ...saved.filter((e) => e.fromBigList),
+  ];
   const q = normalizeStr(raw);
   const exact = all.find((e) => normalizeStr(e.name) === q || normalizeStr(e.id) === q);
   if (exact) return exact;

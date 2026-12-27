@@ -1978,6 +1978,7 @@ const EVERY_SCREEN: Record<string, [BootState, ...((page: Page) => Promise<void>
   cardio: ['fitness', press('Cardio')],
   'your training': ['fitness', press('Change plan')],
   workout: ['fitness', press(/Start session|Do it again/)],
+  exercises: ['fitness', press(/Start session|Do it again/), press('Add exercise to workout')],
   'plate calculator': ['fitness', press(/Start session|Do it again/), press('Plate calculator')],
   plan: ['analytics'],
   'check-in': ['analytics', press(/^Check in|until check-in/)],
@@ -2052,4 +2053,97 @@ test('the thumb of a switcher follows its words when they change width (LL-053)'
     (list.querySelector('[role=tab]') as HTMLElement).style.paddingInline = '20px';
   });
   await expect.poll(gap).toBeLessThanOrEqual(1);
+});
+
+const MORE_EXERCISES = /\/src\/data\/moreExercises/;
+
+test('exercise search finds any exercise during a workout (#107)', async ({ page }) => {
+  const check = guardErrors(page);
+  let downloads = 0;
+  page.on('request', (r) => {
+    if (MORE_EXERCISES.test(r.url())) downloads += 1;
+  });
+  await boot(page, 'fitness');
+  await page.getByRole('button', { name: 'Start session' }).first().click();
+  expect(downloads).toBe(0);
+  await page.getByRole('button', { name: 'Add exercise to workout' }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('region', { name: 'Recent' })).toBeVisible();
+  await expect(sheet.getByText('Getting more exercises')).toHaveCount(0);
+  expect(downloads).toBe(1);
+
+  // A long list comes in parts
+  const rows = sheet.getByRole('region', { name: 'All exercises' }).getByRole('button');
+  await expect(rows).toHaveCount(40);
+  await sheet.getByRole('button', { name: 'Show more' }).click();
+  await expect(rows).toHaveCount(80);
+
+  const search = sheet.getByLabel('Search exercises');
+  const results = sheet.getByRole('region', { name: 'Results' }).getByRole('button');
+  await search.fill('rdl');
+  // The sample person did the dumbbell one last, so it comes before the barbell one
+  await expect(results.first()).toContainText('Dumbbell Romanian Deadlift');
+  await expect(results.nth(1)).toContainText('Barbell Romanian Deadlift');
+  await search.fill('sqaut');
+  await expect(results.first()).toContainText('Squat');
+  await sheet.getByRole('group', { name: 'Gear' }).getByRole('button', { name: 'Kettlebell' }).click();
+  await expect(results.first()).toContainText('Kettlebell');
+  await search.fill('zzzz');
+  await expect(sheet.getByText('Nothing matches.')).toBeVisible();
+  await sheet.getByRole('group', { name: 'Gear' }).getByRole('button', { name: 'Any gear' }).click();
+
+  // One from the big list goes into the workout with its tip, and a copy is kept
+  await search.fill('zottman');
+  await results.filter({ hasText: 'Zottman Curl' }).click();
+  await expect(page.getByRole('heading', { name: 'Zottman Curl' })).toBeVisible();
+  await page.getByRole('button', { name: 'Info', exact: true }).first().click();
+  await expect(page.getByText('Keep your wrists straight and your elbows still.')).toBeVisible();
+  const kept = await page.evaluate(`(async () => {
+    const { useAppStore } = await import('/src/store/useAppStore.ts');
+    return useAppStore.getState().customExercises['more_zottman_curl']?.name;
+  })()`);
+  expect(kept).toBe('Zottman Curl');
+  await check();
+});
+
+test('exercise search says what gear is missing (#107)', async ({ page }) => {
+  await boot(page, 'fitness');
+  await page.evaluate(`(async () => {
+    const { useAppStore } = await import('/src/store/useAppStore.ts');
+    const { userDoc } = useAppStore.getState();
+    useAppStore.setState({ userDoc: { ...userDoc, gymProfiles: [{ id: 'home', name: 'Home', description: '', equipment: ['bodyweight'] }], activeGymProfileId: 'home' } });
+  })()`);
+  await page.getByRole('button', { name: 'Start session' }).first().click();
+  await page.getByRole('button', { name: 'Add exercise to workout' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByLabel('Search exercises').fill('seal row');
+  await expect(sheet.getByText('Needs dumbbells and a bench')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Fits my gym' }).click();
+  await expect(sheet.getByText('Nothing matches.')).toBeVisible();
+});
+
+test('without the big list, the checked exercises still work, and it can be asked for again (#107)', async ({ page }) => {
+  await page.route(MORE_EXERCISES, (r) => r.fulfill(remembered));
+  await boot(page, 'fitness');
+  await page.getByRole('button', { name: 'Start session' }).first().click();
+  const add = page.getByRole('button', { name: 'Add exercise to workout' });
+  await add.click();
+  const sheet = page.getByRole('dialog');
+  const message = sheet.getByText('The full list didn’t load.');
+  await expect(message).toBeVisible();
+  await sheet.getByLabel('Search exercises').fill('goblet');
+  await expect(sheet.getByRole('region', { name: 'Results' })).toContainText('Dumbbell Goblet Squat');
+
+  // Opening it again never reloads the page in the middle of a workout
+  await page.unroute(MORE_EXERCISES);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await add.click();
+  await expect(message).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(message).toBeVisible();
+
+  // Trying again does, for a fresh copy (LL-052). The sample data is gone then, so sign-in shows.
+  await sheet.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('Continue with Google')).toBeVisible();
 });

@@ -259,6 +259,9 @@ const NEEDS_INCLINE = new Set([
   'decline_crunch',
 ]);
 
+const needsIncline = (ex: ExerciseDefinition) =>
+  NEEDS_INCLINE.has(ex.id) || (Boolean(ex.fromBigList) && /incline|decline|preacher/i.test(ex.name));
+
 /** Any one of the listed things is enough, not all of them */
 const NEEDS_ANY_ONE = new Set(['pallof_press']);
 
@@ -270,12 +273,45 @@ export function isExerciseAvailableInGym(
   exercise: ExerciseDefinition,
   gymEquipment: EquipmentId[]
 ): boolean {
-  if (gymEquipment.includes('commercial_gym')) return true;
+  return missingGear(exercise, gymEquipment).length === 0;
+}
+
+/** What the exercise needs that this place does not have */
+export function missingGear(exercise: ExerciseDefinition, gymEquipment: EquipmentId[]): EquipmentId[] {
+  if (gymEquipment.includes('commercial_gym')) return [];
   const has = (req: EquipmentId) =>
     gymEquipment.includes(req) ||
-    (req === 'adjustable_bench' && gymEquipment.includes('flat_bench') && !NEEDS_INCLINE.has(exercise.id));
+    (req === 'adjustable_bench' && gymEquipment.includes('flat_bench') && !needsIncline(exercise));
   const needed = exercise.equipment.filter((req) => req !== 'bodyweight');
-  return NEEDS_ANY_ONE.has(exercise.id) ? needed.some(has) : needed.every(has);
+  if (NEEDS_ANY_ONE.has(exercise.id) && needed.some(has)) return [];
+  return needed.filter((req) => !has(req));
+}
+
+const GEAR_NAMES: Record<EquipmentId, string> = {
+  commercial_gym: 'a full gym',
+  barbell_rack: 'a barbell',
+  dumbbells: 'dumbbells',
+  adjustable_bench: 'a bench',
+  flat_bench: 'a bench',
+  cables_machines: 'a cable machine',
+  pullup_bar: 'a pull-up bar',
+  weighted_vest: 'a weighted vest',
+  kettlebell: 'a kettlebell',
+  resistance_bands: 'bands',
+  treadmill: 'a treadmill',
+  stationary_bike: 'a bike',
+  bodyweight: 'nothing',
+};
+
+/** "a barbell and a bench", or nothing when this place has it all */
+export function missingGearWords(exercise: ExerciseDefinition, gymEquipment: EquipmentId[]): string {
+  const missing = missingGear(exercise, gymEquipment);
+  if (missing.length === 0) return '';
+  if (exercise.needs) return exercise.needs;
+  if (missing.includes('commercial_gym')) return GEAR_NAMES.commercial_gym;
+  return missing
+    .map((g) => (g === 'adjustable_bench' && gymEquipment.includes('flat_bench') ? 'a bench that tilts' : GEAR_NAMES[g]))
+    .join(' and ');
 }
 
 /**

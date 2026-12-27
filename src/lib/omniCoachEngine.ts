@@ -256,7 +256,7 @@ export function buildLiveAppTelemetry(userDoc: UserDocument, ctx?: OmniAppContex
     customCounts: {
       foods: Object.keys(ctx?.customFoods || {}).length,
       recipes: Object.keys(ctx?.customRecipes || {}).length,
-      exercises: Object.keys(ctx?.customExercises || {}).length,
+      exercises: Object.values(ctx?.customExercises || {}).filter((e) => !e.fromBigList).length,
     },
     llmSummary,
   };

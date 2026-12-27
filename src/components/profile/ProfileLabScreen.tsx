@@ -891,7 +891,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
             <Rows>
               <Row
                 title="Your own foods and exercises"
-                value={`${Object.keys(customFoods).length + Object.keys(customExercises).length}`}
+                value={`${Object.keys(customFoods).length + Object.values(customExercises).filter((e) => !e.fromBigList).length}`}
               />
               <Row title="Do the setup again" detail="Your logs stay" onClick={onRerunOnboarding} />
               <Row title="Download your data" detail="One file with everything you logged" onClick={handleExportJson} />

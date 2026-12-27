@@ -67,7 +67,7 @@ Calorie-Tracker/
 │   │   ├── strata/               # The layer drawings every screen is made of: Ground, DayFace, StrataStream, WeekPlan, Rows, GoldVein, etc.
 │   │   ├── strategy/             # StrategyScreen (Plan), CheckInCountdownHero, GoalEditorModal
 │   │   └── ui/                   # Reusable primitives (BottomSheetModal, HorizontalRulerDial, ScrollWheelPicker, InteractiveTelemetryChart, SegmentedControl, etc.)
-│   ├── data/                     # Static datasets: exercises.ts (130+), sports.ts (what each sport and position needs), micronutrients.ts (84 DRI), starterFoods.ts (60+ whole foods)
+│   ├── data/                     # Static datasets: exercises.ts (135 checked ones, the only ones plans and AI pick from), moreExercises.ts (515 more for search, downloaded on demand through `src/lib/moreExercises.ts`), sports.ts (what each sport and position needs), micronutrients.ts (84 DRI), starterFoods.ts (60+ whole foods)
 │   ├── lib/                      # Pure domain engines & Firebase init (no UI)
 │   │   ├── activeWorkoutStorage.ts # Keeps the workout in progress through a reload
 │   │   ├── adaptiveEngine.ts     # EMA trend weight (alpha=0.13) & rolling TDEE
@@ -151,7 +151,7 @@ Calorie-Tracker/
 | `users/{uid}/checkIns/{YYYY-MM-DD}` | `date`, `previousTDEE`, `newTDEE`, `deltaCalories`, `confidenceScore`, `status` (`accepted` \| `held`) |
 | `users/{uid}/customFoods/{foodId}` | Custom `FoodItem` definitions & scanned barcodes |
 | `users/{uid}/customRecipes/{recipeId}` | Multi-ingredient `CustomRecipe` definitions |
-| `users/{uid}/customExercises/{exerciseId}` | User-defined `ExerciseDefinition` entries |
+| `users/{uid}/customExercises/{exerciseId}` | User-defined `ExerciseDefinition` entries, and copies of the ones they use from the big list (`fromBigList: true`), so names show without it |
 
 ---
 
