@@ -79,11 +79,13 @@ Calorie-Tracker/
 │   │   ├── allergens.ts          # Leaves out food that clashes with a saved allergy (names only)
 │   │   ├── coachActionExecutor.ts# Live plan read/write mutations + Undo snapshots
 │   │   ├── feel.ts               # Every vibration and sound, and the switch that turns them off
-│   │   ├── firebase.ts           # Firebase initialization + persistentLocalCache
+│   │   ├── firebase.ts           # Firebase app and sign-in
+│   │   ├── firestoreDb.ts        # The database + persistentLocalCache (downloads on its own)
 │   │   ├── fitnessEngine.ts      # Epley e1RM, PR detection, MEV/MAV/MRV volume landmarks, MET cardio
 │   │   ├── micronutrientEngine.ts# 84-micronutrient DRI/UL aggregation & top contributors
 │   │   ├── landing.ts            # The order food pours into the day
 │   │   ├── motion.ts             # Times for motion that runs in code, counting, and Open
+│   │   ├── onDemand.ts           # Screens that download when they are needed
 │   │   ├── omniCoachEngine.ts    # Deterministic coaching insights & readiness scoring
 │   │   ├── onboardingEngine.ts   # 30+ question conditional DAG, pruneHiddenAnswers & rebuildTrainingWeek
 │   │   ├── personForAi.ts        # Setup answers in words, for every AI prompt (no name, email or birth date)
@@ -95,7 +97,9 @@ Calorie-Tracker/
 │   │   └── trainingPlan.ts       # Answers → split, exercises, sets, reps, weekdays & the reasons shown
 │   ├── services/                 # Side-effectful I/O & external APIs
 │   │   ├── aiService.ts          # 3-channel AI calls to /api/ai + deterministic fallbacks
-│   │   ├── firestoreSync.ts      # Firestore CRUD, anti-loop mutation IDs
+│   │   ├── firestoreSync.ts      # The way to the database: loads firestoreData.ts and passes saves on
+│   │   ├── firestoreData.ts      # Firestore CRUD and live listeners
+│   │   ├── mutationIds.ts        # Anti-loop mutation IDs
 │   │   └── foodService.ts        # USDA FoodData Central, Open Food Facts, starter DB search
 │   ├── store/                    # Zustand stores
 │   │   ├── useAppStore.ts        # Central workspace state (userDoc, dailyLogs, biometrics, workouts, checkIns, custom items, UI route)
@@ -126,7 +130,7 @@ Calorie-Tracker/
    - **Workout in progress:** kept on the device in `localStorage`, one key for each account (`src/lib/activeWorkoutStorage.ts`). The store saves it on every change and brings it back when that account signs in. It reaches Firestore on Finish.
    - **After Finish:** the store keeps which workout's summary is on Train (`finishedWorkout`) and whether it has played. It is not saved, so a reload goes back to Train.
    - **Rest timer:** the store keeps the time rest ends, and time left is read from the clock. `useRestTimer` and `useWorkoutSession` (`src/components/layout/useWorkoutSession.ts`) run it, keep the screen on during a workout and get the sound ready. `src/lib/feel.ts` makes the sound and every vibration. Its on/off switch is kept on the device.
-3. **Anti-Loop Snapshot Hydration:** `firestoreSync.ts` attaches a client-generated mutation ID (`createMutationId()`, bounded to 300 entries). Incoming `onSnapshot` listeners check `isLocalMutationEcho(mutationId)` so local writes do not trigger redundant re-hydration loops.
+3. **Anti-Loop Snapshot Hydration:** `mutationIds.ts` makes a client-generated mutation ID for every save (`createMutationId()`, bounded to 300 entries). Incoming `onSnapshot` listeners check `isLocalMutationEcho(mutationId)` so local writes do not trigger redundant re-hydration loops.
    - **Clearing a value:** set its key to `undefined`. Records under `users/{uid}` are saved by `saveRecord`, which replaces each named part whole and removes keys set to `undefined`. Keys left out are not touched. Weigh-ins only remove values that had loaded, and save measurements one by one (`LL-049`).
 4. **Canonical Units & Local Dates:**
    - All stored weights (`kg`), heights (`cm`), and fluids (`ml`) are metric; `src/utils/units.ts` converts at UI boundaries.
@@ -167,7 +171,7 @@ Food databases are called directly from the browser. Gemini goes through our own
    - **Without a key or a sign-in:** offline answers. If the server has no key for a channel, the app stops asking until the next reload.
    - **Local development:** `npm run dev` answers `/api/ai` itself (`scripts/localAi.ts`) with the keys in `.env.local`.
    - **Error Handling Invariants (see `LL-000`, `LL-006`, `LL-007`):** `normalizeApiKey` strips accidental surrounding quotes/whitespace; invalid keys (HTTP 400) fail fast without retrying every fallback model; primary endpoint errors are preserved rather than masked by backup endpoints.
-   - **Protected Boundary:** Never modify `api/ai.ts`, `src/services/aiService.ts`, `src/lib/firebase.ts`, `firestore.rules`, or API-key handling as a side effect of another change.
+   - **Protected Boundary:** Never modify `api/ai.ts`, `src/services/aiService.ts`, `src/lib/firebase.ts`, `src/lib/firestoreDb.ts`, `firestore.rules`, or API-key handling as a side effect of another change.
 2. **USDA FoodData Central (`VITE_USDA_API_KEY`, defaults to `DEMO_KEY`):**
    - Queries `Foundation` and `SR Legacy` datasets first for complete 84-micronutrient lab profiles, then `Branded` foods, merged with `src/data/starterFoods.ts`.
 3. **Open Food Facts:**
@@ -175,10 +179,13 @@ Food databases are called directly from the browser. Gemini goes through our own
 
 ---
 
-## 6. Motion and Loading (planned)
+## 6. Motion and Loading
 
 - **Motion:** one shared set of moves (classes in `src/index.css`, and `OpenFrom` with `src/lib/motion.ts` for the one that is measured), a counting number (`CountUp`), a day that waits for sheets to close before it changes (`useShownDay`), and one helper for vibration and sound (`src/lib/feel.ts`). Screens use these and don't write their own keyframes (tested). Tokens stay in `src/styles/tokens.css` and keyframes in `src/index.css`. Prefer CSS and the browser's own animation tools over a library.
-- **Loading** ([#60](https://github.com/KushB13/Calorie-Tracker/issues/60)): the app is one script of 1.5 MB (419 KB compressed) plus the barcode scanner. Screens and the scanner should load when they are opened.
+- **Loading** ([#60](https://github.com/KushB13/Calorie-Tracker/issues/60)): the first script holds only sign-in, the bottom bar and the store, and stays under 200 KB compressed. `npm run size` measures it after a build, and CI warns when it grows past that.
+  - **Screens and large sheets** are made with `onDemand` (`src/lib/onDemand.ts`) in `App.tsx` and shown inside `ScreenOnDemand` or `SheetOnDemand` (`src/components/ui/OnDemandView.tsx`), which draw the wait and the message when a download fails. Never import a screen into `App.tsx` directly. Today downloads at once and the rest once someone is on Today, unless their phone is set to save data.
+  - **Firestore** is only imported by `src/services/firestoreData.ts` and `src/lib/firestoreDb.ts`. Everything else goes through `firestoreSync.ts`, which loads them. The app opens only after they have loaded, so nothing can be logged before it can be saved.
+  - **The barcode scanner** downloads when the camera is opened.
 
 ---
 

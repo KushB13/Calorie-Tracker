@@ -15,7 +15,8 @@ import { Crest } from '@/components/strata/Ground';
 import { Seam } from '@/components/strata/Seam';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { getFirebaseServices, isFirebaseConfigured } from '@/lib/firebase';
-import { subscribeToUserWorkspace } from '@/services/firestoreSync';
+import { NotLoaded } from '@/components/ui/OnDemandView';
+import { loadFirestore, subscribeToUserWorkspace } from '@/services/firestoreSync';
 import { useAppStore } from '@/store/useAppStore';
 
 export interface AuthGateProps {
@@ -143,6 +144,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [workspaceReady, setWorkspaceReady] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const unsubWorkspaceRef = useRef<(() => void) | null>(null);
 
@@ -153,6 +156,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
       setWorkspaceReady(true);
       return;
     }
+
+    // Needed as soon as someone is signed in, so it comes at the same time as the sign-in check
+    loadFirestore().catch(() => {});
 
     // Complete any pending redirect sign-in cleanly without breaking popup flow
     void getRedirectResult(auth)
@@ -200,6 +206,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
         onCustomExercises: hydrateCustomExercises,
         onSyncStatus: setSyncStatus,
         onInitialReady: () => setWorkspaceReady(true),
+        onLoadFailed: () => setLoadFailed(true),
       });
     });
 
@@ -222,6 +229,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
     resetWorkspaceOnSignOut,
     setAuthSession,
     setSyncStatus,
+    attempt,
   ]);
 
   const handleGoogleSignIn = async () => {
@@ -338,6 +346,20 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
       setBusy(false);
     }
   };
+
+  // Without its data code the app could not save anything, so it does not open
+  if (loadFailed) {
+    return (
+      <div className="mf-mobile-shell flex flex-col justify-end bg-canvas text-ink px-5 pb-16">
+        <NotLoaded
+          onRetry={() => {
+            setLoadFailed(false);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      </div>
+    );
+  }
 
   if (authMode === 'initializing' || !workspaceReady) {
     return (

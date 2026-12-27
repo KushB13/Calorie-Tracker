@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "preview": "vite preview",
+    "size": "node scripts/firstScriptSize.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:watch": "vitest"

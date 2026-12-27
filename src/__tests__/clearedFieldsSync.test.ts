@@ -9,6 +9,7 @@ import {
 } from 'firebase/firestore';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  loadFirestore,
   syncCheckIn,
   syncCustomExercise,
   syncCustomFood,
@@ -29,7 +30,7 @@ import type {
 // The real Firestore SDK, kept offline on a made-up project, so these tests see what a save really
 // leaves behind. A mocked `setDoc` can't show that.
 const firebase = vi.hoisted(() => ({ db: null as unknown }));
-vi.mock('@/lib/firebase', () => ({ getFirebaseServices: () => ({ db: firebase.db }) }));
+vi.mock('@/lib/firestoreDb', () => ({ getDb: () => firebase.db }));
 
 const UID = 'u';
 const DAY = '2026-12-25';
@@ -45,6 +46,7 @@ beforeAll(async () => {
   db = initializeFirestore(app, { localCache: memoryLocalCache() });
   await disableNetwork(db);
   firebase.db = db;
+  await loadFirestore();
 });
 
 describe('a cleared value stays cleared in Firestore (LL-049)', () => {

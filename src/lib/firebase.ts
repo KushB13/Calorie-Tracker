@@ -1,18 +1,10 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import { getAnalytics, isSupported as isAnalyticsSupported, type Analytics } from 'firebase/analytics';
+import type { Analytics } from 'firebase/analytics';
 import {
   getAuth,
   GoogleAuthProvider,
   type Auth,
 } from 'firebase/auth';
-import {
-  initializeFirestore,
-  getFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-  memoryLocalCache,
-  type Firestore,
-} from 'firebase/firestore';
 
 const DEFAULT_FIREBASE_CONFIG = {
   apiKey: 'AIzaSyDUakesCVXi_9W020ZLptcmFHHp9fACH_k',
@@ -85,32 +77,24 @@ export const isFirebaseConfigured = Boolean(
 
 let appInstance: FirebaseApp | null = null;
 let authInstance: Auth | null = null;
-let dbInstance: Firestore | null = null;
 let googleProviderInstance: GoogleAuthProvider | null = null;
 let analyticsInstance: Analytics | null = null;
 let analyticsInitStarted = false;
-let persistenceMode: 'indexeddb' | 'memory' | 'none' = isFirebaseConfigured
-  ? 'indexeddb'
-  : 'none';
 
 export function getFirebaseServices(): {
   app: FirebaseApp | null;
   auth: Auth | null;
-  db: Firestore | null;
   googleProvider: GoogleAuthProvider | null;
   analytics: Analytics | null;
   isConfigured: boolean;
-  persistenceMode: 'indexeddb' | 'memory' | 'none';
 } {
   if (!isFirebaseConfigured) {
     return {
       app: null,
       auth: null,
-      db: null,
       googleProvider: null,
       analytics: null,
       isConfigured: false,
-      persistenceMode: 'none',
     };
   }
 
@@ -132,29 +116,11 @@ export function getFirebaseServices(): {
     googleProviderInstance = new GoogleAuthProvider();
     googleProviderInstance.setCustomParameters({ prompt: 'select_account' });
 
-    try {
-      dbInstance = initializeFirestore(appInstance, {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
-        }),
-      });
-      persistenceMode = 'indexeddb';
-    } catch {
-      try {
-        dbInstance = getFirestore(appInstance);
-      } catch {
-        dbInstance = initializeFirestore(appInstance, {
-          localCache: memoryLocalCache(),
-        });
-        persistenceMode = 'memory';
-      }
-    }
-
     if (!analyticsInitStarted && firebaseConfig.measurementId && typeof window !== 'undefined') {
       analyticsInitStarted = true;
-      void isAnalyticsSupported()
-        .then((supported) => {
-          if (supported && appInstance) {
+      void import('firebase/analytics')
+        .then(async ({ getAnalytics, isSupported }) => {
+          if ((await isSupported()) && appInstance) {
             analyticsInstance = getAnalytics(appInstance);
           }
         })
@@ -167,10 +133,8 @@ export function getFirebaseServices(): {
   return {
     app: appInstance,
     auth: authInstance,
-    db: dbInstance,
     googleProvider: googleProviderInstance,
     analytics: analyticsInstance,
     isConfigured: true,
-    persistenceMode,
   };
 }

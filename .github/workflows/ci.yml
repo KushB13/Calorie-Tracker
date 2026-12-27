@@ -57,6 +57,9 @@ jobs:
       - name: Production build
         run: npx vite build
 
+      - name: Size of the first script
+        run: npm run size
+
   e2e:
     name: Browser smoke tests
     runs-on: ubuntu-latest

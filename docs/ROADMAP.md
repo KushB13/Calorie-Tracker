@@ -56,7 +56,7 @@ The signature feel, in every screen. The rules are in [`docs/design.md`](design.
 - [x] **Motion 1: the shared pieces** ([#80](https://github.com/KushB13/Calorie-Tracker/issues/80)). Everything below uses them
 - [x] **Motion 2: logging pours a layer into your day** ([#81](https://github.com/KushB13/Calorie-Tracker/issues/81))
 - [x] **Motion 3: finished sets, records and the end of a workout** ([#82](https://github.com/KushB13/Calorie-Tracker/issues/82))
-- [ ] **Speed, large text, loading and empty states** ([#60](https://github.com/KushB13/Calorie-Tracker/issues/60)). Motion is only as good as the start is fast
+- [ ] **Speed, large text, loading and empty states** ([#60](https://github.com/KushB13/Calorie-Tracker/issues/60)). Motion is only as good as the start is fast. The faster start is done. Large text and the remaining states are next
 - [ ] **Plain words, one AI notice and no made-up scores** ([#86](https://github.com/KushB13/Calorie-Tracker/issues/86))
 - [ ] **Today: shorter, with small snacks grouped** ([#54](https://github.com/KushB13/Calorie-Tracker/issues/54))
 - [ ] **Motion 4: moving between screens and into detail** ([#83](https://github.com/KushB13/Calorie-Tracker/issues/83))
