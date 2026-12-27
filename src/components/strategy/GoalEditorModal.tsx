@@ -126,7 +126,7 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({ open, mode, on
     >
       <form onSubmit={handleSave} className="space-y-7">
         <div className="space-y-2">
-          <div className="text-[15px] font-semibold text-ink">
+          <div className="text-[0.9375rem] font-semibold text-ink">
             I want to
           </div>
           <div className="flex flex-wrap gap-2">
@@ -180,10 +180,10 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({ open, mode, on
         )}
 
         <div className="space-y-2">
-          <div className="text-[15px] font-semibold text-ink">
+          <div className="text-[0.9375rem] font-semibold text-ink">
             Check in every week on
           </div>
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid grid-cols-7 big:grid-cols-4 gap-1">
             {CHECKIN_DAYS.map((day) => {
               const active = checkInDay.toLowerCase() === day.toLowerCase();
               return (
@@ -201,7 +201,7 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({ open, mode, on
           </div>
         </div>
 
-        <button type="submit" className="w-full h-[52px] mf-btn-white text-[17px] cursor-pointer">
+        <button type="submit" className="w-full min-h-[52px] mf-btn-white text-[1.0625rem] cursor-pointer">
           {mode === 'new' ? 'Start this goal' : 'Save changes'}
         </button>
       </form>

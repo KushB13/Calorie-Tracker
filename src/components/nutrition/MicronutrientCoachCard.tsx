@@ -124,16 +124,16 @@ export const MicronutrientCoachCard: React.FC = () => {
             const pct = Math.min(100, Math.max(0, resolveGapPct(g.nutrient, i)));
             return (
               <div key={g.nutrient}>
-                <div className="flex items-baseline justify-between gap-3 text-[15px]">
+                <div className="flex items-baseline justify-between gap-3 text-[0.9375rem]">
                   <span className="font-semibold text-ink truncate">{g.nutrient}</span>
                   <span className="font-bold nums text-ink shrink-0">{pct}%</span>
                 </div>
                 <LevelBar pct={pct} color="carbs" className="mt-1.5 h-2" />
-                <p className="mt-1.5 text-[14px] text-ink-dim leading-snug">Try {g.bestFoodFix}</p>
+                <p className="mt-1.5 text-[0.875rem] text-ink-dim leading-snug">Try {g.bestFoodFix}</p>
               </div>
             );
           })}
-          <p className="text-[15px] text-ink-soft leading-[1.45]">{brief.synergyTip}</p>
+          <p className="text-[0.9375rem] text-ink-soft leading-[1.45]">{brief.synergyTip}</p>
         </>
       )}
     </CoachNote>

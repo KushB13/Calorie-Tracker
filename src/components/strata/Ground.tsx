@@ -73,14 +73,14 @@ export const Ground: React.FC<{
     >
       <Crest tone={tone} seed={seed} />
       {(title || action) && (
-        <div className="px-5 mb-4 flex items-center justify-between gap-3 min-h-10">
+        <div className="px-5 mb-4 flex items-center justify-between gap-3 min-h-10 big:flex-wrap">
           <div className="min-w-0">
             {title && (
               <h2 id={id} className="mf-bed-title">
                 {title}
               </h2>
             )}
-            {subtitle && <p className="mt-1 text-[14px] leading-snug text-ink-dim">{subtitle}</p>}
+            {subtitle && <p className="mt-1 text-[0.875rem] leading-snug text-ink-dim">{subtitle}</p>}
           </div>
           {action && <div className="shrink-0 flex items-center gap-2">{action}</div>}
         </div>

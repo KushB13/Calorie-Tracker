@@ -235,25 +235,25 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
             />
           )}
           <div aria-label={`Overall score ${score} out of 100`} className="flex items-baseline gap-2">
-            <span className="mf-hero nums text-[56px]">{score}</span>
-            <span className="text-[16px] text-ink-dim">of 100</span>
+            <span className="mf-hero nums text-[clamp(56px,3.5rem,18.6667*var(--frame-vw))]">{score}</span>
+            <span className="text-[1rem] text-ink-dim">of 100</span>
           </div>
-          {!compact && <p className="text-[15px] text-ink-soft leading-[1.45]">{report.summary}</p>}
+          {!compact && <p className="text-[0.9375rem] text-ink-soft leading-[1.45]">{report.summary}</p>}
           <div className="space-y-4 pt-1">
             {livePillars.map((p) => (
               <div key={p.key}>
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-[15px] font-semibold text-ink">{p.label}</span>
-                  <span className="text-[16px] font-bold nums text-ink">{p.score}</span>
+                  <span className="text-[0.9375rem] font-semibold text-ink">{p.label}</span>
+                  <span className="text-[1rem] font-bold nums text-ink">{p.score}</span>
                 </div>
                 <LevelBar pct={p.score} color={p.color} label={p.label} className="mt-1.5 h-2.5" />
-                {!compact && <p className="mt-1.5 text-[14px] text-ink-dim nums">{p.detail}</p>}
+                {!compact && <p className="mt-1.5 text-[0.875rem] text-ink-dim nums">{p.detail}</p>}
               </div>
             ))}
           </div>
           {!compact && (
             <>
-              <dl className="pt-2 space-y-3 text-[15px] leading-snug">
+              <dl className="pt-2 space-y-3 text-[0.9375rem] leading-snug">
                 <div>
                   <dt className="font-semibold text-ink">Going well</dt>
                   <dd className="mt-0.5 text-ink-soft">{report.topStrength}</dd>
@@ -264,7 +264,7 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
                 </div>
               </dl>
               {report.actionSteps.length > 0 && (
-                <div className="pt-1 text-[15px] leading-snug">
+                <div className="pt-1 text-[0.9375rem] leading-snug">
                   <div className="font-semibold text-ink">This week</div>
                   <ul className="mt-1.5 space-y-1.5 list-disc pl-5 text-ink-soft marker:text-ink-faint">
                     {report.actionSteps.map((step) => (

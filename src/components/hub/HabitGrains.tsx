@@ -14,7 +14,7 @@ export const HabitGrains: React.FC<{
   const doneCount = summary.days.filter((d) => d.done).length;
   return (
     <section aria-label={`${title} habit`} className="min-w-0">
-      <h3 className="text-[15px] font-semibold text-ink truncate">{title}</h3>
+      <h3 className="text-[0.9375rem] font-semibold text-ink truncate">{title}</h3>
       <div
         role="img"
         aria-label={`${title}: ${doneCount} of ${summary.days.length} days in the last 30 days`}
@@ -29,7 +29,7 @@ export const HabitGrains: React.FC<{
           />
         ))}
       </div>
-      <div className="mt-3 text-[14px] text-ink-dim nums whitespace-nowrap">
+      <div className="mt-3 text-[0.875rem] text-ink-dim nums whitespace-nowrap">
         <span className="font-bold text-ink">
           {summary.weekCount}/{goal}
         </span>{' '}

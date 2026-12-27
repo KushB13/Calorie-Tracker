@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowUp, ChevronDown } from 'lucide-react';
+import { StackingMark } from '@/components/ui/StackingLayers';
 import { CoachMark } from '@/components/coach/CoachMark';
 import { CoachTelemetryCard } from '@/components/coach/CoachTelemetryCard';
 import { Crest } from '@/components/strata/Ground';
@@ -123,14 +124,14 @@ export const CoachPanel: React.FC<{
       <div
         className={`shrink-0 pt-[max(20px,env(safe-area-inset-top))] ${keyboardInset ? 'hidden' : ''}`}
       >
-        <div className="px-5 pb-3">
+        <div className="px-5 pb-3 big:flex big:flex-wrap big:items-baseline big:gap-x-3">
           <div
             data-testid="coach-remaining"
-            className="mf-hero nums text-[clamp(56px,20vw,84px)]"
+            className="mf-hero nums text-[clamp(56px,20vw,84px)] big:!text-[2rem]"
           >
             {Math.abs(remaining).toLocaleString('en-US')}
           </div>
-          <div className="mt-2 text-[17px] font-medium text-ink-dim">
+          <div className="mt-2 big:mt-0 text-[1.0625rem] font-medium text-ink-dim">
             {above ? `calories above target ${dayLabel}` : `calories left ${dayLabel}`}
           </div>
         </div>
@@ -157,7 +158,7 @@ export const CoachPanel: React.FC<{
           aria-live="polite"
           className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-2 pb-4 space-y-5"
         >
-          <p className="text-[16px] leading-[1.45] text-ink">
+          <p className="text-[1rem] leading-[1.45] text-ink">
             {isGeminiChannelConfigured('chat')
               ? `Hi${firstName ? ` ${firstName}` : ''}. Ask about your food or training, or tell me what to change in your plan.`
               : "I can't chat freely right now, but I can still read your log and make changes. Try one of these."}
@@ -177,19 +178,8 @@ export const CoachPanel: React.FC<{
             />
           ))}
           {thinking && (
-            <div role="img" aria-label="Coach is thinking" className="w-9 space-y-[3px]">
-              {(['protein', 'fat', 'carbs'] as const).map((channel, i) => (
-                <div
-                  key={channel}
-                  className="mf-layer-stack h-1.5 rounded-full"
-                  style={
-                    {
-                      backgroundColor: `var(--color-${channel})`,
-                      '--stagger': `${(2 - i) * 150}ms`,
-                    } as React.CSSProperties
-                  }
-                />
-              ))}
+            <div role="img" aria-label="Coach is thinking">
+              <StackingMark className="w-9" />
             </div>
           )}
         </div>
@@ -200,7 +190,7 @@ export const CoachPanel: React.FC<{
             aria-label="Suggested questions"
             className={`px-5 flex gap-2 ${
               messages.length === 0
-                ? 'flex-wrap [@media(max-height:640px)]:flex-nowrap overflow-x-auto no-scrollbar'
+                ? 'flex-wrap [@media(max-height:640px)]:flex-nowrap big:flex-nowrap overflow-x-auto no-scrollbar'
                 : 'overflow-x-auto no-scrollbar'
             }`}
           >
@@ -210,7 +200,7 @@ export const CoachPanel: React.FC<{
                 type="button"
                 disabled={thinking}
                 onClick={() => ask(prompt)}
-                className="mf-press mf-chip shrink-0 h-11 disabled:opacity-60"
+                className="mf-press mf-chip shrink-0 !whitespace-nowrap min-h-11 disabled:opacity-60"
               >
                 {prompt}
               </button>
@@ -231,13 +221,13 @@ export const CoachPanel: React.FC<{
               placeholder="Ask or change your plan"
               autoComplete="off"
               enterKeyHint="send"
-              className="mf-field flex-1 min-w-0 !h-[52px]"
+              className="mf-field flex-1 min-w-0 !min-h-[52px]"
             />
             <button
               type="submit"
               disabled={thinking || !input.trim()}
               aria-label="Send to Coach"
-              className="mf-press mf-btn-white w-[52px] h-[52px] flex items-center justify-center shrink-0"
+              className="mf-press mf-btn-white w-[52px] min-h-[52px] flex items-center justify-center shrink-0"
             >
               <ArrowUp className="w-6 h-6 stroke-[2.4]" />
             </button>
@@ -259,7 +249,7 @@ const CoachMessageRow: React.FC<{
   if (msg.role === 'user') {
     return (
       <div className="flex justify-end mf-settle-in">
-        <div className="max-w-[82%] rounded-[18px] rounded-br-md bg-surface-2 px-4 py-2.5 text-[16px] leading-[1.45] whitespace-pre-line break-words">
+        <div className="max-w-[82%] rounded-[18px] rounded-br-md bg-surface-2 px-4 py-2.5 text-[1rem] leading-[1.45] whitespace-pre-line break-words">
           {msg.text}
         </div>
       </div>
@@ -268,25 +258,25 @@ const CoachMessageRow: React.FC<{
 
   return (
     <div className="space-y-3 mf-settle-in">
-      <p className="text-[16px] leading-[1.45] text-ink whitespace-pre-line break-words">{msg.text}</p>
+      <p className="text-[1rem] leading-[1.45] text-ink whitespace-pre-line break-words">{msg.text}</p>
 
       {msg.changes && msg.changes.length > 0 && (
         <div className="border-l-4 border-carbs pl-4">
           <ul className="space-y-3">
             {msg.changes.map((change, i) => (
               <li key={i}>
-                <div className="text-[15px] text-ink-dim break-words">{change.label}</div>
-                <div className="text-[24px] leading-tight font-bold tracking-[-0.02em] nums break-words">
+                <div className="text-[0.9375rem] text-ink-dim break-words">{change.label}</div>
+                <div className="text-[clamp(24px,1.5rem,9.2308*var(--frame-vw))] leading-tight font-bold tracking-[-0.02em] nums break-words">
                   {msg.undone ? change.before : change.after}
                 </div>
-                <div className="text-[15px] text-ink-dim nums break-words">
+                <div className="text-[0.9375rem] text-ink-dim nums break-words">
                   {msg.undone ? 'Change undone' : `was ${change.before}`}
                 </div>
               </li>
             ))}
           </ul>
           {msg.undoSnapshot && !msg.undone && (
-            <button type="button" onClick={onUndo} className="mf-press mf-chip h-11 mt-3.5">
+            <button type="button" onClick={onUndo} className="mf-press mf-chip min-h-11 mt-3.5">
               Undo
             </button>
           )}
@@ -299,7 +289,7 @@ const CoachMessageRow: React.FC<{
         <button
           type="button"
           onClick={() => onNavigate(msg.destination!)}
-          className="mf-press mf-btn-white h-11 px-4 text-[15px] inline-flex items-center gap-2"
+          className="mf-press mf-btn-white min-h-11 px-4 text-[0.9375rem] inline-flex items-center gap-2"
         >
           Open {BUDDY_DESTINATIONS[msg.destination].label}
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -307,13 +297,13 @@ const CoachMessageRow: React.FC<{
       )}
 
       {msg.apiError && isGeminiChannelConfigured('chat') && msg.retryPrompt && (
-        <div className="flex items-center gap-3 text-[14px] text-ink-dim">
+        <div className="flex items-center gap-3 text-[0.875rem] text-ink-dim">
           <span className="flex-1">The AI didn't answer, so this came from your log.</span>
           <button
             type="button"
             onClick={onRetry}
             disabled={busy}
-            className="mf-press mf-chip h-11 shrink-0 disabled:opacity-60"
+            className="mf-press mf-chip min-h-11 shrink-0 disabled:opacity-60"
           >
             Try again
           </button>

@@ -47,7 +47,7 @@ export const SetupLayers: React.FC<{ stage: OnboardingStage }> = ({ stage }) => 
               />
             </svg>
             <div
-              className={`relative px-5 pt-6 text-[22px] font-[750] tracking-[-0.02em] [font-stretch:114%] ${
+              className={`relative px-5 pt-6 text-[1.375rem] font-[750] tracking-[-0.02em] [font-stretch:114%] ${
                 reached ? 'text-on-ink' : 'text-ink-dim'
               }`}
             >

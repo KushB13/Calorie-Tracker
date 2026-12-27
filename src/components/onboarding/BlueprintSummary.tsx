@@ -49,9 +49,9 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({ blueprint, o
 
       <main className="flex-1 flex flex-col mf-screen-enter">
         <div className="px-5 pt-6 pb-7">
-          <h1 className="text-[17px] text-ink-dim">Your plan is ready</h1>
+          <h1 className="text-[1.0625rem] text-ink-dim">Your plan is ready</h1>
           <p className="mt-3 mf-hero nums text-[clamp(64px,22vw,96px)]">{kcal(macroTargets.calories)}</p>
-          <p className="mt-3 text-[17px] text-ink-soft">
+          <p className="mt-3 text-[1.0625rem] text-ink-soft">
             calories a day{activePlan.calorieCyclingEnabled ? ', on average' : ''}
           </p>
         </div>
@@ -101,7 +101,7 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({ blueprint, o
               ))}
             </Rows>
           ) : (
-            <p className="text-[15px] text-ink-soft leading-[1.45]">
+            <p className="text-[0.9375rem] text-ink-soft leading-[1.45]">
               No lifting for now. Your steps and cardio still count. You can add training in Train later.
             </p>
           )}
@@ -120,7 +120,7 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({ blueprint, o
         )}
 
         <Ground tone="deep" seed={6.2} title="Good to know" last>
-          <div className="space-y-3 text-[16px] text-ink-soft leading-[1.45]">
+          <div className="space-y-3 text-[1rem] text-ink-soft leading-[1.45]">
             {activePlan.safetyNote && <p>{activePlan.safetyNote}</p>}
             {profile.strictNoMeatFishEggs && (
               <p>Meat, fish and eggs stay out of food search and meal ideas.</p>
@@ -134,7 +134,7 @@ export const BlueprintSummary: React.FC<BlueprintSummaryProps> = ({ blueprint, o
       </main>
 
       <div className="sticky bottom-0 z-20 bg-deep px-5 pt-3 pb-8">
-        <button type="button" onClick={() => onConfirm(fineTune.plan)} className="mf-press mf-btn-white w-full h-[54px]">
+        <button type="button" onClick={() => onConfirm(fineTune.plan)} className="mf-press mf-btn-white w-full min-h-[54px]">
           Start
         </button>
       </div>

@@ -42,16 +42,16 @@ export const FoodLogDateNav: React.FC<{ summary: string }> = ({ summary }) => {
 
   return (
     <div>
-      <div className="px-5 flex items-center justify-between gap-3">
+      <div className="px-5 flex big:flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div
             aria-live="polite"
             data-testid="food-log-date"
-            className="mf-hero nums text-[40px] max-[359px]:text-[32px] whitespace-nowrap"
+            className="mf-hero nums text-[clamp(40px,2.5rem,13.3333*var(--frame-vw))] max-[359px]:text-[clamp(32px,2rem,10.6667*var(--frame-vw))] whitespace-nowrap"
           >
             {formatRelativeDayLabel(selectedDate, todayKey)}
           </div>
-          <p className="mt-2 text-[16px] text-ink-dim nums">{summary}</p>
+          <p className="mt-2 text-[1rem] text-ink-dim nums">{summary}</p>
         </div>
         <div className="flex gap-2 shrink-0">
           <button

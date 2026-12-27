@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { EmptyLayers } from '@/components/strata/EmptyLayers';
 import { STRATA_WIDTH, between, smoothLine, type Point } from '@/lib/strataShapes';
 
 export interface StreamBand {
@@ -36,6 +37,7 @@ export const StrataStream: React.FC<{
   onSelect?: (key: string) => void;
 }> = ({ label, bands, days, height = 190, selectedKey, onSelect }) => {
   const hasTop = days.some((d) => d.top);
+  const isEmpty = days.every((d) => d.values.every((v) => !v));
   const drawing = useMemo(() => {
     const n = days.length;
     const xOf = (i: number) => ((i + 0.5) / n) * STRATA_WIDTH;
@@ -73,20 +75,27 @@ export const StrataStream: React.FC<{
     };
   }, [bands, days]);
 
+  // Seven columns of numbers can't grow, so large text gets the same numbers as a list
+  const numbered = hasTop || days.some((d) => d.texts);
   const columns = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
 
   return (
     <div role="group" aria-label={label}>
       {hasTop && (
-        <div aria-hidden="true" className="grid pb-1" style={columns}>
+        <div aria-hidden="true" className="grid pb-1 big:hidden" style={columns}>
           {days.map((d) => (
-            <span key={d.key} className="text-center text-[12px] font-bold nums tracking-[-0.02em]">
+            <span key={d.key} className="text-center text-[0.75rem] font-bold nums tracking-[-0.02em]">
               {d.top}
             </span>
           ))}
         </div>
       )}
       <div className="relative overflow-hidden" style={{ height }}>
+        {isEmpty && (
+          <div className="absolute inset-x-0 bottom-0 h-3/5">
+            <EmptyLayers layers={bands.length} />
+          </div>
+        )}
         <svg
           aria-hidden="true"
           viewBox={`0 0 ${STRATA_WIDTH} ${HEIGHT}`}
@@ -116,13 +125,13 @@ export const StrataStream: React.FC<{
             <div
               key={d.key}
               aria-hidden="true"
-              className="absolute inset-y-0"
+              className="absolute inset-y-0 big:hidden"
               style={{ left: `${(i / days.length) * 100}%`, width: `${100 / days.length}%` }}
             >
               {d.texts.map((text, b) => (
                 <span
                   key={bands[b].id}
-                  className="absolute inset-x-0 -translate-y-1/2 text-center text-[12px] font-bold nums tracking-[-0.025em] whitespace-nowrap text-on-ink"
+                  className="absolute inset-x-0 -translate-y-1/2 text-center text-[0.75rem] font-bold nums tracking-[-0.025em] whitespace-nowrap text-on-ink"
                   style={{ top: `${drawing.middles[i][b]}%` }}
                 >
                   {text}
@@ -159,7 +168,7 @@ export const StrataStream: React.FC<{
         )}
       </div>
       {!onSelect && (
-        <ul className="sr-only">
+        <ul className={`sr-only ${numbered ? 'big:not-sr-only big:px-5 big:pt-4 big:space-y-3 big:text-[0.875rem] big:text-ink-soft' : ''}`}>
           {days.map((d) => (
             <li key={d.key}>{d.description}</li>
           ))}
@@ -169,7 +178,7 @@ export const StrataStream: React.FC<{
         {days.map((d) => (
           <span
             key={d.key}
-            className={`text-center text-[13px] ${
+            className={`text-center text-[0.8125rem] ${
               d.key === selectedKey ? 'font-bold text-ink' : 'font-medium text-ink-dim'
             }`}
           >

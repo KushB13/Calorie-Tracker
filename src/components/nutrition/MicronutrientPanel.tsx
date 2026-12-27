@@ -43,8 +43,8 @@ export const MicronutrientPanel: React.FC = () => {
     <div>
       <div className="flex items-end justify-between gap-3">
         <div>
-          <div className="mf-hero nums text-[56px]">{report.overallCoveragePct}%</div>
-          <p className="mt-2 text-[15px] text-ink-dim leading-snug">
+          <div className="mf-hero nums text-[clamp(56px,3.5rem,18.6667*var(--frame-vw))]">{report.overallCoveragePct}%</div>
+          <p className="mt-2 text-[0.9375rem] text-ink-dim leading-snug">
             of your daily needs across {report.trackedCount} nutrients
             {mode === '7day_avg' ? `, average of ${report.daysIncluded} days` : ''}
           </p>
@@ -91,13 +91,13 @@ export const MicronutrientPanel: React.FC = () => {
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => toggleCategory(cat.category)}
-                className="w-full min-h-[64px] flex items-center gap-3 text-left cursor-pointer"
+                className="w-full min-h-[64px] flex big:flex-wrap items-center gap-3 text-left cursor-pointer"
               >
-                <span className="flex-1 min-w-0">
-                  <span className="mf-bed-title !text-[18px]">{cat.label}</span>
-                  <span className="block text-[14px] text-ink-dim">{cat.rows.length} nutrients</span>
+                <span className="flex-1 big:basis-full min-w-0">
+                  <span className="mf-bed-title !text-[1.125rem]">{cat.label}</span>
+                  <span className="block text-[0.875rem] text-ink-dim">{cat.rows.length} nutrients</span>
                 </span>
-                <span className="text-[17px] font-bold nums text-ink">{cat.averageCoveragePct}%</span>
+                <span className="text-[1.0625rem] font-bold nums text-ink">{cat.averageCoveragePct}%</span>
                 <ChevronDown
                   className="w-4 h-4 text-ink-faint shrink-0"
                   style={{
@@ -122,14 +122,14 @@ export const MicronutrientPanel: React.FC = () => {
                           onClick={() => setExpandedNutrient(isExpanded ? null : row.definition.key)}
                           className="w-full py-2.5 text-left cursor-pointer"
                         >
-                          <span className="flex items-baseline justify-between gap-3">
-                            <span className="min-w-0 text-[15px] font-medium text-ink truncate">
+                          <span className="flex big:flex-wrap items-baseline justify-between gap-x-3">
+                            <span className="min-w-0 text-[0.9375rem] font-medium text-ink truncate">
                               {row.definition.name}
                               {isPriority && (
                                 <Pin className="inline w-3.5 h-3.5 ml-1.5 text-ink-dim" aria-label="Pinned nutrient" />
                               )}
                             </span>
-                            <span className="shrink-0 text-[14px] nums text-ink-dim">
+                            <span className="shrink-0 text-[0.875rem] nums text-ink-dim">
                               {amount}
                               {row.target > 0 ? ` of ${row.target}` : ''} {row.definition.unit}
                             </span>
@@ -149,7 +149,7 @@ export const MicronutrientPanel: React.FC = () => {
                         </button>
                         {isExpanded && (
                           <div className="mf-split mf-split-new">
-                          <div className="pb-4 pt-1 space-y-2.5 text-[14px] leading-snug">
+                          <div className="pb-4 pt-1 space-y-2.5 text-[0.875rem] leading-snug">
                             <p className="text-ink-soft">
                               {row.definition.description}
                               {row.upperLimit

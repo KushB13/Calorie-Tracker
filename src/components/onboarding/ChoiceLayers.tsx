@@ -50,9 +50,9 @@ export const ChoiceLayers: React.FC<{
             }`}
           >
             <Crest tone={selected ? 'ink' : tone} seed={i * 1.7 + 0.9} height={16} />
-            <span className="block text-[19px] font-bold leading-snug tracking-[-0.01em]">{opt.label}</span>
+            <span className="block text-[1.1875rem] font-bold leading-snug tracking-[-0.01em]">{opt.label}</span>
             {opt.description && (
-              <span className={`block mt-0.5 text-[15px] leading-snug ${selected ? 'text-on-ink-dim' : 'text-ink-dim'}`}>
+              <span className={`block mt-0.5 text-[0.9375rem] leading-snug ${selected ? 'text-on-ink-dim' : 'text-ink-dim'}`}>
                 {opt.description}
               </span>
             )}

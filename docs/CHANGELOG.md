@@ -21,6 +21,14 @@ _Nothing yet._
 
 ## 2026-12-27
 
+### Changed ([#109](https://github.com/KushB13/Calorie-Tracker/pull/109))
+- **Text follows the size chosen in the browser** ([#60](https://github.com/KushB13/Calorie-Tracker/issues/60)), and every screen works at 200%, by text size or by zoom. Names wrap instead of being cut off, side by side things move under each other, and the week's numbers become a list. Nothing changes at the normal size.
+- **Waiting is always stacking layers.** The last spinners and pulsing blocks are gone, including on the opening screen.
+- **An empty day, week or trend shows dotted outlines** where its layers will go.
+
+### Fixed ([#109](https://github.com/KushB13/Calorie-Tracker/pull/109))
+- The white thumb of a switcher could sit between two choices, for example between 1W and 1M in Trends (`LL-053`).
+
 ### Changed ([#106](https://github.com/KushB13/Calorie-Tracker/pull/106))
 - **The app starts sooner** ([#60](https://github.com/KushB13/Calorie-Tracker/issues/60)): the first script is 161 KB compressed, down from 428 KB. Screens, large sheets, the database code and analytics each download on their own, and the rest arrives quietly while you read Today.
 - A screen or sheet that is still downloading shows stacking layers.

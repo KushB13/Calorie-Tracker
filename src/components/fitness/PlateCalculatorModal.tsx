@@ -84,7 +84,7 @@ export const PlateCalculatorModal: React.FC<PlateCalculatorModalProps> = ({
             Array.from({ length: p.count }).map((_, i) => (
               <div
                 key={`${p.plate}-${i}`}
-                className="min-w-[36px] px-1 rounded-[8px] flex items-center justify-center text-[14px] nums font-extrabold text-on-ink whitespace-nowrap"
+                className="min-w-[36px] px-1 rounded-[8px] flex items-center justify-center text-[0.875rem] nums font-extrabold text-on-ink whitespace-nowrap"
                 style={{
                   height: Math.max(46, Math.min(104, 44 + p.plate * 1.35)),
                   backgroundColor: PLATE_COLORS[p.plate] || 'var(--color-trend)',

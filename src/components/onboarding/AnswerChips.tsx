@@ -27,7 +27,7 @@ export const MultiChips: React.FC<{
           type="button"
           aria-pressed={selected}
           onClick={toggle}
-          className="mf-press mf-chip h-12 px-5 !text-[16px]"
+          className="mf-press mf-chip min-h-12 px-5 !text-[1rem]"
         >
           {opt.label}
         </button>
@@ -65,7 +65,7 @@ export const SingleChips: React.FC<{
             refs.current[next]?.focus();
           }}
           onClick={() => onChange(opt.value)}
-          className="mf-press mf-chip h-12 px-5 !text-[16px]"
+          className="mf-press mf-chip min-h-12 px-5 !text-[1rem]"
         >
           {opt.label}
         </button>

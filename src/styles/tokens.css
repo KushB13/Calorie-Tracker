@@ -65,12 +65,18 @@
   --color-overflow-bg: #493654;
   --color-overflow-accent: #8F78A0;
 
+  /* Space stays put when text grows, so the extra room goes to the words. Text sizes are in rem. */
+  --spacing: 4px;
+
   /* One typeface. Width and weight do the work that extra families used to. */
   --font-sans: 'Mona Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 :root {
   --border-focus: var(--color-ink);
+
+  /* 1% of the app's width, which stops at 430px on a computer */
+  --frame-vw: min(1vw, 4.3px);
 
   --radius-card: 20px;
   --radius-control: 14px;

@@ -44,8 +44,8 @@ export const ChartAveragingSheet: React.FC<ChartAveragingSheetProps> = ({
               className="w-full min-h-[64px] py-3 flex items-center justify-between gap-3 text-left cursor-pointer"
             >
               <div>
-                <div className="text-[16px] font-semibold text-ink">{opt.title}</div>
-                <div className="text-[14px] text-ink-dim mt-0.5">{opt.desc}</div>
+                <div className="text-[1rem] font-semibold text-ink">{opt.title}</div>
+                <div className="text-[0.875rem] text-ink-dim mt-0.5">{opt.desc}</div>
               </div>
               <span
                 aria-hidden="true"

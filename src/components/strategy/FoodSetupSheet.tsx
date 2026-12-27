@@ -73,7 +73,7 @@ const FoodSetup: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             />
           ))}
         </Rows>
-        <p className="mt-4 text-[15px] text-ink-dim leading-[1.45]">
+        <p className="mt-4 text-[0.9375rem] text-ink-dim leading-[1.45]">
           Meals a day and the hardest part change the meals Coach suggests on Today.
         </p>
       </section>
@@ -81,7 +81,7 @@ const FoodSetup: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       <div className="sticky -bottom-5 -mx-5 -mb-5 px-5 pt-4 pb-6 bg-surface-1">
         {before ? (
           <div className="flex items-center justify-between gap-3">
-            <span role="status" className="text-[16px] font-semibold text-ink">
+            <span role="status" className="text-[1rem] font-semibold text-ink">
               These are your numbers now
             </span>
             <span className="flex gap-2">
@@ -107,7 +107,7 @@ const FoodSetup: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               setBefore(userDoc);
               saveUserDocument(withNumbersFrom(userDoc, next));
             }}
-            className="mf-press mf-btn-white w-full h-[52px]"
+            className="mf-press mf-btn-white w-full min-h-[52px]"
           >
             Use these numbers
           </button>

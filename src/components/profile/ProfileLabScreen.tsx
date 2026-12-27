@@ -90,7 +90,7 @@ const Field: React.FC<{
   color?: string;
 }> = ({ id, label, value, onChange, type = 'number', step, color }) => (
   <div>
-    <label htmlFor={id} className="flex items-center gap-1.5 mb-1.5 text-[14px] text-ink-dim whitespace-nowrap">
+    <label htmlFor={id} className="flex items-center gap-1.5 mb-1.5 text-[0.875rem] text-ink-dim whitespace-nowrap">
       {color && <span className={`w-2.5 h-2.5 rounded-[3px] ${color}`} aria-hidden="true" />}
       {label}
     </label>
@@ -477,7 +477,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
       {savedToast && (
         <div
           role="status"
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100%-32px)] px-4 h-11 rounded-full bg-ink text-on-ink text-[15px] font-semibold inline-flex items-center gap-2 mf-settle-in"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100%-32px)] px-4 h-11 rounded-full bg-ink text-on-ink text-[0.9375rem] font-semibold inline-flex items-center gap-2 mf-settle-in"
         >
           <Check className="w-4 h-4 shrink-0 stroke-[2.5]" aria-hidden="true" />
           <span className="truncate">{savedToast}</span>
@@ -485,14 +485,14 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
       )}
 
       <div className="px-5 pt-5 pb-9">
-        <p className="mf-hero text-[40px] max-[359px]:text-[34px] break-words">
+        <p className="mf-hero text-[clamp(40px,2.5rem,13.3333*var(--frame-vw))] max-[359px]:text-[clamp(34px,2.125rem,11.3333*var(--frame-vw))] break-words">
           {userDoc.profile.displayName}
         </p>
-        <p className="mt-2.5 text-[16px] text-ink-dim nums">
+        <p className="mt-2.5 text-[1rem] text-ink-dim nums">
           {formatWeight(userDoc.profile.currentWeightKg, unitSystem)},{' '}
           {formatHeight(userDoc.profile.heightCm, unitSystem)}, {userDoc.profile.age} years old
         </p>
-        <p className="mt-0.5 text-[15px] text-ink-dim truncate">{userDoc.profile.email}</p>
+        <p className="mt-0.5 text-[0.9375rem] text-ink-dim truncate">{userDoc.profile.email}</p>
         <div className="mt-6">
           <SegmentedControl<ProfileSection>
             fullWidth
@@ -522,7 +522,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 />
               ))}
             </div>
-            <h3 className="mt-7 mb-2.5 text-[16px] font-semibold text-ink">Who sets the targets</h3>
+            <h3 className="mt-7 mb-2.5 text-[1rem] font-semibold text-ink">Who sets the targets</h3>
             <SegmentedControl<ProgramMode>
               fullWidth
               size="sm"
@@ -534,8 +534,8 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 { value: 'manual', label: 'Me' },
               ]}
             />
-            <h3 className="mt-7 mb-2.5 text-[16px] font-semibold text-ink">Check-in day</h3>
-            <div className="grid grid-cols-7 gap-1.5">
+            <h3 className="mt-7 mb-2.5 text-[1rem] font-semibold text-ink">Check-in day</h3>
+            <div className="grid grid-cols-7 big:grid-cols-4 gap-1.5">
               {CHECKIN_DAYS.map((day) => (
                 <button
                   key={day}
@@ -551,7 +551,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                       `Check-in day set to ${day}`
                     )
                   }
-                  className="mf-press mf-chip px-0 justify-center h-11 text-[14px]"
+                  className="mf-press mf-chip px-0 justify-center min-h-11 text-[0.875rem]"
                 >
                   {day.slice(0, 2)}
                 </button>
@@ -578,15 +578,15 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
 
           <Ground tone="canvas-alt" seed={3.9} last title="You and your targets">
             <form onSubmit={handleSaveIdentityAndMacros} className="space-y-4">
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2">
+              <div className="grid grid-cols-3 big:grid-cols-1 gap-3">
+                <div className="col-span-2 big:col-span-1">
                   <Field id="profile-display-name" label="Name" type="text" value={nameDraft} onChange={setNameDraft} />
                 </div>
                 <Field id="profile-age" label="Age" value={ageDraft} onChange={setAgeDraft} />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 big:grid-cols-1 gap-3">
                 <div>
-                  <label htmlFor="profile-goal-weight" className="block mb-1.5 text-[14px] text-ink-dim">
+                  <label htmlFor="profile-goal-weight" className="block mb-1.5 text-[0.875rem] text-ink-dim">
                     Goal weight ({wtUnit})
                   </label>
                   <input
@@ -602,12 +602,12 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 </div>
                 <Field id="profile-calories" label="Calories a day" value={calDraft} onChange={setCalDraft} />
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 big:grid-cols-1 gap-3">
                 <Field id="profile-protein" label="Protein (g)" color="bg-protein" value={protDraft} onChange={setProtDraft} />
                 <Field id="profile-fat" label="Fat (g)" color="bg-fat" value={fatDraft} onChange={setFatDraft} />
                 <Field id="profile-carbs" label="Carbs (g)" color="bg-carbs" value={carbDraft} onChange={setCarbDraft} />
               </div>
-              <button type="submit" className="mf-press mf-btn-white w-full h-[52px]">
+              <button type="submit" className="mf-press mf-btn-white w-full min-h-[52px]">
                 Save changes
               </button>
             </form>
@@ -655,7 +655,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 }
               />
             </Rows>
-            <h3 className="mt-5 text-[16px] font-semibold text-ink">Shortcuts under the plus button</h3>
+            <h3 className="mt-5 text-[1rem] font-semibold text-ink">Shortcuts under the plus button</h3>
             <div className="mt-3 flex flex-wrap gap-2">
               {shortcutMeta.map((item) => (
                 <Choice
@@ -713,7 +713,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 }
               />
             </Rows>
-            <h3 className="mt-5 text-[16px] font-semibold text-ink">Allergies and foods to avoid</h3>
+            <h3 className="mt-5 text-[1rem] font-semibold text-ink">Allergies and foods to avoid</h3>
             <form onSubmit={handleAddAllergy} className="mt-3 flex gap-2">
               <input
                 type="text"
@@ -723,7 +723,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 onChange={(e) => setAllergyDraft(e.target.value)}
                 className="mf-field flex-1 min-w-0"
               />
-              <button type="submit" className="mf-press mf-chip h-12">
+              <button type="submit" className="mf-press mf-chip min-h-12">
                 Add
               </button>
             </form>
@@ -732,7 +732,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                 {userDoc.profile.allergies.map((a) => (
                   <span
                     key={a}
-                    className="inline-flex items-center min-h-[40px] pl-4 pr-0.5 rounded-full bg-ink/10 text-[15px] font-semibold text-ink"
+                    className="inline-flex items-center min-h-[40px] pl-4 pr-0.5 rounded-full bg-ink/10 text-[0.9375rem] font-semibold text-ink"
                   >
                     {a}
                     <button
@@ -801,7 +801,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
                   step={500}
                 />
               </div>
-              <button type="button" onClick={saveStepGoal} className="mf-press mf-chip h-12">
+              <button type="button" onClick={saveStepGoal} className="mf-press mf-chip min-h-12">
                 Save steps
               </button>
             </div>
@@ -870,12 +870,12 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
               />
             </Rows>
             {photoError && (
-              <p role="alert" className="mt-2 text-[15px] text-ink leading-snug">
+              <p role="alert" className="mt-2 text-[0.9375rem] text-ink leading-snug">
                 {photoError}
               </p>
             )}
             {photoBiometrics.length > 0 && (
-              <div className="mt-2 grid grid-cols-3 gap-1.5">
+              <div className="mt-2 grid grid-cols-3 big:grid-cols-1 gap-1.5">
                 {photoBiometrics.map((b) => (
                   <img
                     key={b.date}

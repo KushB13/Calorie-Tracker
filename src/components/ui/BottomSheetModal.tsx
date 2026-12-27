@@ -179,7 +179,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
                 <h2 className="mf-bed-title">{shown.title}</h2>
               )}
               {shown.subtitle && (
-                <p className="text-[14px] text-ink-dim mt-1 leading-snug">{shown.subtitle}</p>
+                <p className="text-[0.875rem] text-ink-dim mt-1 leading-snug">{shown.subtitle}</p>
               )}
             </div>
             <div className="flex items-center gap-2 shrink-0">

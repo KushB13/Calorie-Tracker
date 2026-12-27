@@ -20,7 +20,7 @@ const NumberRows: React.FC<{ rows: ExplainedNumber[] }> = ({ rows }) => (
 );
 
 const ChangeButton: React.FC<{ onClick: () => void; children: string }> = ({ onClick, children }) => (
-  <button type="button" onClick={onClick} className="mf-press mf-chip h-11">
+  <button type="button" onClick={onClick} className="mf-press mf-chip min-h-11">
     {children}
   </button>
 );
@@ -57,9 +57,9 @@ export const WhyPlanScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       <DetailHeader title="Why this plan" onBack={onBack} backLabel="Back" />
 
       <div className="px-5 pt-6 pb-8">
-        <p className="text-[16px] text-ink-dim">You burn, about</p>
-        <p className="mt-2 mf-hero nums text-[68px] max-[359px]:text-[56px]">{burnNow.toLocaleString('en-US')}</p>
-        <p className="mt-2 text-[16px] text-ink-dim">calories a day</p>
+        <p className="text-[1rem] text-ink-dim">You burn, about</p>
+        <p className="mt-2 mf-hero nums text-[clamp(68px,4.25rem,22.6667*var(--frame-vw))] max-[359px]:text-[clamp(56px,3.5rem,18.6667*var(--frame-vw))]">{burnNow.toLocaleString('en-US')}</p>
+        <p className="mt-2 text-[1rem] text-ink-dim">calories a day</p>
       </div>
 
       <Ground
@@ -71,7 +71,7 @@ export const WhyPlanScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         {burn.length > 0 ? (
           <NumberRows rows={burn} />
         ) : (
-          <p className="text-[15px] text-ink-soft leading-[1.45]">
+          <p className="text-[0.9375rem] text-ink-soft leading-[1.45]">
             It started from your setup answers. Now it follows what you eat and how your weight moves.
           </p>
         )}
@@ -91,7 +91,7 @@ export const WhyPlanScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         {reasons.length > 0 ? (
           <PlanReasons reasons={reasons} />
         ) : (
-          <p className="text-[15px] text-ink-soft leading-[1.45]">
+          <p className="text-[0.9375rem] text-ink-soft leading-[1.45]">
             {activePlan.splitDays.length > 0
               ? 'This week was not built from your setup answers. Change your training answers to get one that is.'
               : 'You chose not to lift for now. Your steps and cardio still count.'}
@@ -102,7 +102,7 @@ export const WhyPlanScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </div>
         {tips.length > 0 && (
           <>
-            <h3 className="mt-8 text-[17px] font-bold leading-snug">Tips from Coach</h3>
+            <h3 className="mt-8 text-[1.0625rem] font-bold leading-snug">Tips from Coach</h3>
             <div className="mt-1">
               <PlanReasons reasons={tips} />
             </div>
@@ -115,7 +115,7 @@ export const WhyPlanScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       </Ground>
 
       <Ground tone="deep" seed={6.7} title="What happens next" last>
-        <div className="space-y-3 text-[16px] text-ink-soft leading-[1.45]">
+        <div className="space-y-3 text-[1rem] text-ink-soft leading-[1.45]">
           <p>
             {userDoc.programMode === 'manual'
               ? 'You set your own targets, so they stay as they are until you change them.'

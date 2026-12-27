@@ -1870,3 +1870,186 @@ test('signed in without the database code: the app waits, says so, and Try again
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('button', { name: 'Start with the basics' })).toBeVisible();
 });
+
+/**
+ * Lists words and controls that are cut off, off screen or on top of each other in the sheet on
+ * top, or on the page when no sheet is open.
+ */
+function layoutProblems(): string[] {
+  const problems: string[] = [];
+  // On a computer the app is a 430px column in the middle
+  const width = Math.min(window.innerWidth, 430);
+  const left = (document.documentElement.clientWidth - width) / 2;
+  const root = [...document.querySelectorAll('[role=dialog]')].pop() ?? document.getElementById('root')!;
+  const upFrom = (el: Element | null) => {
+    const chain: Element[] = [];
+    for (let x = el; x; x = x.parentElement) chain.push(x);
+    return chain;
+  };
+  const ignored = (el: Element) =>
+    el.closest('.sr-only, [aria-hidden=true], [inert], select') !== null ||
+    upFrom(el).some((x) => {
+      const s = getComputedStyle(x);
+      return s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0;
+    });
+  const scrolls = (el: Element, axis: 'x' | 'y') => {
+    const s = getComputedStyle(el);
+    return axis === 'x'
+      ? /auto|scroll/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 1
+      : /auto|scroll/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1;
+  };
+  const offScreen = (el: Element, box: DOMRect) =>
+    (box.right > left + width + 2 || box.left < left - 2) && !upFrom(el).some((x) => x !== document.body && scrolls(x, 'x'));
+
+  if (document.documentElement.scrollWidth > window.innerWidth + 1) problems.push('the page scrolls sideways');
+
+  const lines: { text: string; box: DOMRect; el: Element; layer: Element | undefined }[] = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const text = walker.currentNode.textContent!.trim().slice(0, 40);
+    const el = walker.currentNode.parentElement!;
+    if (!text || ignored(el)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(walker.currentNode);
+    const box = range.getBoundingClientRect();
+    if (box.width === 0) continue;
+    if (offScreen(el, box)) problems.push(`off screen: ${text}`);
+    for (const x of upFrom(el)) {
+      if (x === root || scrolls(x, 'x') || scrolls(x, 'y')) break;
+      const s = getComputedStyle(x);
+      if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+      const edge = x.getBoundingClientRect();
+      if (box.right > edge.right + 3 || box.left < edge.left - 3 || box.bottom > edge.bottom + 4 || box.top < edge.top - 4) {
+        problems.push(`cut off: ${text}`);
+        break;
+      }
+    }
+    // Hero numbers have a line box shorter than their letters, so their boxes always overlap a little
+    if (el.closest('.mf-hero')) continue;
+    // Words scroll away under anything that stays put, so only words in the same layer are compared
+    const layer = upFrom(el).find(
+      (x) => /fixed|sticky/.test(getComputedStyle(x).position) || /auto|scroll/.test(getComputedStyle(x).overflowY)
+    );
+    for (const line of range.getClientRects()) lines.push({ text, box: line as DOMRect, el, layer });
+  }
+  lines.forEach((a, i) =>
+    lines.slice(i + 1).forEach((b) => {
+      if (a.el === b.el || a.layer !== b.layer) return;
+      const w = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+      const h = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+      if (w > 4 && h > Math.min(a.box.height, b.box.height) * 0.35) problems.push(`overlap: ${a.text} / ${b.text}`);
+    })
+  );
+  for (const control of root.querySelectorAll('button, input, select, textarea')) {
+    const box = control.getBoundingClientRect();
+    if (box.width > 2 && !ignored(control.parentElement!) && !control.classList.contains('sr-only') && offScreen(control, box)) {
+      problems.push(`control off screen: ${control.getAttribute('aria-label') ?? control.textContent}`);
+    }
+  }
+  return [...new Set(problems)];
+}
+
+const press = (name: string | RegExp) => (page: Page) => page.getByRole('button', { name }).first().click();
+const inDialog = (name: string | RegExp) => (page: Page) =>
+  page.getByRole('dialog').last().getByRole('button', { name }).first().click();
+const chooseTab = (name: string | RegExp) => (page: Page) => page.getByRole('tab', { name }).first().click();
+const openPlus = (page: Page) => page.getByRole('navigation').getByRole('button').nth(2).click();
+
+/** Where to start, then the steps that open each screen or sheet. */
+const EVERY_SCREEN: Record<string, [BootState, ...((page: Page) => Promise<void>)[]]> = {
+  'sign-in': ['auth'],
+  setup: ['onboarding'],
+  'setup question': ['onboarding', press('Start with the basics')],
+  today: ['hub'],
+  trends: ['hub', press('See trends')],
+  'change today': ['hub', press('Customize Today')],
+  profile: ['hub', press(/^Open profile/)],
+  'profile data': ['hub', press(/^Open profile/), chooseTab('Data')],
+  coach: ['hub', press(/^(Ask )?Coach$/)],
+  'plus menu': ['hub', openPlus],
+  'weigh in': ['hub', openPlus, inDialog('Weigh in')],
+  food: ['nutrition'],
+  nutrients: ['nutrition', chooseTab(/nutrients/)],
+  'meal ideas': ['nutrition', press('Ideas')],
+  'food logger': ['nutrition', press('Search for a food')],
+  'quick add': ['nutrition', press('Search for a food'), chooseTab('Quick add')],
+  recipes: ['nutrition', press('Search for a food'), chooseTab('Recipes')],
+  train: ['fitness'],
+  cardio: ['fitness', press('Cardio')],
+  'your training': ['fitness', press('Change plan')],
+  workout: ['fitness', press(/Start session|Do it again/)],
+  'plate calculator': ['fitness', press(/Start session|Do it again/), press('Plate calculator')],
+  plan: ['analytics'],
+  'check-in': ['analytics', press(/^Check in|until check-in/)],
+  'edit goal': ['analytics', press('Edit goal')],
+};
+
+for (const how of ['text size', 'text size on a computer', 'zoom'] as const) {
+  // In groups, so they can run side by side
+  const all = Object.entries(EVERY_SCREEN);
+  for (let from = 0; from < all.length; from += 5) {
+    const group = all.slice(from, from + 5);
+    test(`at 200% ${how}, nothing is cut off or overlaps: ${group.map(([name]) => name).join(', ')} (#60)`, async ({
+      page,
+    }) => {
+      test.setTimeout(90_000);
+      const check = guardErrors(page);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      if (how === 'zoom') {
+        // Zooming a 390px phone to 200% leaves the page 195px to lay out in
+        await page.setViewportSize({ width: 195, height: 422 });
+      } else {
+        if (how === 'text size on a computer') await page.setViewportSize({ width: 1280, height: 900 });
+        const browser = await page.context().newCDPSession(page);
+        await browser.send('Page.enable');
+        await browser.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+      }
+      for (const [name, [state, ...steps]] of group) {
+        await boot(page, state);
+        for (const step of steps) await step(page);
+        await expect(page.getByText('Loading', { exact: true })).toHaveCount(0);
+        if (how !== 'zoom') {
+          expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px');
+        }
+        await expect.poll(() => page.evaluate(layoutProblems), { message: name, timeout: 6000 }).toEqual([]);
+      }
+      await check();
+    });
+  }
+}
+
+test('with nothing logged, Today, Food and Trends show where the layers will go (#60)', async ({ page }) => {
+  await boot(page, 'hub');
+  await page.evaluate(`(async () => {
+    const { useAppStore } = await import('/src/store/useAppStore.ts');
+    useAppStore.setState({ dailyLogs: {}, workouts: {}, biometrics: {} });
+  })()`);
+  await expect(page.getByText('Your first food becomes the bottom layer.')).toBeVisible();
+  await expect(page.getByTestId('empty-layers').first()).toBeVisible();
+  await page.getByRole('button', { name: 'See trends' }).click();
+  await expect(page.getByText('Nothing to draw yet. It fills in as you log.').first()).toBeVisible();
+  await expect(page.getByTestId('empty-layers').first()).toBeVisible();
+  await page.getByRole('navigation').getByRole('button', { name: 'Food' }).click();
+  await expect(page.getByRole('heading', { name: 'Nothing here yet' })).toBeVisible();
+});
+
+test('the thumb of a switcher follows its words when they change width (LL-053)', async ({ page }) => {
+  await boot(page, 'hub');
+  await page.getByRole('button', { name: 'See trends' }).click();
+  const range = page.getByRole('tablist').filter({ hasText: '1W' });
+  await expect(range).toBeVisible();
+  const gap = () =>
+    range.evaluate((list) => {
+      const thumb = list.querySelector(':scope > span')!.getBoundingClientRect();
+      const chosen = list.querySelector('[aria-selected=true]')!.getBoundingClientRect();
+      return Math.round(Math.abs(thumb.left - chosen.left) + Math.abs(thumb.width - chosen.width));
+    });
+  // Widths are measured in whole pixels
+  await expect.poll(gap).toBeLessThanOrEqual(1);
+  // Only the words before it get wider; the switcher itself keeps its width
+  await range.evaluate((list) => {
+    (list as HTMLElement).style.width = `${list.getBoundingClientRect().width}px`;
+    (list.querySelector('[role=tab]') as HTMLElement).style.paddingInline = '20px';
+  });
+  await expect.poll(gap).toBeLessThanOrEqual(1);
+});

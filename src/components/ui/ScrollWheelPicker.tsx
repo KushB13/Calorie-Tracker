@@ -197,15 +197,15 @@ export function ScrollWheelPicker<T extends string | number = string | number>({
               } ${
                 isCenter
                   ? compact
-                    ? 'text-[19px] font-bold text-ink'
-                    : 'text-[24px] font-bold text-ink'
+                    ? 'text-[1.1875rem] font-bold text-ink'
+                    : 'text-[clamp(24px,1.5rem,9.2308*var(--frame-vw))] font-bold text-ink'
                   : Math.abs(offset) === 1
                     ? compact
-                      ? 'text-[15px] text-ink-dim'
-                      : 'text-[17px] text-ink-faint'
+                      ? 'text-[0.9375rem] text-ink-dim'
+                      : 'text-[1.0625rem] text-ink-faint'
                     : compact
-                      ? 'text-[12px] text-ink-faint'
-                      : 'text-[14px] text-ink-faint'
+                      ? 'text-[0.75rem] text-ink-faint'
+                      : 'text-[0.875rem] text-ink-faint'
               }`}
             >
               <span className="truncate">{opt?.label ?? ''}</span>

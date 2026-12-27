@@ -50,8 +50,8 @@ const ActionGroup: React.FC<{
   onPick: (id: QuickActionType) => void;
 }> = ({ title, actions, onPick }) => (
   <section aria-label={title}>
-    <h3 className="mb-2.5 text-[15px] font-medium text-ink-dim">{title}</h3>
-    <div className="grid grid-cols-2 gap-2">
+    <h3 className="mb-2.5 text-[0.9375rem] font-medium text-ink-dim">{title}</h3>
+    <div className="grid grid-cols-2 big:grid-cols-1 gap-2">
       {actions.map((a) => (
         <button
           key={a.id}
@@ -60,7 +60,7 @@ const ActionGroup: React.FC<{
           className="mf-press min-h-[56px] px-3.5 max-[359px]:px-2.5 rounded-[16px] bg-ink/8 hover:bg-ink/13 text-left flex items-center gap-3 max-[359px]:gap-2 cursor-pointer"
         >
           <a.icon className="w-5 h-5 shrink-0 text-ink" aria-hidden="true" />
-          <span className="min-w-0 text-[15px] font-semibold text-ink leading-tight">{a.label}</span>
+          <span className="min-w-0 text-[0.9375rem] font-semibold text-ink leading-tight">{a.label}</span>
         </button>
       ))}
     </div>

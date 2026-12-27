@@ -36,11 +36,11 @@ export const WorkoutFinished: React.FC<{
         <h2
           ref={heading}
           tabIndex={-1}
-          className="mf-hero text-[44px] max-[359px]:text-[36px] !leading-[1] break-words focus:outline-none"
+          className="mf-hero text-[clamp(44px,2.75rem,14.6667*var(--frame-vw))] max-[359px]:text-[clamp(36px,2.25rem,12*var(--frame-vw))] !leading-[1] break-words focus:outline-none"
         >
           {workout.splitDayName}
         </h2>
-        <p className="mt-3 text-[16px] text-ink-dim">
+        <p className="mt-3 text-[1rem] text-ink-dim">
           {workout.date === toLocalDateKey() ? 'Done today' : `Done on ${formatShortDate(workout.date)}`}
         </p>
       </div>
@@ -48,12 +48,12 @@ export const WorkoutFinished: React.FC<{
         {!waiting && <WorkoutSummary workout={workout} unitSystem={unitSystem} play={play} />}
       </div>
       <Ground tone="surface-1" seed={3} last label="Next step">
-        <button type="button" onClick={onLogFood} className="w-full h-[52px] mf-btn-white text-[17px] cursor-pointer">
+        <button type="button" onClick={onLogFood} className="w-full min-h-[52px] mf-btn-white text-[1.0625rem] cursor-pointer">
           {selectedDate === toLocalDateKey()
             ? logMealLabel(getNextSlot(meals ?? [], new Date().getHours()))
             : 'Log food'}
         </button>
-        <button type="button" onClick={onDone} className="mf-press mf-chip mt-3 w-full h-12">
+        <button type="button" onClick={onDone} className="mf-press mf-chip mt-3 w-full min-h-12">
           Done
         </button>
       </Ground>

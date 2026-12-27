@@ -65,7 +65,7 @@ const OrderRow: React.FC<{
       }}
     />
     <span className="flex-1 min-w-0">
-      <span className={`block text-[16px] font-semibold leading-snug ${visible ? 'text-ink' : 'text-ink-dim'}`}>
+      <span className={`block text-[1rem] font-semibold leading-snug ${visible ? 'text-ink' : 'text-ink-dim'}`}>
         {title}
       </span>
       {children}
@@ -109,7 +109,7 @@ export const CustomizeDashboardScreen: React.FC<CustomizeDashboardScreenProps> =
   return (
     <div className="min-h-dvh flex flex-col bg-canvas">
       <DetailHeader title="Change Today" onBack={onBack} backLabel="Back to Today" />
-      <p className="px-5 pt-4 pb-9 text-[16px] text-ink-dim leading-snug">
+      <p className="px-5 pt-4 pb-9 text-[1rem] text-ink-dim leading-snug">
         Pick what Today shows and put it in the order you like.
       </p>
 
@@ -165,7 +165,7 @@ export const CustomizeDashboardScreen: React.FC<CustomizeDashboardScreenProps> =
                       ),
                     }))
                   }
-                  className="min-h-[36px] -mb-1.5 inline-flex items-center text-[14px] text-ink-dim underline underline-offset-4 decoration-ink/30 cursor-pointer"
+                  className="min-h-[36px] -mb-1.5 inline-flex items-center text-[0.875rem] text-ink-dim underline underline-offset-4 decoration-ink/30 cursor-pointer"
                 >
                   {item.mode === 'consumed' ? 'Shows eaten' : 'Shows left'}
                 </button>
@@ -194,7 +194,7 @@ export const CustomizeDashboardScreen: React.FC<CustomizeDashboardScreenProps> =
       </Ground>
 
       <div className="sticky bottom-[94px] z-20 bg-deep px-5 pt-3 pb-4">
-        <button type="button" onClick={handleSave} className="mf-press mf-btn-white w-full h-[52px]">
+        <button type="button" onClick={handleSave} className="mf-press mf-btn-white w-full min-h-[52px]">
           Save Today
         </button>
       </div>

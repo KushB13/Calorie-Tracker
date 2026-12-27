@@ -228,11 +228,11 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
           )}
           <div>
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-[15px] font-semibold text-ink">Recovery</span>
-              <span className="text-[22px] font-extrabold nums text-ink">{readinessScore} of 100</span>
+              <span className="text-[0.9375rem] font-semibold text-ink">Recovery</span>
+              <span className="text-[1.375rem] font-extrabold nums text-ink">{readinessScore} of 100</span>
             </div>
             <LevelBar pct={readinessScore} color="strength" label="Recovery" className="mt-2 h-3" />
-            <p className="mt-2 text-[14px] text-ink-dim nums">
+            <p className="mt-2 text-[0.875rem] text-ink-dim nums">
               {metrics.weeklyHardSets} hard sets in 7 days,{' '}
               {assessment.deficitDepthKcal > 0
                 ? `eating ${assessment.deficitDepthKcal} calories a day below burn`
@@ -240,7 +240,7 @@ export const ReadinessCoachCard: React.FC<ReadinessCoachCardProps> = ({ weeklyVo
             </p>
           </div>
 
-          <p className="text-[15px] text-ink-soft leading-[1.45]">{assessment.guidance}</p>
+          <p className="text-[0.9375rem] text-ink-soft leading-[1.45]">{assessment.guidance}</p>
 
           {(assessment.status === 'deload' || deloadActive) && (
             <div className="flex items-center gap-2">

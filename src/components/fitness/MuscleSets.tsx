@@ -18,7 +18,7 @@ export const MuscleSets: React.FC<{
   return (
     <div>
       {worked.length === 0 ? (
-        <p className="text-[15px] text-ink-dim">Nothing trained in the last 7 days.</p>
+        <p className="text-[0.9375rem] text-ink-dim">Nothing trained in the last 7 days.</p>
       ) : (
         <ul className="space-y-4">
           {(showAll ? worked : worked.slice(0, 5)).map((m) => {
@@ -26,11 +26,11 @@ export const MuscleSets: React.FC<{
             const exercises = trained.find((t) => t.muscle === m.muscle)?.exerciseCount ?? 0;
             return (
               <li key={m.muscle} data-testid="muscle-sets" className="flex items-center gap-3.5">
-                <MuscleSilhouette muscle={m.muscle} className="shrink-0 w-10 h-[52px]" />
+                <MuscleSilhouette muscle={m.muscle} className="shrink-0 w-10 min-h-[52px]" />
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-[16px] font-semibold text-ink">{m.label}</span>
-                    <span className="text-[16px] font-bold nums text-ink">{setsText(m.completedSets)} sets</span>
+                  <div className="flex big:flex-wrap items-baseline justify-between gap-x-3">
+                    <span className="text-[1rem] font-semibold text-ink">{m.label}</span>
+                    <span className="text-[1rem] font-bold nums text-ink">{setsText(m.completedSets)} sets</span>
                   </div>
                   <div
                     role="img"
@@ -46,7 +46,7 @@ export const MuscleSets: React.FC<{
                       style={{ transform: `translateX(${(m.completedSets / scale) * 100 - 100}%)` }}
                     />
                   </div>
-                  <div className="mt-1.5 text-[14px] text-ink-dim nums">
+                  <div className="mt-1.5 text-[0.875rem] text-ink-dim nums">
                     {exercises} {exercises === 1 ? 'exercise' : 'exercises'}, aim for {m.mev} to {m.mrv} sets
                   </div>
                 </div>
@@ -66,7 +66,7 @@ export const MuscleSets: React.FC<{
         </button>
       )}
       {worked.length > 0 && resting.length > 0 && (
-        <p className="mt-6 text-[15px] text-ink-dim leading-snug">
+        <p className="mt-6 text-[0.9375rem] text-ink-dim leading-snug">
           Not trained yet: {resting.map((m) => m.label.toLowerCase()).join(', ')}.
         </p>
       )}

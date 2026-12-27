@@ -10,6 +10,7 @@ import { Crest } from '@/components/strata/Ground';
 import { FoldRow, Row } from '@/components/strata/Rows';
 import { Seam } from '@/components/strata/Seam';
 import { MEAL_LABELS, splitIntoChannels } from '@/lib/strataEngine';
+import { StackingLayers, StackingMark } from '@/components/ui/StackingLayers';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { useModalFocusTrap } from '@/components/ui/useModalFocusTrap';
 import { ParsedItems, totalOfItems } from '@/components/nutrition/ParsedItems';
@@ -88,7 +89,7 @@ const LabelledField: React.FC<{ id: string; label: string; children: React.React
   children,
 }) => (
   <div>
-    <label htmlFor={id} className="block mb-1.5 text-[14px] text-ink-dim">
+    <label htmlFor={id} className="block mb-1.5 text-[0.875rem] text-ink-dim">
       {label}
     </label>
     {children}
@@ -130,18 +131,18 @@ const FoodRow: React.FC<{
 }> = ({ food, onOpen, onAdd, addLabel, children }) => {
   const serving = perServing(food);
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex big:flex-wrap items-center gap-1.5">
       <button
         type="button"
         onClick={onOpen}
-        className="min-w-0 flex-1 min-h-[68px] py-2.5 flex items-center gap-3 text-left cursor-pointer"
+        className="min-w-0 flex-1 big:basis-full min-h-[68px] py-2.5 flex items-center gap-3 text-left cursor-pointer"
       >
         <CoreSample item={serving} />
         <span className="min-w-0">
-          <span className="text-[16px] font-semibold text-ink leading-snug line-clamp-2">
+          <span className="text-[1rem] font-semibold text-ink leading-snug line-clamp-2">
             {food.name}
           </span>
-          <span className="block mt-0.5 text-[14px] nums text-ink-dim leading-snug">
+          <span className="block mt-0.5 text-[0.875rem] nums text-ink-dim leading-snug">
             {serving.calories} calories, {food.source === 'recipe' ? 'your recipe' : food.servingLabel}
           </span>
         </span>
@@ -161,7 +162,7 @@ const QuickFoods: React.FC<{ title: string; foods: FoodItem[]; onAdd: (food: Foo
   onAdd,
 }) => (
   <section aria-label={title}>
-    <h3 className="text-[17px] font-bold text-ink">{title}</h3>
+    <h3 className="text-[1.0625rem] font-bold text-ink">{title}</h3>
     <div className="mt-3 -mx-5 px-5 flex gap-2.5 overflow-x-auto no-scrollbar">
       {foods.map((food, i) => {
         const serving = perServing(food);
@@ -171,13 +172,13 @@ const QuickFoods: React.FC<{ title: string; foods: FoodItem[]; onAdd: (food: Foo
             type="button"
             onClick={() => onAdd(food)}
             aria-label={`Add ${food.name}, ${serving.calories} calories`}
-            className="mf-press shrink-0 w-[132px] rounded-[18px] bg-ink/10 overflow-hidden text-left cursor-pointer flex flex-col justify-between"
+            className="mf-press shrink-0 w-[clamp(132px,8.25rem,64*var(--frame-vw))] rounded-[18px] bg-ink/10 overflow-hidden text-left cursor-pointer flex flex-col justify-between"
           >
-            <span className="mx-3.5 mt-3 text-[15px] font-semibold text-ink leading-[1.25] line-clamp-2">
+            <span className="mx-3.5 mt-3 text-[0.9375rem] font-semibold text-ink leading-[1.25] line-clamp-2">
               {food.name}
             </span>
             <span className="block">
-              <span className="block px-3.5 pt-2 pb-1 text-[14px] nums text-ink-dim">
+              <span className="block px-3.5 pt-2 pb-1 text-[0.875rem] nums text-ink-dim">
                 {serving.calories} calories
               </span>
               <span className="block" style={{ height: 14 + Math.min(1, serving.calories / 400) * 20 }}>
@@ -972,7 +973,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
         <Crest tone="surface-1" seed={1.3} height={22} />
 
         {/* Which meal, what time */}
-        <div className="px-5 pt-3 flex items-center gap-2 shrink-0">
+        <div className="px-5 pt-3 flex big:flex-wrap items-center gap-2 shrink-0">
           <select
             aria-label="Meal"
             value={mealSlot}
@@ -1008,15 +1009,15 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
         </div>
 
         {/* The day so far. It gets thicker with everything you add. */}
-        <div className="px-5 pt-4 flex items-baseline gap-2 shrink-0 nums">
-          <span className="mf-hero text-[34px]">
+        <div className="px-5 pt-4 flex big:flex-wrap items-baseline gap-2 shrink-0 nums">
+          <span className="mf-hero text-[clamp(34px,2.125rem,11.3333*var(--frame-vw))]">
             {Math.round(shownKcal).toLocaleString('en-US')}
           </span>
-          <span className="text-[15px] text-ink-dim">
+          <span className="text-[0.9375rem] text-ink-dim">
             of {targets.calories.toLocaleString('en-US')} calories
           </span>
           {sessionLoggedCount > 0 && (
-            <span className="ml-auto text-[15px] font-semibold text-ink">{sessionLoggedCount} added</span>
+            <span className="ml-auto text-[0.9375rem] font-semibold text-ink">{sessionLoggedCount} added</span>
           )}
         </div>
         <div className="mt-2.5 h-11 shrink-0 overflow-hidden bg-surface-2">
@@ -1116,7 +1117,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       max={activeUnit.id === 'g' ? 2000 : 100}
                       decimals={activeUnit.decimals}
                     />
-                    <span className="pb-4 text-[15px] nums text-ink-dim">
+                    <span className="pb-4 text-[0.9375rem] nums text-ink-dim">
                       {activeUnit.id === 'g' ? 'grams' : `${computedGrams}g`}
                     </span>
                   </div>
@@ -1162,10 +1163,15 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
 
                   <section aria-label={query ? 'Results' : 'All foods'}>
                     <div className="flex items-baseline justify-between gap-3">
-                      <h3 className="text-[17px] font-bold text-ink">{query ? 'Results' : 'All foods'}</h3>
-                      {searchingUsda && <span className="text-[14px] text-ink-dim">Looking for more</span>}
+                      <h3 className="text-[1.0625rem] font-bold text-ink">{query ? 'Results' : 'All foods'}</h3>
+                      {searchingUsda && (
+                        <span className="text-[0.875rem] text-ink-dim">
+                          <StackingMark className="w-4 mr-2 align-middle" />
+                          Looking for more
+                        </span>
+                      )}
                     </div>
-                    {remoteNotice && <p className="mt-1 text-[14px] text-ink-dim">{remoteNotice}</p>}
+                    {remoteNotice && <p className="mt-1 text-[0.875rem] text-ink-dim">{remoteNotice}</p>}
 
                     <div className="mt-1 divide-y divide-ink/10">
                       {[...localResults, ...remoteResults].map((food) => (
@@ -1190,7 +1196,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       remoteResults.length === 0 && (
                         <div className="py-5">
                           <p className="mf-bed-title">Nothing called “{query.trim()}”</p>
-                          <p className="mt-1.5 text-[15px] text-ink-dim">
+                          <p className="mt-1.5 text-[0.9375rem] text-ink-dim">
                             Try a shorter name, scan the barcode, or add it yourself.
                           </p>
                           <button
@@ -1199,7 +1205,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                               setCustomFoodName(query.trim());
                               setTab('custom');
                             }}
-                            className="mf-press mf-chip mt-4 h-12"
+                            className="mf-press mf-chip mt-4 min-h-12"
                           >
                             Add this food yourself
                           </button>
@@ -1233,8 +1239,9 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                     type="button"
                     disabled={aiTextLoading || !aiText.trim()}
                     onClick={() => void handleParseAiText()}
-                    className={`mf-press w-full h-[52px] ${aiParsed.length > 0 ? 'mf-chip' : 'mf-btn-white'}`}
+                    className={`mf-press w-full min-h-[52px] ${aiParsed.length > 0 ? 'mf-chip' : 'mf-btn-white'}`}
                   >
+                    {aiTextLoading && <StackingMark className="w-4 mr-2 align-middle" />}
                     {aiTextLoading ? 'Working it out' : 'Work out the calories'}
                   </button>
                   {aiTextError && (
@@ -1245,7 +1252,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                     />
                   )}
                   {aiTextNotice && (
-                    <p role="status" className="text-[15px] text-ink-dim leading-snug">
+                    <p role="status" className="text-[0.9375rem] text-ink-dim leading-snug">
                       {aiTextNotice}
                     </p>
                   )}
@@ -1281,7 +1288,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         type="button"
                         aria-pressed={photoMode === mode}
                         onClick={() => handleSwitchPhotoMode(mode)}
-                        className="mf-press mf-chip flex-1 h-11"
+                        className="mf-press mf-chip flex-1 min-h-11"
                       >
                         {label}
                       </button>
@@ -1293,7 +1300,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       <h2 className="mf-bed-title">
                         {photoMode === 'nutrition_label' ? 'Photograph the label' : 'Photograph your plate'}
                       </h2>
-                      <p className="mt-1.5 text-[15px] text-ink-dim leading-[1.45]">
+                      <p className="mt-1.5 text-[0.9375rem] text-ink-dim leading-[1.45]">
                         {photoMode === 'nutrition_label'
                           ? 'Get the whole nutrition table in the picture.'
                           : 'Coach works out what is on it and how much. You can change anything before it is logged.'}
@@ -1304,13 +1311,13 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                           camera
                           disabled={photoLoading}
                           onChange={handlePhotoUpload}
-                          className="mf-btn-white w-full h-[52px]"
+                          className="mf-btn-white w-full min-h-[52px]"
                         />
                         <PhotoInput
                           label="Upload image"
                           disabled={photoLoading}
                           onChange={handlePhotoUpload}
-                          className="mf-chip w-full h-12"
+                          className="mf-chip w-full min-h-12"
                         />
                       </div>
                     </div>
@@ -1319,17 +1326,15 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                   {photoItems.length === 0 && photoPreviewButton}
 
                   {photoLoading && (
-                    <div role="status" className="space-y-4">
-                      <p className="text-[17px] font-bold text-ink">
+                    <div className="space-y-4">
+                      <p role="status" className="text-[1.0625rem] font-bold text-ink">
                         {photoCompressed
                           ? 'Working it out again'
                           : photoMode === 'nutrition_label'
                             ? 'Reading the label'
                             : 'Looking at your plate'}
                       </p>
-                      <div className="relative -mx-5 h-14 bg-surface-2 animate-pulse">
-                        <Crest tone="surface-2" seed={3.1} height={14} />
-                      </div>
+                      <StackingLayers />
                     </div>
                   )}
 
@@ -1371,7 +1376,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         ))}
                       </div>
                       {photoExplanation && (
-                        <p className="text-[15px] text-ink-soft leading-[1.45]">{photoExplanation}</p>
+                        <p className="text-[0.9375rem] text-ink-soft leading-[1.45]">{photoExplanation}</p>
                       )}
                       <ParsedItems
                         items={scaledPhotoItems}
@@ -1392,7 +1397,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         void handleRefinePhotoWithPrompt();
                       }}
                     >
-                      <label htmlFor="photo-context" className="block mb-1.5 text-[14px] text-ink-dim">
+                      <label htmlFor="photo-context" className="block mb-1.5 text-[0.875rem] text-ink-dim">
                         Something Coach should know?
                       </label>
                       <div className="flex gap-2">
@@ -1407,7 +1412,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         <button
                           type="submit"
                           disabled={photoLoading || !photoContextPrompt.trim()}
-                          className="mf-press mf-chip h-12 disabled:opacity-50"
+                          className="mf-press mf-chip min-h-12 disabled:opacity-50"
                         >
                           Try again
                         </button>
@@ -1422,7 +1427,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                           title="How it fits your day"
                           value={`${Number.isFinite(photoScore.score) ? photoScore.score : 70} of 100`}
                         >
-                          <div className="space-y-2.5 text-[15px] text-ink-soft leading-[1.45]">
+                          <div className="space-y-2.5 text-[0.9375rem] text-ink-soft leading-[1.45]">
                             <p>{photoScore.why}</p>
                             {(Array.isArray(photoScore.highlights) ? photoScore.highlights : []).map((h, i) => (
                               <p key={`h${i}`} className="flex gap-2.5 text-ink">
@@ -1440,7 +1445,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         </FoldRow>
                       )}
                       <FoldRow title="Vitamins and minerals">
-                        <dl className="divide-y divide-ink/10 text-[15px]">
+                        <dl className="divide-y divide-ink/10 text-[0.9375rem]">
                           {[
                             ['Fiber', `${livePhotoFacts.fiberG} g`],
                             ['Sugar', `${livePhotoFacts.sugarG} g`],
@@ -1467,7 +1472,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                   )}
 
                   {photoSummary && photoItems.length === 0 && !photoLoading && (
-                    <p className="text-[15px] text-ink-dim">{photoSummary}</p>
+                    <p className="text-[0.9375rem] text-ink-dim">{photoSummary}</p>
                   )}
 
                   {photoItems.length > 0 && photoPreviewButton}
@@ -1478,9 +1483,9 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         label="Retake photo"
                         disabled={photoLoading}
                         onChange={handlePhotoUpload}
-                        className="mf-chip flex-1 h-12"
+                        className="mf-chip flex-1 min-h-12"
                       />
-                      <button type="button" onClick={resetPhotoState} className="mf-press mf-chip flex-1 h-12">
+                      <button type="button" onClick={resetPhotoState} className="mf-press mf-chip flex-1 min-h-12">
                         Remove photo
                       </button>
                     </div>
@@ -1506,8 +1511,8 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                               }}
                             />
                             <div className="min-w-0 flex-1 pl-1">
-                              <div className="text-[16px] font-semibold text-ink leading-snug">{rec.name}</div>
-                              <div className="mt-0.5 text-[14px] nums text-ink-dim">
+                              <div className="text-[1rem] font-semibold text-ink leading-snug">{rec.name}</div>
+                              <div className="mt-0.5 text-[0.875rem] nums text-ink-dim">
                                 {rec.caloriesPerServing} calories a serving
                               </div>
                             </div>
@@ -1559,9 +1564,9 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-[1fr_96px] gap-3">
+                    <div className="grid grid-cols-[1fr_96px] big:grid-cols-1 gap-3">
                       <label>
-                        <span className="block mb-1.5 text-[14px] text-ink-dim">Name</span>
+                        <span className="block mb-1.5 text-[0.875rem] text-ink-dim">Name</span>
                         <input
                           type="text"
                           placeholder="Paneer rice bowl"
@@ -1572,7 +1577,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         />
                       </label>
                       <label>
-                        <span className="block mb-1.5 text-[14px] text-ink-dim">Servings</span>
+                        <span className="block mb-1.5 text-[0.875rem] text-ink-dim">Servings</span>
                         <input
                           type="number"
                           min={1}
@@ -1584,7 +1589,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       </label>
                     </div>
                     <div>
-                      <label htmlFor="recipe-ingredients" className="block mb-1.5 text-[14px] text-ink-dim">
+                      <label htmlFor="recipe-ingredients" className="block mb-1.5 text-[0.875rem] text-ink-dim">
                         What goes in it
                       </label>
                       <textarea
@@ -1600,10 +1605,11 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       type="button"
                       disabled={recipeLoading || !recipeText.trim()}
                       onClick={() => void handleParseRecipe()}
-                      className={`mf-press w-full h-12 ${
+                      className={`mf-press w-full min-h-12 ${
                         recipeIngredients.length > 0 ? 'mf-chip disabled:opacity-50' : 'mf-btn-white'
                       }`}
                     >
+                      {recipeLoading && <StackingMark className="w-4 mr-2 align-middle" />}
                       {recipeLoading ? 'Working it out' : 'Find the ingredients'}
                     </button>
 
@@ -1615,7 +1621,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         retrying={recipeLoading}
                       />
                     )}
-                    {recipeNotice && <p className="text-[15px] text-ink-dim leading-snug">{recipeNotice}</p>}
+                    {recipeNotice && <p className="text-[0.9375rem] text-ink-dim leading-snug">{recipeNotice}</p>}
 
                     {recipeIngredients.length > 0 && (
                       <div className="space-y-4 mf-settle-in">
@@ -1624,8 +1630,8 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             <div key={`${ing.foodId}_${idx}`} className="py-3 flex items-center gap-2">
                               <CoreSample item={ing} />
                               <div className="min-w-0 flex-1 pl-1">
-                                <div className="text-[16px] font-semibold text-ink leading-snug">{ing.name}</div>
-                                <div className="mt-0.5 text-[14px] nums text-ink-dim">{ing.calories} calories</div>
+                                <div className="text-[1rem] font-semibold text-ink leading-snug">{ing.name}</div>
+                                <div className="mt-0.5 text-[0.875rem] nums text-ink-dim">{ing.calories} calories</div>
                               </div>
                               <ClearableNumberInput
                                 min={1}
@@ -1652,7 +1658,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             type="button"
                             disabled={!recipeName.trim()}
                             onClick={() => handleSaveRecipe(false)}
-                            className="mf-press mf-chip h-[52px] flex-1 disabled:opacity-50"
+                            className="mf-press mf-chip min-h-[52px] flex-1 disabled:opacity-50"
                           >
                             Save
                           </button>
@@ -1660,7 +1666,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                             type="button"
                             disabled={!recipeName.trim()}
                             onClick={() => handleSaveRecipe(true)}
-                            className="mf-press mf-btn-white h-[52px] flex-[2]"
+                            className="mf-press mf-btn-white min-h-[52px] flex-[2]"
                           >
                             Save and log a serving
                           </button>
@@ -1695,7 +1701,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       />
                     </LabelledField>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 big:grid-cols-1 gap-3">
                       <LabelledField id="custom-food-serving-g" label="Serving (g)">
                         <ClearableNumberInput
                           id="custom-food-serving-g"
@@ -1729,9 +1735,9 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                     </div>
 
                     <div>
-                      <h3 className="mb-3 text-[16px] font-semibold text-ink">In one serving</h3>
+                      <h3 className="mb-3 text-[1rem] font-semibold text-ink">In one serving</h3>
                       <FoodCore calories={customKcal} proteinG={customP} fatG={customF} carbsG={customC} compact />
-                      <div className="mt-4 grid grid-cols-3 gap-3">
+                      <div className="mt-4 grid grid-cols-3 big:grid-cols-1 gap-3">
                         {(
                           [
                             ['Calories', customKcal, setCustomKcal],
@@ -1742,7 +1748,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                           ] as const
                         ).map(([label, value, set]) => (
                           <label key={label}>
-                            <span className="block mb-1.5 text-[14px] text-ink-dim">{label}</span>
+                            <span className="block mb-1.5 text-[0.875rem] text-ink-dim">{label}</span>
                             <ClearableNumberInput
                               min={0}
                               emptyFallback={0}
@@ -1757,7 +1763,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 big:grid-cols-1 gap-3">
                       <LabelledField id="custom-food-brand" label="Brand (optional)">
                         <input
                           id="custom-food-brand"
@@ -1796,14 +1802,14 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         type="button"
                         onClick={(e) => handleCreateCustomFood(e, false)}
                         disabled={!customFoodName.trim()}
-                        className="mf-press mf-chip h-[52px] flex-1 disabled:opacity-50"
+                        className="mf-press mf-chip min-h-[52px] flex-1 disabled:opacity-50"
                       >
                         Save
                       </button>
                       <button
                         type="submit"
                         disabled={!customFoodName.trim()}
-                        className="mf-press mf-btn-white h-[52px] flex-[2]"
+                        className="mf-press mf-btn-white min-h-[52px] flex-[2]"
                       >
                         Save and log it
                       </button>
@@ -1863,7 +1869,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                         className="mf-field w-full"
                       />
                     </LabelledField>
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-4 [&_.inline-flex]:w-full">
+                    <div className="grid grid-cols-2 big:grid-cols-1 gap-x-3 gap-y-4 [&_.inline-flex]:w-full">
                       <NumericKeypadStepper label="Calories" value={qaKcal} onChange={setQaKcal} step={25} compact decimals={0} />
                       <NumericKeypadStepper label="Protein (g)" value={qaP} onChange={setQaP} step={5} compact decimals={0} />
                       <NumericKeypadStepper label="Fat (g)" value={qaF} onChange={setQaF} step={2} compact decimals={0} />
@@ -1873,7 +1879,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
 
                   <section aria-label="Whole day">
                     <h2 className="mf-bed-title">Only know the day’s total?</h2>
-                    <p className="mt-1.5 text-[15px] text-ink-dim leading-snug">
+                    <p className="mt-1.5 text-[0.9375rem] text-ink-dim leading-snug">
                       Use one number for the whole day instead of single foods.
                     </p>
                     <div className="mt-4 flex gap-2">
@@ -1893,7 +1899,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                           setDayQuickEstimate(selectedDate, Number.isFinite(n) && n > 0 ? n : undefined);
                           onClose();
                         }}
-                        className="mf-press mf-chip h-12"
+                        className="mf-press mf-chip min-h-12"
                       >
                         Save total
                       </button>
@@ -1912,7 +1918,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
             <div
               role="status"
               aria-live="polite"
-              className="absolute left-5 right-5 bottom-full mb-2 h-12 px-4 rounded-full bg-ink text-on-ink text-[15px] font-semibold flex items-center gap-2 mf-settle-in"
+              className="absolute left-5 right-5 bottom-full mb-2 h-12 px-4 rounded-full bg-ink text-on-ink text-[0.9375rem] font-semibold flex items-center gap-2 mf-settle-in"
             >
               <Check className="w-4 h-4 shrink-0 stroke-[2.5]" aria-hidden="true" />
               <span className="truncate">{quickLogToast}</span>
@@ -1922,7 +1928,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
             <button
               type="button"
               onClick={handleLogSelectedFood}
-              className="mf-press mf-btn-white w-full h-[52px]"
+              className="mf-press mf-btn-white w-full min-h-[52px]"
             >
               Add to {(MEAL_LABELS[mealSlot] ?? 'your day').toLowerCase()}
             </button>
@@ -1945,7 +1951,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className={`mf-press h-12 px-5 ${sessionLoggedCount > 0 ? 'mf-btn-white' : 'mf-chip'}`}
+                className={`mf-press min-h-12 px-5 ${sessionLoggedCount > 0 ? 'mf-btn-white' : 'mf-chip'}`}
               >
                 Done
               </button>
@@ -1966,7 +1972,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
                 });
                 onClose();
               }}
-              className="mf-press mf-btn-white w-full h-[52px]"
+              className="mf-press mf-btn-white w-full min-h-[52px]"
             >
               Add {qaKcal.toLocaleString('en-US')} calories
             </button>
@@ -1975,20 +1981,21 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
               type="button"
               disabled={photoLoading}
               onClick={handleCommitPhotoItems}
-              className="mf-press mf-btn-white w-full h-[52px]"
+              className="mf-press mf-btn-white w-full min-h-[52px]"
             >
+              {photoLoading && <StackingMark className="w-4 mr-2 align-middle" />}
               {photoLoading ? 'Working it out' : `Log ${livePhotoFacts.calories} calories`}
             </button>
           ) : tab === 'ai_text' && aiParsed.length > 0 ? (
             <button
               type="button"
               onClick={() => handleCommitParsedItems(aiParsed)}
-              className="mf-press mf-btn-white w-full h-[52px]"
+              className="mf-press mf-btn-white w-full min-h-[52px]"
             >
               {aiParsed.length === 1 ? 'Log this food' : `Log all ${aiParsed.length} foods`}
             </button>
           ) : (
-            <button type="button" onClick={onClose} className="mf-press mf-btn-white w-full h-[52px]">
+            <button type="button" onClick={onClose} className="mf-press mf-btn-white w-full min-h-[52px]">
               Done
             </button>
           )}

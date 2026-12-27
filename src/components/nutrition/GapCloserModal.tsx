@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { FoodCore } from '@/components/strata/FoodCore';
-import { Crest } from '@/components/strata/Ground';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
+import { StackingLayers, StackingMark } from '@/components/ui/StackingLayers';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
 import { useAppStore } from '@/store/useAppStore';
 import { getTargetMacrosForDate } from '@/lib/adaptiveEngine';
@@ -165,23 +165,23 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
           aria-label="Get other ideas"
           className="mf-press mf-chip mf-chip-icon disabled:opacity-50"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          {loading ? <StackingMark /> : <RefreshCw className="w-4 h-4" />}
         </button>
       }
     >
       <div className="space-y-6">
         <div>
           <p className="flex items-baseline gap-2.5">
-            <span className="mf-hero nums text-[56px]">{remKcal.toLocaleString('en-US')}</span>
-            <span className="text-[17px] text-ink-dim">calories left</span>
+            <span className="mf-hero nums text-[clamp(56px,3.5rem,18.6667*var(--frame-vw))]">{remKcal.toLocaleString('en-US')}</span>
+            <span className="text-[1.0625rem] text-ink-dim">calories left</span>
           </p>
-          <p className="mt-2 text-[15px] text-ink-dim nums">
+          <p className="mt-2 text-[0.9375rem] text-ink-dim nums">
             <span className="font-bold text-protein">{remP}g</span> protein,{' '}
             <span className="font-bold text-fat">{remF}g</span> fat and{' '}
             <span className="font-bold text-carbs">{remC}g</span> carbs to go
           </p>
           {lowestMicros.length > 0 && (
-            <p className="mt-1 text-[15px] text-ink-dim">
+            <p className="mt-1 text-[0.9375rem] text-ink-dim">
               Low on {lowestMicros.slice(0, 3).map((m) => m.name).join(', ')}
             </p>
           )}
@@ -192,13 +192,7 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
         )}
 
         {loading ? (
-          <div role="status" aria-label="Looking for meals" className="-mx-5 pt-4 space-y-8">
-            {[0, 1, 2].map((n) => (
-              <div key={n} className="relative h-14 bg-surface-2 animate-pulse">
-                <Crest tone="surface-2" seed={n * 2 + 1} height={14} />
-              </div>
-            ))}
-          </div>
+          <StackingLayers label="Looking for meals" />
         ) : (
           <div className="divide-y divide-ink/10">
             {suggestions.map((combo, i) => {
@@ -206,8 +200,8 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
               return (
                 <article key={combo.id} className="py-7 first:pt-0 last:pb-0">
                   <div className="flex items-baseline justify-between gap-4 mb-3">
-                    <h3 className="text-[19px] font-bold text-ink leading-snug">{combo.title}</h3>
-                    <span className="text-[19px] font-extrabold nums text-ink shrink-0">
+                    <h3 className="text-[1.1875rem] font-bold text-ink leading-snug">{combo.title}</h3>
+                    <span className="text-[1.1875rem] font-extrabold nums text-ink shrink-0">
                       {combo.totalCalories}
                     </span>
                   </div>
@@ -219,7 +213,7 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
                     fatG={combo.totalFatG}
                     carbsG={combo.totalCarbsG}
                   />
-                  <ul className="mt-4 space-y-1.5 text-[15px]">
+                  <ul className="mt-4 space-y-1.5 text-[0.9375rem]">
                     {combo.items.map((it, idx) => (
                       <li key={`${it.food.id}_${idx}`} className="flex justify-between gap-3">
                         <span className="min-w-0 truncate text-ink-soft">{it.food.name}</span>
@@ -227,13 +221,13 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-3 text-[15px] text-ink-dim leading-[1.45]">{combo.rationale}</p>
+                  <p className="mt-3 text-[0.9375rem] text-ink-dim leading-[1.45]">{combo.rationale}</p>
                   <button
                     type="button"
                     onClick={() => handleLogCombo(combo)}
                     disabled={Boolean(loggedId)}
-                    className={`mf-press mt-4 w-full h-12 ${
-                      isLogged ? 'rounded-full bg-carbs text-on-ink text-[15px] font-bold' : 'mf-chip'
+                    className={`mf-press mt-4 w-full min-h-12 ${
+                      isLogged ? 'rounded-full bg-carbs text-on-ink text-[0.9375rem] font-bold' : 'mf-chip'
                     }`}
                   >
                     {isLogged ? 'Added to today' : 'Add this meal'}

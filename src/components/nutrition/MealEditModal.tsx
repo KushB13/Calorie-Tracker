@@ -120,7 +120,7 @@ const MealEditForm: React.FC<{
             max={activeUnitOpt.id === 'g' ? 2500 : 100}
             decimals={activeUnitOpt.decimals}
           />
-          <span className="pb-4 text-[15px] text-ink-dim nums">
+          <span className="pb-4 text-[0.9375rem] text-ink-dim nums">
             {activeUnitOpt.id === 'g' ? 'grams' : `${computedGrams}g`}
           </span>
         </div>
@@ -140,7 +140,7 @@ const MealEditForm: React.FC<{
       </div>
 
       <div>
-        <h3 className="mb-2.5 text-[16px] font-semibold text-ink">Meal</h3>
+        <h3 className="mb-2.5 text-[1rem] font-semibold text-ink">Meal</h3>
         <div className="flex flex-wrap gap-2">
           {MEAL_SLOTS.map((slot) => (
             <button
@@ -154,7 +154,7 @@ const MealEditForm: React.FC<{
             </button>
           ))}
         </div>
-        <label htmlFor="edit-meal-hour" className="block mt-5 mb-1.5 text-[14px] text-ink-dim">
+        <label htmlFor="edit-meal-hour" className="block mt-5 mb-1.5 text-[0.875rem] text-ink-dim">
           Time
         </label>
         <select
@@ -185,13 +185,13 @@ const MealEditForm: React.FC<{
               />
             )}
             {meal.mealGroupTitle && (
-              <p className="text-[16px] font-semibold text-ink">{meal.mealGroupTitle}</p>
+              <p className="text-[1rem] font-semibold text-ink">{meal.mealGroupTitle}</p>
             )}
             {meal.aiExplanation && (
-              <p className="text-[15px] text-ink-soft leading-[1.45]">{meal.aiExplanation}</p>
+              <p className="text-[0.9375rem] text-ink-soft leading-[1.45]">{meal.aiExplanation}</p>
             )}
             {meal.foodScore && (
-              <p className="text-[15px] text-ink-soft leading-[1.45]">
+              <p className="text-[0.9375rem] text-ink-soft leading-[1.45]">
                 <span className="font-semibold text-ink">{meal.foodScore.grade}. </span>
                 {meal.foodScore.why}
               </p>
@@ -207,7 +207,7 @@ const MealEditForm: React.FC<{
             onDelete(meal.id);
             onClose();
           }}
-          className="mf-press mf-chip h-[52px] shrink-0"
+          className="mf-press mf-chip min-h-[52px] shrink-0"
         >
           Delete
         </button>
@@ -217,7 +217,7 @@ const MealEditForm: React.FC<{
             onSave(preview);
             onClose();
           }}
-          className="mf-press mf-btn-white flex-1 h-[52px]"
+          className="mf-press mf-btn-white flex-1 min-h-[52px]"
         >
           Save changes
         </button>

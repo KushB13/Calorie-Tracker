@@ -359,7 +359,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         <div className="space-y-4">
           {pinnedMicros.map((row) => (
             <div key={row.definition.key}>
-              <div className="flex justify-between gap-3 text-[15px] nums">
+              <div className="flex justify-between gap-3 text-[0.9375rem] nums">
                 <span className="font-semibold text-ink">{row.definition.name}</span>
                 <span className="text-ink-dim">
                   {row.intake} of {row.target} {row.definition.unit}
@@ -400,10 +400,10 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               <CountUp value={heroShowsLeft ? heroLeft : eaten[heroBar.id]}>
                 {(shown) => (
                   <>
-                    <span className="mf-hero nums block text-[84px] max-[359px]:text-[64px]">
+                    <span className="mf-hero nums block text-[clamp(84px,5.25rem,28*var(--frame-vw))] max-[359px]:text-[clamp(64px,4rem,21.3333*var(--frame-vw))]">
                       {whole(Math.abs(shown))}
                     </span>
-                    <span className="block mt-2 text-[17px] text-ink-dim">
+                    <span className="block mt-2 text-[1.0625rem] text-ink-dim">
                       {heroNoun} {wordFor(shown)} {when}
                     </span>
                   </>
@@ -437,7 +437,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           <button
             type="button"
             onClick={() => onQuickAction('search_usda')}
-            className="mt-5 w-full h-[52px] mf-btn-white text-[17px] cursor-pointer"
+            className="mt-5 w-full min-h-[52px] mf-btn-white text-[1.0625rem] cursor-pointer"
           >
             {isToday ? logMealLabel(nextSlot) : 'Log food'}
           </button>
@@ -509,7 +509,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         </Rows>
 
         <h2 className="mf-bed-title mt-9 mb-4">Habits</h2>
-        <div className="grid grid-cols-3 gap-5 max-[359px]:gap-3">
+        <div className="grid grid-cols-3 big:grid-cols-1 gap-5 max-[359px]:gap-3">
           <HabitGrains title="Weigh-in" color="habit-weigh" summary={habits.weighIn} goal={weighInGoal(userDoc.onboardingAnswers?.weighInFrequency)} />
           <HabitGrains title="Food log" color="calories" summary={habits.foodLogging} />
           <HabitGrains title="Training" color="strength" summary={habits.training} />
@@ -540,7 +540,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         }
       >
         {visibleNumbers.length === 0 ? (
-          <p className="text-[15px] text-ink-dim">
+          <p className="text-[0.9375rem] text-ink-dim">
             Everything here is hidden. Tap the sliders to choose what to show.
           </p>
         ) : (

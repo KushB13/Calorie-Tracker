@@ -116,7 +116,7 @@ const TrainingSetup: React.FC<{ onClose: () => void; onAskAi: () => void }> = ({
 
       <section aria-label="Your new week" className="mt-10">
         <h3 className="mf-bed-title">Your new week</h3>
-        <p className="mt-1.5 text-[15px] text-ink-dim">
+        <p className="mt-1.5 text-[0.9375rem] text-ink-dim">
           {next.activePlan.splitName}, {next.activePlan.splitDays.length}{' '}
           {next.activePlan.splitDays.length === 1 ? 'workout' : 'workouts'}
         </p>
@@ -126,13 +126,13 @@ const TrainingSetup: React.FC<{ onClose: () => void; onAskAi: () => void }> = ({
               <div className={`relative mt-4 px-5 pt-1 pb-3 text-on-ink ${i % 2 ? 'bg-strength-alt' : 'bg-strength'}`}>
                 <Crest tone={i % 2 ? 'strength-alt' : 'strength'} seed={i * 1.9 + 0.4} height={14} />
                 <div className="flex items-baseline justify-between gap-3">
-                  <h4 className="text-[17px] font-bold leading-snug">{day.name}</h4>
-                  <span className="text-[14px] font-semibold nums shrink-0">
+                  <h4 className="text-[1.0625rem] font-bold leading-snug">{day.name}</h4>
+                  <span className="text-[0.875rem] font-semibold nums shrink-0">
                     {day.dayOfWeek === undefined ? 'Any day' : WEEKDAY[day.dayOfWeek]}, {day.estimatedMinutes} min
                   </span>
                 </div>
               </div>
-              <p className="px-5 pt-2.5 text-[15px] text-ink-soft leading-[1.45]">
+              <p className="px-5 pt-2.5 text-[0.9375rem] text-ink-soft leading-[1.45]">
                 {day.targetExerciseIds.map((id) => resolveExerciseById(id, customExercises)?.name ?? id).join(', ')}
               </p>
             </div>
@@ -150,14 +150,14 @@ const TrainingSetup: React.FC<{ onClose: () => void; onAskAi: () => void }> = ({
         )}
       </section>
 
-      <button type="button" onClick={onAskAi} className="mf-press mf-chip mt-6 w-full h-12">
+      <button type="button" onClick={onAskAi} className="mf-press mf-chip mt-6 w-full min-h-12">
         Ask AI for a different week
       </button>
 
       <div className="sticky -bottom-5 -mx-5 -mb-5 px-5 pt-4 pb-6 bg-surface-1">
         {before ? (
           <div className="flex items-center justify-between gap-3">
-            <span role="status" className="text-[16px] font-semibold text-ink">
+            <span role="status" className="text-[1rem] font-semibold text-ink">
               This is your plan now
             </span>
             <span className="flex gap-2">
@@ -170,7 +170,7 @@ const TrainingSetup: React.FC<{ onClose: () => void; onAskAi: () => void }> = ({
             </span>
           </div>
         ) : (
-          <button type="button" onClick={apply} className="mf-press mf-btn-white w-full h-[52px]">
+          <button type="button" onClick={apply} className="mf-press mf-btn-white w-full min-h-[52px]">
             Use this plan
           </button>
         )}

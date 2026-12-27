@@ -147,12 +147,12 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({ onOpenLogger: 
           <CoreSample item={meal} size={nested ? 32 : 40} />
         )}
         <span className="flex-1 min-w-0">
-          <span className="block text-[16px] font-semibold text-ink truncate">{meal.name}</span>
-          <span className="block mt-0.5 text-[14px] text-ink-dim nums truncate">
+          <span className="block text-[1rem] font-semibold text-ink truncate">{meal.name}</span>
+          <span className="block mt-0.5 text-[0.875rem] text-ink-dim nums truncate">
             {Math.round(meal.proteinG)}g protein, {meal.servingLabel}
           </span>
         </span>
-        <span className="text-[17px] font-bold nums text-ink shrink-0">{Math.round(meal.calories)}</span>
+        <span className="text-[1.0625rem] font-bold nums text-ink shrink-0">{Math.round(meal.calories)}</span>
       </button>
     );
   };
@@ -209,7 +209,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({ onOpenLogger: 
               { id: 'carbs', eaten: totals.carbsG, goal: targets.carbsG },
             ]}
           />
-          <div className="mt-6 flex items-center gap-2">
+          <div className="mt-6 flex items-center gap-2 big:flex-wrap">
             <SegmentedControl
               fullWidth
               size="sm"
@@ -225,7 +225,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({ onOpenLogger: 
                 type="button"
                 aria-pressed={selecting}
                 onClick={() => (selecting ? leaveSelecting() : setSelecting(true))}
-                className="mf-press mf-chip px-4 h-11"
+                className="mf-press mf-chip px-4 min-h-11"
               >
                 {selecting ? 'Done' : 'Select'}
               </button>
@@ -247,7 +247,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({ onOpenLogger: 
         <>
           {selecting && (
             <div className="sticky top-0 z-20 bg-ink text-on-ink px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 mf-settle-in">
-              <span className="text-[15px] font-bold nums mr-auto">
+              <span className="text-[0.9375rem] font-bold nums mr-auto">
                 {selectedMealIds.length === 0 ? 'Tap foods to select' : `${selectedMealIds.length} selected`}
               </span>
               <input
@@ -255,7 +255,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({ onOpenLogger: 
                 aria-label="Day to copy or move to"
                 value={targetTransferDate}
                 onChange={(e) => setTargetTransferDate(e.target.value)}
-                className="h-10 px-3 rounded-full bg-on-ink/10 text-[14px] nums font-semibold [color-scheme:light]"
+                className="h-10 px-3 rounded-full bg-on-ink/10 text-[0.875rem] nums font-semibold [color-scheme:light]"
               />
               {(['copy', 'move'] as const).map((mode) => (
                 <button
@@ -263,7 +263,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({ onOpenLogger: 
                   type="button"
                   disabled={selectedMealIds.length === 0}
                   onClick={() => handleTransfer(mode)}
-                  className="mf-press h-10 px-4 rounded-full bg-on-ink text-ink text-[14px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                  className="mf-press h-10 px-4 rounded-full bg-on-ink text-ink text-[0.875rem] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default"
                 >
                   {mode === 'copy' ? 'Copy' : 'Move'}
                 </button>
@@ -292,7 +292,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({ onOpenLogger: 
               seed={3}
               tone="surface-2"
             >
-              <p className="text-[15px] text-ink-soft leading-snug">
+              <p className="text-[0.9375rem] text-ink-soft leading-snug">
                 This one number stands in for the whole day.
               </p>
               <div className="mt-3 flex gap-2">
@@ -318,13 +318,13 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({ onOpenLogger: 
 
           {isEmpty && !todayLog?.dayQuickEstimateKcal && (
             <Ground tone="surface-2" seed={2.6} title="Nothing here yet">
-              <p className="text-[15px] text-ink-soft leading-[1.45]">
+              <p className="text-[0.9375rem] text-ink-soft leading-[1.45]">
                 The first thing you log becomes the bottom layer of the day.
               </p>
               <button
                 type="button"
                 onClick={() => openLogger('search')}
-                className="mt-5 h-[52px] w-full mf-btn-white text-[17px] cursor-pointer"
+                className="mt-5 min-h-[52px] w-full mf-btn-white text-[1.0625rem] cursor-pointer"
               >
                 Log food
               </button>
@@ -348,12 +348,12 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({ onOpenLogger: 
                   <div className="min-h-[60px] py-2.5 flex items-center gap-3">
                     <CoreSample item={qa} />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[16px] font-semibold text-ink truncate">{qa.label}</span>
-                      <span className="block mt-0.5 text-[14px] text-ink-dim nums">
+                      <span className="block text-[1rem] font-semibold text-ink truncate">{qa.label}</span>
+                      <span className="block mt-0.5 text-[0.875rem] text-ink-dim nums">
                         {Math.round(qa.proteinG)}g protein
                       </span>
                     </span>
-                    <span className="text-[17px] font-bold nums text-ink">{Math.round(qa.calories)}</span>
+                    <span className="text-[1.0625rem] font-bold nums text-ink">{Math.round(qa.calories)}</span>
                     <button
                       type="button"
                       onClick={() => deleteQuickAdd(selectedDate, qa.id)}
@@ -403,13 +403,13 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({ onOpenLogger: 
                           />
                         )}
                         <div className="min-w-0 flex-1">
-                          <div className="text-[17px] font-bold text-ink leading-snug">{block.title}</div>
-                          <div className="mt-0.5 text-[14px] text-ink-dim nums">
+                          <div className="text-[1.0625rem] font-bold text-ink leading-snug">{block.title}</div>
+                          <div className="mt-0.5 text-[0.875rem] text-ink-dim nums">
                             {Math.round(block.items.reduce((s, m) => s + m.calories, 0))} calories
                             {score ? `, food score ${score.score}` : ''}
                           </div>
                           {explanation && (
-                            <p className="mt-1.5 text-[14px] text-ink-soft leading-[1.4] line-clamp-3">
+                            <p className="mt-1.5 text-[0.875rem] text-ink-soft leading-[1.4] line-clamp-3">
                               {explanation}
                             </p>
                           )}
@@ -481,16 +481,16 @@ const MealBand: React.FC<{
 }> = ({ label, time, kcal, height, channels, seed, alt, tone, closing = false, children }) => (
   <section aria-label={label} data-band={label} className={foldClass(closing, false)} inert={closing}>
    <div>
-    <div className="relative -mt-4" style={{ height: height + 16 }}>
-      <div className="h-full">
+    <div className="relative -mt-4 flex" style={{ minHeight: height + 16 }}>
+      <div className="absolute inset-0">
         <Seam channels={channels} seed={seed} alt={alt} />
       </div>
-      <div className="absolute inset-x-5 inset-y-0 pt-1 flex items-center justify-between gap-3 text-on-ink">
-        <h2 className="text-[20px] font-extrabold tracking-[-0.02em]" style={{ fontStretch: '112%' }}>
+      <div className="relative flex-1 mx-5 pt-1 big:pt-5 big:pb-4 flex items-center justify-between gap-3 text-on-ink">
+        <h2 className="text-[1.25rem] font-extrabold tracking-[-0.02em]" style={{ fontStretch: '112%' }}>
           {label}
-          {time && <span className="ml-2 text-[14px] font-semibold tracking-normal">{time}</span>}
+          {time && <span className="ml-2 text-[0.875rem] font-semibold tracking-normal">{time}</span>}
         </h2>
-        <span className="text-[20px] font-extrabold nums tracking-[-0.02em]">
+        <span className="text-[1.25rem] font-extrabold nums tracking-[-0.02em]">
           <CountUp value={kcal} />
         </span>
       </div>

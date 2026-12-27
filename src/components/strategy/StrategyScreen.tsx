@@ -162,7 +162,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
         {profile.goalWeightKg ? (
           <>
             <LevelBar pct={countdown.goalProgressPct} color="trend" label="Goal progress" className="h-3" />
-            <div className="mt-2.5 flex justify-between gap-3 text-[14px] text-ink-dim nums">
+            <div className="mt-2.5 flex justify-between gap-3 text-[0.875rem] text-ink-dim nums">
               <span>{countdown.goalProgressPct}% of the way</span>
               <span>
                 {inUnit(profile.currentWeightKg)} now, {inUnit(profile.goalWeightKg)} goal
@@ -170,7 +170,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
             </div>
           </>
         ) : (
-          <p className="text-[15px] text-ink-dim nums">{inUnit(profile.currentWeightKg)} now</p>
+          <p className="text-[0.9375rem] text-ink-dim nums">{inUnit(profile.currentWeightKg)} now</p>
         )}
         <div role="group" aria-label="Goal and check-in actions" className="mt-5 flex flex-wrap gap-2">
           <button type="button" onClick={() => openGoal('edit')} className="mf-press mf-chip px-3.5">
@@ -218,7 +218,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
 
         {userDoc.programMode !== 'coached' && (
           <div className="mt-5 mf-settle-in">
-            <div className="grid grid-cols-4 gap-2" role="group" aria-label="Target to change">
+            <div className="grid grid-cols-4 big:grid-cols-2 gap-2" role="group" aria-label="Target to change">
               {(Object.keys(tuneMeta) as TuneChannel[]).map((id) => {
                 const selected = activeChannel === id;
                 const meta = tuneMeta[id];
@@ -228,16 +228,16 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setActiveChannel(id)}
-                    className={`mf-press h-[60px] rounded-[16px] text-center cursor-pointer ${
+                    className={`mf-press min-h-[60px] rounded-[16px] text-center cursor-pointer ${
                       selected ? 'text-on-ink' : 'bg-ink/8 text-ink'
                     }`}
                     style={selected ? { backgroundColor: meta.color } : undefined}
                   >
-                    <span className="block text-[17px] font-extrabold nums">
+                    <span className="block text-[1.0625rem] font-extrabold nums">
                       {meta.val}
                       {id === 'calories' ? '' : 'g'}
                     </span>
-                    <span className="block text-[13px] font-medium">{meta.label}</span>
+                    <span className="block text-[0.8125rem] font-medium">{meta.label}</span>
                   </button>
                 );
               })}
@@ -258,7 +258,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
           </div>
         )}
         {(floorNotice || macroTargets.safetyFloorKcal) && (
-          <p className="mt-4 text-[14px] text-ink-dim leading-snug nums" role={floorNotice ? 'status' : undefined}>
+          <p className="mt-4 text-[0.875rem] text-ink-dim leading-snug nums" role={floorNotice ? 'status' : undefined}>
             {floorNotice ?? `Your target never goes below ${macroTargets.safetyFloorKcal} calories.`}
           </p>
         )}
@@ -297,7 +297,7 @@ export const StrategyScreen: React.FC<StrategyScreenProps> = ({
                   value={
                     <>
                       {ci.newTDEE.toLocaleString('en-US')}
-                      <span className="block text-[13px] font-medium text-ink-dim">
+                      <span className="block text-[0.8125rem] font-medium text-ink-dim">
                         {ci.newTDEE - ci.previousTDEE >= 0 ? '+' : '−'}
                         {Math.abs(ci.newTDEE - ci.previousTDEE)} burn
                       </span>

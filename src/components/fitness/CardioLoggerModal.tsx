@@ -124,9 +124,9 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
     <BottomSheetModal open={open} onClose={onClose} title="Cardio and steps" subtitle={dateLabel}>
       <div className="space-y-8">
         <section aria-label="Steps">
-          <h3 className="text-[16px] font-semibold text-ink mb-2.5">Steps</h3>
-          <div className="flex items-center gap-2">
-            <div className="flex-1 min-w-0 [&_.inline-flex]:w-full">
+          <h3 className="text-[1rem] font-semibold text-ink mb-2.5">Steps</h3>
+          <div className="flex big:flex-wrap items-center gap-2">
+            <div className="flex-1 big:basis-full min-w-0 [&_.inline-flex]:w-full">
               <NumericKeypadStepper
                 value={steps}
                 onChange={(n) => {
@@ -140,7 +140,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
                 decimals={0}
               />
             </div>
-            <button type="button" onClick={handleSaveSteps} className="mf-press mf-chip h-[52px] shrink-0">
+            <button type="button" onClick={handleSaveSteps} className="mf-press mf-chip min-h-[52px] shrink-0">
               {stepsSaved && <Check className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />}
               {stepsSaved ? 'Saved' : 'Save steps'}
             </button>
@@ -148,7 +148,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
         </section>
 
         <section aria-label="Add cardio">
-          <h3 className="text-[16px] font-semibold text-ink mb-2.5">What did you do?</h3>
+          <h3 className="text-[1rem] font-semibold text-ink mb-2.5">What did you do?</h3>
           <div className="flex flex-wrap gap-2">
             {modalities.map((key) => (
               <button
@@ -162,7 +162,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
               </button>
             ))}
           </div>
-          <h3 className="mt-6 mb-2.5 text-[16px] font-semibold text-ink">How hard?</h3>
+          <h3 className="mt-6 mb-2.5 text-[1rem] font-semibold text-ink">How hard?</h3>
           <SegmentedControl<CardioEntry['intensity']>
             fullWidth
             size="sm"
@@ -185,18 +185,18 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
               decimals={0}
             />
             <p className="text-right">
-              <span className="block mf-hero nums text-[36px]">{preview.estimatedCaloriesBurned}</span>
-              <span className="block mt-1 text-[14px] text-ink-dim">calories burned, about</span>
+              <span className="block mf-hero nums text-[clamp(36px,2.25rem,12*var(--frame-vw))]">{preview.estimatedCaloriesBurned}</span>
+              <span className="block mt-1 text-[0.875rem] text-ink-dim">calories burned, about</span>
             </p>
           </div>
-          <button type="button" onClick={handleLogCardio} className="mf-press mf-btn-white mt-5 w-full h-[52px]">
+          <button type="button" onClick={handleLogCardio} className="mf-press mf-btn-white mt-5 w-full min-h-[52px]">
             Add cardio
           </button>
         </section>
 
         {foldingSessions.shown.length > 0 && (
           <section aria-label="Logged cardio">
-            <h3 className="text-[16px] font-semibold text-ink">Logged</h3>
+            <h3 className="text-[1rem] font-semibold text-ink">Logged</h3>
             <Rows>
               {foldingSessions.shown.map((c) => (
                 <div key={c.id} className={foldingSessions.fold(c.id)} inert={foldingSessions.isClosing(c.id)}>
