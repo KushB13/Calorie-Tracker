@@ -127,6 +127,8 @@ export interface AppState {
 
   // Live Active Workout & Coach Bot State
   activeWorkout: WorkoutSession | null;
+  /** The workout whose summary is on Train. Gone after a reload: it is in Past workouts then. */
+  finishedWorkout: { id: string; played: boolean } | null;
   /** The exercise on screen in the workout, so it opens there again. */
   activeExerciseId: string | null;
   restTimerSeconds: number;
@@ -215,6 +217,9 @@ export interface AppState {
   setActiveExercise: (exerciseId: string | null) => void;
   finishActiveWorkout: () => WorkoutSession | null;
   discardActiveWorkout: () => void;
+  /** The summary has built up once, and never does again. */
+  markFinishedPlayed: () => void;
+  closeFinishedWorkout: () => void;
   saveCompletedWorkout: (workout: WorkoutSession) => void;
   deleteWorkout: (workoutId: string) => void;
   startRestTimer: (seconds: number) => void;
@@ -267,6 +272,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   customExercises: {},
 
   activeWorkout: null,
+  finishedWorkout: null,
   activeExerciseId: null,
   ...REST_OFF,
   restTimerTarget: 90,
@@ -340,6 +346,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       customRecipes: {},
       customExercises: {},
       activeWorkout: null,
+      finishedWorkout: null,
       activeExerciseId: null,
       ...REST_OFF,
       openModalCount: 0,
@@ -825,7 +832,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  startWorkoutSession: (session) => set({ activeWorkout: session, activeExerciseId: null }),
+  startWorkoutSession: (session) =>
+    set({ activeWorkout: session, finishedWorkout: null, activeExerciseId: null }),
 
   updateActiveWorkout: (updater) =>
     set((s) => ({
@@ -850,8 +858,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       updatedAt: now,
       clientMutationId: createMutationId(),
     };
+    const didSets = finished.exercises.some((e) => e.sets.some((set) => set.completed));
     set((s) => ({
       activeWorkout: null,
+      finishedWorkout: didSets ? { id: finished.id, played: false } : null,
       activeExerciseId: null,
       ...REST_OFF,
       workouts: { ...s.workouts, [finished.id]: finished },
@@ -864,7 +874,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   discardActiveWorkout: () =>
-    set({ activeWorkout: null, activeExerciseId: null, ...REST_OFF }),
+    set({ activeWorkout: null, finishedWorkout: null, activeExerciseId: null, ...REST_OFF }),
+
+  markFinishedPlayed: () =>
+    set((s) => (s.finishedWorkout ? { finishedWorkout: { ...s.finishedWorkout, played: true } } : {})),
+
+  closeFinishedWorkout: () => set({ finishedWorkout: null }),
 
   saveCompletedWorkout: (workout) => {
     const stamped: WorkoutSession = {

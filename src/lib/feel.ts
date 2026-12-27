@@ -59,7 +59,7 @@ function knock(ctx: AudioContext, at: number, pitch: number) {
 
 const BUZZ = { light: 12, strong: [180, 90, 180] };
 
-/** Light: a finished set, something deleted. Strong: the end of rest. */
+/** Light: a finished set, something deleted. Strong: the end of rest, a record. */
 export function buzz(strength: keyof typeof BUZZ): void {
   if (typeof navigator !== 'undefined' && feelOn()) navigator.vibrate?.(BUZZ[strength]);
 }

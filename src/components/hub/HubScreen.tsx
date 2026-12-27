@@ -39,7 +39,7 @@ import {
 import { computeWeeklyMuscleVolume } from '@/lib/fitnessEngine';
 import { getHydrationStepMl, resolveDailyWaterTargetMl } from '@/lib/hydrationEngine';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
-import { copyLayerItems, getNextSlot, nextSlotLabel, suggestNextLayer } from '@/lib/nextLayerEngine';
+import { copyLayerItems, getNextSlot, logMealLabel, suggestNextLayer } from '@/lib/nextLayerEngine';
 import {
   formatShortDate,
   getDayOfWeekIndex,
@@ -439,7 +439,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             onClick={() => onQuickAction('search_usda')}
             className="mt-5 w-full h-[52px] mf-btn-white text-[17px] cursor-pointer"
           >
-            {isToday ? `Log ${nextSlot === 'snack' ? 'a snack' : nextSlotLabel(nextSlot)}` : 'Log food'}
+            {isToday ? logMealLabel(nextSlot) : 'Log food'}
           </button>
         </Ground>
       </div>

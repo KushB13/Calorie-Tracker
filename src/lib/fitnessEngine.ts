@@ -12,6 +12,7 @@ import type {
   SplitDayPlan,
 } from '@/types';
 import { EXERCISE_BY_ID, EXERCISE_LIBRARY, getSwapAlternatives } from '@/data/exercises';
+import { isTimed } from '@/lib/trainingPlan';
 import { getLocalDateWindow } from '@/utils/date';
 import { displayWeightValue, kgToLbs, lbsToKg } from '@/utils/units';
 
@@ -48,6 +49,12 @@ export function computeWorkoutMetrics(exercises: LoggedExercise[]): {
   };
 }
 
+/** How heavy a set was: the best single it points to. Holds and carries count seconds, so there it is the weight. */
+export function bestLift(exerciseId: string, set: Pick<WorkoutSet, 'weightKg' | 'reps'>): number {
+  if (isTimed(exerciseId)) return set.reps > 0 ? set.weightKg : 0;
+  return calculateEpleyE1RM(set.weightKg, set.reps);
+}
+
 /**
  * Detects live PRs (e1RM PR, Volume PR, Rep PR) comparing a session against prior workout history.
  */
@@ -72,7 +79,7 @@ export function detectSessionPRs(
         if (pEx.exerciseId !== ex.exerciseId) continue;
         for (const ps of pEx.sets) {
           if (!ps.completed || ps.setType === 'warmup') continue;
-          const e1 = calculateEpleyE1RM(ps.weightKg, ps.reps);
+          const e1 = bestLift(ex.exerciseId, ps);
           if (e1 > prevBestE1RM) prevBestE1RM = e1;
           const vol = ps.weightKg * ps.reps;
           if (vol > prevBestSetVolume) prevBestSetVolume = vol;
@@ -80,7 +87,7 @@ export function detectSessionPRs(
       }
     }
 
-    const bestCurE1RM = Math.max(...workingSets.map((s) => calculateEpleyE1RM(s.weightKg, s.reps)));
+    const bestCurE1RM = Math.max(...workingSets.map((s) => bestLift(ex.exerciseId, s)));
     const bestCurVol = Math.max(...workingSets.map((s) => s.weightKg * s.reps));
 
     if (prevBestE1RM > 0 && bestCurE1RM > prevBestE1RM) {
@@ -94,20 +101,20 @@ export function detectSessionPRs(
         type: 'e1rm',
         value: bestCurE1RM,
         previousValue: prevBestE1RM,
-        label: `e1RM PR • ${displayVal}`,
+        label: `${isTimed(ex.exerciseId) ? 'Heaviest' : 'Best single'} ${displayVal}`,
       });
-    } else if (prevBestSetVolume > 0 && bestCurVol > prevBestSetVolume) {
+    } else if (!isTimed(ex.exerciseId) && prevBestSetVolume > 0 && bestCurVol > prevBestSetVolume) {
       const displayVal =
         unitSystem === 'imperial'
-          ? `${Math.round(kgToLbs(bestCurVol))} lb·reps`
-          : `${Math.round(bestCurVol)} kg·reps`;
+          ? `${Math.round(kgToLbs(bestCurVol))} lb`
+          : `${Math.round(bestCurVol)} kg`;
       prs.push({
         exerciseId: ex.exerciseId,
         exerciseName: ex.name,
         type: 'volume',
         value: bestCurVol,
         previousValue: prevBestSetVolume,
-        label: `Volume PR • ${displayVal}`,
+        label: `Best set total ${displayVal}`,
       });
     } else {
       // Check Rep PR at matched or heavier weight
@@ -131,7 +138,7 @@ export function detectSessionPRs(
             type: 'rep',
             value: s.reps,
             previousValue: maxPrevReps,
-            label: `Rep PR • ${s.reps} reps`,
+            label: isTimed(ex.exerciseId) ? `Longest hold ${s.reps} seconds` : `Most reps at this weight ${s.reps}`,
           });
           break;
         }

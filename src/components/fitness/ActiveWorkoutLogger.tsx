@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { scrollToTop } from '@/components/layout/useScreenScroll';
-import { Award, Check, Plus, Trash2, X } from 'lucide-react';
+import { Check, Plus, Trash2, X } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { ClearableNumberInput } from '@/components/ui/ClearableNumberInput';
+import { GoldVein } from '@/components/strata/GoldVein';
 import { Crest, Ground } from '@/components/strata/Ground';
 import { PlateCalculatorModal } from '@/components/fitness/PlateCalculatorModal';
 import {
@@ -20,6 +21,7 @@ import {
   rirBadgeColors,
 } from '@/lib/fitnessEngine';
 import { buzz } from '@/lib/feel';
+import { recordSetId, recordWords } from '@/lib/workoutSummary';
 import { offerUndoDelete, putBack } from '@/lib/undo';
 import { OpenFrom } from '@/components/ui/OpenFrom';
 import { useFoldingList } from '@/components/ui/useFoldingList';
@@ -104,6 +106,9 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
   const [openInfoId, setOpenInfoId] = useState<string | null>(null);
   const [openTargetsId, setOpenTargetsId] = useState<string | null>(null);
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
+  // The first record of a workout runs its vein in once. The rest are simply there.
+  const [drawnVein, setDrawnVein] = useState<string | null>(null);
+  const hadRecord = useRef(session.prsHit.length > 0);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmEmptyFinish, setConfirmEmptyFinish] = useState(false);
   const [confirmRemoveExId, setConfirmRemoveExId] = useState<string | null>(null);
@@ -188,6 +193,26 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
     if (triggerRestSec && triggerRestSec > 0 && !completedSuperset) {
       startRestTimer(triggerRestSec);
     }
+  };
+
+  const tapDone = (ex: LoggedExercise, s: WorkoutSet) => {
+    const done = !s.completed;
+    updateSet(
+      ex.id,
+      s.id,
+      { completed: done, completedAt: done ? Date.now() : undefined },
+      done && s.setType !== 'warmup' ? ex.restSeconds : undefined
+    );
+    if (!done) return;
+    const now = useAppStore.getState().activeWorkout;
+    const nowEx = now?.exercises.find((e) => e.id === ex.id);
+    const record = now?.prsHit.find((pr) => pr.exerciseId === ex.exerciseId);
+    const first = !hadRecord.current && nowEx !== undefined && recordSetId(nowEx, record) === s.id;
+    if (first) {
+      hadRecord.current = true;
+      setDrawnVein(s.id);
+    }
+    buzz(first ? 'strong' : 'light');
   };
 
   const updateExerciseNotes = (exId: string, notes: string) => {
@@ -318,6 +343,8 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
     const prevBest = getPreviousBest(ex.exerciseId);
     const prevSets = getPreviousExerciseSets(ex.exerciseId, historicalWorkouts, session.id);
     const exPr = livePrs.find((p) => p.exerciseId === ex.exerciseId);
+    const record = exPr && recordWords(exPr, unitSystem);
+    const veinId = recordSetId(ex, exPr);
     const overload = computeProgressiveOverload(ex, unitSystem);
     const firstSpecial = ex.sets.find(
       (s) => s.setType === 'superset' || s.setType === 'myoreps' || s.setType === 'partial'
@@ -336,16 +363,19 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
       <OpenFrom key={ex.id} origin={tappedTile}>
         <div className="px-5 pt-5">
           <h2 className="mf-hero text-[34px] max-[359px]:text-[28px] !leading-[1.02] break-words">{ex.name}</h2>
-          <p className="mt-2.5 text-[16px] text-ink-dim nums">
-            Aim for {ex.targetRepRange[0]} to {ex.targetRepRange[1]} reps
-            {prevBest !== '—' ? `, best ${prevBest}` : ''}
+          {/* A record takes over this line, so the sets below don't move under a finger */}
+          <p role="status" className="mt-2.5 text-[16px] text-ink-dim nums">
+            {record ? (
+              <span key={record.now} className="block mf-settle-in">
+                {record.name} <span className="font-bold text-pr">{record.now}</span>, was {record.before}
+              </span>
+            ) : (
+              <>
+                Aim for {ex.targetRepRange[0]} to {ex.targetRepRange[1]} reps
+                {prevBest !== '—' ? `, best ${prevBest}` : ''}
+              </>
+            )}
           </p>
-          {exPr && (
-            <p className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-bold text-pr nums mf-settle-in">
-              <Award className="w-4 h-4" aria-hidden="true" />
-              {exPr.label}
-            </p>
-          )}
         </div>
 
         {/* Tools for this exercise, in one line */}
@@ -489,7 +519,9 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
             const prevSet = prevSets[idx];
             const rirVal = typeof s.rir === 'number' ? s.rir : 2;
             const rirColors = rirBadgeColors(rirVal);
-            const box = s.completed ? 'bg-on-ink/12 text-on-ink' : 'bg-ink/10 text-ink';
+            // Words turn dark when the rock reaches them, not before
+            const turn = 'transition-[color] duration-0 delay-[140ms] motion-reduce:delay-0';
+            const box = `${turn} ${s.completed ? 'bg-on-ink/12 text-on-ink' : 'bg-ink/10 text-ink'}`;
             const tone = idx % 2 ? 'strength-alt' : 'strength';
             return (
               <li
@@ -499,11 +531,26 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                 className={foldingSets.fold(s.id)}
               >
                 <div
-                  className={`${setGrid} relative py-2 transition-[background-color] duration-[240ms] ${
-                    s.completed ? (idx % 2 ? 'bg-strength-alt' : 'bg-strength') : ''
-                  }`}
+                  className={`${setGrid} relative py-2`}
                 >
-                {s.completed && idx > 0 && <Crest tone={tone} seed={idx * 1.9} height={10} />}
+                {/* The rock rises from the bottom of the row, and sinks again if the set is taken back */}
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -top-2.5 overflow-hidden">
+                  <div
+                    data-rock
+                    className={`mf-settle absolute inset-x-0 top-2.5 bottom-0 ${idx % 2 ? 'bg-strength-alt' : 'bg-strength'}`}
+                    style={{
+                      transform: s.completed ? 'none' : 'translateY(calc(100% + 10px))',
+                      transitionDuration: 'var(--dur-sheet)',
+                    }}
+                  >
+                    {idx > 0 && <Crest tone={tone} seed={idx * 1.9} height={10} />}
+                    {veinId === s.id && (
+                      <div className="absolute inset-0" onAnimationEnd={() => setDrawnVein(null)}>
+                        <GoldVein seed={idx * 1.9} draw={drawnVein === s.id} delayMs={240} />
+                      </div>
+                    )}
+                  </div>
+                </div>
                 <button
                   type="button"
                   onClick={() => updateSet(ex.id, s.id, { setType: cycleSetType(s.setType) })}
@@ -527,7 +574,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                       rir: typeof prevSet.rir === 'number' ? prevSet.rir : s.rir,
                     });
                   }}
-                  className={`relative h-11 w-full min-w-0 nums text-[13px] truncate cursor-pointer disabled:cursor-default ${
+                  className={`relative h-11 w-full min-w-0 nums text-[13px] truncate cursor-pointer disabled:cursor-default ${turn} ${
                     s.completed ? 'text-on-ink' : 'text-ink-dim'
                   }`}
                 >
@@ -581,16 +628,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => {
-                    const nextDone = !s.completed;
-                    if (nextDone) buzz('light');
-                    updateSet(
-                      ex.id,
-                      s.id,
-                      { completed: nextDone, completedAt: nextDone ? Date.now() : undefined },
-                      nextDone && s.setType !== 'warmup' ? ex.restSeconds : undefined
-                    );
-                  }}
+                  onClick={() => tapDone(ex, s)}
                   aria-pressed={s.completed}
                   aria-label={`Complete set ${s.setNumber}`}
                   className="relative h-11 w-full flex items-center justify-center cursor-pointer"
@@ -700,9 +738,16 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         {session.exercises.map((item, idx) => {
           const doneCount = item.sets.filter((s) => s.completed).length;
           const isFocused = item.id === ex?.id;
-          // Empty, a layer behind the count, or full: the number says exactly how far
-          const allDone = doneCount > 0 && doneCount === item.sets.length;
-          const level = allDone ? 1 : doneCount > 0 ? 0.42 : 0;
+          // One step for each set. The rock starts 8px above the tile, so a full one has no gap.
+          const sink = doneCount > 0 ? Math.round(68 * (1 - doneCount / item.sets.length)) : 76;
+          const words = (
+            <>
+              <span className="text-[17px] font-extrabold">{getExerciseMonogram(item.name)}</span>
+              <span className="text-[12px] nums font-bold leading-none">
+                {doneCount}/{item.sets.length}
+              </span>
+            </>
+          );
           return (
             <button
               key={item.id}
@@ -714,27 +759,23 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
               aria-current={isFocused}
               aria-label={`${idx + 1}. ${item.name} (${doneCount}/${item.sets.length} sets)`}
               title={item.name}
-              className={`relative shrink-0 w-[68px] h-[68px] rounded-[16px] overflow-hidden flex flex-col items-center justify-center gap-0.5 bg-ink/10 cursor-pointer ${
+              className={`relative shrink-0 w-[68px] h-[68px] rounded-[16px] overflow-hidden flex flex-col items-center justify-center gap-0.5 bg-ink/10 text-ink cursor-pointer ${
                 isFocused ? 'outline-2 -outline-offset-2 outline-ink' : ''
               }`}
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 68 68"
-                className="mf-settle absolute inset-0 w-full h-full"
-                style={{
-                  transform: `translateY(${((1 - level) * 105).toFixed(1)}%)`,
-                }}
-              >
-                <path d="M0 0q17 -6 34 0t34 0V68H0Z" fill="var(--color-strength)" />
-              </svg>
-              <span className={`relative text-[17px] font-extrabold ${allDone ? 'text-on-ink' : 'text-ink'}`}>
-                {getExerciseMonogram(item.name)}
-              </span>
+              {words}
+              {/* The same words again in dark, cut off where the rock ends. They stay put as it rises */}
               <span
-                className={`relative text-[12px] nums font-bold leading-none ${doneCount > 0 ? 'text-on-ink' : 'text-ink-dim'}`}
+                aria-hidden="true"
+                className="mf-settle absolute inset-x-0 -top-2 h-[76px] bg-strength text-on-ink [clip-path:path('M0_5q17_-6_34_0t34_0V76H0Z')]"
+                style={{ transform: `translateY(${sink}px)` }}
               >
-                {doneCount}/{item.sets.length}
+                <span
+                  className="mf-settle absolute inset-x-0 top-2 h-[68px] flex flex-col items-center justify-center gap-0.5"
+                  style={{ transform: `translateY(${-sink}px)` }}
+                >
+                  {words}
+                </span>
               </span>
             </button>
           );

@@ -21,6 +21,18 @@ _Nothing yet._
 
 ## 2026-12-27
 
+### Added ([#105](https://github.com/KushB13/Calorie-Tracker/pull/105))
+- **A summary when you finish a workout** ([#82](https://github.com/KushB13/Calorie-Tracker/issues/82)): the session builds up as layers, then time, sets, total weight and records. If you lifted more than last time, it says how much. The next step is logging a meal, or Done.
+- A past workout opens with the same summary, above every set.
+
+### Changed ([#105](https://github.com/KushB13/Calorie-Tracker/pull/105))
+- **Finishing a set fills its row with rock**, and the exercise's tile rises one step for each set. Taking a set back undoes both.
+- **A record gets a gold vein** through its layer, with the new and the old best. The first in a workout draws itself, with a stronger vibration.
+- Records are in plain words: best single, best set total, most reps at this weight, heaviest, longest hold.
+
+### Fixed ([#105](https://github.com/KushB13/Calorie-Tracker/pull/105))
+- A longer plank or carry is no longer called a new best single ([LL-051](LESSONS-LEARNED.md#ll-051-seconds-counted-as-reps-in-records)).
+
 ### Changed ([#104](https://github.com/KushB13/Calorie-Tracker/pull/104))
 - **Logging pours a layer into your day** ([#81](https://github.com/KushB13/Calorie-Tracker/issues/81)): when the sheet closes, the food lands on Today in its own colours and thickness, and calories left counts down. Several foods land one after another.
 - **Adding food keeps you on the screen you were on.** Before, it always took you to Food. Train, Plan and Trends show a short message with what was added.

@@ -58,13 +58,13 @@ Calorie-Tracker/
 │   │   ├── AuthGate.tsx          # Google/Email Auth + onboarding gate
 │   │   ├── analytics/            # AnalyticsScreen, BodyHealthScoreCard, TrendForecastCard
 │   │   ├── coach/                # CoachButton, CoachSheet, useCoachConversation, DayStrata, CoachTelemetryCard
-│   │   ├── fitness/              # FitnessScreen (Train), SessionStrata, MuscleSets, TrainingBlock, ActiveWorkoutLogger, etc.
+│   │   ├── fitness/              # FitnessScreen (Train), SessionStrata, MuscleSets, TrainingBlock, ActiveWorkoutLogger, WorkoutFinished, WorkoutSummary, etc.
 │   │   ├── hub/                  # HubScreen (Today), CustomizeDashboardScreen, NextLayerSheet, HabitGrains, MacroFigures, TodayFace
 │   │   ├── layout/               # AppShell (bottom bar, toast, rest timer, food search bar), QuickActionDock, ScreenHeader
 │   │   ├── nutrition/            # NutritionScreen (Food), FoodLoggerSheet, BarcodeScanner, MicronutrientPanel, WeeklyCheckInModal, GapCloserModal
 │   │   ├── onboarding/           # OnboardingWizard, ChoiceLayers, AnswerChips, SetupLayers, BlueprintSummary
 │   │   ├── profile/              # ProfileLabScreen, WeighInModal
-│   │   ├── strata/               # The layer drawings every screen is made of: Ground, DayFace, StrataStream, WeekPlan, Rows, etc.
+│   │   ├── strata/               # The layer drawings every screen is made of: Ground, DayFace, StrataStream, WeekPlan, Rows, GoldVein, etc.
 │   │   ├── strategy/             # StrategyScreen (Plan), CheckInCountdownHero, GoalEditorModal
 │   │   └── ui/                   # Reusable primitives (BottomSheetModal, HorizontalRulerDial, ScrollWheelPicker, InteractiveTelemetryChart, SegmentedControl, etc.)
 │   ├── data/                     # Static datasets: exercises.ts (130+), sports.ts (what each sport and position needs), micronutrients.ts (84 DRI), starterFoods.ts (60+ whole foods)
@@ -91,6 +91,7 @@ Calorie-Tracker/
 │   │   ├── planRefinement.ts     # Swaps the AI may pick from, and the check of its answer
 │   │   ├── plannedWorkout.ts     # Planned exercise → sets ready to log (last weight or a careful guess)
 │   │   ├── undo.ts               # Deletes that can be undone, and putting things back in place
+│   │   ├── workoutSummary.ts     # What a finished workout says, and records in plain words
 │   │   └── trainingPlan.ts       # Answers → split, exercises, sets, reps, weekdays & the reasons shown
 │   ├── services/                 # Side-effectful I/O & external APIs
 │   │   ├── aiService.ts          # 3-channel AI calls to /api/ai + deterministic fallbacks
@@ -123,6 +124,7 @@ Calorie-Tracker/
    - **Authenticated Mode:** Writes to Cloud Firestore via `src/services/firestoreSync.ts`, which relies on Firebase's IndexedDB `persistentLocalCache` for instant offline reads/writes and automatic background sync.
    - There is no local-only mode. If Firebase can't start, sign-in says so.
    - **Workout in progress:** kept on the device in `localStorage`, one key for each account (`src/lib/activeWorkoutStorage.ts`). The store saves it on every change and brings it back when that account signs in. It reaches Firestore on Finish.
+   - **After Finish:** the store keeps which workout's summary is on Train (`finishedWorkout`) and whether it has played. It is not saved, so a reload goes back to Train.
    - **Rest timer:** the store keeps the time rest ends, and time left is read from the clock. `useRestTimer` and `useWorkoutSession` (`src/components/layout/useWorkoutSession.ts`) run it, keep the screen on during a workout and get the sound ready. `src/lib/feel.ts` makes the sound and every vibration. Its on/off switch is kept on the device.
 3. **Anti-Loop Snapshot Hydration:** `firestoreSync.ts` attaches a client-generated mutation ID (`createMutationId()`, bounded to 300 entries). Incoming `onSnapshot` listeners check `isLocalMutationEcho(mutationId)` so local writes do not trigger redundant re-hydration loops.
    - **Clearing a value:** set its key to `undefined`. Records under `users/{uid}` are saved by `saveRecord`, which replaces each named part whole and removes keys set to `undefined`. Keys left out are not touched. Weigh-ins only remove values that had loaded, and save measurements one by one (`LL-049`).

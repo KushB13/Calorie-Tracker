@@ -939,8 +939,9 @@ test('fitness covers cardio step save, deload undo, warmup generator, plate calc
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Discard', exact: true })).toHaveCount(0);
 
-  // Finish workout -> returns to Train, with it in the history
+  // Finish workout -> its summary, then Done returns to Train, with it in the history
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await page.getByRole('region', { name: 'Workout summary' }).getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Train', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Past workouts' })).toBeVisible();
   await check();
@@ -1067,6 +1068,119 @@ test('rest keeps real time while the page is paused, can be changed, and ends wi
   await page.clock.runFor(16_000);
   await expect(page.getByText('Rest is over')).toBeVisible();
   expect(await seen()).toEqual({ knocks: 4, buzzes: 2, taps: 1, awake: 0 });
+  await check();
+});
+
+/** Opens an exercise and makes a set a record by adding reps. */
+async function setRecord(page: Page, exercise: number, set: number) {
+  await page.getByRole('button', { name: new RegExp(`^${exercise}\\. `) }).click();
+  await page.getByRole('spinbutton', { name: new RegExp(`set ${set} reps$`) }).fill('20');
+  await page.getByRole('button', { name: `Complete set ${set}`, exact: true }).click();
+}
+
+test('a finished set turns to rock, and only the first record has a big moment', async ({ page }) => {
+  const check = guardErrors(page);
+  await page.addInitScript(`
+    window.buzzes = [];
+    navigator.vibrate = (p) => { window.buzzes.push(p); return true; };
+  `);
+  await boot(page, 'fitness');
+  await page.getByRole('button', { name: 'Start session' }).first().click();
+  const row = page.locator('li[data-done]').first();
+  const covered = () =>
+    row.evaluate((li) => {
+      const rock = li.querySelector('[data-rock]')!.getBoundingClientRect();
+      const box = li.getBoundingClientRect();
+      return Math.round((100 * (box.bottom - Math.max(box.top, Math.min(rock.top, box.bottom)))) / box.height);
+    });
+  const top = async () => (await row.boundingBox())!.y;
+  await expect.poll(covered).toBe(0);
+  const before = await top();
+
+  await setRecord(page, 1, 1);
+  await expect.poll(covered).toBe(100);
+  await expect(row.locator('[data-vein]')).toHaveCount(1);
+  await expect(page.getByText(/^Best single .+, was /)).toBeVisible();
+  // The rows stay where they were, and the vein takes no taps
+  expect(await top()).toBe(before);
+  expect(await row.locator('[data-vein]').evaluate((v) => getComputedStyle(v).pointerEvents)).toBe('none');
+  // Once drawn it never draws again
+  await expect(row.locator('[data-vein="still"]')).toHaveCount(1);
+
+  // Taking the set back undoes all of it
+  await page.getByRole('button', { name: 'Complete set 1', exact: true }).click();
+  await expect.poll(covered).toBe(0);
+  await expect(page.locator('[data-vein]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Complete set 1', exact: true }).click();
+  await expect(row.locator('[data-vein="still"]')).toHaveCount(1);
+
+  await setRecord(page, 2, 1);
+  await expect(page.locator('[data-vein="still"]')).toHaveCount(1);
+  expect(await page.evaluate('window.buzzes')).toEqual([[180, 90, 180], 12, 12]);
+  await check();
+});
+
+test('finishing a workout shows its summary, which opens again from past workouts', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'fitness');
+  await page.getByRole('button', { name: 'Start session' }).first().click();
+  await setRecord(page, 1, 1);
+  await setRecord(page, 2, 1);
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+
+  const summary = page.getByRole('region', { name: 'Workout summary' });
+  const moving = () =>
+    summary.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
+  await expect(summary.getByRole('heading').first()).toBeFocused();
+  // Any tap skips to the end
+  await summary.getByRole('heading').first().click();
+  expect(await moving()).toBe(0);
+  await expect(summary.getByRole('list', { name: 'Exercises done' }).getByRole('listitem')).toHaveCount(2);
+  await expect(summary.getByRole('list', { name: 'Records' }).getByRole('listitem')).toHaveCount(2);
+  await expect(summary.getByText('lifted', { exact: true })).toBeVisible();
+  // One exercise short of the plan, and nothing says so
+  await expect(summary.getByText(/less|fewer|only|missed|skipped/i)).toHaveCount(0);
+
+  // The next step is food, right here
+  await summary.getByRole('button', { name: /^Log / }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+
+  // Looking away and back doesn't play it again
+  await page.getByRole('tab', { name: 'Food', exact: true }).or(page.getByRole('button', { name: 'Food', exact: true })).first().click();
+  await expect(summary).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Train', exact: true }).or(page.getByRole('button', { name: 'Train', exact: true })).first().click();
+  await expect(summary).toBeVisible();
+  expect(await summary.locator('.mf-pour').count()).toBe(0);
+
+  await summary.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(summary).toHaveCount(0);
+  await page.getByRole('region', { name: 'Past workouts' }).getByRole('button').first().click();
+  const past = page.getByRole('dialog');
+  await expect(past.getByRole('list', { name: 'Exercises done' }).getByRole('listitem')).toHaveCount(2);
+  await expect(past.getByRole('list', { name: 'Records' }).getByRole('listitem')).toHaveCount(2);
+  await expect(past.getByRole('button', { name: 'Delete workout' })).toBeVisible();
+  await check();
+});
+
+test('a short workout with no records gets its summary too, still with reduced motion', async ({ page }) => {
+  const check = guardErrors(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await boot(page, 'fitness');
+  await page.getByRole('button', { name: 'Start session' }).first().click();
+  await page.getByRole('spinbutton', { name: /set 1 reps$/ }).fill('1');
+  await page.getByRole('button', { name: 'Complete set 1', exact: true }).click();
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  const summary = page.getByRole('region', { name: 'Workout summary' });
+  await expect(summary).toBeVisible();
+  expect(await summary.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation).length)).toBe(0);
+  await expect(summary.getByRole('list', { name: 'Exercises done' }).getByRole('listitem')).toHaveCount(1);
+  await expect(summary.getByRole('list', { name: 'Records' })).toHaveCount(0);
+  await expect(summary.getByText(/last time/)).toHaveCount(0);
+  await summary.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Start session|Do it again/ })).toBeVisible();
   await check();
 });
 

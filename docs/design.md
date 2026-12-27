@@ -228,10 +228,10 @@ A change made under a sheet waits until the sheet has slid away (`useShownDay`),
 | Changing an amount | The layer gets thicker or thinner under your finger | [#85](https://github.com/KushB13/Calorie-Tracker/issues/85) |
 | Adding Coach's idea | The dotted layer solidifies where it was. The next idea waits until it has | Built |
 | Drinking water | The level rises and the number counts | Built |
-| Finishing a set | The row solidifies and the exercise's tile fills by one step | [#82](https://github.com/KushB13/Calorie-Tracker/issues/82) |
+| Finishing a set | The row solidifies and the exercise's tile fills by one step. Taking it back sinks both | Built |
 | Rest running out | The bar empties without a step. At zero it solidifies once | Built |
-| A record | One gold vein runs through the layer | [#82](https://github.com/KushB13/Calorie-Tracker/issues/82) |
-| Finishing a workout | The session builds up layer by layer, then the numbers | [#82](https://github.com/KushB13/Calorie-Tracker/issues/82) |
+| A record | One gold vein runs through the layer, behind everything on it. The line under the exercise says the new and the old best. Only the first in a workout draws itself, later ones are simply there | Built |
+| Finishing a workout | The session builds up layer by layer, then the numbers. Any tap shows the end at once | Built |
 | Opening a meal, exercise or trend | It opens out of its own layer, and closes back into it | [#83](https://github.com/KushB13/Calorie-Tracker/issues/83) |
 | Changing exercise in a workout | The exercise opens out of its tile | Built |
 | Changing day | The stream moves and the layers change into the new day's | [#83](https://github.com/KushB13/Calorie-Tracker/issues/83) |
@@ -254,7 +254,7 @@ Only these get a big moment: the first food ever, a finished setup, a finished w
 
 `src/lib/feel.ts` does both. Nothing else calls the phone directly.
 
-- **A light vibration** goes with a finished set and something you delete, and later with a step on a ruler or wheel ([#85](https://github.com/KushB13/Calorie-Tracker/issues/85)). A stronger one goes with the end of rest, and later with a record ([#82](https://github.com/KushB13/Calorie-Tracker/issues/82)).
+- **A light vibration** goes with a finished set and something you delete, and later with a step on a ruler or wheel ([#85](https://github.com/KushB13/Calorie-Tracker/issues/85)). A stronger one goes with the end of rest and the first record of a workout.
 - **Sound** is only for the end of rest: short, low and soft, like stone on stone.
 - iPhone browsers don't vibrate, so nothing may depend on it. There is always something to see as well.
 - One switch in Profile, Sounds and vibration, turns both off on that device.
@@ -369,7 +369,7 @@ Hero: the session's name. Its exercises are violet layers, with **Start session*
 
 **Change plan** opens the answers behind the week. Each is a row that shows the answer and opens to change it. The new week and the reasons for it are drawn below, and nothing is saved until **Use this plan**. Undo stays in reach after. If exercises were changed to fit the gym, say how many.
 
-**During a workout:** time, progress and Finish are always in view. One tile for each exercise fills as sets are done. One exercise is shown at a time, and the rest timer is a draining bar above the bottom bar that never covers a control (LL-034). After Finish comes the summary: the session as layers, the numbers, and one next step ([#82](https://github.com/KushB13/Calorie-Tracker/issues/82)).
+**During a workout:** time, progress and Finish are always in view. One tile for each exercise fills as sets are done. One exercise is shown at a time, and the rest timer is a draining bar above the bottom bar that never covers a control (LL-034). After Finish comes the summary: the session as layers, the numbers, and one next step. A past workout opens with the same summary. It says how much more was lifted than last time, and when it wasn't more it says nothing.
 
 ### Plan
 Hero: the check-in as a sunrise. The sun climbs from behind the hills as the day gets closer, then becomes the button. Below: the goal, the week of targets, who sets the targets, and past check-ins.
