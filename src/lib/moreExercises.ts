@@ -7,7 +7,6 @@ type State = { status: 'waiting' | 'ready' | 'failed'; list: ExerciseDefinition[
 
 let state: State = { status: 'waiting', list: [] };
 let loading = false;
-let failedBefore = false;
 const listeners = new Set<() => void>();
 
 function change(next: State): void {
@@ -15,7 +14,8 @@ function change(next: State): void {
   listeners.forEach((tell) => tell());
 }
 
-function load(): void {
+/** `asked`: they pressed Try again. Only then may the page reload, never just from opening the list. */
+function load(asked = false): void {
   if (loading || state.status === 'ready') return;
   loading = true;
   if (state.status === 'failed') change({ status: 'waiting', list: [] });
@@ -25,8 +25,7 @@ function load(): void {
       () => {
         change({ status: 'failed', list: [] });
         // Some browsers keep a failed download until the page reloads (LL-052)
-        if (failedBefore) void reloadIfOnline();
-        failedBefore = true;
+        if (asked) void reloadIfOnline();
       }
     )
     .finally(() => {
@@ -56,5 +55,5 @@ export function useMoreExercises(wanted: boolean): State & { retry: () => void }
   useEffect(() => {
     if (wanted) load();
   }, [wanted]);
-  return { ...now, retry: load };
+  return { ...now, retry: () => load(true) };
 }

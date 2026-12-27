@@ -2123,17 +2123,27 @@ test('exercise search says what gear is missing (#107)', async ({ page }) => {
 });
 
 test('without the big list, the checked exercises still work, and it can be asked for again (#107)', async ({ page }) => {
+  await page.route(MORE_EXERCISES, (r) => r.fulfill(remembered));
   await boot(page, 'fitness');
-  await page.route(MORE_EXERCISES, (r) => r.abort());
   await page.getByRole('button', { name: 'Start session' }).first().click();
-  await page.getByRole('button', { name: 'Add exercise to workout' }).click();
+  const add = page.getByRole('button', { name: 'Add exercise to workout' });
+  await add.click();
   const sheet = page.getByRole('dialog');
-  await expect(sheet.getByText('The full list didn’t load.')).toBeVisible();
+  const message = sheet.getByText('The full list didn’t load.');
+  await expect(message).toBeVisible();
   await sheet.getByLabel('Search exercises').fill('goblet');
   await expect(sheet.getByRole('region', { name: 'Results' })).toContainText('Dumbbell Goblet Squat');
+
+  // Opening it again never reloads the page in the middle of a workout
   await page.unroute(MORE_EXERCISES);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await add.click();
+  await expect(message).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(message).toBeVisible();
+
+  // Trying again does, for a fresh copy (LL-052). The sample data is gone then, so sign-in shows.
   await sheet.getByRole('button', { name: 'Try again' }).click();
-  await expect(sheet.getByText('The full list didn’t load.')).toHaveCount(0);
-  await sheet.getByLabel('Search exercises').fill('zottman');
-  await expect(sheet.getByRole('region', { name: 'Results' })).toContainText('Zottman Curl');
+  await expect(page.getByText('Continue with Google')).toBeVisible();
 });

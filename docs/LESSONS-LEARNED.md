@@ -116,6 +116,7 @@ Copy this block, use the next free number, and put the newest entry first.
 - **Fix:** if trying again fails too, `reloadIfOnline` reloads the page, but only when the server answers. Without a connection the message stays.
 - **How to spot it:** a retry of `import()` fails and the network panel shows no new request.
 - **Prevention:** the #60 browser tests use code that crashes as it arrives, which every browser remembers. Never count on a second `import()` of the same file working.
+- **Again, before release:** PR [#110](https://github.com/KushB13/Calorie-Tracker/pull/110) reloaded after any second failure, so closing and reopening exercise search during a workout could reload the page unasked. Reload only when they press Try again. Its first browser test also counted on the second `import()` working, so it passed locally and failed in CI: use `remembered` in these tests.
 
 ## LL-051: Seconds counted as reps in records
 
