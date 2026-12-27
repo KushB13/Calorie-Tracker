@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Award } from 'lucide-react';
+import { WorkoutSummary } from '@/components/fitness/WorkoutSummary';
 import { Crest } from '@/components/strata/Ground';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { formatShortDate } from '@/utils/date';
-import { displayWeightValue, formatVolume, weightUnitLabel } from '@/utils/units';
+import { displayWeightValue, weightUnitLabel } from '@/utils/units';
 import type { UnitSystem, WorkoutSession } from '@/types';
 
 export interface WorkoutHistoryDetailModalProps {
@@ -42,32 +42,13 @@ export const WorkoutHistoryDetailModal: React.FC<WorkoutHistoryDetailModalProps>
       open={Boolean(workout)}
       onClose={handleClose}
       title={workout ? workout.splitDayName : 'Workout'}
-      subtitle={workout ? `${formatShortDate(workout.date)}, ${workout.durationMinutes} minutes` : undefined}
+      subtitle={workout ? formatShortDate(workout.date) : undefined}
     >
       {workout && (
         <div className="space-y-6">
-          <div>
-            <p className="mf-hero nums text-[48px]">{formatVolume(workout.totalVolumeKg, unitSystem)}</p>
-            <p className="mt-1.5 text-[16px] text-ink-dim nums">
-              lifted over {workout.hardSetsCount} hard sets
-            </p>
+          <div className="-mx-5 pb-3">
+            <WorkoutSummary workout={workout} unitSystem={unitSystem} />
           </div>
-
-          {workout.prsHit.length > 0 && (
-            <ul className="space-y-1.5">
-              {workout.prsHit.map((pr, idx) => (
-                <li
-                  key={`${pr.exerciseId}_${idx}`}
-                  className="flex items-center gap-2 text-[15px] font-semibold text-fat nums"
-                >
-                  <Award className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>
-                    New best, {pr.exerciseName}: {pr.label.replace(/^.*•\s*/, '')}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
 
           {workout.notes && (
             <p className="text-[15px] text-ink-soft leading-[1.45]">{workout.notes}</p>

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { TabHeader } from '@/components/layout/ScreenHeader';
+import { scrollToTop } from '@/components/layout/useScreenScroll';
 import { Ground } from '@/components/strata/Ground';
 import { Row, Rows } from '@/components/strata/Rows';
 import { SessionStrata } from '@/components/fitness/SessionStrata';
@@ -12,6 +13,7 @@ import { CardioLoggerModal } from '@/components/fitness/CardioLoggerModal';
 import { TrainingSetupSheet } from '@/components/fitness/TrainingSetupSheet';
 import { SplitArchitectModal } from '@/components/fitness/SplitArchitectModal';
 import { ReadinessCoachCard } from '@/components/fitness/ReadinessCoachCard';
+import { WorkoutFinished } from '@/components/fitness/WorkoutFinished';
 import { WorkoutHistoryDetailModal } from '@/components/fitness/WorkoutHistoryDetailModal';
 import {
   computeTargetMuscles,
@@ -31,6 +33,7 @@ export interface FitnessScreenProps {
   externalTrigger?: 'start_coach' | 'solo' | 'cardio' | null;
   onClearExternalTrigger?: () => void;
   onOpenWhyPlan?: () => void;
+  onLogFood?: () => void;
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -53,6 +56,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
   externalTrigger,
   onClearExternalTrigger,
   onOpenWhyPlan,
+  onLogFood,
 }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
   const selectedDate = useAppStore((s) => s.selectedDate);
@@ -60,6 +64,8 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
   const workouts = useAppStore((s) => s.workouts);
   const customExercises = useAppStore((s) => s.customExercises);
   const activeWorkout = useAppStore((s) => s.activeWorkout);
+  const finished = useAppStore((s) => (s.finishedWorkout ? s.workouts[s.finishedWorkout.id] : undefined));
+  const closeFinishedWorkout = useAppStore((s) => s.closeFinishedWorkout);
   const startWorkoutSession = useAppStore((s) => s.startWorkoutSession);
   const updateActiveWorkout = useAppStore((s) => s.updateActiveWorkout);
   const setActiveGymProfile = useAppStore((s) => s.setActiveGymProfile);
@@ -204,6 +210,16 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
           onOpenExercisePicker={(swapId) => {
             setSwapForExerciseId(swapId || null);
             setLibraryOpen(true);
+          }}
+        />
+      ) : finished ? (
+        <WorkoutFinished
+          key={finished.id}
+          workout={finished}
+          onLogFood={() => onLogFood?.()}
+          onDone={() => {
+            closeFinishedWorkout();
+            scrollToTop();
           }}
         />
       ) : (

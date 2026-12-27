@@ -258,6 +258,7 @@ export const App: React.FC = () => {
                   {activeTab === 'fitness' && (
                     <FitnessScreen
                       onOpenWhyPlan={() => setDrillInView('why_plan')}
+                      onLogFood={() => handleQuickAction('search_usda')}
                       externalTrigger={fitnessTrigger}
                       onClearExternalTrigger={() => setFitnessTrigger(null)}
                     />

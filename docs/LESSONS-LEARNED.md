@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-051](#ll-051-seconds-counted-as-reps-in-records) | Seconds counted as reps in records | Fitness |
 | [LL-050](#ll-050-the-ai-keys-could-be-read-in-the-live-site) | The AI keys could be read in the live site | AI / Deploy |
 | [LL-049](#ll-049-a-cleared-value-comes-back-after-a-reload) | A cleared value comes back after a reload | Sync |
 | [LL-048](#ll-048-the-rest-timer-falls-behind-when-the-app-is-in-the-background) | The rest timer falls behind when the app is in the background | Fitness |
@@ -91,6 +92,18 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-002](#ll-002-bottom-sheets-render-under-the-nav-dock) | Bottom sheets render under the nav dock | UI |
 | [LL-001](#ll-001-global-style-changes-break-individual-screens) | Global style changes break individual screens | UI |
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
+
+---
+
+## LL-051: Seconds counted as reps in records
+
+- **Seen:** 2026-12-27 · Issue [#82](https://github.com/KushB13/Calorie-Tracker/issues/82) · Fixed in PR [#105](https://github.com/KushB13/Calorie-Tracker/pull/105)
+- **Area:** Fitness
+- **Symptoms:** a longer weighted plank or carry was called a new best single, with a weight nobody lifted.
+- **Root cause:** holds and carries keep their seconds in `reps`. `detectSessionPRs` put every exercise through the formula that guesses a best single from reps.
+- **Fix:** `bestLift` in `src/lib/fitnessEngine.ts` uses the plain weight for these. A record is now the heaviest weight or the longest hold.
+- **How to spot it:** a record on a plank or carry that is much heavier than the weight in the set.
+- **Prevention:** `workoutSummary.test.ts` checks both kinds. Before doing maths with `reps`, ask `isTimed` first.
 
 ---
 

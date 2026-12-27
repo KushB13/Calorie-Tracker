@@ -155,3 +155,8 @@ export function copyLayerItems(layer: NextLayer, now: Date = new Date()): MealEn
 export function nextSlotLabel(slot: NextSlot): string {
   return MEAL_LABELS[slot].toLowerCase();
 }
+
+/** What the main button says when food is the next step. */
+export function logMealLabel(slot: NextSlot): string {
+  return `Log ${slot === 'snack' ? 'a snack' : nextSlotLabel(slot)}`;
+}

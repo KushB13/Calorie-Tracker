@@ -80,7 +80,8 @@
   - *Done when:* Completed sets persist to `users/{uid}/workouts/{workoutId}`, PR badges render in gold (`--color-pr`), elapsed/rest timers use fixed-width numerals (`.nums-fixed`), and past workouts can be inspected in detail.
   - A workout in progress survives a reload, and asks before it is saved with no sets done.
   - Rest keeps real time while the app is in the background, can be changed by 15 seconds, and ends with a sound, a vibration where the phone has one, and something to see. Profile turns the sound and vibration off. The app never promises a sound while the phone is locked.
-  - *Planned:* finishing shows a summary ([#82](https://github.com/KushB13/Calorie-Tracker/issues/82)), and each exercise has its own progress page ([#91](https://github.com/KushB13/Calorie-Tracker/issues/91)).
+  - Finishing shows a summary: the session as layers, time, sets, weight, records with the new and old best, and food as the next step. It opens again from past workouts, and never says a workout was less than another.
+  - *Planned:* each exercise has its own progress page ([#91](https://github.com/KushB13/Calorie-Tracker/issues/91)).
 
 ### F. Deep Analytics, Profile Lab & Coach
 - **US-F1 (Deep Analytics Drill-Downs):** As a user, I can open the `Weight`, `Burn` and `Food` trends across `1W / 1M / 3M / 6M / 1Y / All` ranges with Daily/Weekly/Monthly averaging and pointer scrubbing.
