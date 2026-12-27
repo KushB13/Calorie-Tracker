@@ -52,9 +52,17 @@ const MUSCLE_WORDS: Record<string, string> = {
   forearms: 'forearm grip',
 };
 
-const GEAR_WORDS: Partial<Record<EquipmentId, string>> = {
+const GEAR_WORDS: Record<EquipmentId, string> = {
+  // Its exercises name what they need themselves
+  commercial_gym: '',
   barbell_rack: 'barbell',
   dumbbells: 'dumbbell',
+  adjustable_bench: 'bench',
+  flat_bench: 'bench',
+  pullup_bar: 'pullup bar',
+  weighted_vest: 'weighted vest',
+  treadmill: 'treadmill',
+  stationary_bike: 'bike',
   cables_machines: 'cable machine',
   kettlebell: 'kettlebell',
   resistance_bands: 'band resistance',
@@ -104,7 +112,7 @@ const entries = new WeakMap<ExerciseDefinition, Entry>();
 function entryFor(ex: ExerciseDefinition): Entry {
   let entry = entries.get(ex);
   if (!entry) {
-    const gear = ex.equipment.map((g) => GEAR_WORDS[g] ?? '').join(' ');
+    const gear = ex.equipment.map((g) => GEAR_WORDS[g]).join(' ');
     entry = {
       name: words(ex.name),
       also: [...words(MUSCLE_WORDS[ex.primaryMuscle] ?? ex.primaryMuscle), ...words(gear), ...words(ex.needs ?? '')],

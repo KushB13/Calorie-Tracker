@@ -77,6 +77,16 @@ describe('exercise search (#107)', () => {
     const lats = searchExercises('lats', ALL);
     expect(lats.length).toBeGreaterThan(20);
     expect(searchExercises('kettlebell glutes', ALL).every((ex) => ex.equipment.includes('kettlebell'))).toBe(true);
+    // Gear that isn't in the exercise's name
+    expect(find('pull-up bar')).toContain('Dead Hang');
+    expect(find('bench')).toContain('Seal Row');
+    for (const gear of ['bench', 'pull-up bar', 'weighted vest'] as const) {
+      const id = { bench: 'adjustable_bench', 'pull-up bar': 'pullup_bar', 'weighted vest': 'weighted_vest' }[gear];
+      const found = new Set(find(gear));
+      expect(ALL.filter((ex) => (ex.equipment as string[]).includes(id) && !found.has(ex.name)).map((ex) => ex.name)).toEqual([]);
+    }
+    // Names still win
+    expect(find('bench press').slice(0, 5).every((n) => /Bench Press/.test(n))).toBe(true);
     expect(find('zzzz')).toEqual([]);
     expect(find('bench zzzz')).toEqual([]);
   });
