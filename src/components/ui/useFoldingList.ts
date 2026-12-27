@@ -40,7 +40,11 @@ const sameItems = <T,>(a: T[] | undefined, b: T[] | undefined) =>
   a === b || (!!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]));
 
 /** A list whose rows fold shut when they leave and open when they arrive. */
-export function useFoldingList<T extends { id: string }>(items: T[] | undefined, listKey = '') {
+export function useFoldingList<T extends { id: string }>(
+  items: T[] | undefined,
+  listKey = '',
+  ms = FOLD_MS
+) {
   const [state, setState] = useState<Folding<T>>(() => ({
     listKey,
     items,
@@ -59,10 +63,10 @@ export function useFoldingList<T extends { id: string }>(items: T[] | undefined,
     if (closing.size === 0 && opening.size === 0) return;
     const id = window.setTimeout(
       () => setState((s) => ({ ...s, shown: s.items ?? [], closing: NONE, opening: NONE })),
-      FOLD_MS
+      ms
     );
     return () => window.clearTimeout(id);
-  }, [closing, opening]);
+  }, [closing, opening, ms]);
 
   return {
     shown,

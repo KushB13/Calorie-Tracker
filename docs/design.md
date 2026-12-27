@@ -212,18 +212,22 @@ Every movement is one of these. They are shared pieces. Don't write a new one fo
 | **Solidify** | A dotted or pale shape fills from the bottom and turns solid | Done, or accepted | `mf-solidify` |
 | **Open** | The thing you tapped grows into the next screen | You are going into this | `OpenFrom` |
 
-A number that changes counts there with `useAnimatedNumber`. If it changes again halfway, it carries on from what it shows. The sheet, the tab fade and the press have their own movement, described below.
+A number that changes counts there with `CountUp`, which keeps the redrawing to the number itself. If it changes again halfway, it carries on from what it shows. The sheet, the tab fade and the press have their own movement, described below.
 
 Deleting is Pour backwards: the layer thins out and the gap closes. Undo pours it back. In a list, the row folds shut and opens again.
+
+A change made under a sheet waits until the sheet has slid away (`useShownDay`), so nobody misses it. Food that belongs on top of the day pours in from above. Food for an earlier meal thickens that meal, and the ones above move up. Going over the target looks and moves the same as staying under it.
 
 ### Where they are used
 
 | Moment | What happens | Issue |
 |---|---|---|
-| **Logging food, the signature moment** | You stay on Today. The layer pours in, those above settle, and calories left counts down, all in one movement | [#81](https://github.com/KushB13/Calorie-Tracker/issues/81) |
+| **Logging food, the signature moment** | You stay on Today. The layer pours in, those above settle, and calories left counts down, all in one movement. Several foods pour one after another | Built |
+| Editing or deleting food | The layer gets thicker or thinner, or thins out and the gap closes | Built |
 | Opening Today | The day's layers rise once | Built |
 | Changing an amount | The layer gets thicker or thinner under your finger | [#85](https://github.com/KushB13/Calorie-Tracker/issues/85) |
-| Adding Coach's idea | The dotted layer solidifies | [#81](https://github.com/KushB13/Calorie-Tracker/issues/81) |
+| Adding Coach's idea | The dotted layer solidifies where it was. The next idea waits until it has | Built |
+| Drinking water | The level rises and the number counts | Built |
 | Finishing a set | The row solidifies and the exercise's tile fills by one step | [#82](https://github.com/KushB13/Calorie-Tracker/issues/82) |
 | Rest running out | The bar empties without a step. At zero it solidifies once | Built |
 | A record | One gold vein runs through the layer | [#82](https://github.com/KushB13/Calorie-Tracker/issues/82) |
@@ -314,6 +318,7 @@ Use these before drawing anything new.
 | Component | What it draws |
 |---|---|
 | `Ground`, `Crest` | A section with a wavy top edge. Replaces cards |
+| `WaterLevel` | Water that rises in the box it is given |
 | `DayFace` | The day: meals as layers rising to the target, and Coach's dotted layer |
 | `StrataStream` | Several days as one stream you can tap or move through with the arrow keys |
 | `WeekPlan` | Target macros across a week, or now beside next |
@@ -341,6 +346,7 @@ Use these before drawing anything new.
 | `ui/BottomSheetModal` | Every sheet: focus kept inside, Escape, drag to close, exit animation |
 | `ui/InteractiveTelemetryChart` | Trend charts: rock below the line, touch and keyboard scrubbing |
 | `ui/Toast` | One short confirmation at a time, for 2.6 seconds. It can hold one button, usually Undo; then it stays for 8, and waits while the mouse or keyboard is on it |
+| `ui/CountUp` | A number that counts to its new value |
 | `ui/useFoldingList` | Rows that fold shut when they are deleted and open again on Undo |
 
 ---

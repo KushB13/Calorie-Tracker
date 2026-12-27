@@ -59,7 +59,7 @@ Calorie-Tracker/
 │   │   ├── analytics/            # AnalyticsScreen, BodyHealthScoreCard, TrendForecastCard
 │   │   ├── coach/                # CoachButton, CoachSheet, useCoachConversation, DayStrata, CoachTelemetryCard
 │   │   ├── fitness/              # FitnessScreen (Train), SessionStrata, MuscleSets, TrainingBlock, ActiveWorkoutLogger, etc.
-│   │   ├── hub/                  # HubScreen (Today), CustomizeDashboardScreen, NextLayerSheet, HabitGrains, MacroFigures
+│   │   ├── hub/                  # HubScreen (Today), CustomizeDashboardScreen, NextLayerSheet, HabitGrains, MacroFigures, TodayFace
 │   │   ├── layout/               # AppShell (bottom bar, toast, rest timer, food search bar), QuickActionDock, ScreenHeader
 │   │   ├── nutrition/            # NutritionScreen (Food), FoodLoggerSheet, BarcodeScanner, MicronutrientPanel, WeeklyCheckInModal, GapCloserModal
 │   │   ├── onboarding/           # OnboardingWizard, ChoiceLayers, AnswerChips, SetupLayers, BlueprintSummary
@@ -82,6 +82,7 @@ Calorie-Tracker/
 │   │   ├── firebase.ts           # Firebase initialization + persistentLocalCache
 │   │   ├── fitnessEngine.ts      # Epley e1RM, PR detection, MEV/MAV/MRV volume landmarks, MET cardio
 │   │   ├── micronutrientEngine.ts# 84-micronutrient DRI/UL aggregation & top contributors
+│   │   ├── landing.ts            # The order food pours into the day
 │   │   ├── motion.ts             # Times for motion that runs in code, counting, and Open
 │   │   ├── omniCoachEngine.ts    # Deterministic coaching insights & readiness scoring
 │   │   ├── onboardingEngine.ts   # 30+ question conditional DAG, pruneHiddenAnswers & rebuildTrainingWeek
@@ -174,7 +175,7 @@ Food databases are called directly from the browser. Gemini goes through our own
 
 ## 6. Motion and Loading (planned)
 
-- **Motion:** one shared set of moves (classes in `src/index.css`, and `OpenFrom` with `src/lib/motion.ts` for the one that is measured), a counting number (`useAnimatedNumber`), and one helper for vibration and sound (`src/lib/feel.ts`). Screens use these and don't write their own keyframes (tested). Tokens stay in `src/styles/tokens.css` and keyframes in `src/index.css`. Prefer CSS and the browser's own animation tools over a library.
+- **Motion:** one shared set of moves (classes in `src/index.css`, and `OpenFrom` with `src/lib/motion.ts` for the one that is measured), a counting number (`CountUp`), a day that waits for sheets to close before it changes (`useShownDay`), and one helper for vibration and sound (`src/lib/feel.ts`). Screens use these and don't write their own keyframes (tested). Tokens stay in `src/styles/tokens.css` and keyframes in `src/index.css`. Prefer CSS and the browser's own animation tools over a library.
 - **Loading** ([#60](https://github.com/KushB13/Calorie-Tracker/issues/60)): the app is one script of 1.5 MB (419 KB compressed) plus the barcode scanner. Screens and the scanner should load when they are opened.
 
 ---

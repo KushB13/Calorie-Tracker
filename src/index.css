@@ -318,7 +318,7 @@
 /* Settle: what is already there slides to its new place, from wherever it is right now.
    `mf-settle-in` is for something new that sinks the last bit and comes to rest. */
 .mf-settle {
-  transition: transform var(--dur-data) var(--ease-data-flow);
+  transition: transform var(--dur-data) var(--ease-data-flow), opacity var(--dur-ui) linear;
 }
 @keyframes settle {
   from {

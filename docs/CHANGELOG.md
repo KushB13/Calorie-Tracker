@@ -19,6 +19,19 @@ _Nothing yet._
 
 ---
 
+## 2026-12-27
+
+### Changed ([#104](https://github.com/KushB13/Calorie-Tracker/pull/104))
+- **Logging pours a layer into your day** ([#81](https://github.com/KushB13/Calorie-Tracker/issues/81)): when the sheet closes, the food lands on Today in its own colours and thickness, and calories left counts down. Several foods land one after another.
+- **Adding food keeps you on the screen you were on.** Before, it always took you to Food. Train, Plan and Trends show a short message with what was added.
+- Editing food makes its layer thicker or thinner on Today and Food. Deleting closes the gap, and Undo pours it back.
+- Coach's dotted layer turns solid when you add it.
+- Water shows its level on Today and counts up as it rises.
+- The add food sheet slides away when it closes.
+- Today moves more smoothly while its numbers count.
+
+---
+
 ## 2026-12-25
 
 ### Changed ([#103](https://github.com/KushB13/Calorie-Tracker/pull/103))

@@ -1,24 +1,26 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { scrollToTop } from '@/components/layout/useScreenScroll';
 import { SlidersHorizontal } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { useToastStore } from '@/store/useToastStore';
 import { TabHeader } from '@/components/layout/ScreenHeader';
 import type { QuickActionType } from '@/components/layout/QuickActionDock';
-import { DayFace } from '@/components/strata/DayFace';
 import { Ground, type GroundTone } from '@/components/strata/Ground';
 import { LevelBar } from '@/components/strata/Notes';
+import { WaterLevel } from '@/components/strata/WaterLevel';
 import { FoldRow, Row, Rows } from '@/components/strata/Rows';
 import { Ridge } from '@/components/strata/Ridge';
 import { StrataStream } from '@/components/strata/StrataStream';
 import { FOOD_BANDS, LIFT_BANDS, buildDayStream, buildLiftStream } from '@/components/strata/dayStream';
 import { GapCloserModal } from '@/components/nutrition/GapCloserModal';
 import { EnergyBalanceDetail } from '@/components/hub/EnergyBalanceDetail';
+import { useShownDay } from '@/components/hub/useDayLanding';
 import { MacroFigures } from '@/components/hub/MacroFigures';
 import { HabitGrains } from '@/components/hub/HabitGrains';
 import { MacroSplitDetail, StepsDetail, TapeDetail } from '@/components/hub/DashboardInsightCards';
+import { TodayFace } from '@/components/hub/TodayFace';
 import { NextLayerSheet } from '@/components/hub/NextLayerSheet';
-import { useAnimatedNumber } from '@/components/ui/useAnimatedNumber';
+import { CountUp } from '@/components/ui/CountUp';
 import { getStepGoal } from '@/lib/stepGoal';
 import { computeHabitSummaries, weighInGoal } from '@/lib/habitEngine';
 import {
@@ -38,7 +40,6 @@ import { computeWeeklyMuscleVolume } from '@/lib/fitnessEngine';
 import { getHydrationStepMl, resolveDailyWaterTargetMl } from '@/lib/hydrationEngine';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
 import { copyLayerItems, getNextSlot, nextSlotLabel, suggestNextLayer } from '@/lib/nextLayerEngine';
-import { buildMealStrata } from '@/lib/strataEngine';
 import {
   formatShortDate,
   getDayOfWeekIndex,
@@ -90,7 +91,9 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const todayKey = toLocalDateKey();
   const isToday = selectedDate === todayKey;
   const hour = new Date().getHours();
-  const log = dailyLogs[selectedDate];
+  // Changes made under a sheet play once it has slid away
+  const log = useShownDay(selectedDate);
+  const solidIds = useRef<ReadonlySet<string>>(new Set());
 
   const isTrainingDate = useMemo(() => {
     const done = new Set(Object.values(workouts).map((w) => w.date));
@@ -100,7 +103,6 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const targets = getTargetMacrosForDate(userDoc, isTrainingDate(selectedDate));
 
   // The day
-  const meals = useMemo(() => buildMealStrata(log), [log]);
   const totals = log?.dailyTotals;
   const eaten = {
     calories: Math.round(log?.dayQuickEstimateKcal ?? totals?.calories ?? 0),
@@ -118,18 +120,15 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const heroBar = bars.find((b) => b.id === 'calories') ?? bars[0];
   const heroShowsLeft = heroBar ? (heroBar.mode === 'remaining') !== heroFlipped : false;
   const heroLeft = heroBar ? goal[heroBar.id] - eaten[heroBar.id] : 0;
-  const heroNumber = useAnimatedNumber(
-    heroBar ? (heroShowsLeft ? Math.abs(heroLeft) : eaten[heroBar.id]) : 0
-  );
   const heroNoun = heroBar?.id === 'calories' ? 'calories' : `grams of ${heroBar?.id}`;
-  const heroWord = !heroShowsLeft ? 'eaten' : heroLeft < 0 ? 'above target' : 'left';
+  const wordFor = (left: number) => (!heroShowsLeft ? 'eaten' : left < 0 ? 'above target' : 'left');
   const when = isToday ? 'today' : `on ${formatShortDate(selectedDate)}`;
 
   const suggestion = useMemo(
     () =>
       isToday
         ? suggestNextLayer({
-            dailyLogs,
+            dailyLogs: { ...dailyLogs, [todayKey]: log } as typeof dailyLogs,
             dateKey: todayKey,
             hour,
             remaining: {
@@ -145,6 +144,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
     [
       isToday,
       dailyLogs,
+      log,
       todayKey,
       hour,
       targets.calories,
@@ -157,9 +157,12 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   );
   const nextSlot = getNextSlot(log?.meals ?? [], hour);
 
+  const openSuggestion = useCallback(() => setSuggestionOpen(true), []);
   const addSuggestion = () => {
     if (!suggestion) return;
-    copyLayerItems(suggestion).forEach((item) => addMealEntry(todayKey, item));
+    const items = copyLayerItems(suggestion);
+    solidIds.current = new Set(items.map((item) => item.id));
+    items.forEach((item) => addMealEntry(todayKey, item));
     setSuggestionOpen(false);
     showToast(`${suggestion.title} added`);
   };
@@ -195,6 +198,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const session = userDoc.activePlan.splitDays.find((d) => d.dayOfWeek === getDayOfWeekIndex(selectedDate));
   const doneToday = Object.values(workouts).filter((w) => w.date === selectedDate);
   const scale = biometrics[selectedDate]?.scaleWeightKg;
+  const waterMl = log?.waterMl ?? 0;
+  const waterTargetMl = resolveDailyWaterTargetMl(userDoc);
   const waterStep = getHydrationStepMl(unitSystem);
 
   // The numbers
@@ -389,13 +394,21 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             <button
               type="button"
               onClick={() => setHeroFlipped((v) => !v)}
-              aria-label={`${whole(heroShowsLeft ? Math.abs(heroLeft) : eaten[heroBar.id])} ${heroNoun} ${heroWord} ${when}. Tap to switch between left and eaten`}
+              aria-label={`${whole(heroShowsLeft ? Math.abs(heroLeft) : eaten[heroBar.id])} ${heroNoun} ${wordFor(heroLeft)} ${when}. Tap to switch between left and eaten`}
               className="text-left cursor-pointer"
             >
-              <span className="mf-hero nums block text-[84px] max-[359px]:text-[64px]">{whole(heroNumber)}</span>
-              <span className="block mt-2 text-[17px] text-ink-dim">
-                {heroNoun} {heroWord} {when}
-              </span>
+              <CountUp value={heroShowsLeft ? heroLeft : eaten[heroBar.id]}>
+                {(shown) => (
+                  <>
+                    <span className="mf-hero nums block text-[84px] max-[359px]:text-[64px]">
+                      {whole(Math.abs(shown))}
+                    </span>
+                    <span className="block mt-2 text-[17px] text-ink-dim">
+                      {heroNoun} {wordFor(shown)} {when}
+                    </span>
+                  </>
+                )}
+              </CountUp>
             </button>
             {!isToday && (
               <button type="button" onClick={() => setSelectedDate(todayKey)} className="mf-press mf-chip mb-0.5">
@@ -405,19 +418,14 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           </div>
         )}
 
-        <DayFace
+        <TodayFace
           key={selectedDate}
-          className="mt-4 flex-1 min-h-[260px]"
-          meals={meals}
+          dateKey={selectedDate}
+          log={log}
           targetKcal={targets.calories}
-          ghost={
-            suggestion && {
-              title: suggestion.title,
-              detail: `${whole(suggestion.calories)} calories, ${suggestion.proteinG}g protein`,
-              kcal: suggestion.calories,
-              onOpen: () => setSuggestionOpen(true),
-            }
-          }
+          suggestion={suggestion}
+          solidIds={solidIds}
+          onOpenSuggestion={openSuggestion}
         />
 
         <Ground tone="surface-2" seed={0.6} label="Macros" className="!pt-3 !pb-7">
@@ -478,7 +486,16 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           />
           <Row
             title="Water"
-            detail={`${formatWater(log?.waterMl ?? 0, unitSystem)} of ${formatWater(resolveDailyWaterTargetMl(userDoc), unitSystem)}`}
+            detail={
+              <CountUp value={waterMl}>
+                {(ml) => `${formatWater(ml, unitSystem)} of ${formatWater(waterTargetMl, unitSystem)}`}
+              </CountUp>
+            }
+            graphic={
+              <span className="relative block w-11 h-11 rounded-[14px] overflow-hidden bg-ink/10">
+                <WaterLevel pct={(waterMl / Math.max(1, waterTargetMl)) * 100} />
+              </span>
+            }
             action={
               <button
                 type="button"

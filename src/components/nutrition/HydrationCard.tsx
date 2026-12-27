@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Minus } from 'lucide-react';
-import { STRATA_WIDTH, crestPoints, filledBelow } from '@/lib/strataShapes';
+import { WaterLevel } from '@/components/strata/WaterLevel';
+import { CountUp } from '@/components/ui/CountUp';
 import { useAppStore } from '@/store/useAppStore';
 import {
   computeHydrationProgress,
@@ -71,25 +72,13 @@ export const HydrationCard: React.FC = () => {
   return (
     <div role="group" aria-label="Water">
       <div className="relative h-40 overflow-hidden">
-        <svg
-          aria-hidden="true"
-          viewBox={`0 0 ${STRATA_WIDTH} 100`}
-          preserveAspectRatio="none"
-          className="absolute inset-0 w-full h-full"
-        >
-          <path
-            d={filledBelow(crestPoints(1.1, 0.7), 130)}
-            className="mf-settle"
-            fill="var(--color-water)"
-            style={{
-              transform: `translateY(${(96 - progress.pct * 0.9).toFixed(1)}px)`,
-            }}
-          />
-        </svg>
+        <WaterLevel pct={progress.pct} />
         <div className="absolute inset-0 px-5 flex items-end justify-between pb-4">
           <Level pct={progress.pct}>
             <span className="mf-hero !text-current nums block text-[44px]">
-              {unitSystem === 'imperial' ? mlToFlOz(progress.currentMl) : Math.round(progress.currentMl)}
+              <CountUp value={progress.currentMl}>
+                {(ml) => (unitSystem === 'imperial' ? mlToFlOz(ml) : Math.round(ml))}
+              </CountUp>
             </span>
             <span className="block mt-1 text-[15px] font-semibold nums">
               of {formatWater(progress.targetMl, unitSystem)}
