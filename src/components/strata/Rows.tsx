@@ -14,13 +14,13 @@ const RowBody: React.FC<{
   value?: React.ReactNode;
 }> = ({ title, detail, graphic, value }) => (
   <>
-    <span className="flex-1 min-w-0">
-      <span className="block text-[16px] font-semibold text-ink leading-snug">{title}</span>
-      {detail && <span className="block mt-0.5 text-[14px] text-ink-dim leading-snug nums">{detail}</span>}
+    <span className="flex-1 big:flex-[1_1_60%] min-w-0">
+      <span className="block text-[1rem] font-semibold text-ink leading-snug">{title}</span>
+      {detail && <span className="block mt-0.5 text-[0.875rem] text-ink-dim leading-snug nums">{detail}</span>}
     </span>
     {graphic && <span className="shrink-0">{graphic}</span>}
     {value && (
-      <span className="shrink-0 min-w-[52px] text-right text-[17px] font-bold nums text-ink">{value}</span>
+      <span className="shrink-0 min-w-[52px] text-right text-[1.0625rem] font-bold nums text-ink">{value}</span>
     )}
   </>
 );
@@ -40,13 +40,13 @@ export const Row: React.FC<{
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      className="w-full min-h-[64px] py-3 flex items-center gap-3 text-left cursor-pointer"
+      className="w-full min-h-[64px] py-3 flex big:flex-wrap items-center gap-3 text-left cursor-pointer"
     >
       <RowBody {...body} />
       <ChevronRight className="w-4 h-4 shrink-0 text-ink-faint" aria-hidden="true" />
     </button>
   ) : (
-    <div className="min-h-[64px] py-3 flex items-center gap-3">
+    <div className="min-h-[64px] py-3 flex big:flex-wrap items-center gap-3">
       <RowBody {...body} />
       {action}
     </div>
@@ -70,7 +70,7 @@ export const FoldRow: React.FC<{
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((v) => !v)}
-        className="w-full min-h-[64px] py-3 flex items-center gap-3 text-left cursor-pointer"
+        className="w-full min-h-[64px] py-3 flex big:flex-wrap items-center gap-3 text-left cursor-pointer"
       >
         <RowBody {...body} />
         <ChevronDown

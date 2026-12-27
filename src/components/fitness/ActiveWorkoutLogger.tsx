@@ -334,8 +334,8 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
     if (!ex) {
       return (
         <div className="px-5 pt-8 pb-10">
-          <div className="mf-hero text-[36px] !leading-[1]">Empty workout</div>
-          <p className="mt-3 text-[16px] text-ink-dim">Add the first exercise to start logging sets.</p>
+          <div className="mf-hero text-[clamp(36px,2.25rem,12vw)] !leading-[1]">Empty workout</div>
+          <p className="mt-3 text-[1rem] text-ink-dim">Add the first exercise to start logging sets.</p>
         </div>
       );
     }
@@ -357,14 +357,14 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
       ex.sets.find((s) => s.setType !== 'warmup') ||
       ex.sets[ex.sets.length - 1];
     const setGrid =
-      'grid grid-cols-[42px_64px_minmax(0,1fr)_minmax(0,1fr)_44px] max-[359px]:grid-cols-[38px_52px_minmax(0,1fr)_minmax(0,1fr)_40px] gap-2 px-5 items-center';
+      'grid grid-cols-[42px_64px_minmax(0,1fr)_minmax(0,1fr)_44px] max-[359px]:grid-cols-[38px_52px_minmax(0,1fr)_minmax(0,1fr)_40px] big:grid-cols-6 gap-2 px-5 items-center';
 
     return (
       <OpenFrom key={ex.id} origin={tappedTile}>
         <div className="px-5 pt-5">
-          <h2 className="mf-hero text-[34px] max-[359px]:text-[28px] !leading-[1.02] break-words">{ex.name}</h2>
+          <h2 className="mf-hero text-[clamp(34px,2.125rem,11.3333vw)] max-[359px]:text-[clamp(28px,1.75rem,10.7692vw)] !leading-[1.02] break-words">{ex.name}</h2>
           {/* A record takes over this line, so the sets below don't move under a finger */}
-          <p role="status" className="mt-2.5 text-[16px] text-ink-dim nums">
+          <p role="status" className="mt-2.5 text-[1rem] text-ink-dim nums">
             {record ? (
               <span key={record.now} className="block mf-settle-in">
                 {record.name} <span className="font-bold text-pr">{record.now}</span>, was {record.before}
@@ -436,14 +436,14 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
 
         {confirmRemoveExId === ex.id && (
           <div className="mt-4 px-5 flex items-center gap-2 mf-settle-in">
-            <span className="flex-1 text-[15px] text-ink-soft">Remove this exercise and its sets?</span>
+            <span className="flex-1 text-[0.9375rem] text-ink-soft">Remove this exercise and its sets?</span>
             <button type="button" onClick={() => setConfirmRemoveExId(null)} className="mf-press mf-chip px-3.5">
               Cancel
             </button>
             <button
               type="button"
               onClick={() => removeExercise(ex.id)}
-              className="mf-press mf-btn-white !rounded-full h-10 px-4 text-[14px] cursor-pointer"
+              className="mf-press mf-btn-white !rounded-full min-h-10 px-4 text-[0.875rem] cursor-pointer"
             >
               Remove
             </button>
@@ -451,7 +451,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         )}
 
         {openInfoId === ex.id && (
-          <div className="mt-4 px-5 space-y-1.5 text-[15px] leading-snug mf-settle-in">
+          <div className="mt-4 px-5 space-y-1.5 text-[0.9375rem] leading-snug mf-settle-in">
             <p className="text-ink">
               Works your {ex.primaryMuscle}
               {ex.secondaryMuscles.length > 0 ? `, with help from ${ex.secondaryMuscles.join(' and ')}` : ''}.
@@ -465,7 +465,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
 
         {openTargetsId === ex.id && (
           <div className="mt-4 px-5 flex items-center gap-3 mf-settle-in">
-            <p className="flex-1 min-w-0 text-[15px] text-ink-soft leading-snug">{overload.rationale}</p>
+            <p className="flex-1 min-w-0 text-[0.9375rem] text-ink-soft leading-snug">{overload.rationale}</p>
             <button
               type="button"
               onClick={() => applyOverloadTarget(ex.id, overload.recommendedWeightKg, overload.recommendedReps)}
@@ -500,17 +500,17 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         )}
 
         {techniqueMeta && (
-          <p className="mt-4 px-5 text-[15px] text-ink-soft leading-snug">
+          <p className="mt-4 px-5 text-[0.9375rem] text-ink-soft leading-snug">
             <strong className="text-ink">{techniqueMeta.label}:</strong> {techniqueMeta.tip}
           </p>
         )}
 
         {/* Sets: a finished one turns to solid rock */}
-        <div className={`${setGrid} mt-7 pb-2 text-[13px] font-medium text-ink-dim text-center`}>
-          <span>Set</span>
-          <span>Last</span>
-          <span>{unitLbl}</span>
-          <span>Reps</span>
+        <div className={`${setGrid} mt-7 pb-2 text-[0.8125rem] font-medium text-ink-dim text-center`}>
+          <span className="big:col-span-2">Set</span>
+          <span className="big:col-span-2">Last</span>
+          <span className="big:col-span-3">{unitLbl}</span>
+          <span className="big:col-span-3">Reps</span>
           <span className="sr-only">Done</span>
         </div>
         <ol className="overflow-hidden">
@@ -555,8 +555,8 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                   type="button"
                   onClick={() => updateSet(ex.id, s.id, { setType: cycleSetType(s.setType) })}
                   aria-label={`Set ${s.setNumber}, ${tag.name}. Tap to change the type`}
-                  className={`relative h-11 w-full min-w-0 rounded-[12px] nums font-bold cursor-pointer ${box} ${
-                    tag.short ? 'text-[12px]' : 'text-[16px]'
+                  className={`relative big:col-span-2 min-h-11 w-full min-w-0 rounded-[12px] nums font-bold cursor-pointer ${box} ${
+                    tag.short ? 'text-[0.75rem]' : 'text-[1rem]'
                   }`}
                 >
                   {tag.short || s.setNumber}
@@ -574,7 +574,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                       rir: typeof prevSet.rir === 'number' ? prevSet.rir : s.rir,
                     });
                   }}
-                  className={`relative h-11 w-full min-w-0 nums text-[13px] truncate cursor-pointer disabled:cursor-default ${turn} ${
+                  className={`relative big:col-span-2 min-h-11 w-full min-w-0 nums text-[0.8125rem] truncate cursor-pointer disabled:cursor-default ${turn} ${
                     s.completed ? 'text-on-ink' : 'text-ink-dim'
                   }`}
                 >
@@ -593,10 +593,10 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                       weightKg: Math.round(parseWeightInputToKg(v, unitSystem) * 100) / 100,
                     });
                   }}
-                  className={`relative h-11 w-full min-w-0 px-1 rounded-[12px] nums text-[17px] max-[359px]:text-[15px] font-bold text-center ${box}`}
+                  className={`relative big:order-1 big:col-span-3 h-[max(44px,2.75rem)] w-full min-w-0 px-1 rounded-[12px] nums text-[1.0625rem] max-[359px]:text-[0.9375rem] font-bold text-center ${box}`}
                 />
 
-                <div className="relative">
+                <div className="relative big:order-1 big:col-span-3">
                   <ClearableNumberInput
                     inputMode="numeric"
                     integer
@@ -607,18 +607,18 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                     onValueChange={(v) => {
                       updateSet(ex.id, s.id, { reps: Math.max(0, v) });
                     }}
-                    className={`h-11 w-full min-w-0 pl-1.5 pr-6 rounded-[12px] nums text-[17px] max-[359px]:text-[15px] font-bold text-center ${box}`}
+                    className={`h-[max(44px,2.75rem)] w-full min-w-0 pl-1.5 pr-[1.5rem] rounded-[12px] nums text-[1.0625rem] max-[359px]:text-[0.9375rem] font-bold text-center ${box}`}
                   />
                   <button
                     type="button"
                     onClick={() => updateSet(ex.id, s.id, { rir: cycleRirValue(s.rir) })}
                     aria-label={`Set ${s.setNumber} RIR ${rirVal}`}
                     title="Reps you had left. Tap to change."
-                    className="absolute top-1 -right-1 w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
+                    className="absolute top-1 -right-1 w-9 h-9 rounded-full flex items-center justify-center cursor-pointer big:w-[2.25rem] big:h-[2.25rem]"
                   >
                     <span
                       key={rirVal}
-                      className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[12px] font-bold nums mf-settle-in [--drop:4px]"
+                      className="w-[1.375rem] h-[1.375rem] rounded-full flex items-center justify-center text-[0.75rem] font-bold nums mf-settle-in [--drop:4px]"
                       style={{ backgroundColor: rirColors.background, color: rirColors.ink }}
                     >
                       {rirVal}
@@ -631,7 +631,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
                   onClick={() => tapDone(ex, s)}
                   aria-pressed={s.completed}
                   aria-label={`Complete set ${s.setNumber}`}
-                  className="relative h-11 w-full flex items-center justify-center cursor-pointer"
+                  className="relative big:col-span-2 h-11 w-full flex items-center justify-center cursor-pointer"
                 >
                   <span
                     className={`w-8 h-8 rounded-full flex items-center justify-center transition-[background-color,border-color] duration-[180ms] ${
@@ -646,7 +646,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
             );
           })}
         </ol>
-        <p className="px-5 pt-3 text-[13px] text-ink-dim leading-snug">
+        <p className="px-5 pt-3 text-[0.8125rem] text-ink-dim leading-snug">
           The coloured number is how many reps you had left. Tap it to change.
         </p>
 
@@ -665,7 +665,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
             </button>
           </div>
           {overload.action === 'increase_load' && (
-            <p className="mt-4 text-[15px] text-ink-soft">You're ready to go heavier next time.</p>
+            <p className="mt-4 text-[0.9375rem] text-ink-soft">You're ready to go heavier next time.</p>
           )}
           <input
             type="text"
@@ -683,15 +683,15 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
   return (
     <div className="flex-1 flex flex-col">
       {/* Always in view: time, progress and Finish */}
-      <div className="sticky top-0 z-20 px-5 py-2.5 bg-canvas flex items-center justify-between gap-3">
+      <div className="sticky top-0 z-20 px-5 py-2.5 bg-canvas flex big:flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <span
             aria-label="Session elapsed time"
-            className="block nums-fixed text-[26px] leading-none font-extrabold tracking-[-0.02em] text-ink"
+            className="block nums-fixed text-[clamp(26px,1.625rem,10vw)] leading-none font-extrabold tracking-[-0.02em] text-ink"
           >
             {elapsedLabel}
           </span>
-          <span className="block mt-1.5 text-[14px] text-ink-dim nums truncate">
+          <span className="block mt-1.5 text-[0.875rem] text-ink-dim nums truncate">
             {confirmDiscard
               ? 'Throw this workout away?'
               : `${doneSets} of ${allSets.length} sets, ${formatVolume(session.totalVolumeKg, unitSystem)}`}
@@ -706,7 +706,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
               <button
                 type="button"
                 onClick={discardActiveWorkout}
-                className="mf-press mf-btn-white !rounded-full h-10 px-4 text-[14px] cursor-pointer"
+                className="mf-press mf-btn-white !rounded-full min-h-10 px-4 text-[0.875rem] cursor-pointer"
               >
                 Discard
               </button>
@@ -742,8 +742,8 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
           const sink = doneCount > 0 ? Math.round(68 * (1 - doneCount / item.sets.length)) : 76;
           const words = (
             <>
-              <span className="text-[17px] font-extrabold">{getExerciseMonogram(item.name)}</span>
-              <span className="text-[12px] nums font-bold leading-none">
+              <span className="text-[clamp(17px,1.0625rem,24px)] font-extrabold">{getExerciseMonogram(item.name)}</span>
+              <span className="text-[clamp(12px,0.75rem,18px)] nums font-bold leading-none">
                 {doneCount}/{item.sets.length}
               </span>
             </>
@@ -800,7 +800,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
               setFocusedExerciseId(nextExercise.id);
               scrollToTop();
             }}
-            className="w-full min-h-[52px] px-4 mf-btn-white text-[17px] cursor-pointer truncate"
+            className="w-full min-h-[52px] px-4 mf-btn-white text-[1.0625rem] cursor-pointer truncate"
           >
             Next: {nextExercise.name}
           </button>
@@ -808,7 +808,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
           <button
             type="button"
             onClick={handleFinish}
-            className="w-full h-[52px] mf-btn-white text-[17px] cursor-pointer"
+            className="w-full min-h-[52px] mf-btn-white text-[1.0625rem] cursor-pointer"
           >
             Finish workout
           </button>
@@ -816,7 +816,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         <button
           type="button"
           onClick={() => onOpenExercisePicker()}
-          className="mf-press mf-chip mt-3 w-full h-12"
+          className="mf-press mf-chip mt-3 w-full min-h-12"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           Add an exercise
@@ -828,21 +828,21 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         onClose={() => setConfirmEmptyFinish(false)}
         title="No sets done yet"
       >
-        <p className="text-[16px] text-ink-soft leading-[1.45]">
+        <p className="text-[1rem] text-ink-soft leading-[1.45]">
           Tap the circle beside a set when you finish it. You can also save this workout empty, or discard it.
         </p>
         <button
           type="button"
           onClick={() => setConfirmEmptyFinish(false)}
-          className="mf-press mt-6 w-full h-[52px] mf-btn-white text-[17px] cursor-pointer"
+          className="mf-press mt-6 w-full min-h-[52px] mf-btn-white text-[1.0625rem] cursor-pointer"
         >
           Keep going
         </button>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" onClick={discardActiveWorkout} className="mf-press mf-chip h-12">
+        <div className="mt-3 grid grid-cols-2 big:grid-cols-1 gap-2">
+          <button type="button" onClick={discardActiveWorkout} className="mf-press mf-chip min-h-12">
             Discard workout
           </button>
-          <button type="button" onClick={() => finishActiveWorkout()} className="mf-press mf-chip h-12">
+          <button type="button" onClick={() => finishActiveWorkout()} className="mf-press mf-chip min-h-12">
             Save it empty
           </button>
         </div>

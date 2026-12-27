@@ -55,7 +55,7 @@ export const EnergyBalanceDetail: React.FC<{
           { value: 'targets', label: 'Against target' },
         ]}
       />
-      <p className="text-[15px] leading-snug text-ink-soft">
+      <p className="text-[0.9375rem] leading-snug text-ink-soft">
         {average === null ? (
           'Log a few days of food to see your balance.'
         ) : (

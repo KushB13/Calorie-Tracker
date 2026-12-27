@@ -56,8 +56,8 @@ export const ParsedItems: React.FC<{
           <div className="flex items-center gap-3">
             <CoreSample item={a} />
             <div className="min-w-0 flex-1">
-              <div className="text-[16px] font-semibold text-ink leading-snug">{it.food.name}</div>
-              <div className="mt-0.5 text-[14px] nums text-ink-dim">
+              <div className="text-[1rem] font-semibold text-ink leading-snug">{it.food.name}</div>
+              <div className="mt-0.5 text-[0.875rem] nums text-ink-dim">
                 {a.calories} calories, {it.grams}g
               </div>
             </div>
@@ -90,7 +90,7 @@ export const ParsedItems: React.FC<{
                 onChange={(e) => onChange(i, { name: e.target.value })}
                 className="mf-field w-full"
               />
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 big:grid-cols-1 gap-3">
                 {(
                   [
                     ['Grams', it.grams, 'grams'],
@@ -101,7 +101,7 @@ export const ParsedItems: React.FC<{
                   ] as const
                 ).map(([label, value, key]) => (
                   <label key={key} className="block">
-                    <span className="block mb-1.5 text-[14px] text-ink-dim">{label}</span>
+                    <span className="block mb-1.5 text-[0.875rem] text-ink-dim">{label}</span>
                     <ClearableNumberInput
                       min={key === 'grams' ? 1 : 0}
                       emptyFallback={key === 'grams' ? 1 : 0}

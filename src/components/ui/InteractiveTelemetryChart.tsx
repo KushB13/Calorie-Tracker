@@ -1,4 +1,6 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
+import { useAxisScale } from '@/components/ui/useTextSize';
+import { EmptyLayers } from '@/components/strata/EmptyLayers';
 import { between } from '@/lib/strataShapes';
 import { computeNextChartIndex } from '@/utils/a11y';
 
@@ -95,10 +97,11 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
   const width = 400;
   // viewBox renders at ~330–390px on a mobile frame, so 14.5 viewBox units ≈ 12px+ on screen
   // (docs/design.md 12px anti-squint floor).
-  const AXIS_FONT = 14.5;
+  const axisScale = useAxisScale();
+  const AXIS_FONT = 14.5 * axisScale;
   const pad = yAxisRight
-    ? { top: 20, right: 54, bottom: 30, left: mode === 'line' ? 0 : 20 }
-    : { top: 20, right: 0, bottom: 30, left: 54 };
+    ? { top: 20, right: 54 * axisScale, bottom: 30 * axisScale, left: mode === 'line' ? 0 : 20 }
+    : { top: 20, right: 0, bottom: 30 * axisScale, left: 54 * axisScale };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -196,11 +199,11 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
 
   if (!computed || data.length === 0) {
     return (
-      <div
-        className="flex items-center justify-center text-center px-8"
-        style={{ height }}
-      >
-        <span className="type-subtext">{emptyMessage}</span>
+      <div className="relative flex flex-col" style={{ minHeight: height }}>
+        <p className="type-subtext px-5 pt-2 pb-4">{emptyMessage}</p>
+        <div className="relative flex-1 min-h-24">
+          <EmptyLayers />
+        </div>
       </div>
     );
   }
@@ -232,7 +235,7 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute -top-2 z-10 px-2.5 py-1.5 rounded-[12px] bg-ink text-on-ink flex items-center gap-2.5 text-[14px] nums whitespace-nowrap"
+          className="pointer-events-none absolute -top-2 z-10 px-2.5 py-1.5 rounded-[12px] bg-ink text-on-ink flex items-center gap-2.5 text-[0.875rem] nums whitespace-nowrap"
           style={{
             left: `clamp(6px, calc(${(activeX / width) * 100}% - 68px), calc(100% - 172px))`,
           }}
@@ -447,6 +450,8 @@ export const InteractiveTelemetryChart: React.FC<InteractiveTelemetryChartProps>
         {/* X Axis Date Labels */}
         {[0, Math.floor((data.length - 1) / 3), Math.floor(((data.length - 1) * 2) / 3), data.length - 1]
           .filter((v, i, arr) => arr.indexOf(v) === i && data[v])
+          // Large words only have room for the first and last day
+          .filter((v) => axisScale === 1 || v === 0 || v === data.length - 1)
           .map((idx) => (
             <text
               key={`x-${idx}`}

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { StackingMark } from '@/components/ui/StackingLayers';
 import { Crest } from '@/components/strata/Ground';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { AiErrorBanner } from '@/components/ui/AiErrorBanner';
@@ -224,7 +225,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
         />
 
         <div>
-          <h3 className="text-[16px] font-semibold text-ink mb-2.5">Focus on, up to three</h3>
+          <h3 className="text-[1rem] font-semibold text-ink mb-2.5">Focus on, up to three</h3>
           <div className="flex flex-wrap gap-2">
             {FOCUS_OPTIONS.map((opt) => (
               <button
@@ -241,7 +242,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
         </div>
 
         <div>
-          <label htmlFor="split-injury-notes" className="block mb-1.5 text-[14px] text-ink-dim">
+          <label htmlFor="split-injury-notes" className="block mb-1.5 text-[0.875rem] text-ink-dim">
             Anything to avoid?
           </label>
           <input
@@ -258,9 +259,10 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
           type="button"
           onClick={() => void handleGenerate()}
           disabled={generating}
-          className={`mf-press w-full h-[52px] ${proposal && !generating ? 'mf-chip' : 'mf-btn-white'}`}
+          className={`mf-press w-full min-h-[52px] ${proposal && !generating ? 'mf-chip' : 'mf-btn-white'}`}
         >
-          {generating ? 'Building your plan' : proposal ? 'Build another' : 'Build my plan'}
+          {generating && <StackingMark className="w-4 mr-2 align-middle" />}
+            {generating ? 'Building your plan' : proposal ? 'Build another' : 'Build my plan'}
         </button>
 
         {proposal && (
@@ -276,7 +278,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
               </div>
             )}
             <h3 className="mf-bed-title">{proposal.splitName}</h3>
-            <p className="mt-1.5 text-[15px] text-ink-soft leading-[1.45]">{proposal.rationale}</p>
+            <p className="mt-1.5 text-[0.9375rem] text-ink-soft leading-[1.45]">{proposal.rationale}</p>
 
             <div className="mt-3 -mx-5">
               {proposal.splitDays.map((day, i) => (
@@ -284,14 +286,14 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
                   <div className={`relative mt-4 px-5 pt-1 pb-3 text-on-ink ${i % 2 ? 'bg-strength-alt' : 'bg-strength'}`}>
                     <Crest tone={i % 2 ? 'strength-alt' : 'strength'} seed={i * 1.9 + 0.4} height={14} />
                     <div className="flex items-baseline justify-between gap-3">
-                      <h4 className="text-[17px] font-bold leading-snug">{day.name}</h4>
-                      <span className="text-[14px] font-semibold nums shrink-0">
+                      <h4 className="text-[1.0625rem] font-bold leading-snug">{day.name}</h4>
+                      <span className="text-[0.875rem] font-semibold nums shrink-0">
                         {(day.dayOfWeek !== undefined && WEEKDAY_NAMES[day.dayOfWeek]) || 'Any day'},{' '}
                         {day.estimatedMinutes} min
                       </span>
                     </div>
                   </div>
-                  <p className="px-5 pt-2.5 text-[15px] text-ink-soft leading-[1.45]">
+                  <p className="px-5 pt-2.5 text-[0.9375rem] text-ink-soft leading-[1.45]">
                     {day.targetExerciseIds
                       .map((id) => resolveExerciseById(id, customExercises)?.name || id)
                       .join(', ')}
@@ -302,7 +304,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
 
             {applied ? (
               <div className="flex items-center justify-between gap-3">
-                <span role="status" className="text-[15px] font-semibold text-ink">
+                <span role="status" className="text-[0.9375rem] font-semibold text-ink">
                   This is your plan now
                 </span>
                 <button type="button" onClick={handleUndo} className="mf-press mf-chip">
@@ -310,7 +312,7 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
                 </button>
               </div>
             ) : (
-              <button type="button" onClick={handleApply} className="mf-press mf-btn-white w-full h-[52px]">
+              <button type="button" onClick={handleApply} className="mf-press mf-btn-white w-full min-h-[52px]">
                 Use this plan
               </button>
             )}

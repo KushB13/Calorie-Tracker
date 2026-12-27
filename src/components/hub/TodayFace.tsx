@@ -21,7 +21,7 @@ export const TodayFace = React.memo<{
   const idea = landing.pours.length > 0 ? null : suggestion;
   return (
     <DayFace
-      className="mt-4 flex-1 min-h-[260px]"
+      className="mt-4 flex-1 min-h-[260px] big:min-h-[20rem]"
       meals={meals}
       targetKcal={targetKcal}
       pours={landing.pours}

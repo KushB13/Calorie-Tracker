@@ -129,8 +129,8 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
       subtitle={`Based on ${proposal.loggedDaysCount} days of food and ${proposal.weighInDaysCount} weigh-ins`}
     >
       <div>
-        <div className="mf-hero nums text-[60px]">{next.calories.toLocaleString('en-US')}</div>
-        <p className="mt-2 text-[16px] text-ink-dim nums">
+        <div className="mf-hero nums text-[clamp(60px,3.75rem,20vw)] big:!text-[clamp(36px,2.25rem,20vw)]">{next.calories.toLocaleString('en-US')}</div>
+        <p className="mt-2 text-[1rem] text-ink-dim nums">
           calories a day,{' '}
           {change === 0 ? 'the same as now' : `${Math.abs(change)} ${change > 0 ? 'more' : 'less'} than now`}
         </p>
@@ -160,7 +160,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
                 retrying={briefLoading}
               />
             )}
-            <p className="text-[15px] text-ink-soft leading-[1.45]">{brief?.narrative ?? proposal.rationale}</p>
+            <p className="text-[0.9375rem] text-ink-soft leading-[1.45]">{brief?.narrative ?? proposal.rationale}</p>
           </CoachNote>
         </div>
 
@@ -177,23 +177,23 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
           />
         </Rows>
         {proposal.safetyFloorClamped && (
-          <p className="mt-2 text-[14px] text-ink-dim nums">
+          <p className="mt-2 text-[0.875rem] text-ink-dim nums">
             Held at your lowest safe target, {next.safetyFloorKcal} calories.
           </p>
         )}
 
-        <div className="mt-6 grid grid-cols-2 gap-2.5">
+        <div className="mt-6 grid grid-cols-2 big:grid-cols-1 gap-2.5">
           <button
             type="button"
             onClick={() => choose(false)}
-            className="mf-press mf-chip px-2 h-[52px] !rounded-[14px] !text-[15px]"
+            className="mf-press mf-chip px-2 min-h-[52px] !rounded-[14px] !text-[0.9375rem]"
           >
             Keep current
           </button>
           <button
             type="button"
             onClick={() => choose(true)}
-            className="h-[52px] mf-btn-white text-[15px] cursor-pointer"
+            className="min-h-[52px] mf-btn-white text-[0.9375rem] cursor-pointer"
           >
             Use new targets
           </button>

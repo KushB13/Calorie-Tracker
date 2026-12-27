@@ -12,6 +12,7 @@ import {
 } from 'firebase/auth';
 import { Eye, EyeOff } from 'lucide-react';
 import { Crest } from '@/components/strata/Ground';
+import { StackingLayers } from '@/components/ui/StackingLayers';
 import { Seam } from '@/components/strata/Seam';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { getFirebaseServices, isFirebaseConfigured } from '@/lib/firebase';
@@ -367,12 +368,11 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
 
   if (authMode === 'initializing' || !workspaceReady) {
     return (
-      <div role="status" className="mf-mobile-shell flex flex-col justify-end bg-canvas text-ink">
+      <div className="mf-mobile-shell flex flex-col justify-end bg-canvas text-ink">
         <p className="px-5 pb-8 mf-hero text-[clamp(48px,16.5vw,72px)]">Obsidian</p>
-        <div aria-hidden="true" className="h-[46dvh] animate-pulse">
-          <Seam channels={BRAND_LAYERS} seed={0.9} className="mf-rise" />
+        <div className="h-[46dvh]">
+          <StackingLayers label="Loading your data" fill />
         </div>
-        <span className="sr-only">Loading your data</span>
       </div>
     );
   }
@@ -383,7 +383,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
       <div className="mf-mobile-shell flex flex-col min-h-dvh bg-canvas text-ink">
         <div className="px-5 pt-14 max-[359px]:pt-8 pb-7">
           <h1 className="mf-hero text-[clamp(48px,16.5vw,72px)]">Obsidian</h1>
-          <p className="mt-4 text-[19px] text-ink-soft leading-snug max-w-[26ch]">
+          <p className="mt-4 text-[1.1875rem] text-ink-soft leading-snug max-w-[26ch]">
             Your food and training, one layer at a time.
           </p>
         </div>
@@ -410,7 +410,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
             <p
               role="alert"
               aria-live="assertive"
-              className="rounded-[14px] bg-ink/10 px-4 py-3 text-[15px] text-ink leading-[1.4]"
+              className="rounded-[14px] bg-ink/10 px-4 py-3 text-[0.9375rem] text-ink leading-[1.4]"
             >
               {feedback || SIGN_IN_NOT_SET_UP}
             </p>
@@ -420,19 +420,19 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
             type="button"
             disabled={busy || !isFirebaseConfigured}
             onClick={() => void handleGoogleSignIn()}
-            className="mf-press mf-btn-white w-full h-[52px] flex items-center justify-center gap-2.5"
+            className="mf-press mf-btn-white w-full min-h-[52px] flex items-center justify-center gap-2.5"
           >
             <GoogleMark />
             Continue with Google
           </button>
 
           <form onSubmit={(e) => void handleEmailAuth(e)} className="space-y-4">
-            <h2 className="text-[16px] font-semibold text-ink">
+            <h2 className="text-[1rem] font-semibold text-ink">
               {signIn ? 'Or sign in with your email' : 'Or use your email'}
             </h2>
             {!signIn && (
               <div>
-                <label htmlFor="auth-display-name" className="block mb-1.5 text-[14px] text-ink-dim">
+                <label htmlFor="auth-display-name" className="block mb-1.5 text-[0.875rem] text-ink-dim">
                   Your name
                 </label>
                 <input
@@ -446,7 +446,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
               </div>
             )}
             <div>
-              <label htmlFor="auth-email" className="block mb-1.5 text-[14px] text-ink-dim">
+              <label htmlFor="auth-email" className="block mb-1.5 text-[0.875rem] text-ink-dim">
                 Email
               </label>
               <input
@@ -461,7 +461,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
               />
             </div>
             <div>
-              <label htmlFor="auth-password" className="block mb-1.5 text-[14px] text-ink-dim">
+              <label htmlFor="auth-password" className="block mb-1.5 text-[0.875rem] text-ink-dim">
                 Password
               </label>
               <div className="relative">
@@ -489,7 +489,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
             <button
               type="submit"
               disabled={busy || !isFirebaseConfigured}
-              className="mf-press mf-chip w-full h-[52px] !text-[16px] disabled:opacity-50"
+              className="mf-press mf-chip w-full min-h-[52px] !text-[1rem] disabled:opacity-50"
             >
               {busy
                 ? signIn
@@ -504,7 +504,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
                 type="button"
                 disabled={busy}
                 onClick={() => void handleForgotPassword()}
-                className="mx-auto flex h-11 items-center text-[15px] font-semibold text-ink-soft underline underline-offset-4 cursor-pointer"
+                className="mx-auto flex h-11 items-center text-[0.9375rem] font-semibold text-ink-soft underline underline-offset-4 cursor-pointer"
               >
                 Forgot your password?
               </button>

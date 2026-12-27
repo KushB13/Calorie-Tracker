@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-053](#ll-053-a-switchers-thumb-sat-between-two-choices) | A switcher's thumb sat between two choices | UI |
 | [LL-052](#ll-052-try-again-never-worked-where-the-browser-remembers-a-failed-download) | Try again never worked where the browser remembers a failed download | Loading |
 | [LL-051](#ll-051-seconds-counted-as-reps-in-records) | Seconds counted as reps in records | Fitness |
 | [LL-050](#ll-050-the-ai-keys-could-be-read-in-the-live-site) | The AI keys could be read in the live site | AI / Deploy |
@@ -95,6 +96,16 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-053: A switcher's thumb sat between two choices
+
+- **Seen:** 2026-12-27 · Issue [#60](https://github.com/KushB13/Calorie-Tracker/issues/60) · Fixed in PR [#109](https://github.com/KushB13/Calorie-Tracker/pull/109)
+- **Area:** UI (`src/components/ui/SegmentedControl.tsx`)
+- **Symptoms:** in Trends, the white thumb sometimes covered half of 1W and half of 1M.
+- **Root cause:** the thumb is measured from the chosen button, and was only measured again when the whole switcher changed size. When the font arrived late, the words changed width but the switcher didn't.
+- **Fix:** every button is watched too.
+- **How to spot it:** it only happens on a first visit, before the font is stored.
+- **Prevention:** a browser test widens one button and checks the thumb. Anything placed by measuring has to watch the thing it measured.
 
 ## LL-052: Try again never worked where the browser remembers a failed download
 

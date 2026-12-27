@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useTextSize } from '@/components/ui/useTextSize';
 import { computeNextTabIndex } from '@/utils/a11y';
 
 export interface SegmentedOption<T extends string> {
@@ -46,11 +47,15 @@ export function SegmentedControl<T extends string>({
     measure();
     if (typeof ResizeObserver === 'undefined' || !listRef.current) return;
     const ro = new ResizeObserver(measure);
+    // The words can change width without the control changing, as when the font arrives (LL-053)
     ro.observe(listRef.current);
+    btnRefs.current.forEach((btn) => btn && ro.observe(btn));
     return () => ro.disconnect();
   }, [activeIdx, options.length]);
 
-  const showSlidingThumb = thumb !== null && thumb.width > 0;
+  // Large text puts the options on more than one line, where a sliding thumb has no straight path
+  const { large } = useTextSize();
+  const showSlidingThumb = !large && thumb !== null && thumb.width > 0;
 
   const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
     const nextIdx = computeNextTabIndex(idx, options.length, e.key);
@@ -68,7 +73,7 @@ export function SegmentedControl<T extends string>({
       ref={listRef}
       role="tablist"
       className={[
-        'relative inline-flex items-center p-1 rounded-full bg-shade/35',
+        'relative inline-flex items-center p-1 rounded-full bg-shade/35 big:flex-wrap big:rounded-[24px]',
         fullWidth ? 'w-full' : '',
         className,
       ]
@@ -103,7 +108,7 @@ export function SegmentedControl<T extends string>({
             className={[
               'relative z-10 flex items-center justify-center gap-1 rounded-full font-medium transition-colors duration-[180ms] cursor-pointer whitespace-nowrap min-h-[36px]',
               fullWidth ? 'flex-1' : '',
-              size === 'sm' ? 'px-3 py-1.5 text-[14px]' : 'px-4 py-2 text-[14px]',
+              size === 'sm' ? 'px-3 py-1.5 text-[0.875rem]' : 'px-4 py-2 text-[0.875rem]',
               active
                 ? showSlidingThumb
                   ? 'text-on-ink font-semibold'
@@ -116,7 +121,7 @@ export function SegmentedControl<T extends string>({
             <span>{opt.label}</span>
             {opt.badge && (
               <span
-                className={`text-[12px] nums px-1.5 rounded-full ${
+                className={`text-[0.75rem] nums px-1.5 rounded-full ${
                   active ? 'bg-shade/10 text-on-ink' : 'bg-ink/10 text-ink-dim'
                 }`}
               >

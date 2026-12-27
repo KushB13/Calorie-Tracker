@@ -226,10 +226,10 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
         <>
           <section aria-label="Session" className="pt-3">
             <div className="px-5">
-              <div className="mf-hero text-[44px] max-[359px]:text-[36px] !leading-[1] break-words">
+              <div className="mf-hero text-[clamp(44px,2.75rem,14.6667vw)] max-[359px]:text-[clamp(36px,2.25rem,12vw)] !leading-[1] break-words">
                 {planned?.name ?? 'No plan yet'}
               </div>
-              <p className="mt-3 text-[16px] text-ink-dim nums">
+              <p className="mt-3 text-[1rem] text-ink-dim nums">
                 {planned
                   ? `${doneToday ? 'Done today' : when}, about ${planned.estimatedMinutes} minutes`
                   : 'Ask Coach for a plan, or start an empty workout.'}
@@ -256,7 +256,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
               </div>
             )}
             {swapped.length > 0 && (
-              <p role="status" className="mt-4 px-5 text-[15px] text-ink-soft leading-[1.45]">
+              <p role="status" className="mt-4 px-5 text-[0.9375rem] text-ink-soft leading-[1.45]">
                 {swapped.length} {swapped.length === 1 ? 'exercise was' : 'exercises were'} changed to fit what
                 you have at {activeGym?.name ?? 'this place'}.
               </p>
@@ -268,22 +268,22 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
             <button
               type="button"
               onClick={() => launchSplitWorkout(planned)}
-              className="w-full h-[52px] mf-btn-white text-[17px] cursor-pointer"
+              className="w-full min-h-[52px] mf-btn-white text-[1.0625rem] cursor-pointer"
             >
               {doneToday ? 'Do it again' : 'Start session'}
             </button>
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="mt-3 grid grid-cols-2 big:grid-cols-1 gap-2">
               <button
                 type="button"
                 onClick={() => launchSplitWorkout(undefined)}
-                className="mf-press mf-chip px-2 h-11"
+                className="mf-press mf-chip px-2 min-h-11"
               >
                 Empty workout
               </button>
               <button
                 type="button"
                 onClick={() => setTrainingSetupOpen(true)}
-                className="mf-press mf-chip px-2 h-11"
+                className="mf-press mf-chip px-2 min-h-11"
               >
                 Change plan
               </button>
@@ -292,25 +292,25 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
               <Row title="Why this plan" detail="What each of your answers did" onClick={onOpenWhyPlan} />
             </Rows>
             {fuel && (
-              <p className="mt-6 text-[15px] text-ink-soft leading-[1.45]">
+              <p className="mt-6 text-[0.9375rem] text-ink-soft leading-[1.45]">
                 <span className="font-bold text-ink">Carbs around training. </span>
                 {fuel}
               </p>
             )}
             {askAboutTraining && (
               <div className="mt-6">
-                <p className="text-[17px] font-bold leading-snug">Make this plan fit you</p>
-                <p className="mt-1 text-[15px] text-ink-soft leading-[1.45]">
+                <p className="text-[1.0625rem] font-bold leading-snug">Make this plan fit you</p>
+                <p className="mt-1 text-[0.9375rem] text-ink-soft leading-[1.45]">
                   Tell Coach what you have at home, your sport and your season. You see the new week before
                   anything changes.
                 </p>
-                <button type="button" onClick={() => setTrainingSetupOpen(true)} className="mf-press mf-chip mt-3 h-11">
+                <button type="button" onClick={() => setTrainingSetupOpen(true)} className="mf-press mf-chip mt-3 min-h-11">
                   Answer a few questions
                 </button>
               </div>
             )}
             {cardioMinutes > 0 && (
-              <p className="mt-4 text-[15px] text-ink-dim nums">{cardioMinutes} minutes of cardio logged</p>
+              <p className="mt-4 text-[0.9375rem] text-ink-dim nums">{cardioMinutes} minutes of cardio logged</p>
             )}
           </Ground>
 
@@ -339,7 +339,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
 
           <Ground tone="deep" seed={5.2} last title="Past workouts">
             {recentWorkouts.length === 0 ? (
-              <p className="text-[15px] text-ink-dim">Finished sessions show up here.</p>
+              <p className="text-[0.9375rem] text-ink-dim">Finished sessions show up here.</p>
             ) : (
               <Rows>
                 {recentWorkouts.map((w) => (
@@ -360,7 +360,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
             )}
 
             <h2 className="mf-bed-title mt-10">Where you train</h2>
-            <p className="mt-1 mb-4 text-[14px] text-ink-dim">Exercises match the equipment there</p>
+            <p className="mt-1 mb-4 text-[0.875rem] text-ink-dim">Exercises match the equipment there</p>
             <div className="flex flex-wrap gap-2">
               {userDoc.gymProfiles.map((gym) => (
                 <button

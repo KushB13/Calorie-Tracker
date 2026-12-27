@@ -155,12 +155,12 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
           unit={weightUnitLabel(unitSystem)}
           accentColor="var(--color-trend)"
         />
-        <p className="text-[15px] text-ink-dim leading-snug text-center">
+        <p className="text-[0.9375rem] text-ink-dim leading-snug text-center">
           A single day jumps around. Your trend smooths it out.
         </p>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 big:grid-cols-1 gap-3">
           <div>
-            <label htmlFor="weighin-bodyfat" className="block mb-1.5 text-[14px] text-ink-dim whitespace-nowrap">
+            <label htmlFor="weighin-bodyfat" className="block mb-1.5 text-[0.875rem] text-ink-dim whitespace-nowrap">
               Body fat (%)
             </label>
             <input
@@ -178,7 +178,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
           </div>
           {showTape && (
             <div>
-              <label htmlFor="weighin-waist" className="block mb-1.5 text-[14px] text-ink-dim whitespace-nowrap">
+              <label htmlFor="weighin-waist" className="block mb-1.5 text-[0.875rem] text-ink-dim whitespace-nowrap">
                 Waist ({unitSystem === 'imperial' ? 'in' : 'cm'})
               </label>
               <input
@@ -197,7 +197,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
           )}
           {showTape && (
             <div>
-              <label htmlFor="weighin-arm" className="block mb-1.5 text-[14px] text-ink-dim whitespace-nowrap">
+              <label htmlFor="weighin-arm" className="block mb-1.5 text-[0.875rem] text-ink-dim whitespace-nowrap">
                 Arm ({unitSystem === 'imperial' ? 'in' : 'cm'})
               </label>
               <input
@@ -221,7 +221,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
           </button>
         )}
         <div>
-          <label htmlFor="weighin-notes" className="block mb-1.5 text-[14px] text-ink-dim">
+          <label htmlFor="weighin-notes" className="block mb-1.5 text-[0.875rem] text-ink-dim">
             Notes
           </label>
           <input
@@ -233,7 +233,7 @@ export const WeighInModal: React.FC<WeighInModalProps> = ({ open, onClose }) => 
             className="mf-field w-full"
           />
         </div>
-        <button type="submit" className="mf-press mf-btn-white w-full h-[52px]">
+        <button type="submit" className="mf-press mf-btn-white w-full min-h-[52px]">
           Save weight
         </button>
       </form>

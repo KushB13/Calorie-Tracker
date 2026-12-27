@@ -116,12 +116,12 @@ export const TrendForecastCard: React.FC = () => {
               retrying={loading}
             />
           )}
-          <p className="text-[15px] text-ink-soft leading-[1.45]">{forecast.forecastNote}</p>
+          <p className="text-[0.9375rem] text-ink-soft leading-[1.45]">{forecast.forecastNote}</p>
           <Rows>
             <Row title="Reaching your goal" value={forecast.etaLabel} />
             <Row title="Chance of stalling" value={stallChance} />
           </Rows>
-          <p className="text-[15px] font-semibold text-ink leading-snug">{forecast.recommendation}</p>
+          <p className="text-[0.9375rem] font-semibold text-ink leading-snug">{forecast.recommendation}</p>
         </>
       )}
     </CoachNote>

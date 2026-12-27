@@ -75,12 +75,12 @@ export const HydrationCard: React.FC = () => {
         <WaterLevel pct={progress.pct} />
         <div className="absolute inset-0 px-5 flex items-end justify-between pb-4">
           <Level pct={progress.pct}>
-            <span className="mf-hero !text-current nums block text-[44px]">
+            <span className="mf-hero !text-current nums block text-[clamp(44px,2.75rem,14.6667vw)]">
               <CountUp value={progress.currentMl}>
                 {(ml) => (unitSystem === 'imperial' ? mlToFlOz(ml) : Math.round(ml))}
               </CountUp>
             </span>
-            <span className="block mt-1 text-[15px] font-semibold nums">
+            <span className="block mt-1 text-[0.9375rem] font-semibold nums">
               of {formatWater(progress.targetMl, unitSystem)}
             </span>
           </Level>
@@ -146,7 +146,7 @@ export const HydrationCard: React.FC = () => {
             ] as const
           ).map((f) => (
             <form key={f.cta} onSubmit={f.onSubmit} className="flex items-end gap-2">
-              <label className="flex-1 min-w-0 text-[14px] text-ink-dim">
+              <label className="flex-1 min-w-0 text-[0.875rem] text-ink-dim">
                 {f.label}
                 <input
                   type="number"
@@ -158,7 +158,7 @@ export const HydrationCard: React.FC = () => {
                   className="mt-1.5 w-full mf-field nums"
                 />
               </label>
-              <button type="submit" className="mf-press mf-chip h-12">
+              <button type="submit" className="mf-press mf-chip min-h-12">
                 {f.cta}
               </button>
             </form>

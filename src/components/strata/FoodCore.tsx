@@ -25,8 +25,8 @@ export const FoodCore: React.FC<{
     <div className="nums">
       {!compact && (
         <p className="flex items-baseline gap-2.5">
-          <span className="mf-hero text-[56px]">{kcal.toLocaleString('en-US')}</span>
-          <span className="text-[17px] text-ink-dim">calories</span>
+          <span className="mf-hero text-[clamp(56px,3.5rem,18.6667vw)]">{kcal.toLocaleString('en-US')}</span>
+          <span className="text-[1.0625rem] text-ink-dim">calories</span>
         </p>
       )}
       {/* The room for a full layer is always there, so nothing below moves under a finger */}
@@ -38,7 +38,7 @@ export const FoodCore: React.FC<{
           <Seam channels={splitIntoChannels([{ calories: kcal, proteinG, fatG, carbsG }])} seed={seed} />
         </div>
       </div>
-      <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+      <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.9375rem]">
         {(
           [
             ['Protein', proteinG, 'text-protein'],

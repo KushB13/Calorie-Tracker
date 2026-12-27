@@ -1,5 +1,6 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
+import { StackingMark } from '@/components/ui/StackingLayers';
 import { CoachMark } from '@/components/coach/CoachMark';
 
 /** Heading of anything Coach wrote, with a way to ask again. */
@@ -13,7 +14,7 @@ export const CoachNote: React.FC<{
   <section aria-label={title} className="space-y-3">
     <div className="flex items-start gap-3">
       <CoachMark className="w-6 h-6 shrink-0 mt-2" />
-      <h3 className="flex-1 min-w-0 py-2 text-[17px] font-semibold leading-snug text-ink">{title}</h3>
+      <h3 className="flex-1 min-w-0 py-2 text-[1.0625rem] font-semibold leading-snug text-ink">{title}</h3>
       {onRefresh && (
         <button
           type="button"
@@ -22,7 +23,7 @@ export const CoachNote: React.FC<{
           aria-label={refreshLabel}
           className="mf-press mf-chip mf-chip-icon disabled:opacity-50"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+          {loading ? <StackingMark /> : <RefreshCw className="w-4 h-4" aria-hidden="true" />}
         </button>
       )}
     </div>

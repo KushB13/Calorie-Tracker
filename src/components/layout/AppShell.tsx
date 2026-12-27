@@ -42,7 +42,7 @@ const NavButton: React.FC<{
       <Icon className="w-6 h-6" strokeWidth={active ? 2.5 : 2} aria-hidden="true" />
       {badge}
     </span>
-    <span className={`text-[12px] whitespace-nowrap ${active ? 'font-bold' : 'font-medium'}`}>
+    <span className={`text-[clamp(12px,0.75rem,6vw)] !whitespace-nowrap ${active ? 'font-bold' : 'font-medium'}`}>
       {label}
     </span>
   </button>
@@ -98,7 +98,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             <div
               role="timer"
               aria-label="Rest"
-              className="relative h-[52px] rounded-[18px] bg-surface-3 overflow-hidden flex items-center justify-between pl-4 max-[359px]:pl-3 pr-1.5 mf-settle-in"
+              className="relative min-h-[52px] rounded-[18px] bg-surface-3 overflow-hidden flex items-center justify-between pl-4 max-[359px]:pl-3 pr-1.5 mf-settle-in"
             >
               <span
                 key={rest.drain.key}
@@ -110,7 +110,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   animationDelay: rest.drain.animationDelay,
                 }}
               />
-              <span className="relative text-[17px] font-bold text-ink whitespace-nowrap">
+              <span className="relative text-[1.0625rem] font-bold text-ink whitespace-nowrap">
                 Rest <span className="nums-fixed">{formatTimer(rest.seconds)}</span>
               </span>
               <span className="relative flex gap-1.5">
@@ -141,9 +141,9 @@ export const AppShell: React.FC<AppShellProps> = ({
         <div role="status">
           {rest.over && (
             <div className="px-3.5 pb-4">
-              <div className="relative h-[52px] rounded-[18px] bg-surface-3 overflow-hidden flex items-center justify-center">
+              <div className="relative min-h-[52px] rounded-[18px] bg-surface-3 overflow-hidden flex items-center justify-center">
                 <span aria-hidden="true" className="absolute inset-0 bg-strength mf-solidify" />
-                <span className="relative text-[17px] font-bold text-on-ink">Rest is over</span>
+                <span className="relative text-[1.0625rem] font-bold text-on-ink">Rest is over</span>
               </div>
             </div>
           )}
@@ -154,14 +154,17 @@ export const AppShell: React.FC<AppShellProps> = ({
           <div
             className="px-3.5 pb-4 pt-2 flex items-center"
           >
-            <div className="flex-1 h-[46px] rounded-full bg-ink text-on-ink pl-4 pr-1 flex items-center justify-between gap-2">
+            <div className="flex-1 min-h-[46px] rounded-full bg-ink text-on-ink pl-4 pr-1 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => onQuickAction('search_usda')}
+                aria-label="Search for a food"
                 className="flex-1 self-stretch flex items-center gap-2.5 text-left cursor-pointer"
               >
                 <Search className="w-[18px] h-[18px] shrink-0" />
-                <span className="text-[16px] text-on-ink-dim">Search for a food</span>
+                <span className="text-[1rem] text-on-ink-dim">
+                  Search<span className="big:hidden"> for a food</span>
+                </span>
               </button>
               <button
                 type="button"
@@ -177,7 +180,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
         <nav aria-label="Primary Navigation" className="relative bg-deep pb-safe">
           <Crest tone="deep" seed={5} height={12} />
-          <div className="px-2 h-[68px] grid grid-cols-5 items-center">
+          <div className="px-2 min-h-[68px] grid grid-cols-5 items-center">
             <NavButton
               label="Today"
               icon={Layers}

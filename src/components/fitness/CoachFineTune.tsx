@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { StackingMark } from '@/components/ui/StackingLayers';
 import { PlanReasons } from '@/components/fitness/PlanReasons';
 import type { PlanRefinement } from '@/lib/planRefinement';
 import { isGeminiChannelConfigured, refinePlanWithAi } from '@/services/aiService';
@@ -51,7 +52,7 @@ export function usePlanFineTune(base: UserDocument): PlanFineTune {
   };
 }
 
-const NOTE = 'text-[15px] text-ink-soft leading-[1.45]';
+const NOTE = 'text-[0.9375rem] text-ink-soft leading-[1.45]';
 
 /** What the AI changed and why, with a way to go back to the app's own plan. */
 export const CoachFineTune: React.FC<{ fineTune: PlanFineTune }> = ({ fineTune }) => {
@@ -61,6 +62,7 @@ export const CoachFineTune: React.FC<{ fineTune: PlanFineTune }> = ({ fineTune }
   if (state === 'loading') {
     return (
       <p role="status" className={NOTE}>
+        <StackingMark className="w-4 mr-2 align-middle" />
         Coach is reading your answers. You don’t have to wait, your plan is ready either way.
       </p>
     );
@@ -77,13 +79,13 @@ export const CoachFineTune: React.FC<{ fineTune: PlanFineTune }> = ({ fineTune }
           <p className={NOTE}>You’re keeping the plan without Coach’s changes.</p>
         )}
         {refinement.changes.length > 0 && (
-          <button type="button" onClick={() => setUsing(!using)} className="mf-press mf-chip mt-4 h-11">
+          <button type="button" onClick={() => setUsing(!using)} className="mf-press mf-chip mt-4 min-h-11">
             {using ? 'Keep the plan without these' : 'Use Coach’s changes'}
           </button>
         )}
         {using && refinement.tips.length > 0 && (
           <>
-            <h3 className="mt-7 text-[17px] font-bold leading-snug">Tips for you</h3>
+            <h3 className="mt-7 text-[1.0625rem] font-bold leading-snug">Tips for you</h3>
             <div className="mt-1">
               <PlanReasons reasons={refinement.tips} />
             </div>
@@ -100,7 +102,7 @@ export const CoachFineTune: React.FC<{ fineTune: PlanFineTune }> = ({ fineTune }
           ? 'Coach couldn’t add anything this time. Your plan still uses all your answers.'
           : 'AI can look over this week with your answers and suggest a few swaps and tips.'}
       </p>
-      <button type="button" onClick={() => void start()} className="mf-press mf-chip mt-3 h-11">
+      <button type="button" onClick={() => void start()} className="mf-press mf-chip mt-3 min-h-11">
         {state === 'failed' ? 'Try again' : 'Let Coach fine-tune it'}
       </button>
     </div>

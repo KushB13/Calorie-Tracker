@@ -58,6 +58,10 @@
   }
 }
 
+/* Large text (docs/design.md section 13): the browser's text size is turned up, or the page is zoomed.
+   In a media query, rem is the browser's own text size, so both make the screen "narrower" than any phone. */
+@custom-variant big (@media (width < 19rem));
+
 @layer components {
   /* The one big number or name a screen is about */
   .mf-hero {
@@ -70,7 +74,7 @@
 
   /* Heading of a ground section */
   .mf-bed-title {
-    font-size: 22px;
+    font-size: 1.375rem;
     line-height: 1.15;
     font-stretch: 114%;
     font-weight: 750;
@@ -89,7 +93,7 @@
     border-radius: 999px;
     background-color: color-mix(in srgb, var(--color-ink) 11%, transparent);
     color: var(--color-ink);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
@@ -105,13 +109,13 @@
   }
   /* Every text, number and date field */
   .mf-field {
-    height: 48px;
+    height: max(48px, 2.25em);
     padding: 0 14px;
     border-radius: var(--radius-control);
     border: 1px solid var(--color-edge-strong);
     background-color: color-mix(in srgb, var(--color-shade) 30%, transparent);
     color: var(--color-ink);
-    font-size: 16px;
+    font-size: 1rem;
   }
   .mf-field::placeholder {
     color: var(--color-ink-faint);
@@ -155,7 +159,7 @@
 }
 
 .type-subtext {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-ink-dim);
 }
 
@@ -439,3 +443,30 @@
   }
 }
 
+/* Large text: words wrap instead of being cut off. Unlayered, so it wins over the utilities. */
+@media (width < 19rem) {
+  .truncate,
+  .whitespace-nowrap,
+  .mf-chip {
+    white-space: normal;
+  }
+  .truncate {
+    overflow: visible;
+    overflow-wrap: break-word;
+  }
+  .line-clamp-1,
+  .line-clamp-2 {
+    display: block;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: unset;
+  }
+  .mf-chip {
+    padding-block: 6px;
+    border-radius: 24px;
+  }
+  .mf-hero {
+    line-height: 1;
+    overflow-wrap: break-word;
+  }
+}

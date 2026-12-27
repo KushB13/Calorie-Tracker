@@ -44,12 +44,12 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={inputId} className="text-[14px] text-ink-dim">
+        <label htmlFor={inputId} className="text-[0.875rem] text-ink-dim">
           {label}
         </label>
       )}
       <div
-        className={`inline-flex items-center rounded-full bg-ink/10 p-1 ${compact ? 'h-11' : 'h-[52px]'}`}
+        className={`inline-flex items-center rounded-full bg-ink/10 p-1 ${compact ? 'h-11' : 'min-h-[52px]'}`}
       >
         <button
           type="button"
@@ -97,10 +97,10 @@ export const NumericKeypadStepper: React.FC<NumericKeypadStepperProps> = ({
               }
             }}
             className={`w-full bg-transparent text-center nums font-bold text-ink focus:outline-none focus:shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
-              compact ? 'text-[15px]' : 'text-[18px]'
+              compact ? 'text-[0.9375rem]' : 'text-[1.125rem]'
             }`}
           />
-          {unit && <span className="text-[14px] text-ink-dim pr-2 shrink-0 max-[359px]:hidden">{unit}</span>}
+          {unit && <span className="text-[0.875rem] text-ink-dim pr-2 shrink-0 max-[359px]:hidden big:hidden">{unit}</span>}
         </div>
 
         <button

@@ -62,7 +62,7 @@ const GOAL_LABEL: Record<string, string> = {
 };
 
 const NextButton: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({ onClick, children }) => (
-  <button type="button" onClick={onClick} className="mf-press mf-btn-white w-full h-[54px]">
+  <button type="button" onClick={onClick} className="mf-press mf-btn-white w-full min-h-[54px]">
     {children}
   </button>
 );
@@ -231,13 +231,13 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     const intro = STAGE_INTRO[stageIntro];
     return (
       <div className="mf-mobile-shell flex flex-col bg-canvas text-ink">
-        <header className="px-5 pt-5 h-[60px] shrink-0">
+        <header className="px-5 pt-5 min-h-[60px] shrink-0">
           {!(stageIntro === 'basics' && !onCancel) && <BackButton onClick={handleBackNavigation} />}
         </header>
         <main key={stageIntro} className="flex-1 flex flex-col mf-screen-enter">
           <div className="px-5 pt-3">
             <h1 className="mf-hero text-[clamp(40px,13.5vw,58px)]">{intro.title}</h1>
-            <p className="mt-4 text-[17px] text-ink-soft leading-[1.45] max-w-[34ch]">{intro.text}</p>
+            <p className="mt-4 text-[1.0625rem] text-ink-soft leading-[1.45] max-w-[34ch]">{intro.text}</p>
           </div>
           <div className="flex-1 min-h-10" />
           <SetupLayers stage={stageIntro} />
@@ -268,7 +268,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         </header>
         <SetupProgress done={{ basics: 1, goal: 1, program: 0 }} />
         <main className="flex-1 px-5 pt-8 pb-10 mf-screen-enter">
-          <h1 className="text-[17px] text-ink-dim">Your goal: {GOAL_LABEL[goal].toLowerCase()}</h1>
+          <h1 className="text-[1.0625rem] text-ink-dim">Your goal: {GOAL_LABEL[goal].toLowerCase()}</h1>
           <p className="mt-3 mf-hero nums text-[clamp(56px,19vw,84px)] whitespace-nowrap">
             {goalDisp} <span className="text-[0.45em]">{uLbl}</span>
           </p>
@@ -290,7 +290,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               />
             </Rows>
           </div>
-          <p className="mt-6 text-[15px] text-ink-dim leading-[1.45]">
+          <p className="mt-6 text-[0.9375rem] text-ink-dim leading-[1.45]">
             Anything within 1.5 {uLbl} of your goal counts as being there. Weight moves around, and that
             is normal.
           </p>
@@ -357,11 +357,11 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
       <main key={currentNode.id} className={`flex-1 flex flex-col pt-7 mf-screen-enter ${layered ? '' : 'pb-32'}`}>
         <div className="px-5">
-          <h1 className="text-[30px] max-[359px]:text-[26px] leading-[1.08] font-[780] tracking-[-0.025em] [font-stretch:114%]">
+          <h1 className="text-[clamp(30px,1.875rem,11.5385vw)] max-[359px]:text-[clamp(26px,1.625rem,10vw)] leading-[1.08] font-[780] tracking-[-0.025em] [font-stretch:114%]">
             {currentNode.title(answers)}
           </h1>
-          {subtitle && <p className="mt-3 text-[16px] text-ink-dim leading-[1.45]">{subtitle}</p>}
-          {infoBox && <p className="mt-3 text-[16px] text-ink-dim leading-[1.45]">{infoBox}</p>}
+          {subtitle && <p className="mt-3 text-[1rem] text-ink-dim leading-[1.45]">{subtitle}</p>}
+          {infoBox && <p className="mt-3 text-[1rem] text-ink-dim leading-[1.45]">{infoBox}</p>}
         </div>
 
         {currentNode.inputType === 'single_select' && (
@@ -433,7 +433,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
           return (
             <div className="px-5 mt-8">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 big:grid-cols-1 gap-2">
                 <ScrollWheelPicker<number>
                   ariaLabel="Birth Month"
                   options={monthOptions}
@@ -456,7 +456,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   compact
                 />
               </div>
-              <p className="mt-8 text-center text-[17px] text-ink-dim nums" aria-live="polite">
+              <p className="mt-8 text-center text-[1.0625rem] text-ink-dim nums" aria-live="polite">
                 You are <span className="font-bold text-ink">{clamped.age}</span>.
                 {clamped.age < 18
                   ? ' Your plan leaves room for growing.'
@@ -535,7 +535,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
         {currentNode.inputType === 'body_fat_grid' && (
           <div className="px-5 mt-7" role="radiogroup" aria-label={currentNode.title(answers)}>
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-3 big:grid-cols-1 gap-2.5">
               {options.map((opt, idx) => {
                 const selected = String(currentVal) === opt.value;
                 return (
@@ -549,7 +549,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                       selected ? 'bg-ink text-on-ink' : 'bg-ink/8 text-ink'
                     }`}
                   >
-                    <span className="block text-[16px] nums font-bold">{opt.label}</span>
+                    <span className="block text-[1rem] nums font-bold">{opt.label}</span>
                     <BodyFatTorsoIllustration levelIndex={idx} />
                   </button>
                 );
@@ -560,7 +560,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               role="radio"
               aria-checked={currentVal === 'unknown'}
               onClick={() => setAnswer(currentNode.id, 'unknown')}
-              className={`mf-press mt-3 w-full h-12 rounded-full text-[16px] font-semibold cursor-pointer transition-colors ${
+              className={`mf-press mt-3 w-full h-12 rounded-full text-[1rem] font-semibold cursor-pointer transition-colors ${
                 currentVal === 'unknown' ? 'bg-ink text-on-ink' : 'bg-ink/11 text-ink'
               }`}
             >

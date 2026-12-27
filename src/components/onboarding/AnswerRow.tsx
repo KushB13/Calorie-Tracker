@@ -59,7 +59,7 @@ const Question: React.FC<{
   return (
     <>
       <SingleChips label={label} options={options} value={String(value)} onChange={onAnswer} />
-      {why && <p className="mt-3 text-[15px] text-ink-soft leading-[1.45]">{why}</p>}
+      {why && <p className="mt-3 text-[0.9375rem] text-ink-soft leading-[1.45]">{why}</p>}
     </>
   );
 };

@@ -1,5 +1,7 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { EmptyLayers } from '@/components/strata/EmptyLayers';
 import { CoachMark } from '@/components/coach/CoachMark';
+import { useTextSize } from '@/components/ui/useTextSize';
 import { useFoldingList } from '@/components/ui/useFoldingList';
 import type { Pour } from '@/lib/landing';
 import { MOTION_MS } from '@/lib/motion';
@@ -64,6 +66,15 @@ export const DayFace: React.FC<{
     return () => ro.disconnect();
   }, []);
   const px = heightPx / FACE;
+  const { large, textScale } = useTextSize();
+  // Large words need more of the face than two short lines, so Coach's layer is as tall as they are
+  const ghostWords = useRef<HTMLSpanElement | null>(null);
+  const [wordsPx, setWordsPx] = useState(0);
+  useLayoutEffect(() => {
+    setWordsPx(large && ghostWords.current ? ghostWords.current.offsetHeight + 24 : 0);
+  }, [large, textScale, heightPx, ghost?.title, ghost?.detail]);
+  const minGhostPx = Math.max(MIN_GHOST_PX, wordsPx);
+  const headroom = large ? (26 * textScale) / px : HEADROOM;
 
   const settled = useRef(false);
   useEffect(() => {
@@ -72,7 +83,11 @@ export const DayFace: React.FC<{
 
   const eaten = meals.length ? meals[meals.length - 1].topKcal : 0;
   const target = Math.max(1, targetKcal);
-  const scale = (FACE - HEADROOM) / Math.max(target, eaten + (ghost ? ghost.kcal * 0.4 : 0));
+  const roomy = (FACE - headroom) / Math.max(target, eaten + (ghost ? ghost.kcal * 0.4 : 0));
+  const scale =
+    large && ghost && eaten > 0
+      ? Math.min(roomy, Math.max(FACE * 0.3, FACE - headroom - minGhostPx / px) / eaten)
+      : roomy;
   const yOf = (kcal: number) => FACE - kcal * scale;
   const crestOf = (seed: number, kcal: number) =>
     crestPoints(seed, Math.min(1, (kcal * scale) / 14));
@@ -115,7 +130,7 @@ export const DayFace: React.FC<{
     if (ghost) lastGhost.current = { ghost, bottom: ghostBottom, height: ghostHeight };
   });
   const ghostBottom = yOf(eaten);
-  const ghostHeight = ghost ? Math.max(MIN_GHOST_PX / px, ghost.kcal * scale) : 0;
+  const ghostHeight = ghost ? Math.max(minGhostPx / px, ghost.kcal * scale) : 0;
   const dotted = ghost ? { ghost, bottom: ghostBottom, height: ghostHeight } : lastGhost.current;
   const ghostKey = dotted && `${dotted.ghost.title} ${dotted.ghost.kcal}`;
   const ghostCrest = dotted
@@ -257,22 +272,31 @@ export const DayFace: React.FC<{
       </svg>
 
       <div
-        className={`mf-settle absolute right-5 top-0 text-[13px] font-semibold nums ${
-          over ? 'text-on-ink' : 'text-ink-dim'
+        className={`mf-settle absolute right-5 top-0 text-[0.8125rem] font-semibold nums ${
+          over && !large ? 'text-on-ink' : 'text-ink-dim'
         }`}
-        style={{ transform: `translateY(${(yOf(target) * px + (over ? 4 : -23)).toFixed(1)}px)` }}
+        style={{ transform: `translateY(${(large ? 0 : yOf(target) * px + (over ? 4 : -23)).toFixed(1)}px)` }}
       >
         {kcalText(targetKcal)} target
       </div>
 
+      {meals.length === 0 && !ghost && (
+        <div className="absolute inset-x-0 bottom-0 h-1/2">
+          <EmptyLayers />
+          <p className="absolute inset-x-5 bottom-full pb-1 text-[0.9375rem] leading-snug text-ink-dim">
+            Your first food becomes the bottom layer.
+          </p>
+        </div>
+      )}
+
       {meals.map((meal) =>
-        meal.kcal * scale * px < MIN_LABEL_PX ? null : (
+        meal.kcal * scale * px < MIN_LABEL_PX * textScale ? null : (
           <div
             key={meal.key}
             aria-hidden="true"
-            className="mf-settle absolute inset-x-5 top-0 h-5 flex justify-between text-[15px] leading-5 font-bold text-on-ink nums"
+            className="mf-settle absolute inset-x-5 top-0 h-[1.25rem] flex justify-between text-[0.9375rem] leading-[1.25rem] font-bold text-on-ink nums"
             style={{
-              transform: `translateY(${(yOf(meal.baseKcal + meal.kcal / 2) * px - 9).toFixed(1)}px)`,
+              transform: `translateY(${(yOf(meal.baseKcal + meal.kcal / 2) * px - 9 * textScale).toFixed(1)}px)`,
             }}
           >
             <span className="mf-settle-in" style={{ '--stagger': '420ms' } as React.CSSProperties}>
@@ -303,9 +327,9 @@ export const DayFace: React.FC<{
             style={{ height: dotted.height * px, '--stagger': '420ms' } as React.CSSProperties}
           >
             <CoachMark className="w-[26px] h-[26px] shrink-0" />
-            <span className="min-w-0">
-              <span className="block text-[16px] leading-[21px] font-semibold truncate">{dotted.ghost.title}</span>
-              <span className="block text-[14px] leading-5 text-ink-dim nums truncate">{dotted.ghost.detail}</span>
+            <span ref={ghostWords} className="min-w-0">
+              <span className="block text-[1rem] leading-[1.3125rem] font-semibold truncate">{dotted.ghost.title}</span>
+              <span className="block text-[0.875rem] leading-[1.25rem] text-ink-dim nums truncate">{dotted.ghost.detail}</span>
             </span>
           </button>
         </div>

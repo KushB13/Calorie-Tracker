@@ -228,12 +228,12 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
 
   return (
     <div className="w-full select-none">
-      {label && <div className="text-[14px] text-ink-dim text-center">{label}</div>}
+      {label && <div className="text-[0.875rem] text-ink-dim text-center">{label}</div>}
       <div className="mt-1 flex items-center justify-between gap-2">
         {nudge(-1)}
         <div
           className={`mf-hero nums text-center whitespace-nowrap ${
-            compact ? 'text-[28px]' : 'text-[52px] max-[359px]:text-[40px]'
+            compact ? 'text-[clamp(28px,1.75rem,10.7692vw)] big:!text-[1.5rem]' : 'text-[clamp(52px,3.25rem,17.3333vw)] max-[359px]:text-[clamp(40px,2.5rem,13.3333vw)] big:!text-[1.75rem]'
           }`}
         >
           {valueText}
@@ -289,7 +289,7 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
             return (
               <div key={idx} className="flex flex-col items-center w-[2px] shrink-0">
                 {showNumber && (
-                  <span className="text-[13px] nums text-ink-dim mb-2 leading-none whitespace-nowrap">
+                  <span className="text-[0.8125rem] nums text-ink-dim mb-2 leading-none whitespace-nowrap">
                     {step >= 0.5 ? Math.round(tickVal) : Number(tickVal.toFixed(1))}
                   </span>
                 )}

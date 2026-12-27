@@ -13,7 +13,7 @@ const Level: React.FC<{ title: string; value: string; pct: number; color: string
   color,
 }) => (
   <div>
-    <div className="mb-2 flex items-baseline justify-between gap-3 text-[15px]">
+    <div className="mb-2 flex items-baseline justify-between gap-3 text-[0.9375rem]">
       <span className="text-ink-dim">{title}</span>
       <span className="nums font-bold text-ink">{value}</span>
     </div>
@@ -23,8 +23,8 @@ const Level: React.FC<{ title: string; value: string; pct: number; color: string
 
 const Figure: React.FC<{ title: string; value: string; className: string }> = ({ title, value, className }) => (
   <div>
-    <div className={`text-[24px] font-bold tracking-[-0.02em] nums ${className}`}>{value}</div>
-    <div className="text-[14px] font-medium text-ink">{title}</div>
+    <div className={`text-[clamp(24px,1.5rem,9.2308vw)] font-bold tracking-[-0.02em] nums ${className}`}>{value}</div>
+    <div className="text-[0.875rem] font-medium text-ink">{title}</div>
   </div>
 );
 
@@ -53,7 +53,7 @@ export const CoachTelemetryCard: React.FC<{
       <div className="pt-1 space-y-3">
         <Level title="84 vitamins and minerals" value={`${pct}% covered`} pct={pct} color="carbs" />
         {snapshot.lowestMicros.length > 0 && (
-          <p className="text-[15px] text-ink-dim">
+          <p className="text-[0.9375rem] text-ink-dim">
             Lowest: {snapshot.lowestMicros.slice(0, 3).join(', ')}
           </p>
         )}
@@ -71,7 +71,7 @@ export const CoachTelemetryCard: React.FC<{
           pct={(snapshot.weeklyHardSets / targetSets) * 100}
           color="strength"
         />
-        <p className="text-[15px] text-ink-dim nums">{whole(snapshot.steps)} steps today</p>
+        <p className="text-[0.9375rem] text-ink-dim nums">{whole(snapshot.steps)} steps today</p>
       </div>
     );
   }
@@ -81,7 +81,7 @@ export const CoachTelemetryCard: React.FC<{
   const unitSystem = snapshot.unitSystem ?? 'metric';
   return (
     <div className="pt-1 space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 big:grid-cols-1 gap-4">
         <Figure title="Trend weight" value={snapshot.trendLabel} className="text-trend" />
         <Figure
           title="Burned a day"

@@ -1,4 +1,5 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
+import { useAxisScale } from '@/components/ui/useTextSize';
 import { between, type Point } from '@/lib/strataShapes';
 import { computeNextChartIndex } from '@/utils/a11y';
 import type { NutritionStackedPoint } from '@/lib/analyticsEngine';
@@ -18,8 +19,9 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const width = 400;
-  const AXIS_FONT = 14.5;
-  const pad = { top: 20, right: 54, bottom: 30, left: 0 };
+  const axisScale = useAxisScale();
+  const AXIS_FONT = 14.5 * axisScale;
+  const pad = { top: 20, right: 54 * axisScale, bottom: 30 * axisScale, left: 0 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -62,7 +64,7 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
         className="flex items-center justify-center text-center px-8"
         style={{ height }}
       >
-        <span className="text-[15px] text-ink-dim">
+        <span className="text-[0.9375rem] text-ink-dim">
           Log a meal and it shows up here.
         </span>
       </div>
@@ -94,7 +96,7 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute -top-2 z-10 max-w-[calc(100%-12px)] px-3 py-2 rounded-[12px] bg-ink text-on-ink flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[14px] nums"
+          className="pointer-events-none absolute -top-2 z-10 max-w-[calc(100%-12px)] px-3 py-2 rounded-[12px] bg-ink text-on-ink flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.875rem] nums"
           style={
             activeX < width / 2
               ? { left: '6px' }
@@ -168,6 +170,8 @@ export const NutritionStackedChart: React.FC<NutritionStackedChartProps> = ({
 
         {[0, Math.floor((data.length - 1) / 3), Math.floor(((data.length - 1) * 2) / 3), data.length - 1]
           .filter((v, i, arr) => arr.indexOf(v) === i && data[v])
+          // Large words only have room for the first and last day
+          .filter((v) => axisScale === 1 || v === 0 || v === data.length - 1)
           .map((idx) => (
             <text
               key={`nx-${idx}`}

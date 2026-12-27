@@ -381,12 +381,12 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
             ]}
           />
           <div className="mt-7 flex items-baseline gap-2.5">
-            <span className="mf-hero nums text-[68px] max-[359px]:text-[56px]">{hero.number}</span>
-            <span className="text-[18px] text-ink-dim">{hero.unit}</span>
+            <span className="mf-hero nums text-[clamp(68px,4.25rem,22.6667vw)] max-[359px]:text-[clamp(56px,3.5rem,18.6667vw)]">{hero.number}</span>
+            <span className="text-[1.125rem] text-ink-dim">{hero.unit}</span>
           </div>
-          <p className="mt-2 text-[16px] text-ink-dim nums leading-snug">{hero.note}</p>
+          <p className="mt-2 text-[1rem] text-ink-dim nums leading-snug">{hero.note}</p>
           {showInfoTip && subScreen === 'expenditure' && (
-            <p className="mt-4 text-[15px] text-ink-soft leading-[1.45] mf-settle-in">
+            <p className="mt-4 text-[0.9375rem] text-ink-soft leading-[1.45] mf-settle-in">
               Your daily burn is worked out from what you eat and how your weight moves. The lighter
               band is how sure the number is: it gets thinner the more you log.
             </p>
@@ -425,7 +425,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
         </div>
 
         <div className="px-5">
-          <p className="mt-3 text-[14px] text-ink-dim">
+          <p className="mt-3 text-[0.875rem] text-ink-dim">
             {subScreen === 'weight_trend' && 'The rock is your trend. The thin line is the scale.'}
             {subScreen === 'expenditure' && 'The lighter band shows how sure the number is.'}
           </p>
@@ -451,7 +451,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
               type="button"
               onClick={() => setAveragingSheetOpen(true)}
               aria-label={`Smooth the chart, now ${averaging}`}
-              className="mf-press mf-chip px-3 h-11 capitalize"
+              className="mf-press mf-chip px-3 min-h-11 capitalize"
             >
               {averaging}
             </button>

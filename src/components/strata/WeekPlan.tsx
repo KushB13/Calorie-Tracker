@@ -36,7 +36,7 @@ export function targetDay(
 }
 
 export const MacroKey: React.FC = () => (
-  <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[14px] text-ink-dim">
+  <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[0.875rem] text-ink-dim">
     {(['protein', 'fat', 'carbs'] as const).map((id) => (
       <li key={id} className="flex items-center gap-2 capitalize">
         <span className="w-3 h-3 rounded-[4px]" style={{ backgroundColor: `var(--color-${id})` }} aria-hidden="true" />

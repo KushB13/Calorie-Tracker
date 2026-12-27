@@ -197,7 +197,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
       <div className="space-y-5">
         {smartSwaps.length > 0 && (
           <section aria-label="Closest matches">
-            <h3 className="text-[16px] font-semibold text-ink">Closest matches</h3>
+            <h3 className="text-[1rem] font-semibold text-ink">Closest matches</h3>
             <div className="-mx-5 mt-5">
               {smartSwaps.map((ex, i) => (
                 <button
@@ -212,8 +212,8 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                   }`}
                 >
                   <Crest tone={i % 2 ? 'strength-alt' : 'strength'} seed={i * 1.6 + 0.8} height={14} />
-                  <span className="block text-[17px] font-bold leading-snug">{ex.name}</span>
-                  <span className="block text-[14px] font-medium">
+                  <span className="block text-[1.0625rem] font-bold leading-snug">{ex.name}</span>
+                  <span className="block text-[0.875rem] font-medium">
                     {ex.primaryMuscle}, {ex.defaultRepRange[0]} to {ex.defaultRepRange[1]} reps
                   </span>
                 </button>
@@ -272,7 +272,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               onChange={(e) => setCustomName(e.target.value)}
               className="mf-field w-full"
             />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 big:grid-cols-1 gap-3">
               <select
                 aria-label="Primary muscle"
                 value={customMuscle}
@@ -299,7 +299,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               </select>
             </div>
             <div>
-              <h4 className="mb-2 text-[14px] text-ink-dim">What you need for it</h4>
+              <h4 className="mb-2 text-[0.875rem] text-ink-dim">What you need for it</h4>
               <div className="flex flex-wrap gap-2">
                 {EQUIPMENT_CHOICES.map((eq) => (
                   <button
@@ -314,9 +314,9 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 ))}
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 big:grid-cols-1 gap-3">
               <label>
-                <span className="block mb-1.5 text-[14px] text-ink-dim">Fewest reps</span>
+                <span className="block mb-1.5 text-[0.875rem] text-ink-dim">Fewest reps</span>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -328,7 +328,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 />
               </label>
               <label>
-                <span className="block mb-1.5 text-[14px] text-ink-dim">Most reps</span>
+                <span className="block mb-1.5 text-[0.875rem] text-ink-dim">Most reps</span>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -340,7 +340,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 />
               </label>
               <label>
-                <span className="block mb-1.5 text-[14px] text-ink-dim">Rest (sec)</span>
+                <span className="block mb-1.5 text-[0.875rem] text-ink-dim">Rest (sec)</span>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -352,7 +352,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 />
               </label>
             </div>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 big:grid-cols-2 gap-2">
               {REST_PRESETS.map((sec) => (
                 <button
                   key={sec}
@@ -384,7 +384,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               onChange={(e) => setCustomCues(e.target.value)}
               className="mf-field w-full"
             />
-            <button type="submit" className="mf-press mf-btn-white w-full h-[52px]">
+            <button type="submit" className="mf-press mf-btn-white w-full min-h-[52px]">
               {editingExerciseId ? 'Save changes' : 'Save and add'}
             </button>
           </form>
@@ -405,7 +405,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
         </div>
 
         {filtered.length === 0 ? (
-          <p className="py-6 text-[15px] text-ink-dim">
+          <p className="py-6 text-[0.9375rem] text-ink-dim">
             Nothing matches. Turn off “Fits my gym”, or make your own.
           </p>
         ) : (
@@ -420,8 +420,8 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                   }}
                   className="min-w-0 flex-1 min-h-[64px] py-2.5 text-left cursor-pointer"
                 >
-                  <span className="block text-[16px] font-semibold text-ink leading-snug">{ex.name}</span>
-                  <span className="block mt-0.5 text-[14px] text-ink-dim leading-snug">
+                  <span className="block text-[1rem] font-semibold text-ink leading-snug">{ex.name}</span>
+                  <span className="block mt-0.5 text-[0.875rem] text-ink-dim leading-snug">
                     <span className="inline-block first-letter:uppercase">
                       {[ex.primaryMuscle, ...ex.secondaryMuscles].join(', ')}
                     </span>
@@ -454,7 +454,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                     </button>
                   </>
                 ) : (
-                  <span className="shrink-0 text-[15px] font-semibold nums text-ink-dim">
+                  <span className="shrink-0 text-[0.9375rem] font-semibold nums text-ink-dim">
                     {ex.defaultRepRange[0]}–{ex.defaultRepRange[1]}
                   </span>
                 )}

@@ -117,8 +117,8 @@ export const DailyBriefingCard: React.FC<DailyBriefingCardProps> = () => {
               retrying={loading}
             />
           )}
-          <p className="text-[15px] text-ink-soft leading-[1.45]">{brief.insight}</p>
-          <p className="text-[15px] font-semibold text-ink leading-snug">{brief.focusAction}</p>
+          <p className="text-[0.9375rem] text-ink-soft leading-[1.45]">{brief.insight}</p>
+          <p className="text-[0.9375rem] font-semibold text-ink leading-snug">{brief.focusAction}</p>
         </>
       )}
     </CoachNote>

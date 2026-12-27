@@ -146,7 +146,9 @@ All shapes come from `src/lib/strataShapes.ts`. Don't draw a new kind of wave.
 | Sentence | regular, line height 1.45 | `15–17px` |
 | Second line, label | regular | `13–14px` |
 
-- **Nothing under `12px`** (tested).
+**Sizes are written in `rem`** (`16px` is `1rem`), so text follows the size someone chose in their browser. Spacing stays in `px`. Big numbers grow until they fill the screen and no further: `text-[clamp(34px,2.125rem,11.3333vw)]`.
+
+- **Nothing under `12px`** at the normal size (tested).
 - **Sentence case everywhere.** No all-caps, no spaced-out letters, no small label above a title.
 - **A unit is smaller and quieter than its number:** `172.9 lb`.
 - **Digits:** `.nums` for numbers people read. `.nums-fixed` only for digits that tick in place, such as timers.
@@ -240,7 +242,7 @@ A change made under a sheet waits until the sheet has slid away (`useShownDay`),
 | Weekly check-in | The sun rises, then old targets change into the new ones | [#84](https://github.com/KushB13/Calorie-Tracker/issues/84) |
 | Finishing setup | The plan is built from your answers | [#84](https://github.com/KushB13/Calorie-Tracker/issues/84) |
 | Pressing anything | It sinks to `0.975` | Built on most controls, the rest in [#85](https://github.com/KushB13/Calorie-Tracker/issues/85) |
-| Waiting | Layers stack up. Never a spinner | [#85](https://github.com/KushB13/Calorie-Tracker/issues/85) |
+| Waiting | Layers stack up. Never a spinner | Built |
 
 ### Rare moments
 
@@ -392,10 +394,18 @@ Three parts: you, your goal, your plan. Each part adds a layer to the strip at t
 
 - Text contrast of at least 4.5:1 on every ground and layer (tested in `strataTokens.test.ts`).
 - Works at `320px` with no clipped labels, no sideways scrolling of the page and no control covering another.
+- **Works at 200%, by text size and by zoom** (tested on every screen). Use the `big:` variant, which starts when the screen is narrower than `19rem` at the reader's own text size:
+  - Names wrap. They are never cut off with dots.
+  - Things side by side move under each other.
+  - Numbers inside a drawing of seven days become a list under it.
+  - The bottom bar and the exercise tiles grow only as far as they fit.
 - Every drawing has a text description. Every icon button has a name.
 - Streams, tabs, rulers and wheels work with the arrow keys. Escape closes a sheet and focus returns to where it was.
 - Reduced motion works on every screen.
-- Loading, empty and error states are designed, not left blank.
+- Loading, empty and error states are designed, not left blank:
+  - **Loading:** `StackingLayers`, or `StackingMark` at the size of an icon. Never a spinner or a pulsing block (tested).
+  - **Empty:** `EmptyLayers`, dotted outlines where the layers will go, with one sentence on what fills them.
+  - **Error:** what happened in plain words, that nothing was lost, and Try again.
 
 ---
 

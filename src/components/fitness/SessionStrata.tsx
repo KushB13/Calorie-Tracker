@@ -21,7 +21,7 @@ export const SessionStrata: React.FC<{
         >
           <Crest tone={alt ? 'strength-alt' : 'strength'} seed={i * 1.7} height={14} />
           <div
-            className="mf-settle-in flex-1 min-w-0 px-5 flex items-center justify-between gap-3 text-[16px]"
+            className="mf-settle-in flex-1 min-w-0 px-5 big:pt-4 big:pb-2 big:flex-wrap flex items-center justify-between gap-3 text-[1rem]"
             style={{ '--stagger': `${i * 40}ms` } as React.CSSProperties}
           >
             <span className="font-bold truncate">{ex.name}</span>

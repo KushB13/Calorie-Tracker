@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { StackingMark } from '@/components/ui/StackingLayers';
 import { lookupBarcode } from '@/services/foodService';
 import type { FoodItem } from '@/types';
 
@@ -109,7 +110,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
       <button
         type="button"
         onClick={cameraActive ? stopCamera : startCamera}
-        className={`mf-press w-full h-[52px] ${cameraActive ? 'mf-chip' : 'mf-btn-white'}`}
+        className={`mf-press w-full min-h-[52px] ${cameraActive ? 'mf-chip' : 'mf-btn-white'}`}
       >
         {cameraActive ? 'Stop camera' : 'Open camera'}
       </button>
@@ -120,7 +121,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
           void handleLookup(manualCode);
         }}
       >
-        <label htmlFor="barcode-manual" className="block mb-1.5 text-[14px] text-ink-dim">
+        <label htmlFor="barcode-manual" className="block mb-1.5 text-[0.875rem] text-ink-dim">
           Or type the number under the bars
         </label>
         <div className="flex gap-2">
@@ -136,7 +137,8 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
             }}
             className="mf-field flex-1 min-w-0 nums"
           />
-          <button type="submit" disabled={loading} className="mf-press mf-chip h-12 disabled:opacity-50">
+          <button type="submit" disabled={loading} className="mf-press mf-chip min-h-12 disabled:opacity-50">
+            {loading && <StackingMark className="w-4 mr-2 align-middle" />}
             {loading ? 'Looking' : 'Look up'}
           </button>
         </div>
@@ -144,12 +146,12 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
 
       {statusMsg && (
         <div role="status" className="space-y-3">
-          <p className="text-[15px] text-ink leading-snug">{statusMsg}</p>
+          <p className="text-[0.9375rem] text-ink leading-snug">{statusMsg}</p>
           {notFoundBarcode && onCreateCustomFoodWithBarcode && (
             <button
               type="button"
               onClick={() => onCreateCustomFoodWithBarcode(notFoundBarcode)}
-              className="mf-press mf-chip w-full h-12"
+              className="mf-press mf-chip w-full min-h-12"
             >
               Add this food yourself
             </button>
