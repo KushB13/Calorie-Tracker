@@ -51,7 +51,8 @@ export function computeWorkoutMetrics(exercises: LoggedExercise[]): {
 
 /** How heavy a set was: the best single it points to. Holds and carries count seconds, so there it is the weight. */
 export function bestLift(exerciseId: string, set: Pick<WorkoutSet, 'weightKg' | 'reps'>): number {
-  return isTimed(exerciseId) ? set.weightKg : calculateEpleyE1RM(set.weightKg, set.reps);
+  if (isTimed(exerciseId)) return set.reps > 0 ? set.weightKg : 0;
+  return calculateEpleyE1RM(set.weightKg, set.reps);
 }
 
 /**
@@ -113,7 +114,7 @@ export function detectSessionPRs(
         type: 'volume',
         value: bestCurVol,
         previousValue: prevBestSetVolume,
-        label: `Best set ${displayVal}`,
+        label: `Best set total ${displayVal}`,
       });
     } else {
       // Check Rep PR at matched or heavier weight

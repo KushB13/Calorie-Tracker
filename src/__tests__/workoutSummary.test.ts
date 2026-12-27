@@ -51,7 +51,7 @@ describe('records in plain words', () => {
     const { pr } = recordOf([[110, 5]]);
     expect(recordWords(pr, 'metric')).toEqual({ name: 'Best single', now: '128 kg', before: '117' });
     expect(recordWords(pr, 'imperial')).toEqual({ name: 'Best single', now: '283 lb', before: '257' });
-    expect(recordWords(recordOf([[80, 7]]).pr, 'metric')).toEqual({ name: 'Best set', now: '560 kg', before: '500' });
+    expect(recordWords(recordOf([[80, 7]]).pr, 'metric')).toEqual({ name: 'Best set total', now: '560 kg', before: '500' });
     for (const lifts of [[[110, 5]], [[80, 7]]] as Lift[][]) {
       expect(recordOf(lifts).pr.label).not.toMatch(/e1RM|PR\b/);
     }
@@ -73,6 +73,11 @@ describe('records in plain words', () => {
     const heavier = recordOf([[15, 30]], 'weighted_plank', held);
     expect(recordWords(heavier.pr, 'metric')).toEqual({ name: 'Heaviest', now: '15 kg', before: '10' });
     expect(recordSetId(heavier.ex, heavier.pr)).toBe('weighted_plank_0');
+  });
+
+  it('ignores a hold of no seconds, however heavy', () => {
+    const empty = workout('a', 1, [exercise('weighted_plank', [[10, 40], [50, 0]])]);
+    expect(recordWords(recordOf([[15, 30]], 'weighted_plank', empty).pr, 'metric').name).toBe('Heaviest');
   });
 
   it('points at the set that did it, never at a warm-up', () => {

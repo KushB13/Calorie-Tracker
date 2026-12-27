@@ -28,7 +28,7 @@ _Nothing yet._
 ### Changed ([#105](https://github.com/KushB13/Calorie-Tracker/pull/105))
 - **Finishing a set fills its row with rock**, and the exercise's tile rises one step for each set. Taking a set back undoes both.
 - **A record gets a gold vein** through its layer, with the new and the old best. The first in a workout draws itself, with a stronger vibration.
-- Records are in plain words: best single, best set, most reps at this weight, heaviest, longest hold.
+- Records are in plain words: best single, best set total, most reps at this weight, heaviest, longest hold.
 
 ### Fixed ([#105](https://github.com/KushB13/Calorie-Tracker/pull/105))
 - A longer plank or carry is no longer called a new best single ([LL-051](LESSONS-LEARNED.md#ll-051-seconds-counted-as-reps-in-records)).

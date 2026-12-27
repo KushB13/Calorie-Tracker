@@ -26,7 +26,7 @@ export function recordWords(pr: PRBadge, unitSystem: UnitSystem): RecordWords {
   const digits = amount(pr.value, 0) === amount(pr.previousValue, 0) ? 1 : 0;
   return {
     name:
-      pr.type === 'volume' ? 'Best set' : isTimed(pr.exerciseId) ? 'Heaviest' : 'Best single',
+      pr.type === 'volume' ? 'Best set total' : isTimed(pr.exerciseId) ? 'Heaviest' : 'Best single',
     now: `${amount(pr.value, digits)} ${unit}`,
     before: amount(pr.previousValue, digits),
   };
