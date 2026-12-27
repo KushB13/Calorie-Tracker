@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { syncUserDocument } from '@/services/firestoreSync';
 import type { UserDocument } from '@/types';
 
-vi.mock('@/lib/firebase', () => ({ getFirebaseServices: () => ({ db: {} }) }));
+vi.mock('@/lib/firestoreDb', () => ({ getDb: () => ({}) }));
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn(),
   setDoc: vi.fn(),

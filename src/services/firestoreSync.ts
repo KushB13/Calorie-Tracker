@@ -1,13 +1,3 @@
-import {
-  collection,
-  doc,
-  onSnapshot,
-  setDoc,
-  deleteDoc,
-  deleteField,
-  type Unsubscribe,
-} from 'firebase/firestore';
-import { getFirebaseServices } from '@/lib/firebase';
 import type {
   BiometricEntry,
   CustomRecipe,
@@ -20,144 +10,52 @@ import type {
   WorkoutSession,
 } from '@/types';
 
-/**
- * Tracks client-originated mutation IDs to prevent circular onSnapshot write/hydrate loops.
- */
-const pendingMutationIds = new Set<string>();
-
-export function createMutationId(): string {
-  const id = `mut_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-  pendingMutationIds.add(id);
-  // Bounded memory cleanup
-  if (pendingMutationIds.size > 300) {
-    const first = pendingMutationIds.values().next().value;
-    if (first) pendingMutationIds.delete(first);
-  }
-  return id;
-}
-
-export function isLocalMutationEcho(mutationId?: string): boolean {
-  if (!mutationId) return false;
-  return pendingMutationIds.has(mutationId);
-}
-
-// ----------------------------------------------------------------------------
-// FIRESTORE OFFLINE-FIRST CRUD & ANTI-LOOP SNAPSHOT LISTENERS
-// ----------------------------------------------------------------------------
-
-function stripUndefined<T>(obj: T): T {
-  return JSON.parse(JSON.stringify(obj)) as T;
-}
-
-/** A copy that is ready to save, where a key set to `undefined` is removed from the server. */
-function withRemovals(obj: object): Record<string, unknown> {
-  const data: Record<string, unknown> = stripUndefined({ ...obj });
-  for (const [key, value] of Object.entries(obj)) {
-    if (value === undefined) data[key] = deleteField();
-  }
-  return data;
-}
+export { createMutationId } from '@/services/mutationIds';
 
 /**
- * Saves a record so that what was taken out also leaves the server (LL-049). Each part is replaced
- * whole, and a key set to `undefined` is removed. A key that isn't there at all is left alone.
+ * The way to the database. Firestore is big, so it loads on its own (firestoreData.ts) while the
+ * first screen is already drawn. The app itself only shows once this has loaded and answered, so
+ * nothing can be logged before there is somewhere to save it.
  */
-async function saveRecord(path: [string, ...string[]], record: object): Promise<void> {
-  const { db } = getFirebaseServices();
-  if (!db) return;
-  const data = withRemovals(record);
-  await setDoc(doc(db, 'users', ...path), data, { mergeFields: Object.keys(data) });
-}
+type FirestoreData = typeof import('@/services/firestoreData');
 
-export async function syncUserDocument(uid: string, userDoc: UserDocument): Promise<void> {
-  const { db } = getFirebaseServices();
-  if (!db) return;
-  const data = stripUndefined(userDoc);
-  // Replaces each part whole. `merge: true` would bring back answers and plan details that were taken out.
-  await setDoc(doc(db, 'users', uid), data, { mergeFields: Object.keys(data) });
-}
+let data: FirestoreData | null = null;
+let loading: Promise<FirestoreData> | null = null;
 
-export async function syncDailyLog(uid: string, log: DailyLog): Promise<void> {
-  await saveRecord([uid, 'dailyLogs', log.date], log);
-}
-
-/**
- * A weigh-in can be saved before that day has loaded, so only values that `before` had are removed,
- * and measurements are saved one by one. Anything else on the server stays.
- */
-export async function syncBiometric(
-  uid: string,
-  entry: BiometricEntry,
-  before: BiometricEntry | undefined
-): Promise<void> {
-  const { db } = getFirebaseServices();
-  if (!db) return;
-  const { measurements, ...rest } = entry;
-  const cleared = Object.keys(before?.measurements ?? {}).map((key) => [key, undefined]);
-  const tape = withRemovals({ ...Object.fromEntries(cleared), ...measurements });
-  const data = withRemovals(
-    Object.fromEntries(
-      Object.entries(rest).filter(
-        ([key, value]) => value !== undefined || before?.[key as keyof BiometricEntry] !== undefined
-      )
-    )
+export function loadFirestore(): Promise<FirestoreData> {
+  loading ??= import('@/services/firestoreData').then(
+    (loaded) => (data = loaded),
+    (err) => {
+      loading = null; // So the next try really tries again
+      throw err;
+    }
   );
-  await setDoc(
-    doc(db, 'users', uid, 'biometrics', entry.date),
-    { ...data, measurements: tape },
-    { mergeFields: [...Object.keys(data), ...Object.keys(tape).map((key) => `measurements.${key}`)] }
-  );
+  return loading;
 }
 
-export async function syncWorkout(uid: string, workout: WorkoutSession): Promise<void> {
-  await saveRecord([uid, 'workouts', workout.id], workout);
-}
+type Save = { [K in keyof FirestoreData]: FirestoreData[K] extends (...args: never[]) => Promise<void> ? K : never }[keyof FirestoreData];
 
-export async function deleteRemoteWorkout(uid: string, workoutId: string): Promise<void> {
-  const { db } = getFirebaseServices();
-  if (!db) return;
-  await deleteDoc(doc(db, 'users', uid, 'workouts', workoutId));
-}
+/** Saves straight away once loaded. Before that, saves wait and keep their order. */
+const save =
+  <K extends Save>(name: K) =>
+  async (...args: Parameters<FirestoreData[K]>): Promise<void> => {
+    const run = (data ?? (await loadFirestore()))[name] as (...a: Parameters<FirestoreData[K]>) => Promise<void>;
+    await run(...args);
+  };
 
-export async function syncCheckIn(uid: string, checkIn: WeeklyCheckIn): Promise<void> {
-  await saveRecord([uid, 'checkIns', checkIn.date], checkIn);
-}
-
-export async function deleteRemoteCheckIn(uid: string, dateKey: string): Promise<void> {
-  const { db } = getFirebaseServices();
-  if (!db) return;
-  await deleteDoc(doc(db, 'users', uid, 'checkIns', dateKey));
-}
-
-export async function syncCustomFood(uid: string, food: FoodItem): Promise<void> {
-  await saveRecord([uid, 'customFoods', food.id], food);
-}
-
-export async function deleteRemoteCustomFood(uid: string, foodId: string): Promise<void> {
-  const { db } = getFirebaseServices();
-  if (!db) return;
-  await deleteDoc(doc(db, 'users', uid, 'customFoods', foodId));
-}
-
-export async function syncCustomRecipe(uid: string, recipe: CustomRecipe): Promise<void> {
-  await saveRecord([uid, 'customRecipes', recipe.id], recipe);
-}
-
-export async function deleteRemoteCustomRecipe(uid: string, recipeId: string): Promise<void> {
-  const { db } = getFirebaseServices();
-  if (!db) return;
-  await deleteDoc(doc(db, 'users', uid, 'customRecipes', recipeId));
-}
-
-export async function syncCustomExercise(uid: string, exercise: ExerciseDefinition): Promise<void> {
-  await saveRecord([uid, 'customExercises', exercise.id], exercise);
-}
-
-export async function deleteRemoteCustomExercise(uid: string, exerciseId: string): Promise<void> {
-  const { db } = getFirebaseServices();
-  if (!db) return;
-  await deleteDoc(doc(db, 'users', uid, 'customExercises', exerciseId));
-}
+export const syncUserDocument = save('syncUserDocument');
+export const syncDailyLog = save('syncDailyLog');
+export const syncBiometric = save('syncBiometric');
+export const syncWorkout = save('syncWorkout');
+export const deleteRemoteWorkout = save('deleteRemoteWorkout');
+export const syncCheckIn = save('syncCheckIn');
+export const deleteRemoteCheckIn = save('deleteRemoteCheckIn');
+export const syncCustomFood = save('syncCustomFood');
+export const deleteRemoteCustomFood = save('deleteRemoteCustomFood');
+export const syncCustomRecipe = save('syncCustomRecipe');
+export const deleteRemoteCustomRecipe = save('deleteRemoteCustomRecipe');
+export const syncCustomExercise = save('syncCustomExercise');
+export const deleteRemoteCustomExercise = save('deleteRemoteCustomExercise');
 
 export interface SnapshotHydrationHandlers {
   onUserDoc: (userDoc: UserDocument | null) => void;
@@ -170,158 +68,24 @@ export interface SnapshotHydrationHandlers {
   onCustomExercises: (exercises: Record<string, ExerciseDefinition>) => void;
   onSyncStatus: (status: SyncStatus) => void;
   onInitialReady: () => void;
+  /** The database code itself did not load, for example with no connection. */
+  onLoadFailed: () => void;
 }
 
-/**
- * Subscribes to users/{uid} and all subcollections with strict anti-loop guards:
- * - Skips snapshots originating from our own unacknowledged optimistic local writes (hasPendingWrites + clientMutationId)
- * - Hydrates Zustand through read-only callbacks that never re-trigger Firestore writes
- * - Returns a single cleanup function invoked on sign-out or account switch
- */
-export function subscribeToUserWorkspace(
-  uid: string,
-  handlers: SnapshotHydrationHandlers
-): () => void {
-  const { db } = getFirebaseServices();
-  if (!db) {
-    handlers.onSyncStatus('offline_cached');
-    handlers.onInitialReady();
-    return () => {};
-  }
-
-  let initialUserDocResolved = false;
-  const unsubscribers: Unsubscribe[] = [];
-
-  const updateStatusFromMetadata = (fromCache: boolean, hasPendingWrites: boolean) => {
-    if (hasPendingWrites) {
-      handlers.onSyncStatus('syncing');
-    } else if (fromCache) {
-      handlers.onSyncStatus('offline_cached');
-    } else {
-      handlers.onSyncStatus('synced');
+/** Loads everything the person has saved, and keeps it up to date until the returned function is called. */
+export function subscribeToUserWorkspace(uid: string, handlers: SnapshotHydrationHandlers): () => void {
+  let stop: (() => void) | null = null;
+  let left = false;
+  loadFirestore().then(
+    (loaded) => {
+      if (!left) stop = loaded.subscribeToUserWorkspace(uid, handlers);
+    },
+    () => {
+      if (!left) handlers.onLoadFailed();
     }
-  };
-
-  // 1. User Root Document
-  unsubscribers.push(
-    onSnapshot(
-      doc(db, 'users', uid),
-      { includeMetadataChanges: true },
-      (snap) => {
-        updateStatusFromMetadata(snap.metadata.fromCache, snap.metadata.hasPendingWrites);
-        if (!initialUserDocResolved) {
-          initialUserDocResolved = true;
-          handlers.onUserDoc(snap.exists() ? (snap.data() as UserDocument) : null);
-          handlers.onInitialReady();
-          return;
-        }
-        if (snap.metadata.hasPendingWrites) return;
-        const data = snap.exists() ? (snap.data() as UserDocument) : null;
-        if (data && isLocalMutationEcho(data.clientMutationId)) return;
-        handlers.onUserDoc(data);
-      },
-      () => {
-        handlers.onSyncStatus('offline_cached');
-        if (!initialUserDocResolved) {
-          initialUserDocResolved = true;
-          handlers.onInitialReady();
-        }
-      }
-    )
   );
-
-  // 2. Daily Logs
-  unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'dailyLogs'), (snap) => {
-      if (snap.metadata.hasPendingWrites) return;
-      const map: Record<string, DailyLog> = {};
-      snap.forEach((d) => {
-        const log = d.data() as DailyLog;
-        map[d.id] = log;
-      });
-      handlers.onDailyLogs(map);
-    })
-  );
-
-  // 3. Biometrics
-  unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'biometrics'), (snap) => {
-      if (snap.metadata.hasPendingWrites) return;
-      const map: Record<string, BiometricEntry> = {};
-      snap.forEach((d) => {
-        map[d.id] = d.data() as BiometricEntry;
-      });
-      handlers.onBiometrics(map);
-    })
-  );
-
-  // 4. Workouts
-  unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'workouts'), (snap) => {
-      if (snap.metadata.hasPendingWrites) return;
-      const map: Record<string, WorkoutSession> = {};
-      snap.forEach((d) => {
-        map[d.id] = d.data() as WorkoutSession;
-      });
-      handlers.onWorkouts(map);
-    })
-  );
-
-  // 5. Check-Ins
-  unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'checkIns'), (snap) => {
-      if (snap.metadata.hasPendingWrites) return;
-      const map: Record<string, WeeklyCheckIn> = {};
-      snap.forEach((d) => {
-        map[d.id] = d.data() as WeeklyCheckIn;
-      });
-      handlers.onCheckIns(map);
-    })
-  );
-
-  // 6. Custom Foods
-  unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'customFoods'), (snap) => {
-      if (snap.metadata.hasPendingWrites) return;
-      const map: Record<string, FoodItem> = {};
-      snap.forEach((d) => {
-        map[d.id] = d.data() as FoodItem;
-      });
-      handlers.onCustomFoods(map);
-    })
-  );
-
-  // 7. Custom Recipes
-  unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'customRecipes'), (snap) => {
-      if (snap.metadata.hasPendingWrites) return;
-      const map: Record<string, CustomRecipe> = {};
-      snap.forEach((d) => {
-        map[d.id] = d.data() as CustomRecipe;
-      });
-      handlers.onCustomRecipes(map);
-    })
-  );
-
-  // 8. Custom Exercises
-  unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'customExercises'), (snap) => {
-      if (snap.metadata.hasPendingWrites) return;
-      const map: Record<string, ExerciseDefinition> = {};
-      snap.forEach((d) => {
-        map[d.id] = d.data() as ExerciseDefinition;
-      });
-      handlers.onCustomExercises(map);
-    })
-  );
-
   return () => {
-    unsubscribers.forEach((unsub) => {
-      try {
-        unsub();
-      } catch {
-        // ignore cleanup errors
-      }
-    });
+    left = true;
+    stop?.();
   };
 }

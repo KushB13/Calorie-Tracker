@@ -21,6 +21,16 @@ _Nothing yet._
 
 ## 2026-12-27
 
+### Changed ([#106](https://github.com/KushB13/Calorie-Tracker/pull/106))
+- **The app starts sooner** ([#60](https://github.com/KushB13/Calorie-Tracker/issues/60)): the first script is 161 KB compressed, down from 428 KB. Screens, large sheets, the database code and analytics each download on their own, and the rest arrives quietly while you read Today.
+- A screen or sheet that is still downloading shows stacking layers.
+
+### Added ([#106](https://github.com/KushB13/Calorie-Tracker/pull/106))
+- **A clear message with Try again** when part of the app can't download, for example with no connection or just after an update.
+
+### Infrastructure ([#106](https://github.com/KushB13/Calorie-Tracker/pull/106))
+- CI prints the size of the first script and warns when it passes 200 KB (`npm run size`).
+
 ### Added ([#105](https://github.com/KushB13/Calorie-Tracker/pull/105))
 - **A summary when you finish a workout** ([#82](https://github.com/KushB13/Calorie-Tracker/issues/82)): the session builds up as layers, then time, sets, total weight and records. If you lifted more than last time, it says how much. The next step is logging a meal, or Done.
 - A past workout opens with the same summary, above every set.

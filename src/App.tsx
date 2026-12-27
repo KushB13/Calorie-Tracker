@@ -1,27 +1,50 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { AuthGate } from '@/components/AuthGate';
-import { OnboardingWizard } from '@/components/onboarding/OnboardingWizard';
 import { AppShell } from '@/components/layout/AppShell';
 import { scrollToTop, useScreenScroll } from '@/components/layout/useScreenScroll';
 import { QuickActionDock, type QuickActionType } from '@/components/layout/QuickActionDock';
-import { HubScreen } from '@/components/hub/HubScreen';
-import { CustomizeDashboardScreen } from '@/components/hub/CustomizeDashboardScreen';
-import { NutritionScreen } from '@/components/nutrition/NutritionScreen';
-import { FoodLoggerSheet, type LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
-import { FitnessScreen } from '@/components/fitness/FitnessScreen';
-import { WhyPlanScreen } from '@/components/strategy/WhyPlanScreen';
-import { StrategyScreen } from '@/components/strategy/StrategyScreen';
-import { AnalyticsScreen } from '@/components/analytics/AnalyticsScreen';
+import type { LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
 import type { AnalyticsSubScreen } from '@/lib/analyticsEngine';
-import { ProfileLabScreen } from '@/components/profile/ProfileLabScreen';
-import { CoachSheet } from '@/components/coach/CoachSheet';
 import type { BuddyDestination } from '@/lib/buddyEngine';
-import { WeighInModal } from '@/components/profile/WeighInModal';
+import { ScreenOnDemand, SheetOnDemand } from '@/components/ui/OnDemandView';
 import { AppErrorBoundary } from '@/components/ui/AppErrorBoundary';
+import { onDemand, preloadWhenIdle } from '@/lib/onDemand';
 import { useAppStore } from '@/store/useAppStore';
+import { useCoachStore } from '@/store/useCoachStore';
 import { useToastStore } from '@/store/useToastStore';
 import { formatShortDate, toLocalDateKey } from '@/utils/date';
 import { computeCheckInCountdown } from '@/lib/strategyEngine';
+
+// Each of these downloads on its own. AuthGate and the bottom bar are all that comes first.
+const HubScreen = onDemand(() => import('@/components/hub/HubScreen').then((m) => m.HubScreen));
+const FoodLoggerSheet = onDemand(() => import('@/components/nutrition/FoodLoggerSheet').then((m) => m.FoodLoggerSheet));
+const NutritionScreen = onDemand(() => import('@/components/nutrition/NutritionScreen').then((m) => m.NutritionScreen));
+const FitnessScreen = onDemand(() => import('@/components/fitness/FitnessScreen').then((m) => m.FitnessScreen));
+const StrategyScreen = onDemand(() => import('@/components/strategy/StrategyScreen').then((m) => m.StrategyScreen));
+const CoachSheet = onDemand(() => import('@/components/coach/CoachSheet').then((m) => m.CoachSheet));
+const AnalyticsScreen = onDemand(() => import('@/components/analytics/AnalyticsScreen').then((m) => m.AnalyticsScreen));
+const ProfileLabScreen = onDemand(() => import('@/components/profile/ProfileLabScreen').then((m) => m.ProfileLabScreen));
+const WeighInModal = onDemand(() => import('@/components/profile/WeighInModal').then((m) => m.WeighInModal));
+const WhyPlanScreen = onDemand(() => import('@/components/strategy/WhyPlanScreen').then((m) => m.WhyPlanScreen));
+const CustomizeDashboardScreen = onDemand(() => import('@/components/hub/CustomizeDashboardScreen').then((m) => m.CustomizeDashboardScreen));
+const OnboardingWizard = onDemand(() => import('@/components/onboarding/OnboardingWizard').then((m) => m.OnboardingWizard));
+
+// Today is what opens, so it doesn't wait for sign-in to be checked first
+if (typeof window !== 'undefined') void HubScreen.preload();
+
+/** Most likely to be opened first */
+const LATER = [
+  FoodLoggerSheet,
+  NutritionScreen,
+  FitnessScreen,
+  StrategyScreen,
+  CoachSheet,
+  AnalyticsScreen,
+  ProfileLabScreen,
+  WeighInModal,
+  WhyPlanScreen,
+  CustomizeDashboardScreen,
+];
 
 /** Foods on the day being logged to, for telling how many were added while the sheet was open */
 const loggedIds = () => {
@@ -40,6 +63,7 @@ export const App: React.FC = () => {
   const activeTab = useAppStore((s) => s.activeTab);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const quickDockOpen = useAppStore((s) => s.quickDockOpen);
+  const coachOpen = useCoachStore((s) => s.open);
   const closeQuickDock = useAppStore((s) => s.closeQuickDock);
   const saveUserDocument = useAppStore((s) => s.saveUserDocument);
 
@@ -178,6 +202,10 @@ export const App: React.FC = () => {
     }
   };
 
+  // The rest arrives while Today is being read, so opening it later shows it straight away
+  const setUp = Boolean(userDoc?.onboardingCompleted);
+  React.useEffect(() => (setUp ? preloadWhenIdle(LATER) : undefined), [setUp]);
+
   // Clear drill-in whenever the user switches primary bottom tab
   React.useEffect(() => {
     setDrillInView('none');
@@ -190,27 +218,31 @@ export const App: React.FC = () => {
     <AppErrorBoundary>
       <AuthGate
       renderOnboarding={() => (
-        <OnboardingWizard
-          uid={authUid || ''}
-          displayName={authDisplayName || 'Athlete'}
-          email={authEmail || ''}
-          initialAnswers={userDoc?.onboardingAnswers}
-          onComplete={(doc) => saveUserDocument(doc)}
-        />
+        <ScreenOnDemand>
+          <OnboardingWizard
+            uid={authUid || ''}
+            displayName={authDisplayName || 'Athlete'}
+            email={authEmail || ''}
+            initialAnswers={userDoc?.onboardingAnswers}
+            onComplete={(doc) => saveUserDocument(doc)}
+          />
+        </ScreenOnDemand>
       )}
       renderApp={() =>
         rerunningOnboarding ? (
-          <OnboardingWizard
-            uid={userDoc?.uid || authUid || ''}
-            displayName={userDoc?.profile.displayName || authDisplayName}
-            email={userDoc?.profile.email || authEmail}
-            initialAnswers={userDoc?.onboardingAnswers}
-            onCancel={() => setRerunningOnboarding(false)}
-            onComplete={(doc) => {
-              saveUserDocument(doc);
-              setRerunningOnboarding(false);
-            }}
-          />
+          <ScreenOnDemand>
+            <OnboardingWizard
+              uid={userDoc?.uid || authUid || ''}
+              displayName={userDoc?.profile.displayName || authDisplayName}
+              email={userDoc?.profile.email || authEmail}
+              initialAnswers={userDoc?.onboardingAnswers}
+              onCancel={() => setRerunningOnboarding(false)}
+              onComplete={(doc) => {
+                saveUserDocument(doc);
+                setRerunningOnboarding(false);
+              }}
+            />
+          </ScreenOnDemand>
         ) : (
           <AppShell
             onQuickAction={handleQuickAction}
@@ -223,62 +255,64 @@ export const App: React.FC = () => {
             showStrategyBadge={checkInDue}
           >
             <div key={screenKey} className="mf-screen-enter">
-              {drillInView === 'weight_trend' ? (
-                <AnalyticsScreen
-                  initialView={analyticsInitialView}
-                  onBack={() => setDrillInView('none')}
-                  onQuickLogFood={() => handleQuickAction('search_usda')}
-                />
-              ) : drillInView === 'customize_dashboard' ? (
-                <CustomizeDashboardScreen onBack={() => setDrillInView('none')} />
-              ) : drillInView === 'why_plan' ? (
-                <WhyPlanScreen onBack={() => setDrillInView('none')} />
-              ) : drillInView === 'profile' ? (
-                <ProfileLabScreen
-                  onBack={() => setDrillInView('none')}
-                  onRerunOnboarding={() => {
-                    setDrillInView('none');
-                    setRerunningOnboarding(true);
-                  }}
-                  onOpenWeighIn={() => setWeighInOpen(true)}
-                />
-              ) : (
-                <>
-                  {activeTab === 'hub' && (
-                    <HubScreen
-                      onQuickAction={handleQuickAction}
-                      onOpenAnalytics={openAnalytics}
-                      onOpenProfile={() => setDrillInView('profile')}
-                      onOpenCustomize={() => setDrillInView('customize_dashboard')}
-                    />
-                  )}
-                  {activeTab === 'nutrition' && (
-                    <NutritionScreen onOpenLogger={openLogger} />
-                  )}
-                  {activeTab === 'fitness' && (
-                    <FitnessScreen
-                      onOpenWhyPlan={() => setDrillInView('why_plan')}
-                      onLogFood={() => handleQuickAction('search_usda')}
-                      externalTrigger={fitnessTrigger}
-                      onClearExternalTrigger={() => setFitnessTrigger(null)}
-                    />
-                  )}
-                  {activeTab === 'analytics' && (
-                    <StrategyScreen
-                      onOpenWhyPlan={() => setDrillInView('why_plan')}
-                      onOpenProfile={() => setDrillInView('profile')}
-                      onOpenAnalytics={() => openAnalytics('weight_trend')}
-                    />
-                  )}
-                  {activeTab === 'profile' && (
-                    <ProfileLabScreen
-                      onBack={() => setActiveTab('hub')}
-                      onRerunOnboarding={() => setRerunningOnboarding(true)}
-                      onOpenWeighIn={() => setWeighInOpen(true)}
-                    />
-                  )}
-                </>
-              )}
+              <ScreenOnDemand>
+                {drillInView === 'weight_trend' ? (
+                  <AnalyticsScreen
+                    initialView={analyticsInitialView}
+                    onBack={() => setDrillInView('none')}
+                    onQuickLogFood={() => handleQuickAction('search_usda')}
+                  />
+                ) : drillInView === 'customize_dashboard' ? (
+                  <CustomizeDashboardScreen onBack={() => setDrillInView('none')} />
+                ) : drillInView === 'why_plan' ? (
+                  <WhyPlanScreen onBack={() => setDrillInView('none')} />
+                ) : drillInView === 'profile' ? (
+                  <ProfileLabScreen
+                    onBack={() => setDrillInView('none')}
+                    onRerunOnboarding={() => {
+                      setDrillInView('none');
+                      setRerunningOnboarding(true);
+                    }}
+                    onOpenWeighIn={() => setWeighInOpen(true)}
+                  />
+                ) : (
+                  <>
+                    {activeTab === 'hub' && (
+                      <HubScreen
+                        onQuickAction={handleQuickAction}
+                        onOpenAnalytics={openAnalytics}
+                        onOpenProfile={() => setDrillInView('profile')}
+                        onOpenCustomize={() => setDrillInView('customize_dashboard')}
+                      />
+                    )}
+                    {activeTab === 'nutrition' && (
+                      <NutritionScreen onOpenLogger={openLogger} />
+                    )}
+                    {activeTab === 'fitness' && (
+                      <FitnessScreen
+                        onOpenWhyPlan={() => setDrillInView('why_plan')}
+                        onLogFood={() => handleQuickAction('search_usda')}
+                        externalTrigger={fitnessTrigger}
+                        onClearExternalTrigger={() => setFitnessTrigger(null)}
+                      />
+                    )}
+                    {activeTab === 'analytics' && (
+                      <StrategyScreen
+                        onOpenWhyPlan={() => setDrillInView('why_plan')}
+                        onOpenProfile={() => setDrillInView('profile')}
+                        onOpenAnalytics={() => openAnalytics('weight_trend')}
+                      />
+                    )}
+                    {activeTab === 'profile' && (
+                      <ProfileLabScreen
+                        onBack={() => setActiveTab('hub')}
+                        onRerunOnboarding={() => setRerunningOnboarding(true)}
+                        onOpenWeighIn={() => setWeighInOpen(true)}
+                      />
+                    )}
+                  </>
+                )}
+              </ScreenOnDemand>
             </div>
 
             <QuickActionDock
@@ -286,14 +320,20 @@ export const App: React.FC = () => {
               onClose={closeQuickDock}
               onSelectAction={handleQuickAction}
             />
-            <FoodLoggerSheet
-              open={logger.open}
-              initialTab={logger.tab}
-              initialPhotoMode={logger.photoMode}
-              onClose={closeLogger}
-            />
-            <CoachSheet onNavigate={handleCoachNavigate} />
-            <WeighInModal open={weighInOpen} onClose={() => setWeighInOpen(false)} />
+            <SheetOnDemand open={logger.open} onClose={closeLogger}>
+              <FoodLoggerSheet
+                open={logger.open}
+                initialTab={logger.tab}
+                initialPhotoMode={logger.photoMode}
+                onClose={closeLogger}
+              />
+            </SheetOnDemand>
+            <SheetOnDemand open={coachOpen} onClose={() => useCoachStore.getState().closeCoach()}>
+              <CoachSheet onNavigate={handleCoachNavigate} />
+            </SheetOnDemand>
+            <SheetOnDemand open={weighInOpen} onClose={() => setWeighInOpen(false)}>
+              <WeighInModal open={weighInOpen} onClose={() => setWeighInOpen(false)} />
+            </SheetOnDemand>
           </AppShell>
         )
       }

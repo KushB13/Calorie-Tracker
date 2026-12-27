@@ -165,7 +165,7 @@ describe('Issue #36 data-integrity regressions', () => {
       resolve('src/components/profile/ProfileLabScreen.tsx'),
       'utf8'
     );
-    const firestoreSyncSrc = readFileSync(resolve('src/services/firestoreSync.ts'), 'utf8');
+    const firestoreSyncSrc = readFileSync(resolve('src/services/firestoreData.ts'), 'utf8');
     const authGateSrc = readFileSync(resolve('src/components/AuthGate.tsx'), 'utf8');
 
     expect(aiServiceSrc).not.toContain('omega_3_ala: Math.max');
