@@ -561,6 +561,9 @@ test('AI meal photo tab starts on a label, resets on mode switch, and displays r
   await mealTitleInput.fill('Paneer Power Bowl');
   await commitBtn.click();
 
+  // It was opened over Today, so Today is still here, and Food has the meal
+  await expect(page.getByRole('heading', { name: WEEKDAY, exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Primary Navigation' }).getByRole('button', { name: 'Food' }).click();
   await expect(page.getByText('Paneer Power Bowl', { exact: true })).toBeVisible();
   await check();
 });
@@ -854,6 +857,7 @@ test('Trends covers ranges, monthly averages, strength by lift, and logging food
   await expect(page.getByRole('dialog', { name: 'Add food' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Add food' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Log food' })).toBeVisible();
   await check();
 });
 
@@ -1515,5 +1519,134 @@ test('Why this plan explains the numbers from Plan and Train, and changes them o
   await expect(food).toContainText('You chose fewer carbs and more fat');
   await sheet.getByRole('button', { name: 'Undo' }).click();
   await expect(food).toContainText('You chose a normal mix');
+  await check();
+});
+
+/** Every meal so far was early, so what is logged now lands on top whatever the hour is. */
+async function onAnOrdinaryDay(page: Page) {
+  await page.evaluate(`(async () => {
+    const { useAppStore } = await import('/src/store/useAppStore.ts');
+    const { selectedDate, dailyLogs } = useAppStore.getState();
+    const log = dailyLogs[selectedDate];
+    const meals = log.meals.slice(0, 2).map((m) => ({ ...m, mealSlot: 'breakfast', loggedHour: 0 }));
+    const sum = (k) => meals.reduce((s, m) => s + m[k], 0);
+    const dailyTotals = { ...log.dailyTotals, calories: sum('calories'), proteinG: sum('proteinG'), carbsG: sum('carbsG'), fatG: sum('fatG') };
+    useAppStore.setState({ dailyLogs: { ...dailyLogs, [selectedDate]: { ...log, meals, quickAdds: [], dailyTotals } } });
+    window.pours = [];
+    new MutationObserver((changes) => {
+      for (const c of changes) for (const n of c.addedNodes) {
+        const pour = n.nodeType === 1 && n.getAttribute('data-pour');
+        if (pour) window.pours.push(pour);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  })()`);
+}
+const pours = (page: Page) => page.evaluate('window.pours') as Promise<string[]>;
+const logButton = (page: Page) => page.getByRole('button', { name: /^Log (a snack|breakfast|lunch|dinner)$/ });
+const dayFace = (page: Page) => page.getByRole('img', { name: /^Meals as layers: / });
+
+async function quickAdd(page: Page, kcal: number) {
+  const sheet = page.getByRole('dialog', { name: 'Add food' });
+  await sheet.getByRole('tab', { name: 'Quick add', exact: true }).click();
+  await sheet.getByRole('spinbutton', { name: 'Calories', exact: true }).fill(String(kcal));
+  await sheet.getByRole('button', { name: /^Add [\d,]+ calories$/ }).click();
+  await expect(sheet).toHaveCount(0);
+}
+
+test('logging from Today stays on Today and pours the food into the day', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await onAnOrdinaryDay(page);
+  const today = page.getByRole('heading', { name: WEEKDAY, exact: true });
+  const hero = page.getByRole('button', { name: /Tap to switch between left and eaten$/ });
+
+  // Several foods: the day waits behind the sheet, then they come in one after another
+  const spoken = await hero.getAttribute('aria-label');
+  await logButton(page).click();
+  const often = page.getByRole('region', { name: 'You often eat' }).getByRole('button', { name: /^Add / });
+  for (const i of [0, 1, 2]) await often.nth(i).click();
+  await expect(page.getByText('3 added')).toBeVisible();
+  expect(await page.evaluate(`document.querySelector('[aria-label$="left and eaten"]').getAttribute('aria-label')`)).toBe(spoken);
+  await page.getByRole('dialog', { name: 'Add food' }).getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(today).toBeVisible();
+  await expect(hero).not.toHaveAttribute('aria-label', spoken!);
+  // Anything else on screen can be tapped while they land
+  await expect.poll(async () => (await pours(page)).length).toBe(3);
+  await expect(page.locator('[data-pour]')).toHaveCount(0);
+
+  // One food
+  await logButton(page).click();
+  await quickAdd(page, 350);
+  await expect(today).toBeVisible();
+  await expect(dayFace(page)).toHaveAttribute('aria-label', /Quick add 350/);
+  expect(await pours(page)).toHaveLength(4);
+
+  // Going over the target is one more layer
+  await logButton(page).click();
+  await quickAdd(page, 4000);
+  await expect(hero).toHaveAttribute('aria-label', / above target /);
+  await expect(page.getByText(/^calories above target today$/)).toBeVisible();
+  await check();
+});
+
+test('deleting food closes the gap on Today, and Undo pours it back', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await onAnOrdinaryDay(page);
+  await logButton(page).click();
+  await quickAdd(page, 500);
+  const layers = page.locator('[data-layer^="quick_add-"]');
+  await expect(layers).not.toHaveCount(0);
+  await expect(page.locator('[data-pour]')).toHaveCount(0);
+  await page.evaluate(`(async () => {
+    const { useAppStore } = await import('/src/store/useAppStore.ts');
+    const { deleteQuickAdd } = await import('/src/lib/undo.ts');
+    const { selectedDate, dailyLogs } = useAppStore.getState();
+    deleteQuickAdd(selectedDate, dailyLogs[selectedDate].quickAdds[0].id);
+  })()`);
+  await expect(dayFace(page)).not.toHaveAttribute('aria-label', /Quick add/);
+  await expect(layers).toHaveCount(0);
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  await expect(dayFace(page)).toHaveAttribute('aria-label', /Quick add 500/);
+  expect(await pours(page)).toEqual(['pour', 'pour']);
+  await check();
+});
+
+test("adding Coach's dotted layer turns it solid", async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await onAnOrdinaryDay(page);
+  const idea = page.getByRole('button', { name: /^Coach suggests / });
+  const name = (await idea.getAttribute('aria-label'))!;
+  await idea.click();
+  await page.getByRole('button', { name: 'Add to today' }).click();
+  await expect.poll(() => pours(page)).toEqual(['solidify']);
+  await expect(page.locator('[data-pour]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+  await check();
+});
+
+test('with less motion, logging shows the result at once', async ({ page }) => {
+  const check = guardErrors(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await boot(page, 'hub');
+  await onAnOrdinaryDay(page);
+  await logButton(page).click();
+  await quickAdd(page, 350);
+  await expect(dayFace(page)).toHaveAttribute('aria-label', /Quick add 350/);
+  expect(await pours(page)).toEqual([]);
+  await check();
+});
+
+test('logging from Train or Plan stays there and says what was added', async ({ page }) => {
+  const check = guardErrors(page);
+  for (const [state, heading] of [['fitness', 'Train'], ['analytics', 'Plan']] as const) {
+    await boot(page, state);
+    await page.getByRole('button', { name: 'Log something' }).click();
+    await page.getByRole('button', { name: /^Search/ }).last().click();
+    await quickAdd(page, 200);
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    await expect(page.getByRole('status').getByText('1 food added to today')).toBeVisible();
+  }
   await check();
 });

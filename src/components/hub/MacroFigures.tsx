@@ -1,4 +1,5 @@
 import React from 'react';
+import { CountUp } from '@/components/ui/CountUp';
 import type { NutritionBarId } from '@/types';
 
 export interface MacroFigure {
@@ -33,7 +34,7 @@ export const MacroFigures: React.FC<{ figures: MacroFigure[] }> = ({ figures }) 
               className="text-[24px] max-[359px]:text-[20px] font-bold tracking-[-0.02em]"
               style={{ color: `var(--color-${id})` }}
             >
-              {whole(mode === 'remaining' ? Math.abs(left) : eaten)}
+              <CountUp value={mode === 'remaining' ? Math.abs(left) : eaten} />
             </span>
             {mode === 'remaining' ? `${unit} ${left < 0 ? 'above' : 'left'}` : ` / ${whole(goal)}${unit}`}
           </div>

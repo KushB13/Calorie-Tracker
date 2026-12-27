@@ -35,3 +35,29 @@ export function openFrom(el: HTMLElement, origin: Box): Animation | null {
     easing: EASE_DATA_FLOW,
   });
 }
+
+/** Settle, for things the page moves by itself: `el` starts `dy` away and comes to rest. */
+export function settleFrom(el: HTMLElement, dy: number): void {
+  if (!dy || prefersReducedMotion() || typeof el.animate !== 'function') return;
+  // Added on top of a move that is still going, so a second change carries on from there
+  el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], {
+    duration: MOTION_MS.data,
+    easing: EASE_DATA_FLOW,
+    composite: 'add',
+  });
+}
+
+/** A layer that was `before` high and is now `after` high gets thicker or thinner from its top edge. */
+export function thickenFrom(el: HTMLElement, before: number, after: number): void {
+  if (before === after || after <= 0 || prefersReducedMotion() || typeof el.animate !== 'function') return;
+  const now = /matrix\([^,]+,[^,]+,[^,]+, ?([\d.]+)/.exec(getComputedStyle(el).transform);
+  const from = (before * (now ? Number(now[1]) : 1)) / after;
+  el.getAnimations().forEach((a) => a.cancel());
+  el.animate(
+    [
+      { transformOrigin: '0 0', transform: `scaleY(${from})` },
+      { transformOrigin: '0 0', transform: 'none' },
+    ],
+    { duration: MOTION_MS.data, easing: EASE_DATA_FLOW }
+  );
+}

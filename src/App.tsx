@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { AuthGate } from '@/components/AuthGate';
 import { OnboardingWizard } from '@/components/onboarding/OnboardingWizard';
 import { AppShell } from '@/components/layout/AppShell';
@@ -7,7 +7,7 @@ import { QuickActionDock, type QuickActionType } from '@/components/layout/Quick
 import { HubScreen } from '@/components/hub/HubScreen';
 import { CustomizeDashboardScreen } from '@/components/hub/CustomizeDashboardScreen';
 import { NutritionScreen } from '@/components/nutrition/NutritionScreen';
-import type { LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
+import { FoodLoggerSheet, type LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
 import { FitnessScreen } from '@/components/fitness/FitnessScreen';
 import { WhyPlanScreen } from '@/components/strategy/WhyPlanScreen';
 import { StrategyScreen } from '@/components/strategy/StrategyScreen';
@@ -19,7 +19,16 @@ import type { BuddyDestination } from '@/lib/buddyEngine';
 import { WeighInModal } from '@/components/profile/WeighInModal';
 import { AppErrorBoundary } from '@/components/ui/AppErrorBoundary';
 import { useAppStore } from '@/store/useAppStore';
+import { useToastStore } from '@/store/useToastStore';
+import { formatShortDate, toLocalDateKey } from '@/utils/date';
 import { computeCheckInCountdown } from '@/lib/strategyEngine';
+
+/** Foods on the day being logged to, for telling how many were added while the sheet was open */
+const loggedIds = () => {
+  const { dailyLogs, selectedDate } = useAppStore.getState();
+  const log = dailyLogs[selectedDate];
+  return [...(log?.meals ?? []), ...(log?.quickAdds ?? [])].map((x) => x.id);
+};
 
 export const App: React.FC = () => {
   const authUid = useAppStore((s) => s.authUid);
@@ -35,10 +44,12 @@ export const App: React.FC = () => {
   const saveUserDocument = useAppStore((s) => s.saveUserDocument);
 
   const [weighInOpen, setWeighInOpen] = useState(false);
-  const [nutritionLoggerTab, setNutritionLoggerTab] = useState<LoggerTab | null>(null);
-  const [nutritionPhotoMode, setNutritionPhotoMode] = useState<'meal_photo' | 'nutrition_label'>(
-    'meal_photo'
-  );
+  const [logger, setLogger] = useState<{
+    open: boolean;
+    tab: LoggerTab;
+    photoMode: 'meal_photo' | 'nutrition_label';
+  }>({ open: false, tab: 'search', photoMode: 'meal_photo' });
+  const loggerOpenedWith = useRef(new Set<string>());
   const [fitnessTrigger, setFitnessTrigger] = useState<'start_coach' | 'solo' | 'cardio' | null>(
     null
   );
@@ -60,7 +71,43 @@ export const App: React.FC = () => {
     return computeCheckInCountdown({ userDoc, checkIns, biometrics }).isCheckInReady;
   }, [userDoc, checkIns, biometrics]);
 
+  // Food opens over whatever screen you are on, and leaves you there
+  const openLogger = (
+    tab: LoggerTab,
+    photoMode: 'meal_photo' | 'nutrition_label' = 'meal_photo'
+  ) => {
+    loggerOpenedWith.current = new Set(loggedIds());
+    setLogger({ open: true, tab, photoMode });
+  };
+
+  const closeLogger = () => {
+    setLogger((l) => ({ ...l, open: false }));
+    // Today and Food show the food arriving. Any other screen says it in words.
+    const seen = drillInView === 'none' && (activeTab === 'hub' || activeTab === 'nutrition');
+    const added = loggedIds().filter((id) => !loggerOpenedWith.current.has(id)).length;
+    const { toast, showToast } = useToastStore.getState();
+    if (seen || added === 0 || toast) return;
+    const { selectedDate } = useAppStore.getState();
+    const day = selectedDate === toLocalDateKey() ? 'today' : formatShortDate(selectedDate);
+    showToast(`${added === 1 ? '1 food' : `${added} foods`} added to ${day}`);
+  };
+
   const handleQuickAction = (action: QuickActionType) => {
+    const loggerTabs: Partial<Record<QuickActionType, LoggerTab>> = {
+      search_usda: 'search',
+      scan_barcode: 'barcode',
+      ai_text_log: 'ai_text',
+      ai_meal_photo: 'ai_photo',
+      label_scan: 'ai_photo',
+      recipe_import: 'recipe',
+      quick_add: 'quick_add',
+      quick_edit_day: 'quick_add',
+    };
+    const loggerTab = loggerTabs[action];
+    if (loggerTab) {
+      openLogger(loggerTab, action === 'label_scan' ? 'nutrition_label' : 'meal_photo');
+      return;
+    }
     setDrillInView('none');
     if (action === 'log_weight') {
       setWeighInOpen(true);
@@ -81,23 +128,6 @@ export const App: React.FC = () => {
       setActiveTab('fitness');
       return;
     }
-    const map: Partial<Record<QuickActionType, LoggerTab>> = {
-      search_usda: 'search',
-      scan_barcode: 'barcode',
-      ai_text_log: 'ai_text',
-      ai_meal_photo: 'ai_photo',
-      label_scan: 'ai_photo',
-      recipe_import: 'recipe',
-      quick_add: 'quick_add',
-      quick_edit_day: 'quick_add',
-    };
-    if (action === 'label_scan') {
-      setNutritionPhotoMode('nutrition_label');
-    } else if (action === 'ai_meal_photo') {
-      setNutritionPhotoMode('meal_photo');
-    }
-    setNutritionLoggerTab(map[action] || 'search');
-    setActiveTab('nutrition');
   };
 
   const handleCoachNavigate = (dest: BuddyDestination) => {
@@ -223,11 +253,7 @@ export const App: React.FC = () => {
                     />
                   )}
                   {activeTab === 'nutrition' && (
-                    <NutritionScreen
-                      externalLoggerTab={nutritionLoggerTab}
-                      externalPhotoMode={nutritionPhotoMode}
-                      onClearExternalLoggerTab={() => setNutritionLoggerTab(null)}
-                    />
+                    <NutritionScreen onOpenLogger={openLogger} />
                   )}
                   {activeTab === 'fitness' && (
                     <FitnessScreen
@@ -258,6 +284,12 @@ export const App: React.FC = () => {
               open={quickDockOpen}
               onClose={closeQuickDock}
               onSelectAction={handleQuickAction}
+            />
+            <FoodLoggerSheet
+              open={logger.open}
+              initialTab={logger.tab}
+              initialPhotoMode={logger.photoMode}
+              onClose={closeLogger}
             />
             <CoachSheet onNavigate={handleCoachNavigate} />
             <WeighInModal open={weighInOpen} onClose={() => setWeighInOpen(false)} />

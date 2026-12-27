@@ -45,7 +45,7 @@
   - *Done when:* Sections reflect live store data, respect the visibility and order set in `Change Today`, and follow `docs/design.md` tokens and `12px` minimum typography.
 - **US-B2 (Log Something):** As a user, I can tap the central `+` button from any main tab to log food, scan barcodes, log a workout, record cardio/steps, or log a weigh-in.
   - *Done when:* The sheet renders above the bottom navigation (`z-index` / no trapped `transform` ancestors per `LL-002`) and reflects `userDoc.shortcutsConfig`.
-  - *Planned:* logging from Today stays on Today, and the new layer pours into the day ([#81](https://github.com/KushB13/Calorie-Tracker/issues/81)).
+  - Food can be logged from any screen without leaving it. Today shows the new layer pour into the day. Train, Plan and Trends say what was added.
 
 ### C. Food, Multi-Modal Logging & 84-Micronutrient Engine
 - **US-C1 (Food by Meal, Date Navigation & In-Place Meal Editing):** As a user, I can view and log foods grouped by meal, switch between days with arrows or by tapping the week, edit a logged meal's serving/slot/hour in place, and copy/move items across dates.

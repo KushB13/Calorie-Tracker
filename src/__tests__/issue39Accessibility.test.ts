@@ -200,7 +200,7 @@ describe('Issue #39 — Accessibility, reduced motion & keyboard navigation', ()
     expect(foodLogger).toContain('useModalFocusTrap');
     expect(foodLogger).toContain('role="tablist"');
     expect(foodLogger).toContain('role="tab"');
-    const earlyReturnIdx = foodLogger.indexOf('if (!open || !userDoc) return null;');
+    const earlyReturnIdx = foodLogger.indexOf('if (!present || !userDoc) return null;');
     expect(earlyReturnIdx).toBeGreaterThan(-1);
     expect(foodLogger.slice(0, earlyReturnIdx)).toContain('useModalFocusTrap(');
     expect(foodLogger.slice(earlyReturnIdx)).not.toContain('useModalFocusTrap(');

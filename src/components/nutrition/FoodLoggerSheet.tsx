@@ -17,6 +17,7 @@ import { BarcodeScanner } from '@/components/nutrition/BarcodeScanner';
 import { computeNextTabIndex } from '@/utils/a11y';
 import { useAppStore } from '@/store/useAppStore';
 import { deleteOwnFood, deleteOwnRecipe } from '@/lib/undo';
+import { useExitPresence } from '@/components/ui/useExitPresence';
 import { useFoldingList } from '@/components/ui/useFoldingList';
 import { useToastStore } from '@/store/useToastStore';
 import {
@@ -264,6 +265,8 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
   const [recipeLoading, setRecipeLoading] = useState(false);
   const [quickLogToast, setQuickLogToast] = useState<string | null>(null);
   const quickLogTimerRef = useRef<number | null>(null);
+  const present = useExitPresence(open);
+  const lastSheetRef = useRef<React.ReactNode>(null);
   const sheetDialogRef = useRef<HTMLDivElement | null>(null);
   const tabBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [photoMode, setPhotoMode] = useState<'meal_photo' | 'nutrition_label'>(initialPhotoMode);
@@ -484,7 +487,8 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     };
   }, []);
 
-  if (!open || !userDoc) return null;
+  if (!present || !userDoc) return null;
+  const closing = !open;
 
   const isTrainingDay =
     (userDoc.activePlan?.splitDays || []).some((d) => d.dayOfWeek === getDayOfWeekIndex(selectedDate)) ||
@@ -963,20 +967,8 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
     </button>
   );
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-shade/75 backdrop-blur-sm"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Add food"
-    >
-      <div
-        ref={sheetDialogRef}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-[430px] h-[94dvh] flex flex-col bg-surface-1 animate-sheet-up focus:outline-none"
-      >
+  const sheet = (
+      <>
         <Crest tone="surface-1" seed={1.3} height={22} />
 
         {/* Which meal, what time */}
@@ -2002,9 +1994,37 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
           )}
         </div>
         )}
+      </>
+  );
+  // On its way out it shows what was last on screen, though the forms behind it are cleared
+  if (open) lastSheetRef.current = sheet;
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 flex items-end justify-center ${closing ? 'pointer-events-none' : ''}`}
+      onClick={closing ? undefined : onClose}
+      role={closing ? undefined : 'dialog'}
+      aria-modal={closing ? undefined : 'true'}
+      aria-hidden={closing || undefined}
+      inert={closing}
+      aria-label="Add food"
+    >
+      <div
+        aria-hidden="true"
+        className={`absolute inset-0 bg-shade/75 backdrop-blur-sm ${closing ? 'mf-backdrop-out' : 'mf-backdrop-in'}`}
+      />
+      <div
+        ref={sheetDialogRef}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+        className={`relative w-full max-w-[430px] h-[94dvh] flex flex-col bg-surface-1 focus:outline-none ${
+          closing ? 'mf-sheet-exit' : 'animate-sheet-up'
+        }`}
+      >
+        {lastSheetRef.current}
       </div>
 
-      {photoZoomOpen && photoPreview && (
+      {!closing && photoZoomOpen && photoPreview && (
         <div
           className="fixed inset-0 z-[60] bg-shade/95 flex items-center justify-center p-4"
           role="dialog"

@@ -1,6 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import { TabHeader } from '@/components/layout/ScreenHeader';
+import { useShownDay } from '@/components/hub/useDayLanding';
+import { useSettlingBands } from '@/components/nutrition/useSettlingBands';
 import { MacroFigures } from '@/components/hub/MacroFigures';
 import { CoreSample } from '@/components/strata/CoreSample';
 import { Ground, type GroundTone } from '@/components/strata/Ground';
@@ -11,9 +13,10 @@ import { useToastStore } from '@/store/useToastStore';
 import { MEAL_LABELS, splitIntoChannels, type StrataChannel } from '@/lib/strataEngine';
 import { deleteMeals, deleteQuickAdd, offerUndoDelete } from '@/lib/undo';
 import { foldClass, useFoldingList } from '@/components/ui/useFoldingList';
+import { CountUp } from '@/components/ui/CountUp';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { MicronutrientPanel } from '@/components/nutrition/MicronutrientPanel';
-import { FoodLoggerSheet, type LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
+import type { LoggerTab } from '@/components/nutrition/FoodLoggerSheet';
 import { MealEditModal } from '@/components/nutrition/MealEditModal';
 import { GapCloserModal } from '@/components/nutrition/GapCloserModal';
 import { MicronutrientCoachCard } from '@/components/nutrition/MicronutrientCoachCard';
@@ -26,19 +29,12 @@ import { addDaysToLocalKey, formatHourLabel, formatShortDate, getDayOfWeekIndex 
 import type { MealEntry } from '@/types';
 
 export interface NutritionScreenProps {
-  externalLoggerTab?: LoggerTab | null;
-  externalPhotoMode?: 'meal_photo' | 'nutrition_label';
-  onClearExternalLoggerTab?: () => void;
+  onOpenLogger?: (tab: LoggerTab) => void;
 }
 
-export const NutritionScreen: React.FC<NutritionScreenProps> = ({
-  externalLoggerTab,
-  externalPhotoMode = 'meal_photo',
-  onClearExternalLoggerTab,
-}) => {
+export const NutritionScreen: React.FC<NutritionScreenProps> = ({ onOpenLogger: openLogger = () => {} }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
   const selectedDate = useAppStore((s) => s.selectedDate);
-  const dailyLogs = useAppStore((s) => s.dailyLogs);
   const workouts = useAppStore((s) => s.workouts);
   const customFoods = useAppStore((s) => s.customFoods);
   const customRecipes = useAppStore((s) => s.customRecipes);
@@ -47,13 +43,8 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
   const copyOrMoveMeals = useAppStore((s) => s.copyOrMoveMeals);
 
   const [subView, setSubView] = useState<'log' | 'micros'>('log');
-  const [loggerOpen, setLoggerOpen] = useState(false);
   const [gapCloserOpen, setGapCloserOpen] = useState(false);
   const [editingMeal, setEditingMeal] = useState<MealEntry | null>(null);
-  const [loggerTab, setLoggerTab] = useState<LoggerTab>('search');
-  const [loggerPhotoMode, setLoggerPhotoMode] = useState<'meal_photo' | 'nutrition_label'>(
-    'meal_photo'
-  );
   const showToast = useToastStore((s) => s.showToast);
   const [selecting, setSelecting] = useState(false);
   const [selectedMealIds, setSelectedMealIds] = useState<string[]>([]);
@@ -68,16 +59,8 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
     setTargetTransferDate(addDaysToLocalKey(selectedDate, 1));
   }, [selectedDate]);
 
-  React.useEffect(() => {
-    if (externalLoggerTab) {
-      setLoggerTab(externalLoggerTab);
-      setLoggerPhotoMode(externalPhotoMode);
-      setLoggerOpen(true);
-      onClearExternalLoggerTab?.();
-    }
-  }, [externalLoggerTab, externalPhotoMode, onClearExternalLoggerTab]);
-
-  const todayLog = dailyLogs[selectedDate];
+  // Changes made under a sheet play once it has slid away
+  const todayLog = useShownDay(selectedDate);
   const isTrainingDay = useMemo(() => {
     const hasSplit = userDoc.activePlan.splitDays.some(
       (d) => d.dayOfWeek === getDayOfWeekIndex(selectedDate)
@@ -120,10 +103,6 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
   const quickAddKcal = countedQuickAdds.reduce((s, q) => s + q.calories, 0);
   const isEmpty = sections.length === 0 && quickAdds.length === 0;
 
-  const openLogger = (tab: LoggerTab) => {
-    setLoggerTab(tab);
-    setLoggerOpen(true);
-  };
 
   const toggleSelectMeal = (id: string) => {
     setSelectedMealIds((prev) =>
@@ -203,10 +182,13 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
     return out;
   };
 
+  const screenRef = useRef<HTMLDivElement | null>(null);
+  useSettlingBands(screenRef, selectedDate);
+
   const bandHeight = (kcal: number) => Math.round(Math.min(132, Math.max(64, kcal * 0.15)));
 
   return (
-    <div className="min-h-dvh flex flex-col bg-canvas">
+    <div ref={screenRef} className="min-h-dvh flex flex-col bg-canvas">
       <TabHeader title="Food">
         <button type="button" onClick={() => setGapCloserOpen(true)} className="mf-press mf-chip px-3.5">
           Ideas
@@ -449,13 +431,6 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = ({
         </>
       )}
 
-      <FoodLoggerSheet
-        open={loggerOpen}
-        initialTab={loggerTab}
-        initialPhotoMode={loggerPhotoMode}
-        onClose={() => setLoggerOpen(false)}
-      />
-
       <MealEditModal
         meal={editingMeal}
         groupThumbnailUrl={
@@ -504,17 +479,19 @@ const MealBand: React.FC<{
   closing?: boolean;
   children: React.ReactNode;
 }> = ({ label, time, kcal, height, channels, seed, alt, tone, closing = false, children }) => (
-  <section aria-label={label} className={foldClass(closing, false)} inert={closing}>
+  <section aria-label={label} data-band={label} className={foldClass(closing, false)} inert={closing}>
    <div>
-    <div className="relative -mt-4 overflow-hidden" style={{ height: height + 16 }}>
-      <Seam channels={channels} seed={seed} alt={alt} />
+    <div className="relative -mt-4" style={{ height: height + 16 }}>
+      <div className="h-full">
+        <Seam channels={channels} seed={seed} alt={alt} />
+      </div>
       <div className="absolute inset-x-5 inset-y-0 pt-1 flex items-center justify-between gap-3 text-on-ink">
         <h2 className="text-[20px] font-extrabold tracking-[-0.02em]" style={{ fontStretch: '112%' }}>
           {label}
           {time && <span className="ml-2 text-[14px] font-semibold tracking-normal">{time}</span>}
         </h2>
         <span className="text-[20px] font-extrabold nums tracking-[-0.02em]">
-          {Math.round(kcal).toLocaleString('en-US')}
+          <CountUp value={kcal} />
         </span>
       </div>
     </div>

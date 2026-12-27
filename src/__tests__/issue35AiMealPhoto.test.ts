@@ -329,7 +329,7 @@ describe('Issue #35 AI Meal Photo redesign & state fixes', () => {
     const aiServiceSrc = readFileSync(resolve('src/services/aiService.ts'), 'utf8');
     const sheetSrc = readFileSync(resolve('src/components/nutrition/FoodLoggerSheet.tsx'), 'utf8');
 
-    expect(appSrc).toContain("setNutritionPhotoMode('nutrition_label')");
+    expect(appSrc).toContain("openLogger(loggerTab, action === 'label_scan' ? 'nutrition_label' : 'meal_photo')");
     expect(aiServiceSrc).not.toContain('// White fill');
     expect(sheetSrc).toContain('object-contain');
     expect(sheetSrc).not.toContain('Log ${photoItems.length} Photo');

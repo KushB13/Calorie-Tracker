@@ -1,6 +1,9 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CoachMark } from '@/components/coach/CoachMark';
-import type { MealStratum } from '@/lib/strataEngine';
+import { useFoldingList } from '@/components/ui/useFoldingList';
+import type { Pour } from '@/lib/landing';
+import { MOTION_MS } from '@/lib/motion';
+import { MEAL_LABELS, splitIntoChannels, type MealStratum, type StrataChannel } from '@/lib/strataEngine';
 import {
   STRATA_WIDTH,
   between,
@@ -18,6 +21,12 @@ const MIN_LABEL_PX = 24;
 /** Two lines of text need this much room on the dotted layer */
 const MIN_GHOST_PX = 60;
 
+const MEAL_KEYS = Object.keys(MEAL_LABELS);
+/** A meal keeps its shape when others come and go */
+const mealSeed = (key: string) => (MEAL_KEYS.indexOf(key) + 1) * 1.7;
+const layerColor = (channel: StrataChannel, order: number) =>
+  `var(--color-${channel}${order % 2 ? '-alt' : ''})`;
+
 const kcalText = (n: number) => Math.round(n).toLocaleString('en-US');
 
 export interface GhostLayer {
@@ -29,15 +38,19 @@ export interface GhostLayer {
 
 /**
  * The day as a rock face: every meal is a group of layers rising toward the dashed target line.
- * Each layer is one crest filled down to the bottom and drawn behind the layer below it, so when
- * food is added the new layer pushes up from inside the stack and the ones above it shift.
+ * Each layer is one crest filled down to the bottom and drawn behind the layer below it, so a
+ * layer that grows pushes up from inside the stack. Food for the top of the day pours in from above.
  */
 export const DayFace: React.FC<{
   meals: MealStratum[];
   targetKcal: number;
   ghost?: GhostLayer | null;
+  /** Foods landing right now (`useDayLanding`) */
+  pours?: Pour[];
+  merging?: boolean;
   className?: string;
-}> = ({ meals, targetKcal, ghost, className = '' }) => {
+}> = ({ meals, targetKcal, ghost, pours = [], merging = false, className = '' }) => {
+  const clip = useId();
   const faceRef = useRef<HTMLDivElement | null>(null);
   const [heightPx, setHeightPx] = useState(340);
   useLayoutEffect(() => {
@@ -61,25 +74,67 @@ export const DayFace: React.FC<{
   const target = Math.max(1, targetKcal);
   const scale = (FACE - HEADROOM) / Math.max(target, eaten + (ghost ? ghost.kcal * 0.4 : 0));
   const yOf = (kcal: number) => FACE - kcal * scale;
+  const crestOf = (seed: number, kcal: number) =>
+    crestPoints(seed, Math.min(1, (kcal * scale) / 14));
 
   const layers = useMemo(
     () =>
       meals.flatMap((meal, m) =>
         meal.layers.map((layer, i) => ({
           ...layer,
+          id: layer.key,
+          mealKey: meal.key,
           base: layer.topKcal - layer.kcal,
-          seed: m * 1.7 + i * 0.55,
-          color: `var(--color-${layer.channel}${m % 2 ? '-alt' : ''})`,
+          seed: mealSeed(meal.key) + i * 0.55,
+          color: layerColor(layer.channel, m),
         }))
       ),
     [meals]
   );
+  const folding = useFoldingList(layers, '', MOTION_MS.data);
 
+  // Only what lands on top of the day comes in from above. Under other meals, the layer grows
+  // from where it is and lifts them.
+  const topMeal = meals[meals.length - 1];
+  const slabs = topMeal ? pours.filter((p) => p.mealKey === topMeal.key) : [];
+  const waiting = !merging && slabs.some((p) => p.newMeal) ? topMeal?.key : undefined;
+  let slabTop = topMeal?.topKcal ?? 0;
+  const placedSlabs = [...slabs]
+    .reverse()
+    .map((pour) => {
+      const channels = splitIntoChannels(pour.items);
+      const base = slabTop - channels.reduce((sum, c) => sum + c.kcal, 0);
+      slabTop = base;
+      return { pour, channels, base };
+    })
+    .reverse();
+
+  // The dotted layer fades where it is, and a new one comes once the day is still
+  const lastGhost = useRef<{ ghost: GhostLayer; bottom: number; height: number } | null>(null);
+  useEffect(() => {
+    if (ghost) lastGhost.current = { ghost, bottom: ghostBottom, height: ghostHeight };
+  });
   const ghostBottom = yOf(eaten);
   const ghostHeight = ghost ? Math.max(MIN_GHOST_PX / px, ghost.kcal * scale) : 0;
+  const dotted = ghost ? { ghost, bottom: ghostBottom, height: ghostHeight } : lastGhost.current;
+  const ghostKey = dotted && `${dotted.ghost.title} ${dotted.ghost.kcal}`;
+  const ghostCrest = dotted
+    ? crestPoints(4.2, 0.8).map(([x, y]) => [x, y - dotted.height] as const)
+    : [];
+  const ghostEntry = { '--stagger': '320ms' } as React.CSSProperties;
+
+  const over = eaten > target;
   const summary = meals.length
     ? `${meals.map((m) => `${m.label} ${kcalText(m.kcal)}`).join(', ')}. ${kcalText(eaten)} of ${kcalText(targetKcal)} calories.`
     : `Nothing logged yet. Target ${kcalText(targetKcal)} calories.`;
+
+  let staying = 0;
+  const drawn = folding.shown.map((layer) => {
+    const closing = folding.isClosing(layer.id);
+    if (!closing) staying = layer.topKcal;
+    // A deleted layer thins out into the one below it
+    return { ...layer, y: closing ? yOf(staying) + 16 : yOf(layer.topKcal) };
+  });
 
   return (
     <div ref={faceRef} className={`relative overflow-hidden ${className}`}>
@@ -90,65 +145,122 @@ export const DayFace: React.FC<{
         preserveAspectRatio="none"
         className="absolute inset-0 w-full h-full"
       >
-        {ghost && (
-          <path
-            className="mf-settle-in"
-            d={between(
-              crestPoints(4.2, 0.8).map(([x, y]) => [x, y + ghostBottom - ghostHeight] as const),
-              [
-                [0, ghostBottom + 14],
-                [STRATA_WIDTH, ghostBottom + 14],
-              ]
-            )}
-            fill="var(--color-ink)"
-            fillOpacity="0.08"
-            style={{ '--stagger': '520ms' } as React.CSSProperties}
-          />
+        {dotted && (
+          <g
+            key={ghostKey}
+            className="mf-settle"
+            style={{ transform: `translateY(${dotted.bottom.toFixed(2)}px)`, opacity: ghost ? 1 : 0 }}
+          >
+            <path
+              className="mf-settle-in"
+              d={between(ghostCrest, [
+                [0, 14],
+                [STRATA_WIDTH, 14],
+              ])}
+              fill="var(--color-ink)"
+              fillOpacity="0.08"
+              style={ghostEntry}
+            />
+            <path
+              className="mf-settle-in"
+              d={smoothLine(ghostCrest)}
+              fill="none"
+              stroke="var(--color-ink-dim)"
+              strokeWidth="1.75"
+              strokeDasharray="6 6"
+              vectorEffect="non-scaling-stroke"
+              style={ghostEntry}
+            />
+          </g>
         )}
-        {ghost && (
-          <path
-            className="mf-settle-in"
-            d={smoothLine(crestPoints(4.2, 0.8).map(([x, y]) => [x, y + ghostBottom - ghostHeight] as const))}
-            fill="none"
-            stroke="var(--color-ink-dim)"
-            strokeWidth="1.75"
-            strokeDasharray="6 6"
-            vectorEffect="non-scaling-stroke"
-            style={{ '--stagger': '520ms' } as React.CSSProperties}
-          />
-        )}
-        {[...layers].reverse().map((layer, i) => (
+        {[...drawn].reverse().map((layer, i) => (
           <path
             key={layer.key}
+            data-layer={layer.key}
             className="mf-pour mf-settle"
-            d={filledBelow(crestPoints(layer.seed, Math.min(1, (layer.kcal * scale) / 14)), FACE + 20)}
+            d={filledBelow(crestOf(layer.seed, layer.kcal), FACE + 20)}
             fill={layer.color}
             style={
               {
-                transform: `translateY(${yOf(layer.topKcal).toFixed(2)}px)`,
+                transform: `translateY(${layer.y.toFixed(2)}px)`,
+                visibility: layer.mealKey === waiting ? 'hidden' : undefined,
                 '--spread': 1,
                 '--from': `${(settled.current ? yOf(layer.base) : FACE + 10).toFixed(2)}px`,
-                '--stagger': settled.current ? '0ms' : `${(layers.length - 1 - i) * 40}ms`,
+                '--stagger': settled.current ? '0ms' : `${(drawn.length - 1 - i) * 40}ms`,
               } as React.CSSProperties
             }
           />
         ))}
+        {placedSlabs.map(({ pour, channels, base }, n) => {
+          const below = drawn.filter((l) => !folding.isClosing(l.id) && l.mealKey !== topMeal.key).pop();
+          const first = n === 0 && pour.newMeal;
+          let kcal = 0;
+          const crests = channels.map((c, i) => {
+            kcal += c.kcal;
+            return crestOf(mealSeed(pour.mealKey) + (i + n * 3) * 0.55, c.kcal).map(
+              ([x, y]) => [x, y - kcal * scale] as const
+            );
+          });
+          const floor = first
+            ? below
+              ? crestOf(below.seed, below.kcal)
+              : crestPoints(0, 0).map(([x]) => [x, 20] as const)
+            : crestOf(mealSeed(pour.mealKey) + n * 1.65 - 0.55, channels[0]?.kcal ?? 0);
+          const bands = channels.map((c, i) => (
+            <path
+              key={c.channel}
+              d={between(crests[i], i ? crests[i - 1] : floor)}
+              fill={layerColor(c.channel, meals.length - 1)}
+            />
+          ));
+          const clipId = `${clip}-${n}`;
+          return (
+            <g
+              key={pour.key}
+              data-pour={pour.solidify ? 'solidify' : 'pour'}
+              className={`mf-settle ${pour.solidify ? '' : 'mf-pour'}`}
+              style={
+                {
+                  transform: `translateY(${yOf(base).toFixed(2)}px)`,
+                  transformOrigin: '50% 0',
+                  opacity: merging ? 0 : 1,
+                  '--from': '-12px',
+                } as React.CSSProperties
+              }
+            >
+              {pour.solidify && crests.length > 0 ? (
+                <>
+                  <clipPath id={clipId}>
+                    <path d={between(crests[crests.length - 1], floor)} />
+                  </clipPath>
+                  <g clipPath={`url(#${clipId})`}>
+                    <g className="mf-solidify [transform-box:fill-box]">{bands}</g>
+                  </g>
+                </>
+              ) : (
+                bands
+              )}
+            </g>
+          );
+        })}
         <path
-          d={`M0 ${yOf(target).toFixed(1)} H${STRATA_WIDTH}`}
-          stroke={eaten > target ? 'var(--color-on-ink)' : 'var(--color-ink)'}
-          strokeOpacity={eaten > target ? 0.75 : 0.55}
+          d={`M0 0 H${STRATA_WIDTH}`}
+          className="mf-settle"
+          stroke={over ? 'var(--color-on-ink)' : 'var(--color-ink)'}
+          strokeOpacity={over ? 0.75 : 0.55}
           strokeWidth="1.75"
           strokeDasharray="2 7"
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
+          style={{ transform: `translateY(${yOf(target).toFixed(1)}px)` }}
         />
       </svg>
 
       <div
-        className={`absolute right-5 text-[13px] font-semibold nums ${
-          eaten > target ? 'text-on-ink' : 'text-ink-dim'
+        className={`mf-settle absolute right-5 top-0 text-[13px] font-semibold nums ${
+          over ? 'text-on-ink' : 'text-ink-dim'
         }`}
-        style={{ top: yOf(target) * px + (eaten > target ? 4 : -23) }}
+        style={{ transform: `translateY(${(yOf(target) * px + (over ? 4 : -23)).toFixed(1)}px)` }}
       >
         {kcalText(targetKcal)} target
       </div>
@@ -173,26 +285,30 @@ export const DayFace: React.FC<{
         )
       )}
 
-      {ghost && (
-        <button
-          type="button"
-          onClick={ghost.onOpen}
-          aria-label={`Coach suggests ${ghost.title}, ${ghost.detail}`}
-          className="mf-settle-in absolute inset-x-0 px-5 flex items-center gap-3.5 text-left text-ink cursor-pointer"
-          style={
-            {
-              top: (ghostBottom - ghostHeight) * px,
-              height: ghostHeight * px,
-              '--stagger': '620ms',
-            } as React.CSSProperties
-          }
+      {dotted && (
+        <div
+          key={`${ghostKey} words`}
+          inert={!ghost}
+          className="mf-settle absolute inset-x-0 top-0"
+          style={{
+            transform: `translateY(${((dotted.bottom - dotted.height) * px).toFixed(1)}px)`,
+            opacity: ghost ? 1 : 0,
+          }}
         >
-          <CoachMark className="w-[26px] h-[26px] shrink-0" />
-          <span className="min-w-0">
-            <span className="block text-[16px] leading-[21px] font-semibold truncate">{ghost.title}</span>
-            <span className="block text-[14px] leading-5 text-ink-dim nums truncate">{ghost.detail}</span>
-          </span>
-        </button>
+          <button
+            type="button"
+            onClick={dotted.ghost.onOpen}
+            aria-label={`Coach suggests ${dotted.ghost.title}, ${dotted.ghost.detail}`}
+            className="mf-settle-in w-full px-5 flex items-center gap-3.5 text-left text-ink cursor-pointer"
+            style={{ height: dotted.height * px, '--stagger': '420ms' } as React.CSSProperties}
+          >
+            <CoachMark className="w-[26px] h-[26px] shrink-0" />
+            <span className="min-w-0">
+              <span className="block text-[16px] leading-[21px] font-semibold truncate">{dotted.ghost.title}</span>
+              <span className="block text-[14px] leading-5 text-ink-dim nums truncate">{dotted.ghost.detail}</span>
+            </span>
+          </button>
+        </div>
       )}
     </div>
   );

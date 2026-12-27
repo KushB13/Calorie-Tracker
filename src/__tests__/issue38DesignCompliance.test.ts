@@ -172,7 +172,7 @@ describe('Issue #38 — Design system token, contrast & tap-target compliance', 
     expect(foodLogger).toContain('recipeError');
     expect(foodLogger).toContain('quickLogToast');
     expect(foodLogger).toContain('Add this food yourself');
-    const earlyReturnIdx = foodLogger.indexOf('if (!open || !userDoc) return null;');
+    const earlyReturnIdx = foodLogger.indexOf('if (!present || !userDoc) return null;');
     expect(earlyReturnIdx).toBeGreaterThan(-1);
     expect(foodLogger.slice(earlyReturnIdx)).not.toMatch(
       /\buse(Effect|LayoutEffect|State|Memo|Callback|Ref)\s*\(/
