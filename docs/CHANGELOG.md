@@ -21,6 +21,14 @@ _Nothing yet._
 
 ## 2026-12-27
 
+### Added ([#110](https://github.com/KushB13/Calorie-Tracker/pull/110))
+- **Search 650 exercises during a workout** ([#107](https://github.com/KushB13/Calorie-Tracker/issues/107)), up from 135. It understands short forms ("db press", "rdl") and small typos, and finds by name, muscle or gear. The new ones come from the public domain Free Exercise DB, tidied, with well-known missing ones added.
+- **Filters for muscle and gear**, with what you did recently first. An exercise your gym lacks gear for still shows, with what it needs.
+
+### Changed ([#110](https://github.com/KushB13/Calorie-Tracker/pull/110))
+- The bigger list downloads the first time you open exercise search. If it can't, the checked 135 still work and Try again asks for the rest.
+- Automatic plans and AI still pick only from the checked 135 and exercises you made.
+
 ### Changed ([#109](https://github.com/KushB13/Calorie-Tracker/pull/109))
 - **Text follows the size chosen in the browser** ([#60](https://github.com/KushB13/Calorie-Tracker/issues/60)), and every screen works at 200%, by text size or by zoom. Names wrap instead of being cut off, side by side things move under each other, and the week's numbers become a list. Nothing changes at the normal size.
 - **Waiting is always stacking layers.** The last spinners and pulsing blocks are gone, including on the opening screen.

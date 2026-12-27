@@ -8,8 +8,12 @@ import {
   EXERCISE_LIBRARY,
   getSwapAlternatives,
   isExerciseAvailableInGym,
+  missingGearWords,
 } from '@/data/exercises';
 import { useAppStore } from '@/store/useAppStore';
+import { StackingMark } from '@/components/ui/StackingLayers';
+import { recentExerciseIds, searchExercises } from '@/lib/exerciseSearch';
+import { useMoreExercises } from '@/lib/moreExercises';
 import { deleteOwnExercise } from '@/lib/undo';
 import type { EquipmentId, ExerciseDefinition, MovementPattern, MuscleGroup } from '@/types';
 
@@ -33,7 +37,24 @@ const MUSCLE_FILTERS: { id: MuscleGroup | 'all'; label: string }[] = [
   { id: 'triceps', label: 'Triceps' },
   { id: 'calves', label: 'Calves' },
   { id: 'core', label: 'Core' },
+  { id: 'forearms', label: 'Forearms' },
 ];
+
+type GearFilter = 'any' | 'gym' | EquipmentId;
+
+const GEAR_FILTERS: { id: GearFilter; label: string }[] = [
+  { id: 'any', label: 'Any gear' },
+  { id: 'gym', label: 'Fits my gym' },
+  { id: 'dumbbells', label: 'Dumbbells' },
+  { id: 'barbell_rack', label: 'Barbell' },
+  { id: 'cables_machines', label: 'Machines and cables' },
+  { id: 'kettlebell', label: 'Kettlebell' },
+  { id: 'resistance_bands', label: 'Bands' },
+  { id: 'bodyweight', label: 'No gear' },
+];
+
+/** The list draws this many at a time, so typing stays quick */
+const PAGE = 40;
 
 const EQUIPMENT_CHOICES: { id: EquipmentId; label: string }[] = [
   { id: 'barbell_rack', label: 'Barbell' },
@@ -57,10 +78,13 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
 }) => {
   const customExercises = useAppStore((s) => s.customExercises);
   const saveCustomExercise = useAppStore((s) => s.saveCustomExercise);
+  const workouts = useAppStore((s) => s.workouts);
+  const more = useMoreExercises(open);
 
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<MuscleGroup | 'all'>('all');
-  const [filterByGym, setFilterByGym] = useState(true);
+  const [gear, setGear] = useState<GearFilter>('any');
+  const [shown, setShown] = useState(PAGE);
   const [showCustomForm, setShowCustomForm] = useState(false);
 
   // Custom exercise fields
@@ -81,6 +105,8 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
     if (open) {
       setQuery('');
       setMuscle('all');
+      setGear('any');
+      setShown(PAGE);
       setShowCustomForm(false);
       setEditingExerciseId(null);
       setCustomName('');
@@ -95,25 +121,47 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
     }
   }
 
+  /** Their own ones and the checked ones, plus what they already use from the big list */
+  const known = useMemo(() => [...Object.values(customExercises), ...EXERCISE_LIBRARY], [customExercises]);
+
   const allExercises = useMemo(
-    () => [...Object.values(customExercises), ...EXERCISE_LIBRARY],
-    [customExercises]
+    () => (more.list.length > 0 ? [...known.filter((ex) => !ex.fromBigList), ...more.list] : known),
+    [known, more.list]
   );
 
   const smartSwaps = useMemo(() => {
     if (!swapForExerciseId) return [];
-    return getSwapAlternatives(swapForExerciseId, allExercises, gymEquipment, 6);
-  }, [swapForExerciseId, allExercises, gymEquipment]);
+    return getSwapAlternatives(swapForExerciseId, known, gymEquipment, 6);
+  }, [swapForExerciseId, known, gymEquipment]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return allExercises.filter((ex) => {
-      if (filterByGym && !isExerciseAvailableInGym(ex, gymEquipment)) return false;
+  const recentIds = useMemo(() => recentExerciseIds(workouts), [workouts]);
+  const searching = query.trim().length > 0;
+
+  const results = useMemo(() => {
+    const pool = allExercises.filter((ex) => {
       if (muscle !== 'all' && ex.primaryMuscle !== muscle) return false;
-      if (q && !ex.name.toLowerCase().includes(q) && !ex.primaryMuscle.includes(q)) return false;
-      return true;
+      if (gear === 'any') return true;
+      if (gear === 'gym') return isExerciseAvailableInGym(ex, gymEquipment);
+      if (gear === 'bodyweight') return ex.equipment.every((g) => g === 'bodyweight');
+      return ex.equipment.includes(gear);
     });
-  }, [allExercises, filterByGym, gymEquipment, muscle, query]);
+    const last = (ex: ExerciseDefinition) => (isExerciseAvailableInGym(ex, gymEquipment) ? 0 : 1);
+    if (!searching) {
+      const recent = recentIds.flatMap((id) => pool.find((ex) => ex.id === id) ?? []);
+      const rest = pool.filter((ex) => !recentIds.includes(ex.id)).sort((x, y) => last(x) - last(y));
+      return { recent, rest };
+    }
+    const boost = (ex: ExerciseDefinition) =>
+      (recentIds.includes(ex.id) ? 6 : 0) + (ex.fromBigList ? 0 : 5) - last(ex) * 8;
+    return { recent: [], rest: searchExercises(query, pool, boost) };
+  }, [allExercises, gear, gymEquipment, muscle, query, recentIds, searching]);
+  const total = results.recent.length + results.rest.length;
+
+  /** A new search or filter starts at the top of its own list */
+  const narrow = (change: () => void) => {
+    change();
+    setShown(PAGE);
+  };
 
   const resetCustomForm = () => {
     setEditingExerciseId(null);
@@ -183,19 +231,91 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
     }
   };
 
+  const chips = <T extends string>(
+    label: string,
+    choices: { id: T; label: string }[],
+    value: T,
+    choose: (id: T) => void
+  ) => (
+    <div role="group" aria-label={label} className="-mx-5 px-5 flex gap-2 overflow-x-auto no-scrollbar">
+      {choices.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          aria-pressed={value === c.id}
+          onClick={() => narrow(() => choose(c.id))}
+          className="mf-press mf-chip shrink-0"
+        >
+          {c.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  const exerciseRow = (ex: ExerciseDefinition) => {
+    const missing = missingGearWords(ex, gymEquipment);
+    return (
+      <div key={ex.id} className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => {
+            onSelectExercise(ex);
+            onClose();
+          }}
+          className="min-w-0 flex-1 min-h-[64px] py-2.5 text-left cursor-pointer"
+        >
+          <span className="block text-[1rem] font-semibold text-ink leading-snug">{ex.name}</span>
+          <span className="block mt-0.5 text-[0.875rem] text-ink-dim leading-snug">
+            <span className="inline-block first-letter:uppercase">
+              {[ex.primaryMuscle, ...ex.secondaryMuscles].join(', ')}
+            </span>
+            {ex.isCustom ? ', made by you' : ''}
+            {missing && <span className="block text-ink">Needs {missing}</span>}
+          </span>
+        </button>
+        {ex.isCustom ? (
+          <>
+            <button
+              type="button"
+              onClick={() => handleEditCustom(ex)}
+              aria-label={`Edit ${ex.name}`}
+              className="mf-press mf-chip mf-chip-icon"
+            >
+              <Pencil className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                deleteOwnExercise(ex);
+                if (editingExerciseId === ex.id) {
+                  resetCustomForm();
+                  setShowCustomForm(false);
+                }
+              }}
+              aria-label={`Delete ${ex.name}`}
+              className="mf-press mf-chip mf-chip-icon"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </>
+        ) : (
+          <span className="shrink-0 text-[0.9375rem] font-semibold nums text-ink-dim">
+            {ex.defaultRepRange[0]}–{ex.defaultRepRange[1]}
+          </span>
+        )}
+      </div>
+    );
+  };
+
   return (
     <BottomSheetModal
       open={open}
       onClose={onClose}
       title={swapForExerciseId ? 'Swap exercise' : 'Exercises'}
-      subtitle={
-        filterByGym
-          ? `${filtered.length} that fit your equipment`
-          : `${filtered.length} of ${allExercises.length}`
-      }
+      subtitle={showCustomForm ? undefined : `${total} ${total === 1 ? 'exercise' : 'exercises'}`}
     >
       <div className="space-y-5">
-        {smartSwaps.length > 0 && (
+        {smartSwaps.length > 0 && !searching && !showCustomForm && (
           <section aria-label="Closest matches">
             <h3 className="text-[1rem] font-semibold text-ink">Closest matches</h3>
             <div className="-mx-5 mt-5">
@@ -222,44 +342,43 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
           </section>
         )}
 
-        <div className="space-y-3">
-          <div className="relative">
-            <Search
-              className="w-[18px] h-[18px] text-ink-dim absolute left-4 top-1/2 -translate-y-1/2"
-              aria-hidden="true"
-            />
-            <input
-              type="text"
-              aria-label="Search exercises"
-              placeholder="Search exercises"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="mf-field w-full !pl-11"
-            />
+        {!showCustomForm && (
+          <div className="space-y-3">
+            <div className="relative">
+              <Search
+                className="w-[18px] h-[18px] text-ink-dim absolute left-4 top-1/2 -translate-y-1/2"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                aria-label="Search exercises"
+                placeholder="Search exercises"
+                autoComplete="off"
+                autoCorrect="off"
+                enterKeyHint="search"
+                value={query}
+                onChange={(e) => narrow(() => setQuery(e.target.value))}
+                className="mf-field w-full !pl-11"
+              />
+            </div>
+            {chips('Muscle', MUSCLE_FILTERS, muscle, setMuscle)}
+            {chips('Gear', GEAR_FILTERS, gear, setGear)}
           </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              aria-pressed={filterByGym}
-              onClick={() => setFilterByGym((v) => !v)}
-              className="mf-press mf-chip flex-1"
-            >
-              Fits my gym
-            </button>
-            <button
-              type="button"
-              aria-expanded={showCustomForm}
-              onClick={() => {
-                const closing = showCustomForm;
-                resetCustomForm();
-                setShowCustomForm(!closing);
-              }}
-              className="mf-press mf-chip flex-1"
-            >
-              {showCustomForm ? 'Cancel' : 'Make your own'}
-            </button>
-          </div>
-        </div>
+        )}
+
+        <button
+          type="button"
+          aria-expanded={showCustomForm}
+          onClick={() => {
+            const closing = showCustomForm;
+            resetCustomForm();
+            if (!closing) setCustomName(query.trim());
+            setShowCustomForm(!closing);
+          }}
+          className="mf-press mf-chip w-full"
+        >
+          {showCustomForm ? 'Cancel' : 'Make your own'}
+        </button>
 
         {showCustomForm && (
           <form onSubmit={handleSaveCustom} className="space-y-4 mf-settle-in">
@@ -390,77 +509,46 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
           </form>
         )}
 
-        <div className="-mx-5 px-5 flex gap-2 overflow-x-auto no-scrollbar">
-          {MUSCLE_FILTERS.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              aria-pressed={muscle === m.id}
-              onClick={() => setMuscle(m.id)}
-              className="mf-press mf-chip shrink-0"
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-
-        {filtered.length === 0 ? (
-          <p className="py-6 text-[0.9375rem] text-ink-dim">
-            Nothing matches. Turn off “Fits my gym”, or make your own.
-          </p>
-        ) : (
-          <Rows>
-            {filtered.map((ex) => (
-              <div key={ex.id} className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onSelectExercise(ex);
-                    onClose();
-                  }}
-                  className="min-w-0 flex-1 min-h-[64px] py-2.5 text-left cursor-pointer"
-                >
-                  <span className="block text-[1rem] font-semibold text-ink leading-snug">{ex.name}</span>
-                  <span className="block mt-0.5 text-[0.875rem] text-ink-dim leading-snug">
-                    <span className="inline-block first-letter:uppercase">
-                      {[ex.primaryMuscle, ...ex.secondaryMuscles].join(', ')}
-                    </span>
-                    {ex.isCustom ? ', made by you' : ''}
-                  </span>
+        {!showCustomForm && (
+          <>
+            {results.recent.length > 0 && (
+              <section aria-label="Recent">
+                <h3 className="text-[1rem] font-semibold text-ink">Recent</h3>
+                <Rows>{results.recent.map(exerciseRow)}</Rows>
+              </section>
+            )}
+            {results.rest.length > 0 && (
+              <section aria-label={searching ? 'Results' : 'All exercises'}>
+                {results.recent.length > 0 && <h3 className="text-[1rem] font-semibold text-ink">All exercises</h3>}
+                <Rows>{results.rest.slice(0, shown).map(exerciseRow)}</Rows>
+              </section>
+            )}
+            {results.rest.length > shown && (
+              <button type="button" onClick={() => setShown(shown + PAGE)} className="mf-press mf-chip w-full">
+                Show more
+              </button>
+            )}
+            {more.status === 'waiting' && (
+              <p role="status" className="flex items-center gap-3 text-[0.9375rem] text-ink-dim">
+                <StackingMark /> Getting more exercises
+              </p>
+            )}
+            {more.status === 'failed' && (
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-[0.9375rem] text-ink-dim">The full list didn’t load.</p>
+                <button type="button" onClick={more.retry} className="mf-press mf-chip">
+                  Try again
                 </button>
-                {ex.isCustom ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => handleEditCustom(ex)}
-                      aria-label={`Edit ${ex.name}`}
-                      className="mf-press mf-chip mf-chip-icon"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        deleteOwnExercise(ex);
-                        if (editingExerciseId === ex.id) {
-                          resetCustomForm();
-                          setShowCustomForm(false);
-                        }
-                      }}
-                      aria-label={`Delete ${ex.name}`}
-                      className="mf-press mf-chip mf-chip-icon"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </>
-                ) : (
-                  <span className="shrink-0 text-[0.9375rem] font-semibold nums text-ink-dim">
-                    {ex.defaultRepRange[0]}–{ex.defaultRepRange[1]}
-                  </span>
-                )}
               </div>
-            ))}
-          </Rows>
+            )}
+            {total === 0 && more.status === 'ready' && (
+              <p className="py-6 text-[0.9375rem] text-ink-dim">
+                {muscle === 'all' && gear === 'any'
+                  ? 'Nothing matches. Check the spelling, or make your own.'
+                  : 'Nothing matches. Try “All” and “Any gear”, or make your own.'}
+              </p>
+            )}
+          </>
         )}
       </div>
     </BottomSheetModal>

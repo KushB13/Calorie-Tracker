@@ -23,6 +23,7 @@ import {
   resolveSplitExercises,
 } from '@/lib/fitnessEngine';
 import { needsTrainingAnswers } from '@/lib/onboardingEngine';
+import { keepExercise } from '@/lib/moreExercises';
 import { buildPlannedExercise } from '@/lib/plannedWorkout';
 import { fitSessionToGear } from '@/lib/trainingPlan';
 import { formatShortDate, getDayOfWeekIndex } from '@/utils/date';
@@ -158,6 +159,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
 
   const handleSelectOrSwapExercise = (exDef: ExerciseDefinition) => {
     if (!activeWorkout) return;
+    keepExercise(exDef);
     updateActiveWorkout((cur) => {
       const nextExercises = swapForExerciseId
         ? cur.exercises.map((e) =>

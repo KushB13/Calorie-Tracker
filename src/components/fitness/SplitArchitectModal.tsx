@@ -98,7 +98,8 @@ export const SplitArchitectModal: React.FC<SplitArchitectModalProps> = ({ open, 
   );
 
   const allExercises = useMemo(
-    () => [...Object.values(customExercises), ...EXERCISE_LIBRARY],
+    // Automatic plans keep to the checked exercises and their own ones
+    () => [...Object.values(customExercises).filter((e) => !e.fromBigList), ...EXERCISE_LIBRARY],
     [customExercises]
   );
 
