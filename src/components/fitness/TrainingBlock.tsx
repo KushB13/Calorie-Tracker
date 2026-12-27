@@ -36,7 +36,7 @@ export const TrainingBlock: React.FC = () => {
               Week {i + 1}
             </span>
             <span className="absolute inset-x-1 bottom-3 text-on-ink" aria-label={`Stop ${rir} ${rir === 1 ? 'rep' : 'reps'} early`}>
-              <span className="block text-[clamp(24px,1.5rem,9.2308vw)] leading-none font-extrabold nums">{rir}</span>
+              <span className="block text-[clamp(24px,1.5rem,9.2308*var(--frame-vw))] leading-none font-extrabold nums">{rir}</span>
               <span className="block mt-1 text-[0.75rem] font-semibold leading-tight">
                 {rir === 1 ? 'rep' : 'reps'} early
               </span>

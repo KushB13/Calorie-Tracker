@@ -25,7 +25,7 @@ export class AppErrorBoundary extends React.Component<{ children: React.ReactNod
     return (
       <div role="alert" className="mf-mobile-shell flex flex-col bg-canvas text-ink">
         <div className="flex-1 flex flex-col justify-end px-5 pt-16 pb-16">
-          <h1 className="mf-hero text-[clamp(44px,2.75rem,14.6667vw)]">This screen hit a problem</h1>
+          <h1 className="mf-hero text-[clamp(44px,2.75rem,14.6667*var(--frame-vw))]">This screen hit a problem</h1>
           <p className="mt-4 text-[1.0625rem] text-ink-soft leading-[1.45]">
             What you logged is safe. Try again, or load the app from the start.
           </p>

@@ -235,7 +235,7 @@ export const BodyHealthScoreCard: React.FC<BodyHealthScoreCardProps> = ({ compac
             />
           )}
           <div aria-label={`Overall score ${score} out of 100`} className="flex items-baseline gap-2">
-            <span className="mf-hero nums text-[clamp(56px,3.5rem,18.6667vw)]">{score}</span>
+            <span className="mf-hero nums text-[clamp(56px,3.5rem,18.6667*var(--frame-vw))]">{score}</span>
             <span className="text-[1rem] text-ink-dim">of 100</span>
           </div>
           {!compact && <p className="text-[0.9375rem] text-ink-soft leading-[1.45]">{report.summary}</p>}

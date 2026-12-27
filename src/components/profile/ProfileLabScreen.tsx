@@ -485,7 +485,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
       )}
 
       <div className="px-5 pt-5 pb-9">
-        <p className="mf-hero text-[clamp(40px,2.5rem,13.3333vw)] max-[359px]:text-[clamp(34px,2.125rem,11.3333vw)] break-words">
+        <p className="mf-hero text-[clamp(40px,2.5rem,13.3333*var(--frame-vw))] max-[359px]:text-[clamp(34px,2.125rem,11.3333*var(--frame-vw))] break-words">
           {userDoc.profile.displayName}
         </p>
         <p className="mt-2.5 text-[1rem] text-ink-dim nums">

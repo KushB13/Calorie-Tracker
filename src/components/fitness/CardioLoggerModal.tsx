@@ -185,7 +185,7 @@ export const CardioLoggerModal: React.FC<CardioLoggerModalProps> = ({ open, onCl
               decimals={0}
             />
             <p className="text-right">
-              <span className="block mf-hero nums text-[clamp(36px,2.25rem,12vw)]">{preview.estimatedCaloriesBurned}</span>
+              <span className="block mf-hero nums text-[clamp(36px,2.25rem,12*var(--frame-vw))]">{preview.estimatedCaloriesBurned}</span>
               <span className="block mt-1 text-[0.875rem] text-ink-dim">calories burned, about</span>
             </p>
           </div>

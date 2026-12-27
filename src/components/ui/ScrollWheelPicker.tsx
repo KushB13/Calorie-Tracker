@@ -198,7 +198,7 @@ export function ScrollWheelPicker<T extends string | number = string | number>({
                 isCenter
                   ? compact
                     ? 'text-[1.1875rem] font-bold text-ink'
-                    : 'text-[clamp(24px,1.5rem,9.2308vw)] font-bold text-ink'
+                    : 'text-[clamp(24px,1.5rem,9.2308*var(--frame-vw))] font-bold text-ink'
                   : Math.abs(offset) === 1
                     ? compact
                       ? 'text-[0.9375rem] text-ink-dim'

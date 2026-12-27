@@ -31,7 +31,7 @@ export const MacroFigures: React.FC<{ figures: MacroFigure[] }> = ({ figures }) 
         <div key={id} className="min-w-0 big:flex big:flex-wrap big:items-baseline big:justify-between big:gap-x-3">
           <div className="nums whitespace-nowrap text-[0.875rem] max-[359px]:text-[0.75rem] text-ink-dim">
             <span
-              className="text-[clamp(24px,1.5rem,9.2308vw)] max-[359px]:text-[1.25rem] font-bold tracking-[-0.02em]"
+              className="text-[clamp(24px,1.5rem,9.2308*var(--frame-vw))] max-[359px]:text-[1.25rem] font-bold tracking-[-0.02em]"
               style={{ color: `var(--color-${id})` }}
             >
               <CountUp value={mode === 'remaining' ? Math.abs(left) : eaten} />

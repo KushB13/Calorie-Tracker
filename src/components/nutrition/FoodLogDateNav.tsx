@@ -47,7 +47,7 @@ export const FoodLogDateNav: React.FC<{ summary: string }> = ({ summary }) => {
           <div
             aria-live="polite"
             data-testid="food-log-date"
-            className="mf-hero nums text-[clamp(40px,2.5rem,13.3333vw)] max-[359px]:text-[clamp(32px,2rem,10.6667vw)] whitespace-nowrap"
+            className="mf-hero nums text-[clamp(40px,2.5rem,13.3333*var(--frame-vw))] max-[359px]:text-[clamp(32px,2rem,10.6667*var(--frame-vw))] whitespace-nowrap"
           >
             {formatRelativeDayLabel(selectedDate, todayKey)}
           </div>

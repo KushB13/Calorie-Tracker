@@ -25,7 +25,7 @@ export const FoodCore: React.FC<{
     <div className="nums">
       {!compact && (
         <p className="flex items-baseline gap-2.5">
-          <span className="mf-hero text-[clamp(56px,3.5rem,18.6667vw)]">{kcal.toLocaleString('en-US')}</span>
+          <span className="mf-hero text-[clamp(56px,3.5rem,18.6667*var(--frame-vw))]">{kcal.toLocaleString('en-US')}</span>
           <span className="text-[1.0625rem] text-ink-dim">calories</span>
         </p>
       )}

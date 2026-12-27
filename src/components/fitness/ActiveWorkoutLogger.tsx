@@ -334,7 +334,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
     if (!ex) {
       return (
         <div className="px-5 pt-8 pb-10">
-          <div className="mf-hero text-[clamp(36px,2.25rem,12vw)] !leading-[1]">Empty workout</div>
+          <div className="mf-hero text-[clamp(36px,2.25rem,12*var(--frame-vw))] !leading-[1]">Empty workout</div>
           <p className="mt-3 text-[1rem] text-ink-dim">Add the first exercise to start logging sets.</p>
         </div>
       );
@@ -362,7 +362,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
     return (
       <OpenFrom key={ex.id} origin={tappedTile}>
         <div className="px-5 pt-5">
-          <h2 className="mf-hero text-[clamp(34px,2.125rem,11.3333vw)] max-[359px]:text-[clamp(28px,1.75rem,10.7692vw)] !leading-[1.02] break-words">{ex.name}</h2>
+          <h2 className="mf-hero text-[clamp(34px,2.125rem,11.3333*var(--frame-vw))] max-[359px]:text-[clamp(28px,1.75rem,10.7692*var(--frame-vw))] !leading-[1.02] break-words">{ex.name}</h2>
           {/* A record takes over this line, so the sets below don't move under a finger */}
           <p role="status" className="mt-2.5 text-[1rem] text-ink-dim nums">
             {record ? (
@@ -687,7 +687,7 @@ export const ActiveWorkoutLogger: React.FC<ActiveWorkoutLoggerProps> = ({
         <div className="min-w-0">
           <span
             aria-label="Session elapsed time"
-            className="block nums-fixed text-[clamp(26px,1.625rem,10vw)] leading-none font-extrabold tracking-[-0.02em] text-ink"
+            className="block nums-fixed text-[clamp(26px,1.625rem,10*var(--frame-vw))] leading-none font-extrabold tracking-[-0.02em] text-ink"
           >
             {elapsedLabel}
           </span>

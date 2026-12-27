@@ -45,9 +45,9 @@ export const CheckInCountdownHero: React.FC<CheckInCountdownHeroProps> = ({
           onClick={onOpenCheckIn}
           aria-label="Check in, it's time"
           className="mf-press mf-checkin-pulse relative rounded-full bg-ink flex flex-col items-center justify-center text-center cursor-pointer"
-          style={{ width: 'min(13rem, 78vw)', height: 'min(13rem, 78vw)' }}
+          style={{ width: 'min(13rem, 78 * var(--frame-vw))', height: 'min(13rem, 78 * var(--frame-vw))' }}
         >
-          <span className="mf-hero !text-on-ink text-[clamp(36px,2.25rem,12vw)]">Check in</span>
+          <span className="mf-hero !text-on-ink text-[clamp(36px,2.25rem,12*var(--frame-vw))]">Check in</span>
           <span className="mt-2 text-[1rem] font-medium text-on-ink-dim">it&apos;s time</span>
         </button>
       </div>
@@ -77,7 +77,7 @@ export const CheckInCountdownHero: React.FC<CheckInCountdownHeroProps> = ({
         aria-label={`${days} ${dayWord} until check-in`}
         className="absolute left-5 top-3 text-left cursor-pointer"
       >
-        <span className="mf-hero nums block text-[clamp(64px,4rem,21.3333vw)] max-[359px]:text-[clamp(52px,3.25rem,17.3333vw)]">
+        <span className="mf-hero nums block text-[clamp(64px,4rem,21.3333*var(--frame-vw))] max-[359px]:text-[clamp(52px,3.25rem,17.3333*var(--frame-vw))]">
           {days} {dayWord}
         </span>
         <span className="block mt-2 text-[1rem] text-ink-dim">until check-in, {checkInDay}</span>

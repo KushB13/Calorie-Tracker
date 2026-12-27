@@ -146,7 +146,7 @@ All shapes come from `src/lib/strataShapes.ts`. Don't draw a new kind of wave.
 | Sentence | regular, line height 1.45 | `15–17px` |
 | Second line, label | regular | `13–14px` |
 
-**Sizes are written in `rem`** (`16px` is `1rem`), so text follows the size someone chose in their browser. Spacing stays in `px`. Big numbers grow until they fill the screen and no further: `text-[clamp(34px,2.125rem,11.3333vw)]`.
+**Sizes are written in `rem`** (`16px` is `1rem`), so text follows the size someone chose in their browser. Spacing stays in `px`. Big numbers grow until they fill the screen and no further: `text-[clamp(34px,2.125rem,11.3333*var(--frame-vw))]`. `--frame-vw` is 1% of the app's width, which stops at `430px` on a computer, so don't use `vw` with `rem`.
 
 - **Nothing under `12px`** at the normal size (tested).
 - **Sentence case everywhere.** No all-caps, no spaced-out letters, no small label above a title.
@@ -394,7 +394,7 @@ Three parts: you, your goal, your plan. Each part adds a layer to the strip at t
 
 - Text contrast of at least 4.5:1 on every ground and layer (tested in `strataTokens.test.ts`).
 - Works at `320px` with no clipped labels, no sideways scrolling of the page and no control covering another.
-- **Works at 200%, by text size and by zoom** (tested on every screen). Use the `big:` variant, which starts when the screen is narrower than `19rem` at the reader's own text size:
+- **Works at 200%, by text size and by zoom** (tested on every screen). Use the `big:` variant, which starts when the app is narrower than `19rem` at the reader's own text size (`src/lib/textSize.ts`):
   - Names wrap. They are never cut off with dots.
   - Things side by side move under each other.
   - Numbers inside a drawing of seven days become a list under it.

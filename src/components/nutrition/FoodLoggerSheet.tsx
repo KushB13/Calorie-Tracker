@@ -172,7 +172,7 @@ const QuickFoods: React.FC<{ title: string; foods: FoodItem[]; onAdd: (food: Foo
             type="button"
             onClick={() => onAdd(food)}
             aria-label={`Add ${food.name}, ${serving.calories} calories`}
-            className="mf-press shrink-0 w-[clamp(132px,8.25rem,64vw)] rounded-[18px] bg-ink/10 overflow-hidden text-left cursor-pointer flex flex-col justify-between"
+            className="mf-press shrink-0 w-[clamp(132px,8.25rem,64*var(--frame-vw))] rounded-[18px] bg-ink/10 overflow-hidden text-left cursor-pointer flex flex-col justify-between"
           >
             <span className="mx-3.5 mt-3 text-[0.9375rem] font-semibold text-ink leading-[1.25] line-clamp-2">
               {food.name}
@@ -1010,7 +1010,7 @@ export const FoodLoggerSheet: React.FC<FoodLoggerSheetProps> = ({
 
         {/* The day so far. It gets thicker with everything you add. */}
         <div className="px-5 pt-4 flex big:flex-wrap items-baseline gap-2 shrink-0 nums">
-          <span className="mf-hero text-[clamp(34px,2.125rem,11.3333vw)]">
+          <span className="mf-hero text-[clamp(34px,2.125rem,11.3333*var(--frame-vw))]">
             {Math.round(shownKcal).toLocaleString('en-US')}
           </span>
           <span className="text-[0.9375rem] text-ink-dim">

@@ -226,7 +226,7 @@ export const FitnessScreen: React.FC<FitnessScreenProps> = ({
         <>
           <section aria-label="Session" className="pt-3">
             <div className="px-5">
-              <div className="mf-hero text-[clamp(44px,2.75rem,14.6667vw)] max-[359px]:text-[clamp(36px,2.25rem,12vw)] !leading-[1] break-words">
+              <div className="mf-hero text-[clamp(44px,2.75rem,14.6667*var(--frame-vw))] max-[359px]:text-[clamp(36px,2.25rem,12*var(--frame-vw))] !leading-[1] break-words">
                 {planned?.name ?? 'No plan yet'}
               </div>
               <p className="mt-3 text-[1rem] text-ink-dim nums">

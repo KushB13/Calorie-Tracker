@@ -8,7 +8,7 @@ const NOT_LOADED = 'This part didn’t load';
 /** What someone sees when part of the app did not download. In a sheet, the sheet's title says it. */
 export const NotLoaded: React.FC<{ onRetry: () => void; inSheet?: boolean }> = ({ onRetry, inSheet = false }) => (
   <div role="alert">
-    {!inSheet && <h2 className="mf-hero text-[clamp(34px,2.125rem,11.3333vw)] !leading-[1.05] mb-3">{NOT_LOADED}</h2>}
+    {!inSheet && <h2 className="mf-hero text-[clamp(34px,2.125rem,11.3333*var(--frame-vw))] !leading-[1.05] mb-3">{NOT_LOADED}</h2>}
     <p className="text-[1rem] text-ink-soft leading-[1.45]">
       What you logged is safe. Check your connection and try again.
     </p>

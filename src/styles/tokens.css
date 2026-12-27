@@ -75,6 +75,9 @@
 :root {
   --border-focus: var(--color-ink);
 
+  /* 1% of the app's width, which stops at 430px on a computer */
+  --frame-vw: min(1vw, 4.3px);
+
   --radius-card: 20px;
   --radius-control: 14px;
 

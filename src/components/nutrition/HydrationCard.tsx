@@ -75,7 +75,7 @@ export const HydrationCard: React.FC = () => {
         <WaterLevel pct={progress.pct} />
         <div className="absolute inset-0 px-5 flex items-end justify-between pb-4">
           <Level pct={progress.pct}>
-            <span className="mf-hero !text-current nums block text-[clamp(44px,2.75rem,14.6667vw)]">
+            <span className="mf-hero !text-current nums block text-[clamp(44px,2.75rem,14.6667*var(--frame-vw))]">
               <CountUp value={progress.currentMl}>
                 {(ml) => (unitSystem === 'imperial' ? mlToFlOz(ml) : Math.round(ml))}
               </CountUp>

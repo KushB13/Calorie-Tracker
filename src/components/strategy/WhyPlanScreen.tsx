@@ -58,7 +58,7 @@ export const WhyPlanScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
       <div className="px-5 pt-6 pb-8">
         <p className="text-[1rem] text-ink-dim">You burn, about</p>
-        <p className="mt-2 mf-hero nums text-[clamp(68px,4.25rem,22.6667vw)] max-[359px]:text-[clamp(56px,3.5rem,18.6667vw)]">{burnNow.toLocaleString('en-US')}</p>
+        <p className="mt-2 mf-hero nums text-[clamp(68px,4.25rem,22.6667*var(--frame-vw))] max-[359px]:text-[clamp(56px,3.5rem,18.6667*var(--frame-vw))]">{burnNow.toLocaleString('en-US')}</p>
         <p className="mt-2 text-[1rem] text-ink-dim">calories a day</p>
       </div>
 

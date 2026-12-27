@@ -172,7 +172,7 @@ export const GapCloserModal: React.FC<GapCloserModalProps> = ({ open, onClose })
       <div className="space-y-6">
         <div>
           <p className="flex items-baseline gap-2.5">
-            <span className="mf-hero nums text-[clamp(56px,3.5rem,18.6667vw)]">{remKcal.toLocaleString('en-US')}</span>
+            <span className="mf-hero nums text-[clamp(56px,3.5rem,18.6667*var(--frame-vw))]">{remKcal.toLocaleString('en-US')}</span>
             <span className="text-[1.0625rem] text-ink-dim">calories left</span>
           </p>
           <p className="mt-2 text-[0.9375rem] text-ink-dim nums">

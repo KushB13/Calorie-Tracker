@@ -36,7 +36,7 @@ export const WorkoutFinished: React.FC<{
         <h2
           ref={heading}
           tabIndex={-1}
-          className="mf-hero text-[clamp(44px,2.75rem,14.6667vw)] max-[359px]:text-[clamp(36px,2.25rem,12vw)] !leading-[1] break-words focus:outline-none"
+          className="mf-hero text-[clamp(44px,2.75rem,14.6667*var(--frame-vw))] max-[359px]:text-[clamp(36px,2.25rem,12*var(--frame-vw))] !leading-[1] break-words focus:outline-none"
         >
           {workout.splitDayName}
         </h2>

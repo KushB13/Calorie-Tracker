@@ -400,7 +400,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
               <CountUp value={heroShowsLeft ? heroLeft : eaten[heroBar.id]}>
                 {(shown) => (
                   <>
-                    <span className="mf-hero nums block text-[clamp(84px,5.25rem,28vw)] max-[359px]:text-[clamp(64px,4rem,21.3333vw)]">
+                    <span className="mf-hero nums block text-[clamp(84px,5.25rem,28*var(--frame-vw))] max-[359px]:text-[clamp(64px,4rem,21.3333*var(--frame-vw))]">
                       {whole(Math.abs(shown))}
                     </span>
                     <span className="block mt-2 text-[1.0625rem] text-ink-dim">

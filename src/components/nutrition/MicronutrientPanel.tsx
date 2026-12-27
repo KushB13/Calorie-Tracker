@@ -43,7 +43,7 @@ export const MicronutrientPanel: React.FC = () => {
     <div>
       <div className="flex items-end justify-between gap-3">
         <div>
-          <div className="mf-hero nums text-[clamp(56px,3.5rem,18.6667vw)]">{report.overallCoveragePct}%</div>
+          <div className="mf-hero nums text-[clamp(56px,3.5rem,18.6667*var(--frame-vw))]">{report.overallCoveragePct}%</div>
           <p className="mt-2 text-[0.9375rem] text-ink-dim leading-snug">
             of your daily needs across {report.trackedCount} nutrients
             {mode === '7day_avg' ? `, average of ${report.daysIncluded} days` : ''}

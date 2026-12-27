@@ -357,7 +357,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
       <main key={currentNode.id} className={`flex-1 flex flex-col pt-7 mf-screen-enter ${layered ? '' : 'pb-32'}`}>
         <div className="px-5">
-          <h1 className="text-[clamp(30px,1.875rem,11.5385vw)] max-[359px]:text-[clamp(26px,1.625rem,10vw)] leading-[1.08] font-[780] tracking-[-0.025em] [font-stretch:114%]">
+          <h1 className="text-[clamp(30px,1.875rem,11.5385*var(--frame-vw))] max-[359px]:text-[clamp(26px,1.625rem,10*var(--frame-vw))] leading-[1.08] font-[780] tracking-[-0.025em] [font-stretch:114%]">
             {currentNode.title(answers)}
           </h1>
           {subtitle && <p className="mt-3 text-[1rem] text-ink-dim leading-[1.45]">{subtitle}</p>}

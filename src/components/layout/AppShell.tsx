@@ -42,7 +42,7 @@ const NavButton: React.FC<{
       <Icon className="w-6 h-6" strokeWidth={active ? 2.5 : 2} aria-hidden="true" />
       {badge}
     </span>
-    <span className={`text-[clamp(12px,0.75rem,6vw)] !whitespace-nowrap ${active ? 'font-bold' : 'font-medium'}`}>
+    <span className={`text-[clamp(12px,0.75rem,6*var(--frame-vw))] !whitespace-nowrap ${active ? 'font-bold' : 'font-medium'}`}>
       {label}
     </span>
   </button>

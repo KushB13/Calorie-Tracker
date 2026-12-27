@@ -59,8 +59,8 @@
 }
 
 /* Large text (docs/design.md section 13): the browser's text size is turned up, or the page is zoomed.
-   In a media query, rem is the browser's own text size, so both make the screen "narrower" than any phone. */
-@custom-variant big (@media (width < 19rem));
+   src/lib/textSize.ts sets the mark. */
+@custom-variant big (&:where([data-large-text] *));
 
 @layer components {
   /* The one big number or name a screen is about */
@@ -444,29 +444,27 @@
 }
 
 /* Large text: words wrap instead of being cut off. Unlayered, so it wins over the utilities. */
-@media (width < 19rem) {
-  .truncate,
-  .whitespace-nowrap,
-  .mf-chip {
-    white-space: normal;
-  }
-  .truncate {
-    overflow: visible;
-    overflow-wrap: break-word;
-  }
-  .line-clamp-1,
-  .line-clamp-2 {
-    display: block;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    -webkit-line-clamp: unset;
-  }
-  .mf-chip {
-    padding-block: 6px;
-    border-radius: 24px;
-  }
-  .mf-hero {
-    line-height: 1;
-    overflow-wrap: break-word;
-  }
+:where([data-large-text]) .truncate,
+:where([data-large-text]) .whitespace-nowrap,
+:where([data-large-text]) .mf-chip {
+  white-space: normal;
+}
+:where([data-large-text]) .truncate {
+  overflow: visible;
+  overflow-wrap: break-word;
+}
+:where([data-large-text]) .line-clamp-1,
+:where([data-large-text]) .line-clamp-2 {
+  display: block;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: unset;
+}
+:where([data-large-text]) .mf-chip {
+  padding-block: 6px;
+  border-radius: 24px;
+}
+:where([data-large-text]) .mf-hero {
+  line-height: 1;
+  overflow-wrap: break-word;
 }

@@ -233,7 +233,7 @@ export const HorizontalRulerDial: React.FC<HorizontalRulerDialProps> = ({
         {nudge(-1)}
         <div
           className={`mf-hero nums text-center whitespace-nowrap ${
-            compact ? 'text-[clamp(28px,1.75rem,10.7692vw)] big:!text-[1.5rem]' : 'text-[clamp(52px,3.25rem,17.3333vw)] max-[359px]:text-[clamp(40px,2.5rem,13.3333vw)] big:!text-[1.75rem]'
+            compact ? 'text-[clamp(28px,1.75rem,10.7692*var(--frame-vw))] big:!text-[1.5rem]' : 'text-[clamp(52px,3.25rem,17.3333*var(--frame-vw))] max-[359px]:text-[clamp(40px,2.5rem,13.3333*var(--frame-vw))] big:!text-[1.75rem]'
           }`}
         >
           {valueText}

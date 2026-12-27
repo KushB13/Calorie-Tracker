@@ -266,7 +266,7 @@ const CoachMessageRow: React.FC<{
             {msg.changes.map((change, i) => (
               <li key={i}>
                 <div className="text-[0.9375rem] text-ink-dim break-words">{change.label}</div>
-                <div className="text-[clamp(24px,1.5rem,9.2308vw)] leading-tight font-bold tracking-[-0.02em] nums break-words">
+                <div className="text-[clamp(24px,1.5rem,9.2308*var(--frame-vw))] leading-tight font-bold tracking-[-0.02em] nums break-words">
                   {msg.undone ? change.before : change.after}
                 </div>
                 <div className="text-[0.9375rem] text-ink-dim nums break-words">

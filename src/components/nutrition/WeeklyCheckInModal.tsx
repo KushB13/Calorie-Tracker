@@ -129,7 +129,7 @@ export const WeeklyCheckInModal: React.FC<WeeklyCheckInModalProps> = ({ open, on
       subtitle={`Based on ${proposal.loggedDaysCount} days of food and ${proposal.weighInDaysCount} weigh-ins`}
     >
       <div>
-        <div className="mf-hero nums text-[clamp(60px,3.75rem,20vw)] big:!text-[clamp(36px,2.25rem,20vw)]">{next.calories.toLocaleString('en-US')}</div>
+        <div className="mf-hero nums text-[clamp(60px,3.75rem,20*var(--frame-vw))] big:!text-[clamp(36px,2.25rem,20*var(--frame-vw))]">{next.calories.toLocaleString('en-US')}</div>
         <p className="mt-2 text-[1rem] text-ink-dim nums">
           calories a day,{' '}
           {change === 0 ? 'the same as now' : `${Math.abs(change)} ${change > 0 ? 'more' : 'less'} than now`}

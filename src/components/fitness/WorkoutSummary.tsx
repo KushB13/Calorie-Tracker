@@ -73,7 +73,7 @@ export const WorkoutSummary: React.FC<{
         {facts.map((fact, i) => (
           <div key={fact.name} className={`min-w-0 flex flex-col-reverse justify-end ${enter}`} style={stagger(800 + i * 80)}>
             <dt className="text-[0.875rem] text-ink-dim">{fact.name}</dt>
-            <dd className="text-[clamp(28px,1.75rem,10.7692vw)] max-[359px]:text-[1.4375rem] leading-tight font-extrabold tracking-[-0.02em] nums text-ink whitespace-nowrap">
+            <dd className="text-[clamp(28px,1.75rem,10.7692*var(--frame-vw))] max-[359px]:text-[1.4375rem] leading-tight font-extrabold tracking-[-0.02em] nums text-ink whitespace-nowrap">
               {fact.value}
             </dd>
           </div>

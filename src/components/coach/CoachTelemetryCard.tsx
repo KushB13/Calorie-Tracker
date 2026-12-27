@@ -23,7 +23,7 @@ const Level: React.FC<{ title: string; value: string; pct: number; color: string
 
 const Figure: React.FC<{ title: string; value: string; className: string }> = ({ title, value, className }) => (
   <div>
-    <div className={`text-[clamp(24px,1.5rem,9.2308vw)] font-bold tracking-[-0.02em] nums ${className}`}>{value}</div>
+    <div className={`text-[clamp(24px,1.5rem,9.2308*var(--frame-vw))] font-bold tracking-[-0.02em] nums ${className}`}>{value}</div>
     <div className="text-[0.875rem] font-medium text-ink">{title}</div>
   </div>
 );

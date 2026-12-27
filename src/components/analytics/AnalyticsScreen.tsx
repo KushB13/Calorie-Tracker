@@ -381,7 +381,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
             ]}
           />
           <div className="mt-7 flex items-baseline gap-2.5">
-            <span className="mf-hero nums text-[clamp(68px,4.25rem,22.6667vw)] max-[359px]:text-[clamp(56px,3.5rem,18.6667vw)]">{hero.number}</span>
+            <span className="mf-hero nums text-[clamp(68px,4.25rem,22.6667*var(--frame-vw))] max-[359px]:text-[clamp(56px,3.5rem,18.6667*var(--frame-vw))]">{hero.number}</span>
             <span className="text-[1.125rem] text-ink-dim">{hero.unit}</span>
           </div>
           <p className="mt-2 text-[1rem] text-ink-dim nums leading-snug">{hero.note}</p>

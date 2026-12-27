@@ -1877,7 +1877,9 @@ test('signed in without the database code: the app waits, says so, and Try again
  */
 function layoutProblems(): string[] {
   const problems: string[] = [];
-  const width = window.innerWidth;
+  // On a computer the app is a 430px column in the middle
+  const width = Math.min(window.innerWidth, 430);
+  const left = (document.documentElement.clientWidth - width) / 2;
   const root = [...document.querySelectorAll('[role=dialog]')].pop() ?? document.getElementById('root')!;
   const upFrom = (el: Element | null) => {
     const chain: Element[] = [];
@@ -1897,9 +1899,9 @@ function layoutProblems(): string[] {
       : /auto|scroll/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1;
   };
   const offScreen = (el: Element, box: DOMRect) =>
-    (box.right > width + 2 || box.left < -2) && !upFrom(el).some((x) => x !== document.body && scrolls(x, 'x'));
+    (box.right > left + width + 2 || box.left < left - 2) && !upFrom(el).some((x) => x !== document.body && scrolls(x, 'x'));
 
-  if (document.documentElement.scrollWidth > width + 1) problems.push('the page scrolls sideways');
+  if (document.documentElement.scrollWidth > window.innerWidth + 1) problems.push('the page scrolls sideways');
 
   const lines: { text: string; box: DOMRect; el: Element; layer: Element | undefined }[] = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -1982,7 +1984,7 @@ const EVERY_SCREEN: Record<string, [BootState, ...((page: Page) => Promise<void>
   'edit goal': ['analytics', press('Edit goal')],
 };
 
-for (const how of ['text size', 'zoom'] as const) {
+for (const how of ['text size', 'text size on a computer', 'zoom'] as const) {
   // In groups, so they can run side by side
   const all = Object.entries(EVERY_SCREEN);
   for (let from = 0; from < all.length; from += 5) {
@@ -1997,6 +1999,7 @@ for (const how of ['text size', 'zoom'] as const) {
         // Zooming a 390px phone to 200% leaves the page 195px to lay out in
         await page.setViewportSize({ width: 195, height: 422 });
       } else {
+        if (how === 'text size on a computer') await page.setViewportSize({ width: 1280, height: 900 });
         const browser = await page.context().newCDPSession(page);
         await browser.send('Page.enable');
         await browser.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
@@ -2005,7 +2008,7 @@ for (const how of ['text size', 'zoom'] as const) {
         await boot(page, state);
         for (const step of steps) await step(page);
         await expect(page.getByText('Loading', { exact: true })).toHaveCount(0);
-        if (how === 'text size') {
+        if (how !== 'zoom') {
           expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px');
         }
         await expect.poll(() => page.evaluate(layoutProblems), { message: name, timeout: 6000 }).toEqual([]);
