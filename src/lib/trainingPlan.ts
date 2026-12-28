@@ -471,9 +471,24 @@ function scheduleWeek(kinds: SessionKind[], p: TrainingProfile): { kind: Session
 const LEG_MOVES = new Set<Movement>(['squat', 'lunge', 'quad_iso', 'hinge', 'leg_curl', 'glute', 'calves']);
 const NEUTRAL_MOVES = new Set<Movement>(['core', 'carry']);
 
+/** Exercises from the big list counted in seconds. Kept here, because that list isn't always loaded. */
+const TIMED_MORE = new Set([
+  'more_barbell_farmers_carry',
+  'more_chest_squeeze_hold',
+  'more_copenhagen_plank',
+  'more_dead_hang',
+  'more_front_rack_carry',
+  'more_hollow_hold',
+  'more_l_sit',
+  'more_overhead_carry',
+  'more_sled_push',
+  'more_superman_hold',
+  'more_wall_sit',
+]);
+
 /** Counted in seconds, not reps */
 export const isTimed = (exerciseId: string): boolean =>
-  MOVEMENT_OF[exerciseId] === 'carry' || exerciseId === 'weighted_plank';
+  MOVEMENT_OF[exerciseId] === 'carry' || exerciseId === 'weighted_plank' || TIMED_MORE.has(exerciseId);
 
 /** Low reps with a lot of weight. Not for new lifters, sore joints, light dumbbells, the young or the old. */
 function liftsHeavy(p: TrainingProfile): boolean {

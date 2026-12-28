@@ -32,7 +32,7 @@ import {
   type ChartAveraging,
 } from '@/lib/analyticsEngine';
 import { computeMicronutrientReport } from '@/lib/micronutrientEngine';
-import { calculateEpleyE1RM } from '@/lib/fitnessEngine';
+import { bestLift } from '@/lib/fitnessEngine';
 import { formatShortDate, getLocalDateWindow } from '@/utils/date';
 import { displayWeightValue, formatVolume, weightUnitLabel } from '@/utils/units';
 
@@ -243,7 +243,7 @@ export const AnalyticsScreen: React.FC<AnalyticsScreenProps> = ({
         if (!match) return null;
         const working = match.sets.filter((s) => s.completed && s.setType !== 'warmup');
         if (working.length === 0) return null;
-        const bestE1 = Math.max(...working.map((s) => calculateEpleyE1RM(s.weightKg, s.reps)));
+        const bestE1 = Math.max(...working.map((s) => bestLift(liftId, s)));
         return {
           date: w.date,
           label: formatShortDate(w.date),

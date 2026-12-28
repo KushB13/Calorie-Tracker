@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { EXERCISE_LIBRARY, isExerciseAvailableInGym, missingGearWords } from '@/data/exercises';
 import { MORE_EXERCISES } from '@/data/moreExercises';
 import { recentExerciseIds, searchExercises } from '@/lib/exerciseSearch';
+import { bestLift } from '@/lib/fitnessEngine';
+import { isTimed } from '@/lib/trainingPlan';
 import type { ExerciseDefinition, WorkoutSession } from '@/types';
 
 const ALL = [...EXERCISE_LIBRARY, ...MORE_EXERCISES];
@@ -122,5 +124,12 @@ describe('gear a place does not have (#107)', () => {
         isExerciseAvailableInGym(ex, ['dumbbells', 'bodyweight'])
       );
     }
+  });
+
+  it('knows which ones are counted in seconds, so they never look like reps (LL-051)', () => {
+    const inSeconds = MORE_EXERCISES.filter((ex) => ex.cues?.startsWith('Reps = seconds')).map((ex) => ex.name);
+    expect(inSeconds.length).toBeGreaterThan(5);
+    expect(MORE_EXERCISES.filter((ex) => isTimed(ex.id)).map((ex) => ex.name)).toEqual(inSeconds);
+    expect(bestLift(more('Overhead Carry').id, { weightKg: 20, reps: 45 })).toBe(20);
   });
 });
