@@ -72,7 +72,7 @@ describe('streaks follow the goal (#111)', () => {
     expect(streak(twice, days, MON)).toEqual([3, 3]);
     expect(streak(twice, [...days, MON, '2026-12-29'], '2026-12-29')).toEqual([4, 4]);
     expect(streak(twice, days, '2027-01-04')).toEqual([0, 3]);
-    expect(doneInPeriod(habit(twice, days), 'week', '2026-12-24')).toBe(2);
+    expect(doneInPeriod(habit(twice, days), 'week', '2026-12-27')).toBe(2);
   });
 
   it('counts months in a row across the end of a year and a short February', () => {
@@ -84,6 +84,9 @@ describe('streaks follow the goal (#111)', () => {
 
   it('ignores days after today, for example after flying west', () => {
     expect(streak(daily, [MON, '2026-12-29'], MON)).toEqual([1, 1]);
+    const weekly: HabitRepeat = { kind: 'times', times: 3, per: 'week' };
+    expect(doneInPeriod(habit(weekly, [MON, '2026-12-29']), 'week', MON)).toBe(1);
+    expect(doneInPeriod(habit(weekly, [MON, '2026-12-29']), 'month', MON)).toBe(1);
   });
 
   it('says it plainly', () => {

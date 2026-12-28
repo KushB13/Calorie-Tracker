@@ -41,11 +41,10 @@ const startOf = (per: 'week' | 'month', dateKey: string): string =>
 const nextStart = (per: 'week' | 'month', start: string): string =>
   per === 'week' ? addDaysToLocalKey(start, 7) : startOf('month', addDaysToLocalKey(start, 32));
 
-/** How many days are done in the week or month that holds `dateKey` */
-export function doneInPeriod(habit: Habit, per: 'week' | 'month', dateKey: string): number {
-  const start = startOf(per, dateKey);
-  const end = nextStart(per, start);
-  return Object.keys(habit.done).filter((d) => d >= start && d < end && isDone(habit, d)).length;
+/** How many days are done so far in this week or month. Like streaks, it ignores days after today. */
+export function doneInPeriod(habit: Habit, per: 'week' | 'month', todayKey: string): number {
+  const start = startOf(per, todayKey);
+  return Object.keys(habit.done).filter((d) => d >= start && d <= todayKey && isDone(habit, d)).length;
 }
 
 /**
