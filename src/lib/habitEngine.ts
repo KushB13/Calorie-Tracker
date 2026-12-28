@@ -17,6 +17,8 @@ export function weighInGoal(frequency: unknown): number {
 }
 
 export interface HabitDay {
+  /** Part of a goal, from 0 to 1 */
+  share?: number;
   date: string; // Local YYYY-MM-DD
   done: boolean;
 }

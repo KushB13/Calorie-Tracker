@@ -59,7 +59,7 @@ Calorie-Tracker/
 │   │   ├── analytics/            # AnalyticsScreen, BodyHealthScoreCard, TrendForecastCard
 │   │   ├── coach/                # CoachButton, CoachSheet, useCoachConversation, DayStrata, CoachTelemetryCard
 │   │   ├── fitness/              # FitnessScreen (Train), SessionStrata, MuscleSets, TrainingBlock, ActiveWorkoutLogger, ExerciseLibraryModal (search), ExercisePage, WorkoutFinished, WorkoutSummary, etc.
-│   │   ├── habits/               # HabitsScreen, TodayHabits, HabitOrder, HabitDot (today's tap), HabitGrid, HabitPage (month), HabitForm, habitLook (icons, ideas); colors are in `src/lib/habitColors.ts`, so the + menu loads no icons
+│   │   ├── habits/               # HabitsScreen, TodayHabits, HabitOrder, HabitDot (today's tap), HabitAmount (exact number), HabitGrid, HabitPage (month), HabitForm, habitLook (icons, ideas); colors are in `src/lib/habitColors.ts`, so the + menu loads no icons
 │   │   ├── hub/                  # HubScreen (Today), CustomizeDashboardScreen, NextLayerSheet, HabitGrains, MacroFigures, TodayFace
 │   │   ├── layout/               # AppShell (bottom bar, toast, rest timer, search bar on Food and Train), QuickActionDock, ScreenHeader
 │   │   ├── nutrition/            # NutritionScreen (Food), FoodLoggerSheet, BarcodeScanner, MicronutrientPanel, WeeklyCheckInModal, GapCloserModal
@@ -155,7 +155,7 @@ Calorie-Tracker/
 | `users/{uid}/customFoods/{foodId}` | Custom `FoodItem` definitions & scanned barcodes |
 | `users/{uid}/customRecipes/{recipeId}` | Multi-ingredient `CustomRecipe` definitions |
 | `users/{uid}/customExercises/{exerciseId}` | User-defined `ExerciseDefinition` entries, and copies of the ones they use from the big list (`fromBigList: true`), so names show without it |
-| `users/{uid}/habits/{habitId}` | A `Habit` people made: name, icon, color, `repeat`, `order` and `done` (a map of `YYYY-MM-DD` to a count). Each day is saved as its own field and changes to the habit never include `done`, so two devices can't undo each other |
+| `users/{uid}/habits/{habitId}` | A `Habit` people made: name, icon, color, `repeat`, optional `goal` (`target`, `unit`, `step`), `order` and `done` (a map of `YYYY-MM-DD` to 1, or to the amount counted). `past` keeps earlier `repeat` and `goal` values with the day each stopped, so always ask `aimOn` in `src/lib/ownHabits.ts` what a day aimed for. A tap toward a goal is saved with `increment`, so taps on two devices add up. Each day is saved as its own field and changes to the habit never include `done`, so two devices can't undo each other |
 
 ---
 

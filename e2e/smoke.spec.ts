@@ -1964,12 +1964,25 @@ async function withHabits(page: Page) {
     const done = Object.fromEntries(
       Array.from({ length: 100 }, (_, i) => [addDaysToLocalKey(toLocalDateKey(), -1 - i), 1])
     );
-    const make = (id, order, name, icon, color, repeat) => ({ id, order, name, icon, color, repeat, createdAt: order, done });
+    const make = (id, order, name, icon, color, repeat, more) => ({ id, order, name, icon, color, repeat, createdAt: order, done, ...more });
     useAppStore.setState({ habits: {
       a: make('a', 0, 'Read', 'book', 'sky', { kind: 'daily' }),
       b: make('b', 1, 'Physical therapy for my left shoulder', 'stretch', 'coral', { kind: 'weekdays', days: [1, 2, 4, 5, 6] }),
       c: make('c', 2, 'Go for a walk', 'walk', 'green', { kind: 'times', times: 4, per: 'week' }),
     } });
+  })()`);
+}
+
+/** One that counts minutes, a good way toward today's goal */
+async function withCounting(page: Page) {
+  await page.evaluate(`(async () => {
+    const { useAppStore } = await import('/src/store/useAppStore.ts');
+    const { addDaysToLocalKey, toLocalDateKey } = await import('/src/utils/date.ts');
+    const day = (i) => addDaysToLocalKey(toLocalDateKey(), -i);
+    useAppStore.setState({ habits: { m: {
+      id: 'm', order: 0, name: 'Practice music', icon: 'music', color: 'sand', repeat: { kind: 'daily' }, createdAt: 0,
+      goal: { target: 20, unit: 'minutes', step: 5 }, done: { [day(0)]: 10, [day(1)]: 20, [day(2)]: 25, [day(3)]: 5 },
+    } } });
   })()`);
 }
 
@@ -1985,6 +1998,11 @@ const EVERY_SCREEN: Record<string, [BootState, ...((page: Page) => Promise<void>
   'habit page': ['hub', withHabits, press('Habits'), press(/^Physical therapy .*Mon/)],
   'habit order': ['hub', withHabits, press('Habits'), press('Change order')],
   'new habit': ['hub', press('Habits'), press('New habit')],
+  'habit with a goal': ['hub', press('Habits'), press('Practice music'), async (page) => {
+    await page.getByRole('radio', { name: 'something else' }).click();
+  }],
+  'today counting': ['hub', withCounting],
+  'habit number': ['hub', withCounting, press('Habits'), press(/change today's number/)],
   profile: ['hub', press(/^Open profile/)],
   'profile data': ['hub', press(/^Open profile/), chooseTab('Data')],
   coach: ['hub', press(/^(Ask )?Coach$/)],
@@ -2360,5 +2378,61 @@ test('habits are ticked off on Today and in the + menu, in your own order (#111)
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Back to Today' }).click();
   await expect(page.getByRole('button', { name: /, done today$/ }).first()).toHaveAccessibleName('Go for a walk, done today');
+  await check();
+});
+
+test('a habit counts toward a goal, and a new goal leaves past days alone (#112)', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 10));
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await withCounting(page);
+
+  // Taps on Today fill it bit by bit
+  const card = page.getByRole('region', { name: 'Practice music habit' });
+  const dot = (amount: number) =>
+    page.getByRole('button', { name: `Practice music, ${amount} of 20 minutes today. Add 5 minutes` });
+  await expect(card.getByText('2 days', { exact: true })).toBeVisible();
+  await dot(10).click();
+  await expect(card.getByText('15/20')).toBeVisible();
+  await dot(15).click();
+  await expect(card.getByText('3 days', { exact: true })).toBeVisible();
+
+  // Holding opens the exact number, and letting go is not a tap
+  const box = (await dot(20).boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + 20);
+  await page.mouse.down();
+  const sheet = page.getByRole('dialog', { name: 'Practice music' });
+  await expect(sheet).toBeVisible();
+  await page.mouse.up();
+  await sheet.getByRole('spinbutton', { name: 'Minutes' }).fill('12.5');
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(card.getByText('12.5/20')).toBeVisible();
+
+  // The + menu adds too
+  await openPlus(page);
+  const menu = page.getByRole('dialog').getByRole('region', { name: 'Habits today' });
+  await menu.getByRole('button', { name: /^Practice music/ }).click();
+  await expect(menu.getByText('17.5 of 20 minutes')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // A past day, then back to the same month
+  await page.getByRole('button', { name: 'Habits', exact: true }).click();
+  await expect(page.getByText('0 of 1 done today')).toBeVisible();
+  await page.getByRole('button', { name: /^Practice music Every day, 20 minutes/ }).click();
+  const page1 = page.getByRole('dialog');
+  await page1.getByRole('button', { name: 'Month before' }).click();
+  await page1.getByRole('button', { name: 'Monday, November 30, 0 of 20 minutes' }).click();
+  await page1.getByRole('button', { name: 'Goal reached' }).click();
+  await expect(page1.getByRole('button', { name: 'Monday, November 30, 20 of 20 minutes' })).toBeVisible();
+
+  // A higher goal starts today
+  await page1.getByRole('button', { name: 'Change habit' }).click();
+  await page1.getByRole('spinbutton', { name: 'Goal for a day' }).fill('30.5');
+  await page1.getByRole('button', { name: 'Save' }).click();
+  await page1.getByRole('button', { name: 'Month after' }).click();
+  await expect(page1.getByRole('button', { name: 'Monday, December 14, 20 of 20 minutes' })).toBeVisible();
+  await expect(page1.getByRole('button', { name: 'Tuesday, December 15, 17.5 of 30.5 minutes' })).toBeVisible();
+  await expect(page1.getByText('2 days')).toHaveCount(2);
   await check();
 });

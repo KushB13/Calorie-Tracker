@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpDown, Plus } from 'lucide-react';
-import { HabitDot } from '@/components/habits/HabitDot';
+import { HabitAmount } from '@/components/habits/HabitAmount';
+import { HabitCount, HabitDot } from '@/components/habits/HabitDot';
 import { HabitForm } from '@/components/habits/HabitForm';
 import { HabitGrid } from '@/components/habits/HabitGrid';
 import { HabitOrder } from '@/components/habits/HabitOrder';
@@ -10,7 +11,7 @@ import { DetailHeader } from '@/components/layout/ScreenHeader';
 import { Ground, type GroundTone } from '@/components/strata/Ground';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { habitColor } from '@/lib/habitColors';
-import { computeStreak, countText, inOrder, repeatLabel, streakText } from '@/lib/ownHabits';
+import { computeStreak, countText, inOrder, isDone, repeatLabel, streakText } from '@/lib/ownHabits';
 import { deleteOwnHabit } from '@/lib/undo';
 import { useAppStore } from '@/store/useAppStore';
 import type { Habit } from '@/types';
@@ -21,9 +22,16 @@ const EMPTY: HabitIdea = { name: '', icon: 'star', color: 'green', repeat: { kin
 // Down the screen, always one step apart
 const TONES: GroundTone[] = ['surface-2', 'surface-1', 'canvas-alt', 'surface-1'];
 
-type Sheet = { view: 'order' } | { view: 'new'; start: HabitIdea } | { view: 'page' | 'change'; id: string };
+type Sheet = { view: 'order' } | { view: 'new'; start: HabitIdea } 
+  | { view: 'page' | 'change'; id: string }
+  | { view: 'amount'; id: string; day: string; from: 'list' | 'page' };
 
-const HabitRow: React.FC<{ habit: Habit; todayKey: string; onOpen: () => void }> = ({ habit, todayKey, onOpen }) => {
+const HabitRow: React.FC<{ habit: Habit; todayKey: string; onOpen: () => void; onAmount: () => void }> = ({
+  habit,
+  todayKey,
+  onOpen,
+  onAmount,
+}) => {
   const streak = useMemo(() => computeStreak(habit, todayKey), [habit, todayKey]);
   const Icon = habitIcon(habit.icon);
   return (
@@ -40,11 +48,15 @@ const HabitRow: React.FC<{ habit: Habit; todayKey: string; onOpen: () => void }>
               <span className="block text-[1.0625rem] font-semibold text-ink leading-snug [overflow-wrap:anywhere]">
                 {habit.name}
               </span>
-              <span className="block mt-0.5 text-[0.875rem] text-ink-dim leading-snug">{repeatLabel(habit.repeat)}</span>
+              <span className="block mt-0.5 text-[0.875rem] text-ink-dim leading-snug">
+                {repeatLabel(habit.repeat)}
+                {habit.goal && `, ${habit.goal.target} ${habit.goal.unit}`}
+              </span>
             </span>
           </button>
         </h2>
-        <HabitDot habit={habit} todayKey={todayKey} />
+        <HabitCount habit={habit} todayKey={todayKey} onAmount={onAmount} />
+        <HabitDot habit={habit} todayKey={todayKey} onAmount={onAmount} />
       </div>
       {/* A bigger place to tap. The name above is the button for keyboards and screen readers. */}
       <div className="mt-3 cursor-pointer" onClick={onOpen}>
@@ -66,6 +78,11 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const list = useMemo(() => inOrder(habits), [habits]);
 
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [month, setMonth] = useState('');
+  const openPage = (id: string) => {
+    setMonth(todayKey.slice(0, 7));
+    setSheet({ view: 'page', id });
+  };
   const viewRef = useRef<HTMLDivElement>(null);
   const shown = sheet && 'id' in sheet ? habits[sheet.id] : undefined;
   const open = sheet !== null && (!('id' in sheet) || shown !== undefined);
@@ -94,7 +111,7 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   };
 
   const unused = HABIT_IDEAS.filter((idea) => !list.some((h) => h.name.toLowerCase() === idea.name.toLowerCase()));
-  const doneToday = list.filter((h) => (h.done[todayKey] ?? 0) > 0).length;
+  const doneToday = list.filter((h) => isDone(h, todayKey)).length;
   const title = sheet?.view === 'new' ? 'New habit' : sheet?.view === 'order' ? 'Your order' : sheet?.view === 'change' ? 'Change habit' : shown?.name;
 
   return (
@@ -142,7 +159,12 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
       {list.map((habit, i) => (
         <Ground key={habit.id} tone={TONES[i % TONES.length]} seed={1.3 + i * 1.7} label={habit.name}>
-          <HabitRow habit={habit} todayKey={todayKey} onOpen={() => setSheet({ view: 'page', id: habit.id })} />
+          <HabitRow
+            habit={habit}
+            todayKey={todayKey}
+            onOpen={() => openPage(habit.id)}
+            onAmount={() => setSheet({ view: 'amount', id: habit.id, day: todayKey, from: 'list' })}
+          />
         </Ground>
       ))}
 
@@ -173,7 +195,7 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             <HabitForm
               start={shown}
               saveLabel="Save"
-              recounts
+              keepsPast
               onSave={(next) => {
                 // Read again: it may have changed on another device while the form was open
                 const now = useAppStore.getState().habits[shown.id];
@@ -182,10 +204,21 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               }}
             />
           )}
+          {sheet?.view === 'amount' && shown && (
+            <HabitAmount
+              habit={shown}
+              day={sheet.day}
+              todayKey={todayKey}
+              onDone={() => setSheet(sheet.from === 'page' ? { view: 'page', id: shown.id } : null)}
+            />
+          )}
           {sheet?.view === 'page' && shown && (
             <HabitPage
               habit={shown}
               todayKey={todayKey}
+              month={month}
+              onMonth={setMonth}
+              onAmount={(day) => setSheet({ view: 'amount', id: shown.id, day, from: 'page' })}
               onEdit={() => setSheet({ view: 'change', id: shown.id })}
               onDelete={() => {
                 setSheet(null);

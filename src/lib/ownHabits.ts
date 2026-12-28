@@ -1,5 +1,5 @@
-import type { Habit, HabitRepeat } from '@/types';
-import { addDaysToLocalKey, getDayOfWeekIndex, getMondayWeekKeys } from '@/utils/date';
+import type { Habit, HabitGoal, HabitPast, HabitRepeat } from '@/types';
+import { addDaysToLocalKey, getDayOfWeekIndex, getMondayWeekKeys, toLocalDateKey } from '@/utils/date';
 
 /** Everything about habits people make themselves: what is planned, what is done, and streaks. */
 
@@ -7,7 +7,60 @@ import { addDaysToLocalKey, getDayOfWeekIndex, getMondayWeekKeys } from '@/utils
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export const isDone = (habit: Habit, dateKey: string): boolean => (habit.done[dateKey] ?? 0) > 0;
+type Aim = Pick<HabitPast, 'repeat' | 'goal'>;
+
+/** What the habit aimed for on a day. Changing a habit leaves the days before the change alone. */
+export const aimOn = (habit: Habit, dateKey: string): Aim => habit.past?.find((p) => dateKey < p.until) ?? habit;
+
+/** Adding 0.1 again and again must still reach 1 */
+export const tidyAmount = (n: number): number => Math.round(n * 100) / 100;
+
+export const amountOn = (habit: Habit, dateKey: string): number => tidyAmount(habit.done[dateKey] ?? 0);
+
+/** How much of the day's goal is reached, from 0 to 1. Without a goal it is done or not. */
+export function shareOn(habit: Habit, dateKey: string): number {
+  const amount = amountOn(habit, dateKey);
+  const { goal } = aimOn(habit, dateKey);
+  return goal ? Math.min(1, amount / goal.target) : amount > 0 ? 1 : 0;
+}
+
+/** Part of a goal is not done */
+export const isDone = (habit: Habit, dateKey: string): boolean => shareOn(habit, dateKey) >= 1;
+
+/** "3 of 8 glasses" */
+export const amountText = (amount: number, goal: HabitGoal): string => `${amount} of ${goal.target} ${goal.unit}`;
+
+/** "1" for times, else "5 minutes" */
+export const addStep = (goal: HabitGoal): string =>
+  goal.step === 1 ? '1' : `${goal.step} ${goal.unit}`;
+
+const sameGoal = (a?: HabitGoal, b?: HabitGoal) => a?.target === b?.target && a?.unit === b?.unit;
+const sameAim = (a: Aim, b: Aim) =>
+  sameGoal(a.goal, b.goal) && repeatLabel(a.repeat) === repeatLabel(b.repeat);
+
+/** A changed habit, with what it aimed for until today kept for the days before. */
+export function keepPast(before: Habit, after: Habit, todayKey: string): Habit {
+  if (sameAim(before, after)) return after;
+  const past = before.past ?? [];
+  const last = past.at(-1);
+  // Changed again on the same day: what it was in between never counted for a day
+  // (or further west, where it is still the day before)
+  if (last && last.until >= todayKey) return { ...after, past: sameAim(last, after) ? past.slice(0, -1) : past };
+  const isNew =
+    toLocalDateKey(new Date(before.createdAt)) >= todayKey && !Object.keys(before.done).some((d) => d < todayKey);
+  if (isNew) return after;
+  const { repeat, goal } = before;
+  return { ...after, past: [...past, { until: todayKey, repeat, ...(goal && { goal }) }] };
+}
+
+/**
+ * Today's amount after a change. Minutes can't become pages, and part of a goal is not done, so
+ * when what is counted changes, a day that was done stays done and any other starts again.
+ */
+export function amountAfterChange(before: Habit, after: Habit, todayKey: string): number {
+  if (before.goal?.unit === after.goal?.unit) return amountOn(before, todayKey);
+  return isDone(before, todayKey) ? (after.goal?.target ?? 1) : 0;
+}
 
 export const inOrder = (habits: Record<string, Habit>): Habit[] =>
   Object.values(habits).sort((a, b) => a.order - b.order || a.createdAt - b.createdAt);
@@ -47,10 +100,23 @@ export function doneInPeriod(habit: Habit, per: 'week' | 'month', todayKey: stri
   return Object.keys(habit.done).filter((d) => d >= start && d <= todayKey && isDone(habit, d)).length;
 }
 
+/** How many days are done in each week or month, by its first day */
+function countBy(per: 'week' | 'month', days: string[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const day of days) {
+    const start = startOf(per, day);
+    counts.set(start, (counts.get(start) ?? 0) + 1);
+  }
+  return counts;
+}
+
 /**
  * Streaks follow the goal. With planned days they count days done with no planned day missed, so a
  * rest day never breaks one. With "times a week" they count weeks in a row that reached the goal.
  * Today, this week and this month only count against someone once they are over.
+ *
+ * Every day is held to what the habit aimed for then. After a change from days to weeks, a week
+ * from before counts if something was done and nothing planned was missed, and the other way round.
  */
 export function computeStreak(habit: Habit, todayKey: string): HabitStreak {
   const { repeat } = habit;
@@ -60,24 +126,41 @@ export function computeStreak(habit: Habit, todayKey: string): HabitStreak {
   let best = 0;
   const step = (kept: boolean, breaks: boolean) => {
     if (kept) best = Math.max(best, ++current);
-    else if (breaks) current = 0;
+    if (breaks) current = 0;
   };
   if (days.length === 0) return { current, best, unit };
 
+  const done = new Set(days);
+  const counts = { week: countBy('week', days), month: countBy('month', days) };
+  /** A planned day that wasn't done, or the last day of a week or month that fell short */
+  const missed = (day: string): boolean => {
+    const aim = aimOn(habit, day).repeat;
+    if (aim.kind !== 'times') return isPlanned(aim, day) && !done.has(day);
+    const start = startOf(aim.per, day);
+    return addDaysToLocalKey(day, 1) === nextStart(aim.per, start) && (counts[aim.per].get(start) ?? 0) < aim.times;
+  };
+
   if (repeat.kind === 'times') {
-    const counts = new Map<string, number>();
-    for (const day of days) {
-      const start = startOf(repeat.per, day);
-      counts.set(start, (counts.get(start) ?? 0) + 1);
-    }
-    const now = startOf(repeat.per, todayKey);
-    for (let at = startOf(repeat.per, days[0]); at <= now; at = nextStart(repeat.per, at)) {
-      step((counts.get(at) ?? 0) >= repeat.times, at < now);
+    const { per } = repeat;
+    const now = startOf(per, todayKey);
+    for (let at = startOf(per, days[0]); at <= now; at = nextStart(per, at)) {
+      const next = nextStart(per, at);
+      const aim = aimOn(habit, at === now ? todayKey : addDaysToLocalKey(next, -1)).repeat;
+      const count = counts[per].get(at) ?? 0;
+      let kept: boolean;
+      if (aim.kind === 'times' && aim.per === per) kept = count >= aim.times;
+      else {
+        kept = count > 0;
+        // Nothing was asked before the first day done
+        for (let day = at < days[0] ? days[0] : at; kept && day < next; day = addDaysToLocalKey(day, 1)) {
+          if (missed(day)) kept = false;
+        }
+      }
+      step(kept, !kept && at < now);
     }
   } else {
-    const done = new Set(days);
     for (let at = days[0]; at <= todayKey; at = addDaysToLocalKey(at, 1)) {
-      step(done.has(at), at < todayKey && isPlanned(repeat, at));
+      step(done.has(at), at < todayKey && missed(at));
     }
   }
   return { current, best, unit };

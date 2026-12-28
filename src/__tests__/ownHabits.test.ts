@@ -10,12 +10,12 @@ import {
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HABIT_ICONS, HABIT_IDEAS } from '@/components/habits/habitLook';
 import { HABIT_COLORS } from '@/lib/habitColors';
-import { computeStreak, doneInPeriod, gridWeeks, inOrder, monthDays, repeatLabel, shiftMonth, streakText } from '@/lib/ownHabits';
+import { amountOn, computeStreak, doneInPeriod, gridWeeks, inOrder, isDone, keepPast, monthDays, repeatLabel, shareOn, shiftMonth, streakText } from '@/lib/ownHabits';
 import { deleteOwnHabit } from '@/lib/undo';
 import { loadFirestore, subscribeToUserWorkspace, type SnapshotHydrationHandlers } from '@/services/firestoreSync';
 import { useAppStore } from '@/store/useAppStore';
 import { useToastStore } from '@/store/useToastStore';
-import type { Habit, HabitRepeat } from '@/types';
+import type { Habit, HabitGoal, HabitRepeat } from '@/types';
 import { addDaysToLocalKey, getDayOfWeekIndex } from '@/utils/date';
 
 const firebase = vi.hoisted(() => ({ db: null as unknown }));
@@ -99,6 +99,77 @@ describe('streaks follow the goal (#111)', () => {
   });
 });
 
+describe('counting toward a goal (#112)', () => {
+  const MON = '2026-12-28';
+  const glasses: HabitGoal = { target: 8, unit: 'glasses', step: 1 };
+  const counted = (done: Record<string, number>, extra: Partial<Habit> = {}) =>
+    habit(daily, [], { goal: glasses, done, ...extra });
+  const now = (h: Habit, today: string) => computeStreak(h, today).current;
+
+  it('fills bit by bit, and only a reached goal counts', () => {
+    const h = counted({ '2026-12-25': 8, '2026-12-26': 12, '2026-12-27': 8, [MON]: 4 });
+    expect([shareOn(h, MON), shareOn(h, '2026-12-26'), shareOn(h, '2026-12-24')]).toEqual([0.5, 1, 0]);
+    expect(isDone(h, MON)).toBe(false);
+    expect(now(h, MON)).toBe(3);
+    expect(now(h, '2026-12-29')).toBe(0);
+    expect(doneInPeriod(h, 'month', MON)).toBe(3);
+  });
+
+  it('reaches a goal made of small decimals', () => {
+    let total = 0;
+    for (let i = 0; i < 10; i++) total += 0.1;
+    expect(total).toBeLessThan(1);
+    expect(isDone(counted({ [MON]: total }, { goal: { target: 1, unit: 'liters', step: 0.1 } }), MON)).toBe(true);
+  });
+
+  it('keeps past days on the goal they had', () => {
+    const before = counted({ '2026-12-26': 8, '2026-12-27': 8, [MON]: 8 });
+    const after = keepPast(before, { ...before, goal: { ...glasses, target: 10 } }, MON);
+    expect(after.past).toEqual([{ until: MON, repeat: daily, goal: glasses }]);
+    expect([isDone(after, '2026-12-27'), isDone(after, MON)]).toEqual([true, false]);
+    expect(now(after, MON)).toBe(2);
+
+    // Changed again the same day, then back: no trace is left
+    const twice = keepPast(after, { ...after, goal: { ...glasses, target: 12 } }, MON);
+    expect(twice.past).toEqual(after.past);
+    expect(keepPast(twice, { ...twice, goal: glasses }, MON).past).toEqual([]);
+
+    // A later change adds to the list, and each day finds its own goal
+    const later = keepPast(after, { ...after, goal: undefined }, '2026-12-30');
+    expect(later.past?.map((p) => p.until)).toEqual([MON, '2026-12-30']);
+    expect(isDone({ ...later, done: { '2026-12-29': 9, '2026-12-30': 1 } }, '2026-12-29')).toBe(false);
+    expect(isDone({ ...later, done: { '2026-12-29': 9, '2026-12-30': 1 } }, '2026-12-30')).toBe(true);
+  });
+
+  it('keeps nothing when only the look or the step changes, or on the day it was made', () => {
+    const before = counted({ '2026-12-27': 8 });
+    expect(keepPast(before, { ...before, name: 'Water', goal: { ...glasses, step: 2 } }, MON).past).toBeUndefined();
+    const made = counted({ [MON]: 1 }, { createdAt: new Date(2026, 11, 28, 9).getTime() });
+    expect(keepPast(made, { ...made, repeat: { kind: 'weekdays', days: [1] } }, MON).past).toBeUndefined();
+  });
+
+  it('does not end a streak when how often changes', () => {
+    const weekly: HabitRepeat = { kind: 'times', times: 3, per: 'week' };
+    // Every day for three weeks, then three times a week
+    const everyDay = habit(daily, run('2026-12-07', 21));
+    const eased = keepPast(everyDay, { ...everyDay, repeat: weekly }, MON);
+    expect(computeStreak(eased, MON)).toEqual({ current: 3, best: 3, unit: 'week' });
+    const { '2026-12-16': _missed, ...rest } = everyDay.done;
+    expect(now({ ...eased, done: rest }, MON)).toBe(1);
+
+    // Three times a week for two weeks, then every day. The free days in between break nothing.
+    const some = habit(weekly, ['2026-12-14', '2026-12-16', '2026-12-18', '2026-12-21', '2026-12-23', '2026-12-26']);
+    const harder = keepPast(some, { ...some, repeat: daily }, MON);
+    expect(computeStreak(harder, MON)).toEqual({ current: 6, best: 6, unit: 'day' });
+    const { '2026-12-18': _short, ...less } = some.done;
+    expect(now({ ...harder, done: less }, MON)).toBe(3);
+
+    // Certain days, then every day: the old days off stay days off
+    const workdays = habit({ kind: 'weekdays', days: [1, 2, 3, 4, 5] }, run('2026-12-21', 5));
+    expect(now(keepPast(workdays, { ...workdays, repeat: daily }, MON), MON)).toBe(5);
+  });
+});
+
 describe('streaks and grids when the clocks change (#111)', () => {
   const zone = process.env.TZ;
   afterEach(() => {
@@ -165,11 +236,11 @@ describe('saving habits (#111)', () => {
 
   it('fills and clears single days, but never a day in the future', async () => {
     store().saveHabit(habit(daily, ['2026-12-27']));
-    store().setHabitDay('h1', TODAY, true);
-    store().setHabitDay('h1', '2026-12-29', true);
+    store().setHabitAmount('h1', TODAY, 1);
+    store().setHabitAmount('h1', '2026-12-29', 1);
     expect(store().habits.h1.done).toEqual({ '2026-12-27': 1, [TODAY]: 1 });
     expect((await saved())?.done).toEqual({ '2026-12-27': 1, [TODAY]: 1 });
-    store().setHabitDay('h1', '2026-12-27', false);
+    store().setHabitAmount('h1', '2026-12-27', 0);
     expect((await saved())?.done).toEqual({ [TODAY]: 1 });
   });
 
@@ -177,7 +248,7 @@ describe('saving habits (#111)', () => {
     store().saveHabit(habit(daily, ['2026-12-20', '2026-12-21']));
     // This device hasn't heard of those two days yet
     useAppStore.setState({ habits: { h1: habit(daily, []) } });
-    store().setHabitDay('h1', TODAY, true);
+    store().setHabitAmount('h1', TODAY, 1);
     store().saveHabit(habit({ kind: 'weekdays', days: [1] }, [], { name: 'Read more' }));
     expect(await saved()).toMatchObject({
       name: 'Read more',
@@ -185,6 +256,33 @@ describe('saving habits (#111)', () => {
       done: { '2026-12-20': 1, '2026-12-21': 1, [TODAY]: 1 },
     });
     expect((await saved())?.repeat).not.toHaveProperty('times');
+  });
+
+  it('adds up taps from two devices, and goes back to a plain habit (#112)', async () => {
+    const goal: HabitGoal = { target: 8, unit: 'glasses', step: 2 };
+    store().saveHabit(habit(daily, [], { id: 'h4', goal, done: { '2026-12-27': 8 } }));
+    store().addToHabitDay('h4', TODAY, 2);
+    // Another device added 3 that this one hasn't heard of
+    const alone = store().habits.h4;
+    store().addToHabitDay('h4', TODAY, 3);
+    useAppStore.setState({ habits: { h4: alone } });
+    store().addToHabitDay('h4', TODAY, 2);
+    expect((await saved('h4'))?.done[TODAY]).toBe(7);
+    store().addToHabitDay('h4', '2026-12-29', 2);
+    expect((await saved('h4'))?.done).not.toHaveProperty('2026-12-29');
+
+    // Four of eight is not done, so it doesn't become done once nothing is counted
+    expect(amountOn(store().habits.h4, TODAY)).toBe(4);
+    store().saveHabit({ ...store().habits.h4, goal: undefined });
+    const plain = await saved('h4');
+    expect(plain).not.toHaveProperty('goal');
+    expect(plain?.done).toEqual({ '2026-12-27': 8 });
+    expect(plain?.past).toEqual([{ until: TODAY, repeat: daily, goal }]);
+
+    // Done stays done the other way round
+    store().setHabitAmount('h4', TODAY, 1);
+    store().saveHabit({ ...store().habits.h4, goal: { target: 20, unit: 'minutes', step: 5 } });
+    expect((await saved('h4'))?.done[TODAY]).toBe(20);
   });
 
   it('brings a deleted habit back with every day', async () => {

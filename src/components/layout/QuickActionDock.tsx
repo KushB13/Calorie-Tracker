@@ -16,8 +16,8 @@ import {
 } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { habitColor } from '@/lib/habitColors';
-import { inOrder, isDone } from '@/lib/ownHabits';
-import { buzz } from '@/lib/feel';
+import { addStep, amountOn, amountText, inOrder, isDone } from '@/lib/ownHabits';
+import { tapHabit } from '@/components/habits/HabitDot';
 import { useAppStore } from '@/store/useAppStore';
 import type { ShortcutsConfig } from '@/types';
 import { useTodayKey } from '@/utils/useTodayKey';
@@ -76,7 +76,6 @@ const ActionGroup: React.FC<{
 /** Their habits, ticked off right here. The menu stays open, so several can be done in a row. */
 const HabitGroup: React.FC = () => {
   const habits = useAppStore((s) => s.habits);
-  const setHabitDay = useAppStore((s) => s.setHabitDay);
   const todayKey = useTodayKey();
   const list = useMemo(() => inOrder(habits), [habits]);
   if (list.length === 0) return null;
@@ -86,15 +85,13 @@ const HabitGroup: React.FC = () => {
       <div className="grid grid-cols-2 big:grid-cols-1 gap-2">
         {list.map((habit) => {
           const done = isDone(habit, todayKey);
+          const { goal } = habit;
           return (
             <button
               key={habit.id}
               type="button"
-              aria-pressed={done}
-              onClick={() => {
-                if (!done) buzz('light');
-                setHabitDay(habit.id, todayKey, !done);
-              }}
+              aria-pressed={goal ? undefined : done}
+              onClick={() => tapHabit(habit, todayKey)}
               className="mf-press min-h-[56px] py-2 px-3.5 max-[359px]:px-2.5 rounded-[16px] bg-ink/8 hover:bg-ink/13 text-left flex items-center gap-3 max-[359px]:gap-2 cursor-pointer"
             >
               <span
@@ -106,6 +103,12 @@ const HabitGroup: React.FC = () => {
               </span>
               <span className="min-w-0 text-[0.9375rem] font-semibold text-ink leading-tight [overflow-wrap:anywhere]">
                 {habit.name}
+                {goal && (
+                  <span className="block mt-0.5 text-[0.8125rem] font-medium text-ink-dim nums">
+                    {amountText(amountOn(habit, todayKey), goal)}
+                    <span className="sr-only">. Add {addStep(goal)}</span>
+                  </span>
+                )}
               </span>
             </button>
           );

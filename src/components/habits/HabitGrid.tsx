@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
-import { habitColor } from '@/lib/habitColors';
-import { gridWeeks, isDone, isPlanned } from '@/lib/ownHabits';
+import { dotColor, habitToken } from '@/lib/habitColors';
+import { aimOn, gridWeeks, isDone, isPlanned, shareOn } from '@/lib/ownHabits';
 import type { Habit } from '@/types';
 
 const WEEKS = 18;
@@ -10,7 +10,6 @@ export const HabitGrid: React.FC<{ habit: Habit; todayKey: string }> = ({ habit,
   const weeks = useMemo(() => gridWeeks(todayKey, WEEKS), [todayKey]);
   const past = weeks.flat().filter((day) => day <= todayKey);
   const doneCount = past.filter((day) => isDone(habit, day)).length;
-  const restDays = habit.repeat.kind === 'weekdays';
   return (
     <div
       role="img"
@@ -20,15 +19,15 @@ export const HabitGrid: React.FC<{ habit: Habit; todayKey: string }> = ({ habit,
       {weeks.map((week) => (
         <span key={week[0]} className="flex-1 min-w-0 grid gap-[4px]">
           {week.map((day) => {
-            const done = isDone(habit, day);
-            const quiet = restDays && !isPlanned(habit.repeat, day);
+            const { repeat } = aimOn(habit, day);
+            const quiet = repeat.kind === 'weekdays' && !isPlanned(repeat, day);
             return (
               <span
                 key={day}
                 className={`block aspect-square rounded-full ${
-                  day > todayKey ? '' : done ? '' : quiet ? 'bg-ink/5' : 'bg-ink/12'
+                  day > todayKey ? '' : quiet ? 'bg-ink/5' : 'bg-ink/12'
                 }`}
-                style={done && day <= todayKey ? { backgroundColor: habitColor(habit.color) } : undefined}
+                style={day <= todayKey ? { backgroundColor: dotColor(habitToken(habit.color), shareOn(habit, day)) } : undefined}
               />
             );
           })}

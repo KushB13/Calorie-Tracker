@@ -1,4 +1,5 @@
 import React from 'react';
+import { dotColor } from '@/lib/habitColors';
 import { HABIT_WEEK_DAYS, type HabitDay } from '@/lib/habitEngine';
 import { formatShortDate } from '@/utils/date';
 
@@ -23,8 +24,8 @@ export const HabitGrains: React.FC<{
           <span
             key={day.date}
             title={formatShortDate(day.date)}
-            className={`block aspect-square rounded-full ${day.done ? '' : 'bg-ink/12'}`}
-            style={day.done ? { backgroundColor: `var(--color-${color})` } : undefined}
+            className="block aspect-square rounded-full bg-ink/12"
+            style={{ backgroundColor: dotColor(color, day.done ? 1 : (day.share ?? 0)) }}
           />
         ))}
       </div>

@@ -3,7 +3,7 @@ import {
   GraduationCap, Hammer, Heart, House, Languages, Leaf, Moon, Music, NotebookPen, PawPrint, Phone, PiggyBank,
   Pill, ShowerHead, Smartphone, Sparkles, Star, PersonStanding, Sun, Users, Utensils, type LucideIcon,
 } from 'lucide-react';
-import type { HabitRepeat } from '@/types';
+import type { HabitGoal, HabitRepeat } from '@/types';
 
 /** Saved by name, so an icon can be redrawn but never renamed. */
 export const HABIT_ICONS: Record<string, { label: string; icon: LucideIcon }> = {
@@ -50,6 +50,7 @@ export interface HabitIdea {
   icon: string;
   color: string;
   repeat: HabitRepeat;
+  goal?: HabitGoal;
 }
 
 const daily: HabitRepeat = { kind: 'daily' };
@@ -59,6 +60,7 @@ export const HABIT_IDEAS: HabitIdea[] = [
   { name: 'Read', icon: 'book', color: 'sky', repeat: daily },
   { name: 'Stretch', icon: 'stretch', color: 'coral', repeat: daily },
   { name: 'Meditate', icon: 'brain', color: 'purple', repeat: daily },
+  { name: 'Practice music', icon: 'music', color: 'sand', repeat: daily, goal: { target: 20, unit: 'minutes', step: 5 } },
   { name: 'Go for a walk', icon: 'walk', color: 'green', repeat: { kind: 'times', times: 4, per: 'week' } },
   { name: 'Journal', icon: 'journal', color: 'yellow', repeat: daily },
   { name: 'No phone in bed', icon: 'screen', color: 'pink', repeat: daily },
