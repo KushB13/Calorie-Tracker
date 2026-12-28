@@ -364,6 +364,8 @@ export interface Habit {
   color: string;
   repeat: HabitRepeat;
   goal?: HabitGoal;
+  /** Times of day as local HH:MM, earliest first. Shown in the app, never sent to the phone. */
+  reminders?: string[];
   /** Earlier aims, oldest first */
   past?: HabitPast[];
   /** Place in the list, smallest first */
@@ -371,6 +373,8 @@ export interface Habit {
   createdAt: number;
   /** Local YYYY-MM-DD of each day with something done: 1, or how much toward the goal */
   done: Record<string, number>;
+  /** Short notes, by local YYYY-MM-DD */
+  notes?: Record<string, string>;
 }
 
 export interface CustomRecipe {

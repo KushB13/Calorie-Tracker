@@ -1,11 +1,13 @@
 import React, { useId, useState } from 'react';
 import { MOST_AMOUNT } from '@/components/habits/HabitAmount';
+import { Plus, X } from 'lucide-react';
 import { HABIT_ICONS, type HabitIdea } from '@/components/habits/habitLook';
 import { MultiChips, SingleChips } from '@/components/onboarding/AnswerChips';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import { HABIT_COLORS, habitColor } from '@/lib/habitColors';
 import { WEEKDAYS } from '@/lib/ownHabits';
 import type { HabitRepeat } from '@/types';
+import { clockKey } from '@/utils/date';
 
 export const NAME_LIMIT = 40;
 
@@ -22,6 +24,15 @@ const OFTEN: { value: Often; label: string }[] = [
 const UNITS = ['minutes', 'times', 'pages', 'glasses'];
 const OTHER = 'other';
 const UNIT_LIMIT = 16;
+
+const MOST_REMINDERS = 6;
+/** 9 in the morning first, then three hours after the last one, but never past the end of the day */
+const nextTime = (times: string[]): string => {
+  const last = times.at(-1);
+  if (!last) return '09:00';
+  const [hours, minutes] = last.split(':').map(Number);
+  return hours + 3 > 23 ? '23:00' : clockKey(new Date(2000, 0, 1, hours + 3, minutes));
+};
 
 const MOST = { week: 7, month: 28 };
 
@@ -60,6 +71,8 @@ export const HabitForm: React.FC<{
   const [ownUnit, setOwnUnit] = useState(
     start.goal && !UNITS.includes(start.goal.unit) ? start.goal.unit : null
   );
+  const [reminders, setReminders] = useState(start.reminders ?? []);
+  const reminderTimes = [...new Set(reminders.filter(Boolean))].sort();
   const countedIn = (ownUnit ?? unit).trim();
 
   const ready = name.trim() !== '' && (!counts || countedIn !== '') && (often !== 'weekdays' || days.length > 0);
@@ -79,7 +92,9 @@ export const HabitForm: React.FC<{
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (ready) onSave({ name: name.trim(), icon, color, repeat: repeat(), goal: counts ? { target, unit: countedIn, step } : undefined });
+        if (ready) onSave({ name: name.trim(), icon, color, repeat: repeat(), goal: counts ? { target, unit: countedIn, step } : undefined,
+            reminders: reminderTimes.length ? reminderTimes : undefined,
+          });
       }}
     >
       <div>
@@ -167,6 +182,46 @@ export const HabitForm: React.FC<{
             A new goal counts from today. The days before keep the one they had.
           </p>
         )}
+      </Part>
+
+      <Part title="Remind me">
+        {reminders.length > 0 && (
+          <ul className="mb-3 space-y-2.5">
+            {reminders.map((time, i) => (
+              <li key={i} className="flex items-center gap-2.5">
+                <input
+                  type="time"
+                  aria-label={`Reminder ${i + 1}`}
+                  value={time}
+                  onChange={(e) => setReminders(reminders.map((t, at) => (at === i ? e.target.value : t)))}
+                  className="mf-field flex-1 min-w-0"
+                />
+                <button
+                  type="button"
+                  aria-label={`Remove reminder ${i + 1}`}
+                  onClick={() => setReminders(reminders.filter((_, at) => at !== i))}
+                  className="mf-press mf-chip mf-chip-icon"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {reminders.length < MOST_REMINDERS && (
+          <button
+            type="button"
+            onClick={() => setReminders([...reminders, nextTime(reminderTimes)])}
+            className="mf-press mf-chip min-h-12"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            Add a time
+          </button>
+        )}
+        <p className="mt-3 text-[0.875rem] text-ink-dim">
+          From then on it waits at the top of Today until it’s done. You see it when you open the app. Your phone
+          won’t ring or show a notification.
+        </p>
       </Part>
 
       <Part title="Color">

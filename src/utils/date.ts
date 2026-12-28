@@ -160,3 +160,13 @@ export function clampDobDate(
     age: boundedAge,
   };
 }
+
+/** Local time of day as `HH:MM`, which sorts and compares as text */
+export const clockKey = (at: Date = new Date()): string =>
+  `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+
+/** "09:30" as "9:30 AM" */
+export function formatClock(clock: string): string {
+  const [hours, minutes] = clock.split(':').map(Number);
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`;
+}

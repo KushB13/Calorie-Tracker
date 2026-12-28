@@ -80,6 +80,21 @@ export function repeatLabel(repeat: HabitRepeat): string {
   return `${times} a ${repeat.per}`;
 }
 
+/**
+ * The reminder that is still waiting, or null. With a goal and several times, each asks for its
+ * share: of 8 glasses and four times, the first is settled by 2.
+ */
+export function dueSince(habit: Habit, todayKey: string, now: string): string | null {
+  const { repeat, reminders = [] } = habit;
+  const asked =
+    repeat.kind === 'times' ? doneInPeriod(habit, repeat.per, todayKey) < repeat.times : isPlanned(repeat, todayKey);
+  if (!asked) return null;
+  const share = shareOn(habit, todayKey);
+  if (share >= 1) return null;
+  const waiting = reminders[Math.floor(share * reminders.length + 1e-9)];
+  return waiting !== undefined && waiting <= now ? waiting : null;
+}
+
 export interface HabitStreak {
   current: number;
   best: number;
@@ -148,6 +163,8 @@ export function computeStreak(habit: Habit, todayKey: string): HabitStreak {
       const aim = aimOn(habit, at === now ? todayKey : addDaysToLocalKey(next, -1)).repeat;
       const count = counts[per].get(at) ?? 0;
       let kept: boolean;
+      // After a change midweek the whole week counts: those days were done in it, and a goal set on
+      // Saturday could not be reached otherwise
       if (aim.kind === 'times' && aim.per === per) kept = count >= aim.times;
       else {
         kept = count > 0;

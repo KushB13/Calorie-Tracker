@@ -40,6 +40,7 @@ import {
   deleteRemoteHabit,
   syncCustomExercise,
   syncHabitAmount,
+  syncHabitNote,
   updateRemoteHabit,
   syncCustomFood,
   syncCustomRecipe,
@@ -220,12 +221,14 @@ export interface AppState {
   deleteCustomRecipe: (recipeId: string) => void;
   saveCustomExercise: (exercise: ExerciseDefinition) => void;
   deleteCustomExercise: (exerciseId: string) => void;
-  /** Makes a habit, or changes what one is. The days of one that exists are left alone. */
+  /** Makes a habit, or changes what one is. The days and notes of one that exists are left alone. */
   saveHabit: (habit: Habit) => void;
   /** Fills or clears one day. Days in the future can't be filled. */
   setHabitAmount: (habitId: string, dateKey: string, amount: number) => void;
   /** One tap on a habit with a goal. Taps on two devices add up. */
   addToHabitDay: (habitId: string, dateKey: string, step: number) => void;
+  /** Writes the note for one day. An empty one takes it away. */
+  setHabitNote: (habitId: string, dateKey: string, text: string) => void;
   /** Moves a habit one place up or down in their own order. */
   moveHabit: (habitId: string, by: -1 | 1) => void;
   deleteHabit: (habitId: string) => void;
@@ -858,7 +861,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const { habits, authMode, authUid } = get();
     const existing = habits[habit.id];
     const today = toLocalDateKey();
-    const next = existing ? keepPast(existing, { ...habit, done: existing.done }, today) : habit;
+    const next = existing ? keepPast(existing, { ...habit, done: existing.done, notes: existing.notes }, today) : habit;
     set({ habits: { ...habits, [habit.id]: next } });
     if (authMode === 'firebase' && authUid) {
       void (existing ? updateRemoteHabit : createRemoteHabit)(authUid, next);
@@ -884,6 +887,18 @@ export const useAppStore = create<AppState>((set, get) => ({
     const done = { ...habit.done, [dateKey]: tidyAmount(amountOn(habit, dateKey) + step) };
     set({ habits: { ...habits, [habitId]: { ...habit, done } } });
     if (authMode === 'firebase' && authUid) void addHabitAmount(authUid, habitId, dateKey, step);
+  },
+
+  setHabitNote: (habitId, dateKey, text) => {
+    const { habits, authMode, authUid } = get();
+    const habit = habits[habitId];
+    const note = text.trim();
+    if (!habit || dateKey > toLocalDateKey() || (habit.notes?.[dateKey] ?? '') === note) return;
+    const notes = { ...habit.notes };
+    if (note) notes[dateKey] = note;
+    else delete notes[dateKey];
+    set({ habits: { ...habits, [habitId]: { ...habit, notes } } });
+    if (authMode === 'firebase' && authUid) void syncHabitNote(authUid, habitId, dateKey, note);
   },
 
   moveHabit: (habitId, by) => {
