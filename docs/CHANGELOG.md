@@ -23,7 +23,7 @@ _Nothing yet._
 
 ### Added ([#121](https://github.com/KushB13/Calorie-Tracker/pull/121))
 - **Categories for habits** ([#112](https://github.com/KushB13/Calorie-Tracker/issues/112), last part): Health, Mind, Home, Work or your own, with a filter on the Habits screen.
-- **Archive a habit** and bring it back later. Its history stays, and the streak waits and carries on.
+- **Archive a habit** and bring it back later. Its history stays, and the streak waits and carries on. Days in between look like days off.
 - A test that habits are in the data download.
 
 ### Added ([#120](https://github.com/KushB13/Calorie-Tracker/pull/120))

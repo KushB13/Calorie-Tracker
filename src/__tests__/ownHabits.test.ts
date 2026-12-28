@@ -10,7 +10,7 @@ import {
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HABIT_ICONS, HABIT_IDEAS } from '@/components/habits/habitLook';
 import { HABIT_COLORS } from '@/lib/habitColors';
-import { activeHabits, amountOn, categoriesOf, computeStreak, doneInPeriod, dueSince, gridWeeks, inOrder, isArchived, isDone, keepPast, monthDays, repeatLabel, shareOn, shiftMonth, streakText, tidyCategory, withArchived } from '@/lib/ownHabits';
+import { activeHabits, amountOn, categoriesOf, computeStreak, doneInPeriod, dueSince, gridWeeks, inOrder, isArchived, isDone, isRestDay, keepPast, monthDays, repeatLabel, shareOn, shiftMonth, streakText, tidyCategory, withArchived } from '@/lib/ownHabits';
 import { archiveOwnHabit, deleteOwnHabit } from '@/lib/undo';
 import { loadFirestore, subscribeToUserWorkspace, type SnapshotHydrationHandlers } from '@/services/firestoreSync';
 import { useAppStore } from '@/store/useAppStore';
@@ -221,6 +221,8 @@ describe('archiving and categories (#112)', () => {
     expect(computeStreak({ ...back, done: { ...back.done, [MON]: 1 } }, MON).current).toBe(6);
     // Asked again from the day it came back
     expect(computeStreak(back, '2026-12-29').current).toBe(0);
+    // The days in between look like days off, not like empty ones
+    expect(['2026-12-05', '2026-12-06', '2026-12-27', MON].map((d) => isRestDay(back, d))).toEqual([false, true, true, false]);
     // Back on the same day leaves no trace, and doing it twice changes nothing
     expect(withArchived(withArchived(back, true, MON), false, MON).pauses).toEqual(back.pauses);
     expect(withArchived(away, true, MON)).toBe(away);

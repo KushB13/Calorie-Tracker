@@ -1,7 +1,7 @@
 import React from 'react';
 import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, NotebookPen, Pencil, Trash2 } from 'lucide-react';
 import { dotColor, habitToken } from '@/lib/habitColors';
-import { aimOn, computeStreak, countText, doneInPeriod, isArchived, isDone, isPlanned, monthDays, repeatLabel, shareOn, shiftMonth, amountOn, amountText } from '@/lib/ownHabits';
+import { aimOn, computeStreak, countText, doneInPeriod, isArchived, isDone, isRestDay, monthDays, repeatLabel, shareOn, shiftMonth, amountOn, amountText } from '@/lib/ownHabits';
 import { useAppStore } from '@/store/useAppStore';
 import type { Habit } from '@/types';
 import { formatClock, formatShortDate, parseLocalDateKey } from '@/utils/date';
@@ -95,7 +95,7 @@ export const HabitPage: React.FC<{
             const noted = habit.notes?.[day] !== undefined;
             const aim = aimOn(habit, day);
             const { goal } = aim;
-            const rest = aim.repeat.kind === 'weekdays' && !isPlanned(aim.repeat, day);
+            const rest = isRestDay(habit, day);
             const date = parseLocalDateKey(day);
             return (
               <button

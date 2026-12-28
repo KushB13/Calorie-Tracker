@@ -105,6 +105,19 @@ export function isPlanned(repeat: HabitRepeat, dateKey: string): boolean {
   return repeat.kind === 'weekdays' && repeat.days.includes(getDayOfWeekIndex(dateKey));
 }
 
+/** Whether it was archived on any day from `start` up to but not on `end` */
+const pausedBetween = (habit: Habit, start: string, end: string): boolean =>
+  habit.pauses?.some((p) => p.from < end && (p.to === undefined || p.to > start)) ?? false;
+
+/** A day nothing was asked: a day off, or one while it was archived. Shown quieter. */
+export function isRestDay(habit: Habit, dateKey: string): boolean {
+  const { repeat } = aimOn(habit, dateKey);
+  return (
+    (repeat.kind === 'weekdays' && !isPlanned(repeat, dateKey)) ||
+    pausedBetween(habit, dateKey, addDaysToLocalKey(dateKey, 1))
+  );
+}
+
 export function repeatLabel(repeat: HabitRepeat): string {
   if (repeat.kind === 'daily') return 'Every day';
   if (repeat.kind === 'weekdays') {
@@ -183,9 +196,7 @@ export function computeStreak(habit: Habit, todayKey: string): HabitStreak {
 
   const done = new Set(days);
   const counts = { week: countBy('week', days), month: countBy('month', days) };
-  /** Whether it was archived on any day from `start` up to but not on `end` */
-  const paused = (start: string, end: string): boolean =>
-    habit.pauses?.some((p) => p.from < end && (p.to === undefined || p.to > start)) ?? false;
+  const paused = (start: string, end: string) => pausedBetween(habit, start, end);
   /** A planned day that wasn't done, or the last day of a week or month that fell short */
   const missed = (day: string): boolean => {
     const aim = aimOn(habit, day).repeat;
