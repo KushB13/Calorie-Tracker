@@ -100,7 +100,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 ## LL-054: Opening offline hid saved food, and the next food wiped the day
 
-- **Seen:** 2026-12-28 · Issue [#117](https://github.com/KushB13/Calorie-Tracker/issues/117) · Fixed in PR [#NNN](https://github.com/KushB13/Calorie-Tracker/pull/NNN)
+- **Seen:** 2026-12-28 · Issue [#117](https://github.com/KushB13/Calorie-Tracker/issues/117) · Fixed in PR [#118](https://github.com/KushB13/Calorie-Tracker/pull/118)
 - **Area:** Data (`src/services/firestoreData.ts`)
 - **Symptoms:** save something offline, close the app and open it again still offline: the day looks empty. Log one more food and the earlier ones are gone, also on the server later.
 - **Root cause:** every collection's listener ignored answers with `hasPendingWrites`, meant for echoes of our own saves. After a restart with changes still to send, the first answer has them too, and offline no other one comes. The store stayed empty, and a day is saved whole, so the next food replaced it. The same line also dropped changes from another device that arrived during a save.
