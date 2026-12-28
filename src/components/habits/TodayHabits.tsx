@@ -5,7 +5,7 @@ import { HabitCount, HabitDot } from '@/components/habits/HabitDot';
 import { HabitGrains } from '@/components/hub/HabitGrains';
 import { habitToken } from '@/lib/habitColors';
 import { HABIT_HEATMAP_DAYS } from '@/lib/habitEngine';
-import { computeStreak, countText, inOrder, isDone, shareOn } from '@/lib/ownHabits';
+import { activeHabits, computeStreak, countText, isDone, shareOn } from '@/lib/ownHabits';
 import { useAppStore } from '@/store/useAppStore';
 import type { Habit } from '@/types';
 import { getLocalDateWindow } from '@/utils/date';
@@ -47,7 +47,7 @@ const OwnHabit: React.FC<{ habit: Habit; todayKey: string; onAmount: () => void 
 export const TodayHabits: React.FC<{ onOpenHabits?: () => void }> = ({ onOpenHabits }) => {
   const habits = useAppStore((s) => s.habits);
   const todayKey = useTodayKey();
-  const list = useMemo(() => inOrder(habits), [habits]);
+  const list = useMemo(() => activeHabits(habits), [habits]);
   const [amountOf, setAmountOf] = useState<string | null>(null);
   if (list.length === 0) {
     return (

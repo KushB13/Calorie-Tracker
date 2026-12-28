@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { habitColor } from '@/lib/habitColors';
-import { addStep, amountOn, amountText, inOrder, isDone } from '@/lib/ownHabits';
+import { activeHabits, addStep, amountOn, amountText, isDone } from '@/lib/ownHabits';
 import { tapHabit } from '@/components/habits/HabitDot';
 import { useAppStore } from '@/store/useAppStore';
 import type { ShortcutsConfig } from '@/types';
@@ -77,7 +77,7 @@ const ActionGroup: React.FC<{
 const HabitGroup: React.FC = () => {
   const habits = useAppStore((s) => s.habits);
   const todayKey = useTodayKey();
-  const list = useMemo(() => inOrder(habits), [habits]);
+  const list = useMemo(() => activeHabits(habits), [habits]);
   if (list.length === 0) return null;
   return (
     <section aria-label="Habits today">

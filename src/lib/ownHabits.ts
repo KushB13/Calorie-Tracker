@@ -62,6 +62,40 @@ export function amountAfterChange(before: Habit, after: Habit, todayKey: string)
   return isDone(before, todayKey) ? (after.goal?.target ?? 1) : 0;
 }
 
+export const isArchived = (habit: Habit): boolean => {
+  const last = habit.pauses?.at(-1);
+  return last !== undefined && last.to === undefined;
+};
+
+/** Puts a habit away, or brings it back. Everything it holds stays. */
+export function withArchived(habit: Habit, archived: boolean, todayKey: string): Habit {
+  if (archived === isArchived(habit)) return habit;
+  const pauses = habit.pauses ?? [];
+  if (archived) return { ...habit, pauses: [...pauses, { from: todayKey }] };
+  const { from } = pauses[pauses.length - 1];
+  const before = pauses.slice(0, -1);
+  return { ...habit, pauses: from < todayKey ? [...before, { from, to: todayKey }] : before };
+}
+
+/** The habits in use, in their own order */
+export const activeHabits = (habits: Record<string, Habit>): Habit[] => inOrder(habits).filter((h) => !isArchived(h));
+
+export const READY_CATEGORIES = ['Health', 'Mind', 'Home', 'Work'];
+
+/** The categories these habits have: the ready ones first, then their own by name */
+export function categoriesOf(list: Habit[]): string[] {
+  const used = new Set(list.flatMap((h) => h.category ?? []));
+  const own = [...used].filter((c) => !READY_CATEGORIES.includes(c)).sort((a, b) => a.localeCompare(b));
+  return [...READY_CATEGORIES.filter((c) => used.has(c)), ...own];
+}
+
+/** "work " is Work, so one word never makes two categories */
+export function tidyCategory(typed: string, known: string[]): string | undefined {
+  const name = typed.trim().replace(/\s+/g, ' ');
+  if (!name) return undefined;
+  return [...READY_CATEGORIES, ...known].find((c) => c.toLowerCase() === name.toLowerCase()) ?? name;
+}
+
 export const inOrder = (habits: Record<string, Habit>): Habit[] =>
   Object.values(habits).sort((a, b) => a.order - b.order || a.createdAt - b.createdAt);
 
@@ -69,6 +103,19 @@ export const inOrder = (habits: Record<string, Habit>): Habit[] =>
 export function isPlanned(repeat: HabitRepeat, dateKey: string): boolean {
   if (repeat.kind === 'daily') return true;
   return repeat.kind === 'weekdays' && repeat.days.includes(getDayOfWeekIndex(dateKey));
+}
+
+/** Whether it was archived on any day from `start` up to but not on `end` */
+const pausedBetween = (habit: Habit, start: string, end: string): boolean =>
+  habit.pauses?.some((p) => p.from < end && (p.to === undefined || p.to > start)) ?? false;
+
+/** A day nothing was asked: a day off, or one while it was archived. Shown quieter. */
+export function isRestDay(habit: Habit, dateKey: string): boolean {
+  const { repeat } = aimOn(habit, dateKey);
+  return (
+    (repeat.kind === 'weekdays' && !isPlanned(repeat, dateKey)) ||
+    pausedBetween(habit, dateKey, addDaysToLocalKey(dateKey, 1))
+  );
 }
 
 export function repeatLabel(repeat: HabitRepeat): string {
@@ -88,7 +135,7 @@ export function dueSince(habit: Habit, todayKey: string, now: string): string | 
   const { repeat, reminders = [] } = habit;
   const asked =
     repeat.kind === 'times' ? doneInPeriod(habit, repeat.per, todayKey) < repeat.times : isPlanned(repeat, todayKey);
-  if (!asked) return null;
+  if (!asked || isArchived(habit)) return null;
   const share = shareOn(habit, todayKey);
   if (share >= 1) return null;
   const waiting = reminders[Math.floor(share * reminders.length + 1e-9)];
@@ -132,6 +179,8 @@ function countBy(per: 'week' | 'month', days: string[]): Map<string, number> {
  *
  * Every day is held to what the habit aimed for then. After a change from days to weeks, a week
  * from before counts if something was done and nothing planned was missed, and the other way round.
+ *
+ * Nothing is asked of a habit while it is archived, so a streak carries on when it comes back.
  */
 export function computeStreak(habit: Habit, todayKey: string): HabitStreak {
   const { repeat } = habit;
@@ -147,12 +196,18 @@ export function computeStreak(habit: Habit, todayKey: string): HabitStreak {
 
   const done = new Set(days);
   const counts = { week: countBy('week', days), month: countBy('month', days) };
+  const paused = (start: string, end: string) => pausedBetween(habit, start, end);
   /** A planned day that wasn't done, or the last day of a week or month that fell short */
   const missed = (day: string): boolean => {
     const aim = aimOn(habit, day).repeat;
-    if (aim.kind !== 'times') return isPlanned(aim, day) && !done.has(day);
+    const tomorrow = addDaysToLocalKey(day, 1);
+    if (aim.kind !== 'times') return isPlanned(aim, day) && !done.has(day) && !paused(day, tomorrow);
     const start = startOf(aim.per, day);
-    return addDaysToLocalKey(day, 1) === nextStart(aim.per, start) && (counts[aim.per].get(start) ?? 0) < aim.times;
+    return (
+      tomorrow === nextStart(aim.per, start) &&
+      (counts[aim.per].get(start) ?? 0) < aim.times &&
+      !paused(start, tomorrow)
+    );
   };
 
   if (repeat.kind === 'times') {
@@ -173,7 +228,7 @@ export function computeStreak(habit: Habit, todayKey: string): HabitStreak {
           if (missed(day)) kept = false;
         }
       }
-      step(kept, !kept && at < now);
+      step(kept, !kept && at < now && !paused(at, next));
     }
   } else {
     for (let at = days[0]; at <= todayKey; at = addDaysToLocalKey(at, 1)) {

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { dotColor, habitToken } from '@/lib/habitColors';
-import { aimOn, gridWeeks, isDone, isPlanned, shareOn } from '@/lib/ownHabits';
+import { gridWeeks, isDone, isRestDay, shareOn } from '@/lib/ownHabits';
 import type { Habit } from '@/types';
 
 const WEEKS = 18;
@@ -19,8 +19,7 @@ export const HabitGrid: React.FC<{ habit: Habit; todayKey: string }> = ({ habit,
       {weeks.map((week) => (
         <span key={week[0]} className="flex-1 min-w-0 grid gap-[4px]">
           {week.map((day) => {
-            const { repeat } = aimOn(habit, day);
-            const quiet = repeat.kind === 'weekdays' && !isPlanned(repeat, day);
+            const quiet = isRestDay(habit, day);
             return (
               <span
                 key={day}

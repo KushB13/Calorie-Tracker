@@ -344,6 +344,7 @@ Use these before drawing anything new.
 | `habits/HabitGrid` | About four months as dots: a column for each week, Monday at the top. Days that weren't planned are paler, and part of a goal is a paler shade of the habit's color |
 | `habits/HabitDot` | The round button that fills today (Solidify), or takes it back. With a goal it shows a plus and fills from the bottom, paler until the goal is reached; holding it opens the exact number, and `HabitCount` ("10/20") does the same with a tap |
 | `habits/DueHabits` | Habits whose reminder time has come, above the calories on Today: dot, name, "Due since 9:00 AM". Three at most, then a chip to the rest. A row stays a moment after its tap, so a slip can be taken back |
+| `habits/HabitArchive` | Habits put away, each opening its page with **Bring back** |
 | `habits/HabitAmount` | One day's exact number: a stepper, **Save** and **Goal reached** |
 | `fitness/SessionStrata` | Exercises as layers; thickness is the number of sets |
 | `fitness/ExercisePage` | One exercise: its muscles drawn, the main one largest, then a tip, what you need and where to add it |
@@ -369,7 +370,7 @@ Today, Food, `+`, Train, Plan. Bedrock with a wavy top edge. The chosen tab is `
 Hero: calories left (tap to see eaten). Then the day's face with each meal named, Coach's dotted layer, macros, and one white button for the likely next step. Below: food this week, training this week, vitamins and minerals, what is still open today, habits, and **Your numbers**. **Change Today** decides what shows and in what order. The default is meant to fit in two phone screens; it is about 3.6 now ([#54](https://github.com/KushB13/Calorie-Tracker/issues/54)).
 
 ### Habits
-Opened from the Habits title on Today. How many are done today, then each habit as its own ground: name, how often, today's button, the grid and the streak in one plain sentence. Ideas are last. Tapping a habit opens a month where past days can be fixed, with that month's notes below. A short bar under the number marks a day with a note. **Change order** moves habits up and down, for Today and the `+` menu too.
+Opened from the Habits title on Today. How many are done today, then each habit as its own ground: name, how often, today's button, the grid and the streak in one plain sentence. Ideas are last. Tapping a habit opens a month where past days can be fixed, with that month's notes below. A short bar under the number marks a day with a note. Categories in use show as chips above the habits, **All** first. **Archived** comes last, after the ideas. **Change order** moves habits up and down, for Today and the `+` menu too.
 
 ### Food
 Hero: the day. The week as a stream you tap to change day. Then the meals, newest first: each is a band of its own layers with its foods as rows below. The 84 nutrients are the second view. Water is the last ground, as a level that rises.

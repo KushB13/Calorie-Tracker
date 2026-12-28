@@ -5,7 +5,7 @@ import { HABIT_ICONS, type HabitIdea } from '@/components/habits/habitLook';
 import { MultiChips, SingleChips } from '@/components/onboarding/AnswerChips';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import { HABIT_COLORS, habitColor } from '@/lib/habitColors';
-import { WEEKDAYS } from '@/lib/ownHabits';
+import { READY_CATEGORIES, WEEKDAYS, tidyCategory } from '@/lib/ownHabits';
 import type { HabitRepeat } from '@/types';
 import { clockKey } from '@/utils/date';
 
@@ -24,6 +24,7 @@ const OFTEN: { value: Often; label: string }[] = [
 const UNITS = ['minutes', 'times', 'pages', 'glasses'];
 const OTHER = 'other';
 const UNIT_LIMIT = 16;
+const CATEGORY_LIMIT = 20;
 
 const MOST_REMINDERS = 6;
 /** 9 in the morning first, then three hours after the last one, but never past the end of the day */
@@ -50,8 +51,10 @@ export const HabitForm: React.FC<{
   saveLabel: string;
   /** Says that days before today keep the goal they had */
   keepsPast?: boolean;
+  /** The person's own categories so far, next to the ready ones */
+  ownCategories: string[];
   onSave: (habit: HabitIdea) => void;
-}> = ({ start, saveLabel, keepsPast, onSave }) => {
+}> = ({ start, saveLabel, keepsPast, ownCategories, onSave }) => {
   const nameId = useId();
   const [name, setName] = useState(start.name);
   const [icon, setIcon] = useState(start.icon);
@@ -61,6 +64,11 @@ export const HabitForm: React.FC<{
     start.repeat.kind === 'weekdays' ? start.repeat.days.map(String) : ['1', '3', '5']
   );
   const [times, setTimes] = useState(start.repeat.kind === 'times' ? start.repeat.times : 3);
+
+  const categoryId = useId();
+  const [category, setCategory] = useState(start.category ?? '');
+  /** What they typed for a new one, or null while one of the others is chosen */
+  const [newCategory, setNewCategory] = useState<string | null>(null);
 
   const unitId = useId();
   const [counts, setCounts] = useState(start.goal !== undefined);
@@ -92,9 +100,16 @@ export const HabitForm: React.FC<{
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (ready) onSave({ name: name.trim(), icon, color, repeat: repeat(), goal: counts ? { target, unit: countedIn, step } : undefined,
-            reminders: reminderTimes.length ? reminderTimes : undefined,
-          });
+        if (!ready) return;
+        onSave({
+          name: name.trim(),
+          icon,
+          color,
+          repeat: repeat(),
+          goal: counts ? { target, unit: countedIn, step } : undefined,
+          reminders: reminderTimes.length ? reminderTimes : undefined,
+          category: tidyCategory(newCategory ?? category, ownCategories),
+        });
       }}
     >
       <div>
@@ -222,6 +237,39 @@ export const HabitForm: React.FC<{
           From then on it waits at the top of Today until it’s done. You see it when you open the app. Your phone
           won’t ring or show a notification.
         </p>
+      </Part>
+
+      <Part title="Category">
+        <SingleChips
+          label="Category"
+          options={[
+            { value: '', label: 'None' },
+            ...[...READY_CATEGORIES, ...ownCategories].map((c) => ({ value: `=${c}`, label: c })),
+            { value: OTHER, label: 'New one' },
+          ]}
+          value={newCategory !== null ? OTHER : category && `=${category}`}
+          onChange={(v) => {
+            setNewCategory(v === OTHER ? '' : null);
+            if (v !== OTHER) setCategory(v.slice(1));
+          }}
+        />
+        {newCategory !== null && (
+          <div className="mt-4">
+            <label htmlFor={categoryId} className="block mb-1.5 text-[0.875rem] text-ink-dim">
+              Name of the category
+            </label>
+            <input
+              id={categoryId}
+              type="text"
+              value={newCategory}
+              maxLength={CATEGORY_LIMIT}
+              autoComplete="off"
+              placeholder="Family"
+              onChange={(e) => setNewCategory(e.target.value)}
+              className="mf-field w-full"
+            />
+          </div>
+        )}
       </Part>
 
       <Part title="Color">
