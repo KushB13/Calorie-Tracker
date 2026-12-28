@@ -115,6 +115,18 @@ export function deleteOwnHabit(habitId: string): void {
   offerUndoDelete('Habit deleted', () => useAppStore.getState().saveHabit(habit));
 }
 
+export function archiveOwnHabit(habitId: string): void {
+  const { habits, archiveHabit, saveHabit } = useAppStore.getState();
+  const before = habits[habitId];
+  if (!before) return;
+  archiveHabit(habitId, true);
+  // Only what archiving changed, so it is back in its old place and nothing else is undone
+  offerUndoDelete('Habit archived', () => {
+    const now = useAppStore.getState().habits[habitId];
+    if (now) saveHabit({ ...now, pauses: before.pauses ?? [] });
+  });
+}
+
 export function deleteOwnExercise(exercise: ExerciseDefinition): void {
   const { customExercises: before, deleteCustomExercise, saveCustomExercise } =
     useAppStore.getState();

@@ -48,6 +48,7 @@
   - They show on Today and in the `+` menu too, in an order the user chooses.
   - A habit can count toward a daily goal ([#112](https://github.com/KushB13/Calorie-Tracker/issues/112)). Part of a goal shows as a paler dot and doesn't count as done. Changing the goal or how often applies from today and never rewrites past days.
   - A habit can have reminder times. From then until it is done it waits at the top of Today while the app is open. The app says plainly that the phone won't be notified. Any day up to today can hold a short note.
+  - A habit can have one category, and the Habits screen can show one at a time. Archiving hides a habit everywhere but in the archive, asks nothing of it, and keeps its history and streak for when it comes back.
 - **US-B2 (Log Something):** As a user, I can tap the central `+` button from any main tab to log food, scan barcodes, log a workout, record cardio/steps, or log a weigh-in.
   - *Done when:* The sheet renders above the bottom navigation (`z-index` / no trapped `transform` ancestors per `LL-002`) and reflects `userDoc.shortcutsConfig`.
   - Food can be logged from any screen without leaving it. Today shows the new layer pour into the day. Train, Plan and Trends say what was added.

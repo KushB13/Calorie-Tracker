@@ -1,7 +1,7 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, NotebookPen, Pencil, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, NotebookPen, Pencil, Trash2 } from 'lucide-react';
 import { dotColor, habitToken } from '@/lib/habitColors';
-import { aimOn, computeStreak, countText, doneInPeriod, isDone, isPlanned, monthDays, repeatLabel, shareOn, shiftMonth, amountOn, amountText } from '@/lib/ownHabits';
+import { aimOn, computeStreak, countText, doneInPeriod, isArchived, isDone, isPlanned, monthDays, repeatLabel, shareOn, shiftMonth, amountOn, amountText } from '@/lib/ownHabits';
 import { useAppStore } from '@/store/useAppStore';
 import type { Habit } from '@/types';
 import { formatClock, formatShortDate, parseLocalDateKey } from '@/utils/date';
@@ -23,8 +23,9 @@ export const HabitPage: React.FC<{
   onAmount: (day: string) => void;
   onNote: (day: string) => void;
   onEdit: () => void;
+  onArchive: (archived: boolean) => void;
   onDelete: () => void;
-}> = ({ habit, todayKey, month, onMonth, onAmount, onNote, onEdit, onDelete }) => {
+}> = ({ habit, todayKey, month, onMonth, onAmount, onNote, onEdit, onArchive, onDelete }) => {
   const setHabitAmount = useAppStore((s) => s.setHabitAmount);
   const thisMonth = todayKey.slice(0, 7);
   const streak = computeStreak(habit, todayKey);
@@ -32,6 +33,7 @@ export const HabitPage: React.FC<{
   const total = Object.keys(habit.done).filter((day) => day <= todayKey && isDone(habit, day)).length;
   const monthName = parseLocalDateKey(`${month}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const { repeat } = habit;
+  const archived = isArchived(habit);
   const noteDays = Object.keys(habit.notes ?? {}).filter((day) => day.startsWith(month)).sort().reverse();
 
   return (
@@ -49,6 +51,9 @@ export const HabitPage: React.FC<{
         <p className="!mt-1 text-[0.9375rem] text-ink-dim nums">
           Reminder in the app at {habit.reminders.map(formatClock).join(', ')}
         </p>
+      )}
+      {archived && (
+        <p className="text-[0.9375rem] text-ink-soft">Archived. Your streak waits, and carries on when you bring it back.</p>
       )}
       <dl className="grid grid-cols-3 big:grid-cols-1 gap-4">
         <Fact name="Streak now">{countText(streak.current, unit)}</Fact>
@@ -162,6 +167,14 @@ export const HabitPage: React.FC<{
         <button type="button" onClick={onEdit} className="mf-press mf-chip">
           <Pencil className="w-4 h-4" aria-hidden="true" />
           Change habit
+        </button>
+        <button type="button" onClick={() => onArchive(!archived)} className="mf-press mf-chip">
+          {archived ? (
+            <ArchiveRestore className="w-4 h-4" aria-hidden="true" />
+          ) : (
+            <Archive className="w-4 h-4" aria-hidden="true" />
+          )}
+          {archived ? 'Bring back' : 'Archive'}
         </button>
         <button type="button" onClick={onDelete} className="mf-press mf-chip">
           <Trash2 className="w-4 h-4" aria-hidden="true" />

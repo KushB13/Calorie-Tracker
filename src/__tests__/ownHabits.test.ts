@@ -10,8 +10,8 @@ import {
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HABIT_ICONS, HABIT_IDEAS } from '@/components/habits/habitLook';
 import { HABIT_COLORS } from '@/lib/habitColors';
-import { amountOn, computeStreak, doneInPeriod, dueSince, gridWeeks, inOrder, isDone, keepPast, monthDays, repeatLabel, shareOn, shiftMonth, streakText } from '@/lib/ownHabits';
-import { deleteOwnHabit } from '@/lib/undo';
+import { activeHabits, amountOn, categoriesOf, computeStreak, doneInPeriod, dueSince, gridWeeks, inOrder, isArchived, isDone, keepPast, monthDays, repeatLabel, shareOn, shiftMonth, streakText, tidyCategory, withArchived } from '@/lib/ownHabits';
+import { archiveOwnHabit, deleteOwnHabit } from '@/lib/undo';
 import { loadFirestore, subscribeToUserWorkspace, type SnapshotHydrationHandlers } from '@/services/firestoreSync';
 import { useAppStore } from '@/store/useAppStore';
 import { useToastStore } from '@/store/useToastStore';
@@ -208,6 +208,43 @@ describe('reminders inside the app (#112)', () => {
   });
 });
 
+describe('archiving and categories (#112)', () => {
+  const MON = '2026-12-28';
+
+  it('lets a streak wait while a habit is archived', () => {
+    const away = withArchived(habit(daily, run('2026-12-01', 5)), true, '2026-12-06');
+    expect(isArchived(away)).toBe(true);
+    expect(computeStreak(away, MON).current).toBe(5);
+    expect(dueSince({ ...away, reminders: ['00:00'] }, MON, '12:00')).toBeNull();
+    const back = withArchived(away, false, MON);
+    expect(back.pauses).toEqual([{ from: '2026-12-06', to: MON }]);
+    expect(computeStreak({ ...back, done: { ...back.done, [MON]: 1 } }, MON).current).toBe(6);
+    // Asked again from the day it came back
+    expect(computeStreak(back, '2026-12-29').current).toBe(0);
+    // Back on the same day leaves no trace, and doing it twice changes nothing
+    expect(withArchived(withArchived(back, true, MON), false, MON).pauses).toEqual(back.pauses);
+    expect(withArchived(away, true, MON)).toBe(away);
+  });
+
+  it('does not count a week that was partly archived against someone', () => {
+    const twice: HabitRepeat = { kind: 'times', times: 2, per: 'week' };
+    const h = habit(twice, ['2026-12-07', '2026-12-08', '2026-12-14', '2026-12-28', '2026-12-29']);
+    expect(computeStreak(h, '2026-12-29').current).toBe(1);
+    const paused = { ...h, pauses: [{ from: '2026-12-16', to: '2026-12-25' }] };
+    expect(computeStreak(paused, '2026-12-29').current).toBe(2);
+  });
+
+  it('lists categories in use, and never makes two of one word', () => {
+    const of = (category?: string) => habit(daily, [], { category });
+    expect(categoriesOf([of('Work'), of('Zoo'), of(), of('Family'), of('Health'), of('Zoo')])).toEqual([
+      'Health', 'Work', 'Family', 'Zoo',
+    ]);
+    expect(['  work ', 'FAMILY', 'Side   project', ' '].map((c) => tidyCategory(c, ['Family']))).toEqual([
+      'Work', 'Family', 'Side project', undefined,
+    ]);
+  });
+});
+
 describe('streaks and grids when the clocks change (#111)', () => {
   const zone = process.env.TZ;
   afterEach(() => {
@@ -336,6 +373,29 @@ describe('saving habits (#111)', () => {
     store().setHabitNote('h5', TODAY, ' ');
     expect((await saved('h5'))?.notes).toEqual({ '2026-12-20': 'From the tablet' });
     expect((await saved('h5'))?.done).toEqual({});
+  });
+
+  it('archives with everything kept, and puts it back in place or last (#112)', async () => {
+    for (const [id, order] of [['a', 0], ['b', 1], ['c', 2]] as const) {
+      store().saveHabit(habit(daily, ['2026-12-20'], { id, order, notes: { '2026-12-20': 'Hi' }, category: 'Home' }));
+    }
+    const ids = () => activeHabits(store().habits).map((h) => h.id).join('');
+    archiveOwnHabit('b');
+    expect(ids()).toBe('ac');
+    expect(await saved('b')).toMatchObject({ done: { '2026-12-20': 1 }, notes: { '2026-12-20': 'Hi' }, pauses: [{ from: TODAY }] });
+    useToastStore.getState().toast?.action?.run();
+    expect(ids()).toBe('abc');
+    expect((await saved('b'))?.pauses).toEqual([]);
+
+    // Moving skips what isn't shown
+    store().archiveHabit('b', true);
+    store().moveHabit('c', -1);
+    expect(ids()).toBe('ca');
+    store().archiveHabit('b', false);
+    expect(ids()).toBe('cab');
+
+    store().saveHabit({ ...store().habits.a, category: undefined });
+    expect(await saved('a')).not.toHaveProperty('category');
   });
 
   it('brings a deleted habit back with every day', async () => {

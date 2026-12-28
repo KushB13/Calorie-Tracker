@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
 type BootState = 'auth' | 'onboarding' | 'hub' | 'nutrition' | 'fitness' | 'analytics';
@@ -721,10 +722,13 @@ test('profile lab covers tabs, unit toggle guarding goalWeightKg, macro editing,
 
   // Data tab: JSON export download event
   await page.getByRole('tab', { name: 'Data', exact: true }).click();
+  await withHabits(page);
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: /^Download your data/ }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.json$/i);
+  const file = JSON.parse(await readFile(await download.path(), 'utf8'));
+  expect(Object.keys(file.habits)).toEqual(['a', 'b', 'c']);
   await check();
 });
 
@@ -2000,6 +2004,19 @@ async function withDue(page: Page) {
   })()`);
 }
 
+/** Two categories, one with a long name of their own, and one habit archived */
+async function withCategories(page: Page) {
+  await withHabits(page);
+  await page.evaluate(`(async () => {
+    const { useAppStore } = await import('/src/store/useAppStore.ts');
+    const { a, b, c } = useAppStore.getState().habits;
+    useAppStore.setState({ habits: {
+      a: { ...a, category: 'Mind' }, b: { ...b, category: 'Family and friends' }, c,
+      z: { ...a, id: 'z', name: 'Practice the piano every evening', pauses: [{ from: '2026-01-02' }] },
+    } });
+  })()`);
+}
+
 const EVERY_SCREEN: Record<string, [BootState, ...((page: Page) => Promise<void>)[]]> = {
   'sign-in': ['auth'],
   setup: ['onboarding'],
@@ -2016,6 +2033,12 @@ const EVERY_SCREEN: Record<string, [BootState, ...((page: Page) => Promise<void>
     await page.getByRole('radio', { name: 'something else' }).click();
   }],
   'today counting': ['hub', withCounting],
+  'habit categories': ['hub', withCategories, press('Habits')],
+  'archived habits': ['hub', withCategories, press('Habits'), press('Archived (1)')],
+  'archived habit': ['hub', withCategories, press('Habits'), press('Archived (1)'), inDialog(/^Practice the piano/)],
+  'new category': ['hub', withCategories, press('Habits'), press('New habit'), async (page) => {
+    await page.getByRole('radio', { name: 'New one' }).click();
+  }],
   'habits due': ['hub', withDue],
   'habit with notes': ['hub', withDue, press('Habits'), press(/^Physical therapy .*Every/)],
   'habit note': ['hub', withDue, press('Habits'), press(/^Physical therapy .*Every/), press('Add a note')],
@@ -2517,5 +2540,65 @@ test('notes on any day of a habit (#112)', async ({ page }) => {
   await expect(note).toHaveValue('Finished the book');
   await sheet.getByRole('button', { name: 'Delete note' }).click();
   await expect(sheet.getByRole('button', { name: 'Thursday, December 3', exact: true })).toBeVisible();
+  await check();
+});
+
+test('habits have categories, and can be archived and brought back (#112)', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 10));
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await withHabits(page);
+  await page.getByRole('button', { name: 'Habits', exact: true }).click();
+  const show = page.getByRole('radiogroup', { name: 'Show' });
+  await expect(show).toHaveCount(0);
+
+  // A ready one, and one of their own
+  const sheet = page.getByRole('dialog');
+  await page.getByRole('button', { name: /^Read Every day/ }).click();
+  await sheet.getByRole('button', { name: 'Change habit' }).click();
+  await sheet.getByRole('radio', { name: 'Mind' }).click();
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Go for a walk 4 times/ }).click();
+  await sheet.getByRole('button', { name: 'Change habit' }).click();
+  await sheet.getByRole('radio', { name: 'New one' }).click();
+  await sheet.getByRole('textbox', { name: 'Name of the category' }).fill('Family');
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await page.keyboard.press('Escape');
+
+  await expect(page.getByText('0 of 3 done today')).toBeVisible();
+  await show.getByRole('radio', { name: 'Family' }).click();
+  await expect(page.getByText('0 of 1 done today')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Read', exact: true })).toHaveCount(0);
+
+  // Archiving the only one in a category goes back to all of them
+  await page.getByRole('button', { name: /^Go for a walk 4 times/ }).click();
+  await sheet.getByRole('button', { name: 'Archive' }).click();
+  await expect(page.getByText('0 of 2 done today')).toBeVisible();
+  await expect(show.getByRole('radio', { name: 'All' })).toBeChecked();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('0 of 1 done today')).toBeVisible();
+
+  // Brought back later, it shows among all of them
+  await page.getByRole('button', { name: /^Go for a walk 4 times/ }).click();
+  await sheet.getByRole('button', { name: 'Archive' }).click();
+  await page.getByRole('button', { name: 'Archived (1)' }).click();
+  await sheet.getByRole('button', { name: /^Go for a walk/ }).click();
+  await sheet.getByRole('button', { name: 'Bring back' }).click();
+  await expect(page.getByText('0 of 3 done today')).toBeVisible();
+
+  // Archived it is gone from Today, with its history kept
+  await page.getByRole('button', { name: /^Read Every day/ }).click();
+  await sheet.getByRole('button', { name: 'Archive' }).click();
+  await page.getByRole('button', { name: 'Back to Today' }).click();
+  await expect(page.getByRole('region', { name: 'Go for a walk habit' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Read habit' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Habits', exact: true }).click();
+  await page.getByRole('button', { name: 'Archived (1)' }).click();
+  await sheet.getByRole('button', { name: /^Read Since Dec 15/ }).click();
+  await expect(sheet.getByText('100 days')).toHaveCount(2);
+  await sheet.getByRole('button', { name: 'Bring back' }).click();
+  await expect(page.getByRole('region', { name: 'Read', exact: true }).getByText('100 days in a row')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Archived/ })).toHaveCount(0);
   await check();
 });

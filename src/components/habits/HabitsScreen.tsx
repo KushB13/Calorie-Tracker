@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, Plus } from 'lucide-react';
+import { Archive, ArrowUpDown, Plus } from 'lucide-react';
 import { HabitAmount } from '@/components/habits/HabitAmount';
+import { HabitArchive } from '@/components/habits/HabitArchive';
 import { HabitCount, HabitDot } from '@/components/habits/HabitDot';
 import { HabitForm } from '@/components/habits/HabitForm';
 import { HabitGrid } from '@/components/habits/HabitGrid';
@@ -9,11 +10,13 @@ import { HabitOrder } from '@/components/habits/HabitOrder';
 import { HabitPage } from '@/components/habits/HabitPage';
 import { HABIT_IDEAS, habitIcon, type HabitIdea } from '@/components/habits/habitLook';
 import { DetailHeader } from '@/components/layout/ScreenHeader';
+import { SingleChips } from '@/components/onboarding/AnswerChips';
 import { Ground, type GroundTone } from '@/components/strata/Ground';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { habitColor } from '@/lib/habitColors';
-import { computeStreak, countText, inOrder, isDone, repeatLabel, streakText } from '@/lib/ownHabits';
-import { deleteOwnHabit } from '@/lib/undo';
+import {
+  READY_CATEGORIES, activeHabits, categoriesOf, computeStreak, countText, inOrder, isArchived, isDone, repeatLabel, streakText } from '@/lib/ownHabits';
+import { archiveOwnHabit, deleteOwnHabit } from '@/lib/undo';
 import { useAppStore } from '@/store/useAppStore';
 import type { Habit } from '@/types';
 import { useTodayKey } from '@/utils/useTodayKey';
@@ -23,7 +26,7 @@ const EMPTY: HabitIdea = { name: '', icon: 'star', color: 'green', repeat: { kin
 // Down the screen, always one step apart
 const TONES: GroundTone[] = ['surface-2', 'surface-1', 'canvas-alt', 'surface-1'];
 
-type Sheet = { view: 'order' } | { view: 'new'; start: HabitIdea } 
+type Sheet = { view: 'order' | 'archive' } | { view: 'new'; start: HabitIdea } 
   | { view: 'page' | 'change'; id: string }
   | { view: 'note'; id: string; day: string }
   | { view: 'amount'; id: string; day: string; from: 'list' | 'page' };
@@ -75,9 +78,18 @@ const HabitRow: React.FC<{ habit: Habit; todayKey: string; onOpen: () => void; o
 /** Habits people make themselves: one tap fills today, and the grid shows the months behind it. */
 export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const habits = useAppStore((s) => s.habits);
+  const archiveHabit = useAppStore((s) => s.archiveHabit);
   const saveHabit = useAppStore((s) => s.saveHabit);
   const todayKey = useTodayKey();
-  const list = useMemo(() => inOrder(habits), [habits]);
+  const list = useMemo(() => activeHabits(habits), [habits]);
+  const archived = useMemo(() => inOrder(habits).filter(isArchived), [habits]);
+  const everyone = useMemo(() => Object.values(habits), [habits]);
+  const ownCategories = categoriesOf(everyone).filter((c) => !READY_CATEGORIES.includes(c));
+  const categories = categoriesOf(list);
+  const [picked, setPicked] = useState('');
+  // The last habit of a category can leave it while it is chosen
+  const category = categories.includes(picked) ? picked : '';
+  const visible = category ? list.filter((h) => h.category === category) : list;
 
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [month, setMonth] = useState('');
@@ -109,12 +121,14 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       createdAt: now,
       done: {},
     });
+    // A new habit is never hidden by the filter
+    if (idea.category !== category) setPicked('');
     setSheet(null);
   };
 
-  const unused = HABIT_IDEAS.filter((idea) => !list.some((h) => h.name.toLowerCase() === idea.name.toLowerCase()));
-  const doneToday = list.filter((h) => isDone(h, todayKey)).length;
-  const title = sheet?.view === 'new' ? 'New habit' : sheet?.view === 'order' ? 'Your order' : sheet?.view === 'change' ? 'Change habit' : shown?.name;
+  const unused = HABIT_IDEAS.filter((idea) => !everyone.some((h) => h.name.toLowerCase() === idea.name.toLowerCase()));
+  const doneToday = visible.filter((h) => isDone(h, todayKey)).length;
+  const title = sheet?.view === 'new' ? 'New habit' : sheet?.view === 'order' ? 'Your order' : sheet?.view === 'archive' ? 'Archived' : sheet?.view === 'change' ? 'Change habit' : shown?.name;
 
   return (
     <div className="min-h-dvh flex flex-col">
@@ -132,7 +146,7 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       <div className="px-5 pt-6 pb-12">
         {list.length === 0 ? (
           <>
-            <p className="mf-bed-title">Make your first habit</p>
+            <p className="mf-bed-title">{archived.length ? 'All your habits are archived' : 'Make your first habit'}</p>
             <p className="mt-2 text-[1rem] text-ink-soft leading-[1.45]">
               One tap a day fills a dot, and the dots build up into months.
             </p>
@@ -147,7 +161,7 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p role="status" className="mf-bed-title nums">
-              {doneToday} of {list.length} done today
+              {doneToday} of {visible.length} done today
             </p>
             {list.length > 1 && (
               <button type="button" onClick={() => setSheet({ view: 'order' })} className="mf-press mf-chip">
@@ -157,9 +171,19 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             )}
           </div>
         )}
+        {categories.length > 0 && (
+          <div className="mt-5">
+            <SingleChips
+              label="Show"
+              options={[{ value: '', label: 'All' }, ...categories.map((c) => ({ value: c, label: c }))]}
+              value={category}
+              onChange={setPicked}
+            />
+          </div>
+        )}
       </div>
 
-      {list.map((habit, i) => (
+      {visible.map((habit, i) => (
         <Ground key={habit.id} tone={TONES[i % TONES.length]} seed={1.3 + i * 1.7} label={habit.name}>
           <HabitRow
             habit={habit}
@@ -187,17 +211,31 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             );
           })}
         </div>
+        {archived.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setSheet({ view: 'archive' })}
+            className={`mf-press mf-chip nums ${unused.length ? 'mt-6' : ''}`}
+          >
+            <Archive className="w-4 h-4" aria-hidden="true" />
+            Archived ({archived.length})
+          </button>
+        )}
       </Ground>
 
       <BottomSheetModal open={open} onClose={() => setSheet(null)} title={title}>
         <div ref={viewRef} tabIndex={-1} className="focus:outline-none">
-          {sheet?.view === 'new' && <HabitForm start={sheet.start} saveLabel="Add habit" onSave={add} />}
+          {sheet?.view === 'new' && (
+            <HabitForm start={sheet.start} saveLabel="Add habit" ownCategories={ownCategories} onSave={add} />
+          )}
+          {sheet?.view === 'archive' && <HabitArchive list={archived} onOpen={openPage} />}
           {sheet?.view === 'order' && <HabitOrder list={list} />}
           {sheet?.view === 'change' && shown && (
             <HabitForm
               start={shown}
               saveLabel="Save"
               keepsPast
+              ownCategories={ownCategories}
               onSave={(next) => {
                 // Read again: it may have changed on another device while the form was open
                 const now = useAppStore.getState().habits[shown.id];
@@ -231,6 +269,15 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               onAmount={(day) => setSheet({ view: 'amount', id: shown.id, day, from: 'page' })}
               onNote={(day) => setSheet({ view: 'note', id: shown.id, day })}
               onEdit={() => setSheet({ view: 'change', id: shown.id })}
+              onArchive={(away) => {
+                setSheet(null);
+                if (away) archiveOwnHabit(shown.id);
+                else {
+                  // Shown among all of them, not under a filter chosen before it was archived
+                  setPicked('');
+                  archiveHabit(shown.id, false);
+                }
+              }}
               onDelete={() => {
                 setSheet(null);
                 deleteOwnHabit(shown.id);

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { HabitAmountSheet } from '@/components/habits/HabitAmount';
 import { HabitCount, HabitDot } from '@/components/habits/HabitDot';
-import { dueSince, inOrder } from '@/lib/ownHabits';
+import { activeHabits, dueSince } from '@/lib/ownHabits';
 import { useAppStore } from '@/store/useAppStore';
 import { formatClock } from '@/utils/date';
 import { useClock } from '@/utils/useClock';
@@ -45,7 +45,7 @@ export const DueHabits: React.FC<{ onOpenHabits?: () => void }> = ({ onOpenHabit
     return () => window.clearTimeout(timer);
   }, [due]);
 
-  const list = inOrder(habits).filter((h) => h.id in due || h.id in kept);
+  const list = activeHabits(habits).filter((h) => h.id in due || h.id in kept);
   const more = list.length - SHOWN;
   return (
     <>

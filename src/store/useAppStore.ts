@@ -24,7 +24,7 @@ import type {
 } from '@/types';
 import { toLocalDateKey } from '@/utils/date';
 import { moveListItem } from '@/lib/dashboardConfig';
-import { amountAfterChange, amountOn, inOrder, keepPast, tidyAmount } from '@/lib/ownHabits';
+import { activeHabits, amountAfterChange, amountOn, keepPast, tidyAmount, withArchived } from '@/lib/ownHabits';
 import { loadActiveWorkout, saveActiveWorkout, workoutEndTime } from '@/lib/activeWorkoutStorage';
 import {
   createMutationId,
@@ -231,6 +231,8 @@ export interface AppState {
   setHabitNote: (habitId: string, dateKey: string, text: string) => void;
   /** Moves a habit one place up or down in their own order. */
   moveHabit: (habitId: string, by: -1 | 1) => void;
+  /** Puts a habit away with all its history, or brings it back. */
+  archiveHabit: (habitId: string, archived: boolean) => void;
   deleteHabit: (habitId: string) => void;
 
   // Workout Session Actions
@@ -903,12 +905,22 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   moveHabit: (habitId, by) => {
     const { habits, saveHabit } = get();
-    const before = inOrder(habits);
+    const before = activeHabits(habits);
     const after = moveListItem(before, before.findIndex((h) => h.id === habitId), by);
     if (after === before) return;
     after.forEach((habit, order) => {
       if (habit.order !== order) saveHabit({ ...habit, order });
     });
+  },
+
+  archiveHabit: (habitId, archived) => {
+    const { habits, saveHabit } = get();
+    const habit = habits[habitId];
+    if (!habit) return;
+    const next = withArchived(habit, archived, toLocalDateKey());
+    // One that comes back goes last. The others may have moved since.
+    const last = activeHabits(habits).at(-1);
+    saveHabit(archived || !last ? next : { ...next, order: Math.max(next.order, last.order + 1) });
   },
 
   deleteHabit: (habitId) => {

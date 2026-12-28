@@ -366,6 +366,10 @@ export interface Habit {
   goal?: HabitGoal;
   /** Times of day as local HH:MM, earliest first. Shown in the app, never sent to the phone. */
   reminders?: string[];
+  /** One of the ready ones or their own word. Categories exist only as long as a habit has them. */
+  category?: string;
+  /** Times it was archived, oldest first, from local YYYY-MM-DD up to but not on `to`. No `to` yet: it still is. */
+  pauses?: { from: string; to?: string }[];
   /** Earlier aims, oldest first */
   past?: HabitPast[];
   /** Place in the list, smallest first */
