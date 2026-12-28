@@ -16,6 +16,7 @@ import { GapCloserModal } from '@/components/nutrition/GapCloserModal';
 import { EnergyBalanceDetail } from '@/components/hub/EnergyBalanceDetail';
 import { useShownDay } from '@/components/hub/useDayLanding';
 import { MacroFigures } from '@/components/hub/MacroFigures';
+import { DueHabits } from '@/components/habits/DueHabits';
 import { TodayHabits } from '@/components/habits/TodayHabits';
 import { HabitGrains, WeekCount } from '@/components/hub/HabitGrains';
 import { MacroSplitDetail, StepsDetail, TapeDetail } from '@/components/hub/DashboardInsightCards';
@@ -391,6 +392,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             {(userDoc.profile.displayName || 'A').charAt(0).toUpperCase()}
           </button>
         </TabHeader>
+        {isToday && <DueHabits onOpenHabits={onOpenHabits} />}
 
         {heroBar && (
           <div className="px-5 pt-3 flex items-end justify-between gap-3">

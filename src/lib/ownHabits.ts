@@ -80,6 +80,21 @@ export function repeatLabel(repeat: HabitRepeat): string {
   return `${times} a ${repeat.per}`;
 }
 
+/**
+ * The reminder that is still waiting, or null. With a goal and several times, each asks for its
+ * share: of 8 glasses and four times, the first is settled by 2.
+ */
+export function dueSince(habit: Habit, todayKey: string, now: string): string | null {
+  const { repeat, reminders = [] } = habit;
+  const asked =
+    repeat.kind === 'times' ? doneInPeriod(habit, repeat.per, todayKey) < repeat.times : isPlanned(repeat, todayKey);
+  if (!asked) return null;
+  const share = shareOn(habit, todayKey);
+  if (share >= 1) return null;
+  const waiting = reminders[Math.floor(share * reminders.length + 1e-9)];
+  return waiting !== undefined && waiting <= now ? waiting : null;
+}
+
 export interface HabitStreak {
   current: number;
   best: number;

@@ -220,11 +220,11 @@ async function changeHabit(uid: string, change: Promise<void>): Promise<void> {
   }
 }
 
-/** Saves what a habit is, never its days, so days ticked on another device stay. */
+/** Saves what a habit is, never its days or notes, so what another device did to those stays. */
 export async function updateRemoteHabit(uid: string, habit: Habit): Promise<void> {
   const db = getDb();
   if (!db) return;
-  const { done: _done, ...rest } = habit;
+  const { done: _done, notes: _notes, ...rest } = habit;
   await changeHabit(uid, updateDoc(doc(db, 'users', uid, 'habits', habit.id), withRemovals(rest)));
 }
 
@@ -236,6 +236,13 @@ export async function syncHabitAmount(uid: string, habitId: string, dateKey: str
   if (!db) return;
   const ref = doc(db, 'users', uid, 'habits', habitId);
   await changeHabit(uid, updateDoc(ref, habitDay(dateKey), amount > 0 ? amount : deleteField()));
+}
+
+export async function syncHabitNote(uid: string, habitId: string, dateKey: string, note: string): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+  const ref = doc(db, 'users', uid, 'habits', habitId);
+  await changeHabit(uid, updateDoc(ref, new FieldPath('notes', dateKey), note || deleteField()));
 }
 
 /** Adds to a day. The server does the sum, so a glass logged on each of two devices makes two. */

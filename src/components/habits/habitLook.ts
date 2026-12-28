@@ -51,6 +51,7 @@ export interface HabitIdea {
   color: string;
   repeat: HabitRepeat;
   goal?: HabitGoal;
+  reminders?: string[];
 }
 
 const daily: HabitRepeat = { kind: 'daily' };

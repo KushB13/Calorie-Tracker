@@ -62,10 +62,13 @@ export const HabitAmountSheet: React.FC<{ habit: Habit | undefined; todayKey: st
   habit,
   todayKey,
   onClose,
-}) =>
-  createPortal(
+}) => {
+  // Drawn to text in some tests, where there is no page to put it on
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <BottomSheetModal open={habit !== undefined} onClose={onClose} title={habit?.name}>
       {habit && <HabitAmount habit={habit} day={todayKey} todayKey={todayKey} onDone={onClose} />}
     </BottomSheetModal>,
     document.body
   );
+};

@@ -4,6 +4,7 @@ import { HabitAmount } from '@/components/habits/HabitAmount';
 import { HabitCount, HabitDot } from '@/components/habits/HabitDot';
 import { HabitForm } from '@/components/habits/HabitForm';
 import { HabitGrid } from '@/components/habits/HabitGrid';
+import { HabitNote } from '@/components/habits/HabitNote';
 import { HabitOrder } from '@/components/habits/HabitOrder';
 import { HabitPage } from '@/components/habits/HabitPage';
 import { HABIT_IDEAS, habitIcon, type HabitIdea } from '@/components/habits/habitLook';
@@ -24,6 +25,7 @@ const TONES: GroundTone[] = ['surface-2', 'surface-1', 'canvas-alt', 'surface-1'
 
 type Sheet = { view: 'order' } | { view: 'new'; start: HabitIdea } 
   | { view: 'page' | 'change'; id: string }
+  | { view: 'note'; id: string; day: string }
   | { view: 'amount'; id: string; day: string; from: 'list' | 'page' };
 
 const HabitRow: React.FC<{ habit: Habit; todayKey: string; onOpen: () => void; onAmount: () => void }> = ({
@@ -212,6 +214,14 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               onDone={() => setSheet(sheet.from === 'page' ? { view: 'page', id: shown.id } : null)}
             />
           )}
+          {sheet?.view === 'note' && shown && (
+            <HabitNote
+              habit={shown}
+              day={sheet.day}
+              todayKey={todayKey}
+              onDone={() => setSheet({ view: 'page', id: shown.id })}
+            />
+          )}
           {sheet?.view === 'page' && shown && (
             <HabitPage
               habit={shown}
@@ -219,6 +229,7 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               month={month}
               onMonth={setMonth}
               onAmount={(day) => setSheet({ view: 'amount', id: shown.id, day, from: 'page' })}
+              onNote={(day) => setSheet({ view: 'note', id: shown.id, day })}
               onEdit={() => setSheet({ view: 'change', id: shown.id })}
               onDelete={() => {
                 setSheet(null);

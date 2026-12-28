@@ -1986,6 +1986,20 @@ async function withCounting(page: Page) {
   })()`);
 }
 
+/** Reminders that have been waiting since midnight, on a habit with a long name and one that counts */
+async function withDue(page: Page) {
+  await withHabits(page);
+  await page.evaluate(`(async () => {
+    const { useAppStore } = await import('/src/store/useAppStore.ts');
+    const { toLocalDateKey } = await import('/src/utils/date.ts');
+    const { a, b, c } = useAppStore.getState().habits;
+    const more = { repeat: { kind: 'daily' }, reminders: ['00:00'], notes: { [toLocalDateKey()]: 'A longer note about how it went today' } };
+    useAppStore.setState({ habits: {
+      a: { ...a, ...more, goal: { target: 20, unit: 'pages', step: 5 } }, b: { ...b, ...more }, c: { ...c, ...more }, d: { ...a, ...more, id: 'd', name: 'Journal' },
+    } });
+  })()`);
+}
+
 const EVERY_SCREEN: Record<string, [BootState, ...((page: Page) => Promise<void>)[]]> = {
   'sign-in': ['auth'],
   setup: ['onboarding'],
@@ -2002,6 +2016,10 @@ const EVERY_SCREEN: Record<string, [BootState, ...((page: Page) => Promise<void>
     await page.getByRole('radio', { name: 'something else' }).click();
   }],
   'today counting': ['hub', withCounting],
+  'habits due': ['hub', withDue],
+  'habit with notes': ['hub', withDue, press('Habits'), press(/^Physical therapy .*Every/)],
+  'habit note': ['hub', withDue, press('Habits'), press(/^Physical therapy .*Every/), press('Add a note')],
+  'habit reminder': ['hub', press('Habits'), press('New habit'), press('Add a time')],
   'habit number': ['hub', withCounting, press('Habits'), press(/change today's number/)],
   profile: ['hub', press(/^Open profile/)],
   'profile data': ['hub', press(/^Open profile/), chooseTab('Data')],
@@ -2434,5 +2452,70 @@ test('a habit counts toward a goal, and a new goal leaves past days alone (#112)
   await expect(page1.getByRole('button', { name: 'Monday, December 14, 20 of 20 minutes' })).toBeVisible();
   await expect(page1.getByRole('button', { name: 'Tuesday, December 15, 17.5 of 30.5 minutes' })).toBeVisible();
   await expect(page1.getByText('2 days')).toHaveCount(2);
+  await check();
+});
+
+test('a habit waits at the top of Today from its reminder until it is done (#112)', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 15, 8, 59, 30) });
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await page.getByRole('button', { name: 'Habits', exact: true }).click();
+  await page.getByRole('button', { name: 'Read', exact: true }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: 'Add a time' }).click();
+  await expect(sheet.getByLabel('Reminder 1', { exact: true })).toHaveValue('09:00');
+  await sheet.getByRole('button', { name: 'Add a time' }).click();
+  await expect(sheet.getByLabel('Reminder 2', { exact: true })).toHaveValue('12:00');
+  await sheet.getByRole('button', { name: 'Remove reminder 2' }).click();
+  await expect(sheet.getByText('Your phone won’t ring or show a notification.')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Add habit' }).click();
+  await page.getByRole('button', { name: 'Back to Today' }).click();
+
+  // It comes by itself, with the app left open
+  const due = page.getByRole('region', { name: 'Due now' });
+  await expect(page.getByRole('region', { name: 'Read habit' })).toBeVisible();
+  await expect(due).toHaveCount(0);
+  await page.clock.fastForward('00:40');
+  await expect(due.getByText('Due since 9:00 AM')).toBeVisible();
+
+  // A slip can be taken back before it goes
+  const dot = due.getByRole('button', { name: 'Read, done today' });
+  await dot.click();
+  await expect(dot).toHaveAttribute('aria-pressed', 'true');
+  await dot.click();
+  await page.clock.fastForward('00:05');
+  await expect(dot).toHaveAttribute('aria-pressed', 'false');
+  await dot.click();
+  await page.clock.fastForward('00:05');
+  await expect(due).toHaveCount(0);
+  await check();
+});
+
+test('notes on any day of a habit (#112)', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 10));
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await withHabits(page);
+  await page.getByRole('button', { name: 'Habits', exact: true }).click();
+  await page.getByRole('button', { name: /^Read Every day/ }).click();
+  const sheet = page.getByRole('dialog');
+  const note = sheet.getByLabel('Note', { exact: true });
+  await sheet.getByRole('button', { name: 'Add a note' }).click();
+  await expect(sheet.getByLabel('Day', { exact: true })).toHaveValue('2026-12-15');
+  await note.fill('On the train');
+  // Another day keeps what was typed for the first. Tomorrow takes no note.
+  await sheet.getByLabel('Day', { exact: true }).fill('2026-12-16');
+  await expect(note).toBeDisabled();
+  await sheet.getByLabel('Day', { exact: true }).fill('2026-12-03');
+  await expect(note).toHaveValue('');
+  await note.fill('Finished the book');
+  await sheet.getByRole('button', { name: 'Save' }).click();
+
+  await expect(sheet.getByRole('button', { name: 'Thursday, December 3, has a note' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Dec 15 On the train' })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Dec 3 Finished the book' }).click();
+  await expect(note).toHaveValue('Finished the book');
+  await sheet.getByRole('button', { name: 'Delete note' }).click();
+  await expect(sheet.getByRole('button', { name: 'Thursday, December 3', exact: true })).toBeVisible();
   await check();
 });

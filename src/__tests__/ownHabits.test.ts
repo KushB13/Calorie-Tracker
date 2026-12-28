@@ -10,13 +10,13 @@ import {
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HABIT_ICONS, HABIT_IDEAS } from '@/components/habits/habitLook';
 import { HABIT_COLORS } from '@/lib/habitColors';
-import { amountOn, computeStreak, doneInPeriod, gridWeeks, inOrder, isDone, keepPast, monthDays, repeatLabel, shareOn, shiftMonth, streakText } from '@/lib/ownHabits';
+import { amountOn, computeStreak, doneInPeriod, dueSince, gridWeeks, inOrder, isDone, keepPast, monthDays, repeatLabel, shareOn, shiftMonth, streakText } from '@/lib/ownHabits';
 import { deleteOwnHabit } from '@/lib/undo';
 import { loadFirestore, subscribeToUserWorkspace, type SnapshotHydrationHandlers } from '@/services/firestoreSync';
 import { useAppStore } from '@/store/useAppStore';
 import { useToastStore } from '@/store/useToastStore';
 import type { Habit, HabitGoal, HabitRepeat } from '@/types';
-import { addDaysToLocalKey, getDayOfWeekIndex } from '@/utils/date';
+import { addDaysToLocalKey, formatClock, getDayOfWeekIndex } from '@/utils/date';
 
 const firebase = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock('@/lib/firestoreDb', () => ({ getDb: () => firebase.db }));
@@ -170,6 +170,38 @@ describe('counting toward a goal (#112)', () => {
   });
 });
 
+describe('reminders inside the app (#112)', () => {
+  const MON = '2026-12-28';
+
+  it('waits from its time until the habit is done', () => {
+    const h = habit(daily, [], { reminders: ['09:00', '21:30'] });
+    expect(['08:59', '09:00', '23:59'].map((now) => dueSince(h, MON, now))).toEqual([null, '09:00', '09:00']);
+    expect(dueSince({ ...h, done: { [MON]: 1 } }, MON, '23:59')).toBeNull();
+    expect(dueSince(habit(daily, []), MON, '23:59')).toBeNull();
+  });
+
+  it('asks for a share of the goal at each time', () => {
+    const goal: HabitGoal = { target: 9, unit: 'glasses', step: 1 };
+    const at = (amount: number, now: string) =>
+      dueSince(habit(daily, [], { goal, reminders: ['08:00', '12:00', '18:00'], done: { [MON]: amount } }), MON, now);
+    expect([at(2, '09:00'), at(3, '09:00'), at(3, '12:00'), at(6, '17:59'), at(8, '18:00'), at(9, '18:00')]).toEqual([
+      '08:00', null, '12:00', null, '18:00', null,
+    ]);
+  });
+
+  it('is quiet on days off, and once the week has enough', () => {
+    const reminders = ['07:00'];
+    expect(dueSince(habit({ kind: 'weekdays', days: [2] }, [], { reminders }), MON, '08:00')).toBeNull();
+    const twice: HabitRepeat = { kind: 'times', times: 2, per: 'week' };
+    expect(dueSince(habit(twice, [MON], { reminders }), '2026-12-29', '08:00')).toBe('07:00');
+    expect(dueSince(habit(twice, [MON, '2026-12-29'], { reminders }), '2026-12-30', '08:00')).toBeNull();
+  });
+
+  it('says times the usual way', () => {
+    expect(['00:05', '09:00', '12:00', '23:30'].map(formatClock)).toEqual(['12:05 AM', '9:00 AM', '12:00 PM', '11:30 PM']);
+  });
+});
+
 describe('streaks and grids when the clocks change (#111)', () => {
   const zone = process.env.TZ;
   afterEach(() => {
@@ -283,6 +315,21 @@ describe('saving habits (#111)', () => {
     store().setHabitAmount('h4', TODAY, 1);
     store().saveHabit({ ...store().habits.h4, goal: { target: 20, unit: 'minutes', step: 5 } });
     expect((await saved('h4'))?.done[TODAY]).toBe(20);
+  });
+
+  it('saves notes one day at a time, and takes reminders away again (#112)', async () => {
+    store().saveHabit(habit(daily, [], { id: 'h5', reminders: ['09:00'], notes: { '2026-12-20': 'From the tablet' } }));
+    // This device hasn't heard of that note yet
+    useAppStore.setState({ habits: { h5: habit(daily, [], { id: 'h5', reminders: ['09:00'] }) } });
+    store().setHabitNote('h5', TODAY, '  Slept well  ');
+    store().setHabitNote('h5', '2026-12-29', 'Too early');
+    store().saveHabit({ ...store().habits.h5, reminders: undefined });
+    expect((await saved('h5'))?.notes).toEqual({ '2026-12-20': 'From the tablet', [TODAY]: 'Slept well' });
+    expect(await saved('h5')).not.toHaveProperty('reminders');
+    expect(store().habits.h5.notes).toEqual({ [TODAY]: 'Slept well' });
+    store().setHabitNote('h5', TODAY, ' ');
+    expect((await saved('h5'))?.notes).toEqual({ '2026-12-20': 'From the tablet' });
+    expect((await saved('h5'))?.done).toEqual({});
   });
 
   it('brings a deleted habit back with every day', async () => {
