@@ -83,7 +83,7 @@ What people do every day should take almost no effort.
 
 **Habits.** The owner asked for these after exercise search
 - [x] **Make your own and fill the grid with one tap** ([#111](https://github.com/KushB13/Calorie-Tracker/issues/111) · [PR #115](https://github.com/KushB13/Calorie-Tracker/pull/115) · [PR #116](https://github.com/KushB13/Calorie-Tracker/pull/116))
-- [ ] **Counting, notes, reminders in the app, categories and archiving** ([#112](https://github.com/KushB13/Calorie-Tracker/issues/112)) Counting toward a goal is built ([PR #NNN](https://github.com/KushB13/Calorie-Tracker/pull/NNN)); next are reminders and notes, then categories and archiving.
+- [ ] **Counting, notes, reminders in the app, categories and archiving** ([#112](https://github.com/KushB13/Calorie-Tracker/issues/112)) Counting toward a goal is built ([PR #119](https://github.com/KushB13/Calorie-Tracker/pull/119)); next are reminders and notes, then categories and archiving.
 - [ ] **Let Coach make and manage them** ([#113](https://github.com/KushB13/Calorie-Tracker/issues/113))
 
 **Body and data**
