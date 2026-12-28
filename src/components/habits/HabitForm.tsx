@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { MOST_AMOUNT } from '@/components/habits/HabitAmount';
 import { HABIT_ICONS, type HabitIdea } from '@/components/habits/habitLook';
 import { MultiChips, SingleChips } from '@/components/onboarding/AnswerChips';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
@@ -18,6 +19,10 @@ const OFTEN: { value: Often; label: string }[] = [
   { value: 'week', label: 'Times a week' },
   { value: 'month', label: 'Times a month' },
 ];
+const UNITS = ['minutes', 'times', 'pages', 'glasses'];
+const OTHER = 'other';
+const UNIT_LIMIT = 16;
+
 const MOST = { week: 7, month: 28 };
 
 /** A labelled group of choices */
@@ -32,10 +37,10 @@ const Part: React.FC<{ title: string; children: React.ReactNode }> = ({ title, c
 export const HabitForm: React.FC<{
   start: HabitIdea;
   saveLabel: string;
-  /** Said under "How often" when changing it recounts the streak */
-  recounts?: boolean;
+  /** Says that days before today keep the goal they had */
+  keepsPast?: boolean;
   onSave: (habit: HabitIdea) => void;
-}> = ({ start, saveLabel, recounts, onSave }) => {
+}> = ({ start, saveLabel, keepsPast, onSave }) => {
   const nameId = useId();
   const [name, setName] = useState(start.name);
   const [icon, setIcon] = useState(start.icon);
@@ -46,7 +51,18 @@ export const HabitForm: React.FC<{
   );
   const [times, setTimes] = useState(start.repeat.kind === 'times' ? start.repeat.times : 3);
 
-  const ready = name.trim() !== '' && (often !== 'weekdays' || days.length > 0);
+  const unitId = useId();
+  const [counts, setCounts] = useState(start.goal !== undefined);
+  const [target, setTarget] = useState(start.goal?.target ?? 20);
+  const [step, setStep] = useState(start.goal?.step ?? 5);
+  const [unit, setUnit] = useState(start.goal && UNITS.includes(start.goal.unit) ? start.goal.unit : 'minutes');
+  /** What they typed, or null while one of the ready ones is chosen */
+  const [ownUnit, setOwnUnit] = useState(
+    start.goal && !UNITS.includes(start.goal.unit) ? start.goal.unit : null
+  );
+  const countedIn = (ownUnit ?? unit).trim();
+
+  const ready = name.trim() !== '' && (!counts || countedIn !== '') && (often !== 'weekdays' || days.length > 0);
 
   const repeat = (): HabitRepeat => {
     if (often === 'daily') return { kind: 'daily' };
@@ -59,9 +75,11 @@ export const HabitForm: React.FC<{
   return (
     <form
       className="space-y-7"
+      // The browser would refuse amounts between two steps, such as 12.5 with a step of 5
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (ready) onSave({ name: name.trim(), icon, color, repeat: repeat() });
+        if (ready) onSave({ name: name.trim(), icon, color, repeat: repeat(), goal: counts ? { target, unit: countedIn, step } : undefined });
       }}
     >
       <div>
@@ -99,8 +117,55 @@ export const HabitForm: React.FC<{
             />
           </div>
         )}
-        {recounts && (
-          <p className="mt-3 text-[0.875rem] text-ink-dim">Changing this counts your streak again, with the new goal.</p>
+      </Part>
+
+      <Part title="Each day">
+        <SingleChips
+          label="Each day"
+          options={[
+            { value: 'once', label: 'Just done' },
+            { value: 'count', label: 'Count to a goal' },
+          ]}
+          value={counts ? 'count' : 'once'}
+          onChange={(v) => setCounts(v === 'count')}
+        />
+        {counts && (
+          <div className="mt-4 space-y-4">
+            <NumericKeypadStepper label="Goal for a day" value={target} step={target < 1 ? 0.5 : 1} min={0.5} max={MOST_AMOUNT} onChange={setTarget} />
+            <SingleChips
+              label="What to count"
+              options={[...UNITS.map((u) => ({ value: u, label: u })), { value: OTHER, label: 'something else' }]}
+              value={ownUnit === null ? unit : OTHER}
+              onChange={(v) => {
+                setOwnUnit(v === OTHER ? '' : null);
+                if (v !== OTHER) setUnit(v);
+              }}
+            />
+            {ownUnit !== null && (
+              <div>
+                <label htmlFor={unitId} className="block mb-1.5 text-[0.875rem] text-ink-dim">
+                  Counted in
+                </label>
+                <input
+                  id={unitId}
+                  type="text"
+                  value={ownUnit}
+                  maxLength={UNIT_LIMIT}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  placeholder="push-ups"
+                  onChange={(e) => setOwnUnit(e.target.value)}
+                  className="mf-field w-full"
+                />
+              </div>
+            )}
+            <NumericKeypadStepper label="One tap adds" value={step} step={step < 1 ? 0.5 : 1} min={0.5} max={MOST_AMOUNT} onChange={setStep} />
+          </div>
+        )}
+        {keepsPast && (
+          <p className="mt-3 text-[0.875rem] text-ink-dim">
+            A new goal counts from today. The days before keep the one they had.
+          </p>
         )}
       </Part>
 

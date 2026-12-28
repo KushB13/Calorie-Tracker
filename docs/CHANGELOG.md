@@ -21,6 +21,12 @@ _Nothing yet._
 
 ## 2026-12-28
 
+### Added ([#NNN](https://github.com/KushB13/Calorie-Tracker/pull/NNN))
+- **Habits can count toward a daily goal** ([#112](https://github.com/KushB13/Calorie-Tracker/issues/112), first part), such as 20 minutes or 100 push-ups. Each tap adds one step and the dot fills bit by bit. Only a reached goal counts for the streak.
+- **Type the exact number** for any day: hold the dot, or tap the count next to it.
+- **A new goal, or a new "how often", starts today.** Days before keep the goal they had, and streaks carry on.
+- **Practice music** as a new idea, with a goal of 20 minutes.
+
 ### Fixed ([#118](https://github.com/KushB13/Calorie-Tracker/pull/118))
 - **Opening the app offline no longer hides what you saved, or wipes a day** ([#117](https://github.com/KushB13/Calorie-Tracker/issues/117), [LL-054](LESSONS-LEARNED.md)). With changes still to send, food, weight, workouts, check-ins and your own foods, recipes and exercises looked empty until the connection was back, and the next food replaced that day's meals.
 - A change from another device that arrives while this one is saving now shows once the save is done.

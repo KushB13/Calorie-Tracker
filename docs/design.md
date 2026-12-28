@@ -341,8 +341,9 @@ Use these before drawing anything new.
 | `hub/MacroFigures` | Protein, fat and carbs against target |
 | `hub/HabitGrains` | Thirty days as grains, filled when done |
 | `habits/TodayHabits` | People's own habits on Today: `HabitGrains`, then today's button and the streak |
-| `habits/HabitGrid` | About four months as dots: a column for each week, Monday at the top. Days that weren't planned are paler |
-| `habits/HabitDot` | The round button that fills today (Solidify), or takes it back |
+| `habits/HabitGrid` | About four months as dots: a column for each week, Monday at the top. Days that weren't planned are paler, and part of a goal is a paler shade of the habit's color |
+| `habits/HabitDot` | The round button that fills today (Solidify), or takes it back. With a goal it shows a plus and fills from the bottom, paler until the goal is reached; holding it opens the exact number, and `HabitCount` ("10/20") does the same with a tap |
+| `habits/HabitAmount` | One day's exact number: a stepper, **Save** and **Goal reached** |
 | `fitness/SessionStrata` | Exercises as layers; thickness is the number of sets |
 | `fitness/ExercisePage` | One exercise: its muscles drawn, the main one largest, then a tip, what you need and where to add it |
 | `fitness/PlanReasons` | One row for each answer that shaped the training plan |

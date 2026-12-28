@@ -338,6 +338,23 @@ export type HabitRepeat =
   | { kind: 'weekdays'; days: number[] }
   | { kind: 'times'; times: number; per: 'week' | 'month' };
 
+/** A number to reach on a day, such as 20 minutes. Without one, a habit is just done or not. */
+export interface HabitGoal {
+  target: number;
+  /** As it reads after a number: "minutes" */
+  unit: string;
+  /** What one tap adds */
+  step: number;
+}
+
+/** What someone aimed for before they changed it. It still counts for the days before `until`. */
+export interface HabitPast {
+  /** Local YYYY-MM-DD, the first day it no longer counts */
+  until: string;
+  repeat: HabitRepeat;
+  goal?: HabitGoal;
+}
+
 /** A habit someone made. Saved in one document, with each day as its own field. */
 export interface Habit {
   id: string;
@@ -346,10 +363,13 @@ export interface Habit {
   icon: string;
   color: string;
   repeat: HabitRepeat;
+  goal?: HabitGoal;
+  /** Earlier aims, oldest first */
+  past?: HabitPast[];
   /** Place in the list, smallest first */
   order: number;
   createdAt: number;
-  /** Local YYYY-MM-DD of every day done, with how many times */
+  /** Local YYYY-MM-DD of each day with something done: 1, or how much toward the goal */
   done: Record<string, number>;
 }
 

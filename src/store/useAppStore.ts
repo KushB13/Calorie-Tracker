@@ -24,7 +24,7 @@ import type {
 } from '@/types';
 import { toLocalDateKey } from '@/utils/date';
 import { moveListItem } from '@/lib/dashboardConfig';
-import { inOrder } from '@/lib/ownHabits';
+import { amountAfterChange, amountOn, inOrder, keepPast, tidyAmount } from '@/lib/ownHabits';
 import { loadActiveWorkout, saveActiveWorkout, workoutEndTime } from '@/lib/activeWorkoutStorage';
 import {
   createMutationId,
@@ -35,10 +35,11 @@ import {
   deleteRemoteWorkout,
   syncBiometric,
   syncCheckIn,
+  addHabitAmount,
   createRemoteHabit,
   deleteRemoteHabit,
   syncCustomExercise,
-  syncHabitDay,
+  syncHabitAmount,
   updateRemoteHabit,
   syncCustomFood,
   syncCustomRecipe,
@@ -222,7 +223,9 @@ export interface AppState {
   /** Makes a habit, or changes what one is. The days of one that exists are left alone. */
   saveHabit: (habit: Habit) => void;
   /** Fills or clears one day. Days in the future can't be filled. */
-  setHabitDay: (habitId: string, dateKey: string, done: boolean) => void;
+  setHabitAmount: (habitId: string, dateKey: string, amount: number) => void;
+  /** One tap on a habit with a goal. Taps on two devices add up. */
+  addToHabitDay: (habitId: string, dateKey: string, step: number) => void;
   /** Moves a habit one place up or down in their own order. */
   moveHabit: (habitId: string, by: -1 | 1) => void;
   deleteHabit: (habitId: string) => void;
@@ -854,22 +857,33 @@ export const useAppStore = create<AppState>((set, get) => ({
   saveHabit: (habit) => {
     const { habits, authMode, authUid } = get();
     const existing = habits[habit.id];
-    const next = existing ? { ...habit, done: existing.done } : habit;
+    const today = toLocalDateKey();
+    const next = existing ? keepPast(existing, { ...habit, done: existing.done }, today) : habit;
     set({ habits: { ...habits, [habit.id]: next } });
     if (authMode === 'firebase' && authUid) {
       void (existing ? updateRemoteHabit : createRemoteHabit)(authUid, next);
     }
+    if (existing) get().setHabitAmount(habit.id, today, amountAfterChange(existing, next, today));
   },
 
-  setHabitDay: (habitId, dateKey, done) => {
+  setHabitAmount: (habitId, dateKey, amount) => {
     const { habits, authMode, authUid } = get();
     const habit = habits[habitId];
-    if (!habit || dateKey > toLocalDateKey() || dateKey in habit.done === done) return;
+    if (!habit || dateKey > toLocalDateKey() || amountOn(habit, dateKey) === amount) return;
     const days = { ...habit.done };
-    if (done) days[dateKey] = 1;
+    if (amount > 0) days[dateKey] = amount;
     else delete days[dateKey];
     set({ habits: { ...habits, [habitId]: { ...habit, done: days } } });
-    if (authMode === 'firebase' && authUid) void syncHabitDay(authUid, habitId, dateKey, done);
+    if (authMode === 'firebase' && authUid) void syncHabitAmount(authUid, habitId, dateKey, amount);
+  },
+
+  addToHabitDay: (habitId, dateKey, step) => {
+    const { habits, authMode, authUid } = get();
+    const habit = habits[habitId];
+    if (!habit || dateKey > toLocalDateKey()) return;
+    const done = { ...habit.done, [dateKey]: tidyAmount(amountOn(habit, dateKey) + step) };
+    set({ habits: { ...habits, [habitId]: { ...habit, done } } });
+    if (authMode === 'firebase' && authUid) void addHabitAmount(authUid, habitId, dateKey, step);
   },
 
   moveHabit: (habitId, by) => {

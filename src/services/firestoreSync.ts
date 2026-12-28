@@ -59,7 +59,8 @@ export const syncCustomExercise = save('syncCustomExercise');
 export const deleteRemoteCustomExercise = save('deleteRemoteCustomExercise');
 export const createRemoteHabit = save('createRemoteHabit');
 export const updateRemoteHabit = save('updateRemoteHabit');
-export const syncHabitDay = save('syncHabitDay');
+export const syncHabitAmount = save('syncHabitAmount');
+export const addHabitAmount = save('addHabitAmount');
 export const deleteRemoteHabit = save('deleteRemoteHabit');
 
 export interface SnapshotHydrationHandlers {

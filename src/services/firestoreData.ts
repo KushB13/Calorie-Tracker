@@ -7,6 +7,7 @@ import {
   deleteDoc,
   deleteField,
   FieldPath,
+  increment,
   type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
@@ -224,15 +225,24 @@ export async function updateRemoteHabit(uid: string, habit: Habit): Promise<void
   const db = getDb();
   if (!db) return;
   const { done: _done, ...rest } = habit;
-  await changeHabit(uid, updateDoc(doc(db, 'users', uid, 'habits', habit.id), stripUndefined(rest)));
+  await changeHabit(uid, updateDoc(doc(db, 'users', uid, 'habits', habit.id), withRemovals(rest)));
 }
 
+const habitDay = (dateKey: string) => new FieldPath('done', dateKey);
+
 /** Saves one day by itself, so two devices can tick different days without undoing each other. */
-export async function syncHabitDay(uid: string, habitId: string, dateKey: string, done: boolean): Promise<void> {
+export async function syncHabitAmount(uid: string, habitId: string, dateKey: string, amount: number): Promise<void> {
   const db = getDb();
   if (!db) return;
   const ref = doc(db, 'users', uid, 'habits', habitId);
-  await changeHabit(uid, updateDoc(ref, new FieldPath('done', dateKey), done ? 1 : deleteField()));
+  await changeHabit(uid, updateDoc(ref, habitDay(dateKey), amount > 0 ? amount : deleteField()));
+}
+
+/** Adds to a day. The server does the sum, so a glass logged on each of two devices makes two. */
+export async function addHabitAmount(uid: string, habitId: string, dateKey: string, step: number): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+  await changeHabit(uid, updateDoc(doc(db, 'users', uid, 'habits', habitId), habitDay(dateKey), increment(step)));
 }
 
 export async function deleteRemoteHabit(uid: string, habitId: string): Promise<void> {
