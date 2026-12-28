@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-054](#ll-054-opening-offline-hid-saved-food-and-the-next-food-wiped-the-day) | Opening offline hid saved food, and the next food wiped the day | Data |
 | [LL-053](#ll-053-a-switchers-thumb-sat-between-two-choices) | A switcher's thumb sat between two choices | UI |
 | [LL-052](#ll-052-try-again-never-worked-where-the-browser-remembers-a-failed-download) | Try again never worked where the browser remembers a failed download | Loading |
 | [LL-051](#ll-051-seconds-counted-as-reps-in-records) | Seconds counted as reps in records | Fitness |
@@ -94,6 +95,18 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-002](#ll-002-bottom-sheets-render-under-the-nav-dock) | Bottom sheets render under the nav dock | UI |
 | [LL-001](#ll-001-global-style-changes-break-individual-screens) | Global style changes break individual screens | UI |
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
+
+---
+
+## LL-054: Opening offline hid saved food, and the next food wiped the day
+
+- **Seen:** 2026-12-28 · Issue [#117](https://github.com/KushB13/Calorie-Tracker/issues/117) · Fixed in PR [#118](https://github.com/KushB13/Calorie-Tracker/pull/118)
+- **Area:** Data (`src/services/firestoreData.ts`)
+- **Symptoms:** save something offline, close the app and open it again still offline: the day looks empty. Log one more food and the earlier ones are gone, also on the server later.
+- **Root cause:** every collection's listener ignored answers with `hasPendingWrites`, meant for echoes of our own saves. After a restart with changes still to send, the first answer has them too, and offline no other one comes. The store stayed empty, and a day is saved whole, so the next food replaced it. The same line also dropped changes from another device that arrived during a save.
+- **Fix:** all collections use `listen`. The first answer always counts. Later ones wait only while this device has a save on its way (`send`), and the newest is used once that is done.
+- **How to spot it:** data missing after opening offline that comes back with the connection.
+- **Prevention:** `offlineReopen.test.ts` closes and reopens offline with the real SDK, for every collection. `snapshotOrder.test.ts` checks that an answer never undoes a quick second tap. Send every new save through `send` and read every new collection with `listen`; never skip on `hasPendingWrites` alone.
 
 ---
 

@@ -21,6 +21,10 @@ _Nothing yet._
 
 ## 2026-12-28
 
+### Fixed ([#118](https://github.com/KushB13/Calorie-Tracker/pull/118))
+- **Opening the app offline no longer hides what you saved, or wipes a day** ([#117](https://github.com/KushB13/Calorie-Tracker/issues/117), [LL-054](LESSONS-LEARNED.md)). With changes still to send, food, weight, workouts, check-ins and your own foods, recipes and exercises looked empty until the connection was back, and the next food replaced that day's meals.
+- A change from another device that arrives while this one is saving now shows once the save is done.
+
 ### Added ([#116](https://github.com/KushB13/Calorie-Tracker/pull/116))
 - **Your habits on Today** ([#111](https://github.com/KushB13/Calorie-Tracker/issues/111), second part): the last 30 days of each as dots, today's button and the streak, above weigh-in, food log and training.
 - **Tick habits off in the + menu.** It stays open, so you can do several in a row.
