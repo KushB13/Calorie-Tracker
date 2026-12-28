@@ -173,7 +173,7 @@ describe('Issue #36 data-integrity regressions', () => {
     expect(profileSrc).not.toContain("'omega_3_ala'");
     expect(profileSrc).toContain("'ala_omega3'");
     expect(aiServiceSrc).not.toContain('validIdSet.has(id) && Boolean(EXERCISE_BY_ID[id])');
-    expect(firestoreSyncSrc).toContain("collection(db, 'users', uid, 'customExercises')");
+    expect(firestoreSyncSrc).toContain("listen(db, uid, 'customExercises', handlers.onCustomExercises)");
     expect(authGateSrc).toContain('onCustomExercises: hydrateCustomExercises');
   });
 

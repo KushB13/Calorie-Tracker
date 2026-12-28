@@ -7,6 +7,7 @@ import {
   deleteDoc,
   deleteField,
   FieldPath,
+  type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { getDb } from '@/lib/firestoreDb';
@@ -41,15 +42,72 @@ function withRemovals(obj: object): Record<string, unknown> {
   return data;
 }
 
+/** How many of this device's saves are still on their way, for each of a person's collections */
+const sending = new Map<string, number>();
+/** What to do once the last one has arrived */
+const whenSent = new Map<string, () => void>();
+
+/** Every save and delete in a collection goes through here, so `listen` knows when to wait. */
+async function send(uid: string, name: string, write: Promise<void>): Promise<void> {
+  const key = `${uid}/${name}`;
+  sending.set(key, (sending.get(key) ?? 0) + 1);
+  try {
+    await write;
+  } finally {
+    const left = sending.get(key)! - 1;
+    if (left > 0) sending.set(key, left);
+    else {
+      sending.delete(key);
+      whenSent.get(key)?.();
+    }
+  }
+}
+
+/**
+ * Keeps one collection up to date. The first answer always counts, also with changes still to send:
+ * offline it is the only one, and without it a day looks empty and the next food replaces it (LL-054).
+ * After that, answers wait while this device is saving. The screen already shows those changes, and
+ * the answer to one save could undo the next. The newest one is used once everything has been sent.
+ */
+function listen<T>(
+  db: Firestore,
+  uid: string,
+  name: string,
+  give: (records: Record<string, T>) => void
+): Unsubscribe {
+  const key = `${uid}/${name}`;
+  let first = true;
+  let newest: Record<string, T> | null = null;
+  const use = () => {
+    if (!newest || (!first && sending.has(key))) return;
+    first = false;
+    const records = newest;
+    newest = null;
+    give(records);
+  };
+  whenSent.set(key, use);
+  const stop = onSnapshot(collection(db, 'users', uid, name), (snap) => {
+    newest = {};
+    snap.forEach((d) => {
+      newest![d.id] = d.data() as T;
+    });
+    use();
+  });
+  return () => {
+    stop();
+    if (whenSent.get(key) === use) whenSent.delete(key);
+  };
+}
+
 /**
  * Saves a record so that what was taken out also leaves the server (LL-049). Each part is replaced
  * whole, and a key set to `undefined` is removed. A key that isn't there at all is left alone.
  */
-async function saveRecord(path: [string, ...string[]], record: object): Promise<void> {
+async function saveRecord([uid, name, id]: [string, string, string], record: object): Promise<void> {
   const db = getDb();
   if (!db) return;
   const data = withRemovals(record);
-  await setDoc(doc(db, 'users', ...path), data, { mergeFields: Object.keys(data) });
+  await send(uid, name, setDoc(doc(db, 'users', uid, name, id), data, { mergeFields: Object.keys(data) }));
 }
 
 export async function syncUserDocument(uid: string, userDoc: UserDocument): Promise<void> {
@@ -85,10 +143,14 @@ export async function syncBiometric(
       )
     )
   );
-  await setDoc(
-    doc(db, 'users', uid, 'biometrics', entry.date),
-    { ...data, measurements: tape },
-    { mergeFields: [...Object.keys(data), ...Object.keys(tape).map((key) => `measurements.${key}`)] }
+  await send(
+    uid,
+    'biometrics',
+    setDoc(
+      doc(db, 'users', uid, 'biometrics', entry.date),
+      { ...data, measurements: tape },
+      { mergeFields: [...Object.keys(data), ...Object.keys(tape).map((key) => `measurements.${key}`)] }
+    )
   );
 }
 
@@ -99,7 +161,7 @@ export async function syncWorkout(uid: string, workout: WorkoutSession): Promise
 export async function deleteRemoteWorkout(uid: string, workoutId: string): Promise<void> {
   const db = getDb();
   if (!db) return;
-  await deleteDoc(doc(db, 'users', uid, 'workouts', workoutId));
+  await send(uid, 'workouts', deleteDoc(doc(db, 'users', uid, 'workouts', workoutId)));
 }
 
 export async function syncCheckIn(uid: string, checkIn: WeeklyCheckIn): Promise<void> {
@@ -109,7 +171,7 @@ export async function syncCheckIn(uid: string, checkIn: WeeklyCheckIn): Promise<
 export async function deleteRemoteCheckIn(uid: string, dateKey: string): Promise<void> {
   const db = getDb();
   if (!db) return;
-  await deleteDoc(doc(db, 'users', uid, 'checkIns', dateKey));
+  await send(uid, 'checkIns', deleteDoc(doc(db, 'users', uid, 'checkIns', dateKey)));
 }
 
 export async function syncCustomFood(uid: string, food: FoodItem): Promise<void> {
@@ -119,7 +181,7 @@ export async function syncCustomFood(uid: string, food: FoodItem): Promise<void>
 export async function deleteRemoteCustomFood(uid: string, foodId: string): Promise<void> {
   const db = getDb();
   if (!db) return;
-  await deleteDoc(doc(db, 'users', uid, 'customFoods', foodId));
+  await send(uid, 'customFoods', deleteDoc(doc(db, 'users', uid, 'customFoods', foodId)));
 }
 
 export async function syncCustomRecipe(uid: string, recipe: CustomRecipe): Promise<void> {
@@ -129,7 +191,7 @@ export async function syncCustomRecipe(uid: string, recipe: CustomRecipe): Promi
 export async function deleteRemoteCustomRecipe(uid: string, recipeId: string): Promise<void> {
   const db = getDb();
   if (!db) return;
-  await deleteDoc(doc(db, 'users', uid, 'customRecipes', recipeId));
+  await send(uid, 'customRecipes', deleteDoc(doc(db, 'users', uid, 'customRecipes', recipeId)));
 }
 
 export async function syncCustomExercise(uid: string, exercise: ExerciseDefinition): Promise<void> {
@@ -139,19 +201,19 @@ export async function syncCustomExercise(uid: string, exercise: ExerciseDefiniti
 export async function deleteRemoteCustomExercise(uid: string, exerciseId: string): Promise<void> {
   const db = getDb();
   if (!db) return;
-  await deleteDoc(doc(db, 'users', uid, 'customExercises', exerciseId));
+  await send(uid, 'customExercises', deleteDoc(doc(db, 'users', uid, 'customExercises', exerciseId)));
 }
 
 export async function createRemoteHabit(uid: string, habit: Habit): Promise<void> {
   const db = getDb();
   if (!db) return;
-  await setDoc(doc(db, 'users', uid, 'habits', habit.id), stripUndefined(habit));
+  await send(uid, 'habits', setDoc(doc(db, 'users', uid, 'habits', habit.id), stripUndefined(habit)));
 }
 
 /** Changes a habit that exists. If another device has deleted it, it stays deleted. */
-async function changeHabit(change: Promise<void>): Promise<void> {
+async function changeHabit(uid: string, change: Promise<void>): Promise<void> {
   try {
-    await change;
+    await send(uid, 'habits', change);
   } catch (err) {
     if ((err as { code?: string }).code !== 'not-found') throw err;
   }
@@ -162,7 +224,7 @@ export async function updateRemoteHabit(uid: string, habit: Habit): Promise<void
   const db = getDb();
   if (!db) return;
   const { done: _done, ...rest } = habit;
-  await changeHabit(updateDoc(doc(db, 'users', uid, 'habits', habit.id), stripUndefined(rest)));
+  await changeHabit(uid, updateDoc(doc(db, 'users', uid, 'habits', habit.id), stripUndefined(rest)));
 }
 
 /** Saves one day by itself, so two devices can tick different days without undoing each other. */
@@ -170,18 +232,18 @@ export async function syncHabitDay(uid: string, habitId: string, dateKey: string
   const db = getDb();
   if (!db) return;
   const ref = doc(db, 'users', uid, 'habits', habitId);
-  await changeHabit(updateDoc(ref, new FieldPath('done', dateKey), done ? 1 : deleteField()));
+  await changeHabit(uid, updateDoc(ref, new FieldPath('done', dateKey), done ? 1 : deleteField()));
 }
 
 export async function deleteRemoteHabit(uid: string, habitId: string): Promise<void> {
   const db = getDb();
   if (!db) return;
-  await deleteDoc(doc(db, 'users', uid, 'habits', habitId));
+  await send(uid, 'habits', deleteDoc(doc(db, 'users', uid, 'habits', habitId)));
 }
 
 /**
- * Subscribes to users/{uid} and all subcollections with strict anti-loop guards:
- * - Skips snapshots originating from our own unacknowledged optimistic local writes (hasPendingWrites + clientMutationId)
+ * Subscribes to users/{uid} and all subcollections:
+ * - The user document skips the echo of our own writes (hasPendingWrites + clientMutationId); the rest go through `listen`
  * - Hydrates Zustand through read-only callbacks that never re-trigger Firestore writes
  * - Returns a single cleanup function invoked on sign-out or account switch
  */
@@ -237,102 +299,20 @@ export function subscribeToUserWorkspace(
     )
   );
 
-  // 2. Daily Logs
+  // 2. Everything else, one collection each
   unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'dailyLogs'), (snap) => {
-      if (snap.metadata.hasPendingWrites) return;
-      const map: Record<string, DailyLog> = {};
-      snap.forEach((d) => {
-        const log = d.data() as DailyLog;
-        map[d.id] = log;
-      });
-      handlers.onDailyLogs(map);
-    })
-  );
-
-  // 3. Biometrics
-  unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'biometrics'), (snap) => {
-      if (snap.metadata.hasPendingWrites) return;
-      const map: Record<string, BiometricEntry> = {};
-      snap.forEach((d) => {
-        map[d.id] = d.data() as BiometricEntry;
-      });
-      handlers.onBiometrics(map);
-    })
-  );
-
-  // 4. Workouts
-  unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'workouts'), (snap) => {
-      if (snap.metadata.hasPendingWrites) return;
-      const map: Record<string, WorkoutSession> = {};
-      snap.forEach((d) => {
-        map[d.id] = d.data() as WorkoutSession;
-      });
-      handlers.onWorkouts(map);
-    })
-  );
-
-  // 5. Check-Ins
-  unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'checkIns'), (snap) => {
-      if (snap.metadata.hasPendingWrites) return;
-      const map: Record<string, WeeklyCheckIn> = {};
-      snap.forEach((d) => {
-        map[d.id] = d.data() as WeeklyCheckIn;
-      });
-      handlers.onCheckIns(map);
-    })
-  );
-
-  // 6. Custom Foods
-  unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'customFoods'), (snap) => {
-      if (snap.metadata.hasPendingWrites) return;
-      const map: Record<string, FoodItem> = {};
-      snap.forEach((d) => {
-        map[d.id] = d.data() as FoodItem;
-      });
-      handlers.onCustomFoods(map);
-    })
-  );
-
-  // 7. Custom Recipes
-  unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'customRecipes'), (snap) => {
-      if (snap.metadata.hasPendingWrites) return;
-      const map: Record<string, CustomRecipe> = {};
-      snap.forEach((d) => {
-        map[d.id] = d.data() as CustomRecipe;
-      });
-      handlers.onCustomRecipes(map);
-    })
-  );
-
-  // 8. Custom Exercises
-  unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'customExercises'), (snap) => {
-      if (snap.metadata.hasPendingWrites) return;
-      const map: Record<string, ExerciseDefinition> = {};
-      snap.forEach((d) => {
-        map[d.id] = d.data() as ExerciseDefinition;
-      });
-      handlers.onCustomExercises(map);
-    })
-  );
-
-  // 9. Habits. Taken as they come, unsaved changes included: they already hold what was just tapped,
-  // and skipping them would hide habits when the app opens offline with changes still to send.
-  unsubscribers.push(
-    onSnapshot(collection(db, 'users', uid, 'habits'), (snap) => {
-      const map: Record<string, Habit> = {};
-      snap.forEach((d) => {
-        const habit = d.data() as Habit;
-        map[d.id] = { ...habit, done: habit.done ?? {} };
-      });
-      handlers.onHabits(map);
-    })
+    listen(db, uid, 'dailyLogs', handlers.onDailyLogs),
+    listen(db, uid, 'biometrics', handlers.onBiometrics),
+    listen(db, uid, 'workouts', handlers.onWorkouts),
+    listen(db, uid, 'checkIns', handlers.onCheckIns),
+    listen(db, uid, 'customFoods', handlers.onCustomFoods),
+    listen(db, uid, 'customRecipes', handlers.onCustomRecipes),
+    listen(db, uid, 'customExercises', handlers.onCustomExercises),
+    listen<Habit>(db, uid, 'habits', (habits) =>
+      handlers.onHabits(
+        Object.fromEntries(Object.entries(habits).map(([id, habit]) => [id, { ...habit, done: habit.done ?? {} }]))
+      )
+    )
   );
 
   return () => {
