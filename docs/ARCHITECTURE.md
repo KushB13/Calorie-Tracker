@@ -58,9 +58,9 @@ Calorie-Tracker/
 │   │   ├── AuthGate.tsx          # Google/Email Auth + onboarding gate
 │   │   ├── analytics/            # AnalyticsScreen, BodyHealthScoreCard, TrendForecastCard
 │   │   ├── coach/                # CoachButton, CoachSheet, useCoachConversation, DayStrata, CoachTelemetryCard
-│   │   ├── fitness/              # FitnessScreen (Train), SessionStrata, MuscleSets, TrainingBlock, ActiveWorkoutLogger, WorkoutFinished, WorkoutSummary, etc.
+│   │   ├── fitness/              # FitnessScreen (Train), SessionStrata, MuscleSets, TrainingBlock, ActiveWorkoutLogger, ExerciseLibraryModal (search), ExercisePage, WorkoutFinished, WorkoutSummary, etc.
 │   │   ├── hub/                  # HubScreen (Today), CustomizeDashboardScreen, NextLayerSheet, HabitGrains, MacroFigures, TodayFace
-│   │   ├── layout/               # AppShell (bottom bar, toast, rest timer, food search bar), QuickActionDock, ScreenHeader
+│   │   ├── layout/               # AppShell (bottom bar, toast, rest timer, search bar on Food and Train), QuickActionDock, ScreenHeader
 │   │   ├── nutrition/            # NutritionScreen (Food), FoodLoggerSheet, BarcodeScanner, MicronutrientPanel, WeeklyCheckInModal, GapCloserModal
 │   │   ├── onboarding/           # OnboardingWizard, ChoiceLayers, AnswerChips, SetupLayers, BlueprintSummary
 │   │   ├── profile/              # ProfileLabScreen, WeighInModal
@@ -92,6 +92,8 @@ Calorie-Tracker/
 │   │   ├── planExplanation.ts    # Why each number is what it is, and what a changed food answer does to it
 │   │   ├── planRefinement.ts     # Swaps the AI may pick from, and the check of its answer
 │   │   ├── plannedWorkout.ts     # Planned exercise → sets ready to log (last weight or a careful guess)
+│   │   ├── exerciseSearch.ts     # Finds exercises by name, muscle or gear, with short forms and typos
+│   │   ├── planDays.ts           # Adds an exercise to a plan day or a workout, with Undo
 │   │   ├── undo.ts               # Deletes that can be undone, and putting things back in place
 │   │   ├── workoutSummary.ts     # What a finished workout says, and records in plain words
 │   │   └── trainingPlan.ts       # Answers → split, exercises, sets, reps, weekdays & the reasons shown

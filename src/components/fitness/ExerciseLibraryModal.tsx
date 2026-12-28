@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { Pencil, Search, Trash2 } from 'lucide-react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Info, Pencil, Search, Trash2 } from 'lucide-react';
+import { ExercisePage } from '@/components/fitness/ExercisePage';
 import { Crest } from '@/components/strata/Ground';
 import { Row, Rows } from '@/components/strata/Rows';
 import { InvertedToggleSwitch } from '@/components/ui/InvertedToggleSwitch';
@@ -15,14 +16,17 @@ import { StackingMark } from '@/components/ui/StackingLayers';
 import { recentExerciseIds, searchExercises } from '@/lib/exerciseSearch';
 import { useMoreExercises } from '@/lib/moreExercises';
 import { deleteOwnExercise } from '@/lib/undo';
-import type { EquipmentId, ExerciseDefinition, MovementPattern, MuscleGroup } from '@/types';
+import type { EquipmentId, ExerciseDefinition, MovementPattern, MuscleGroup, SplitDayPlan } from '@/types';
 
 export interface ExerciseLibraryModalProps {
   open: boolean;
   onClose: () => void;
   gymEquipment: EquipmentId[];
   swapForExerciseId?: string | null;
-  onSelectExercise: (exercise: ExerciseDefinition) => void;
+  /** Puts one in the workout. Without a workout, tapping an exercise opens its page instead. */
+  onSelectExercise?: (exercise: ExerciseDefinition) => void;
+  days?: SplitDayPlan[];
+  onAddToDay?: (exercise: ExerciseDefinition, day: SplitDayPlan) => void;
 }
 
 const MUSCLE_FILTERS: { id: MuscleGroup | 'all'; label: string }[] = [
@@ -75,6 +79,8 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
   gymEquipment,
   swapForExerciseId,
   onSelectExercise,
+  days = [],
+  onAddToDay,
 }) => {
   const customExercises = useAppStore((s) => s.customExercises);
   const saveCustomExercise = useAppStore((s) => s.saveCustomExercise);
@@ -86,6 +92,30 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
   const [gear, setGear] = useState<GearFilter>('any');
   const [shown, setShown] = useState(PAGE);
   const [showCustomForm, setShowCustomForm] = useState(false);
+  const [page, setPage] = useState<ExerciseDefinition | null>(null);
+
+  // The list keeps its place while a page covers it, and the keyboard goes along both ways
+  const topRef = useRef<HTMLDivElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const cameFrom = useRef<{ id: string; scroll: number } | null>(null);
+  const openPage = (ex: ExerciseDefinition) => {
+    cameFrom.current = { id: ex.id, scroll: topRef.current?.parentElement?.scrollTop ?? 0 };
+    setPage(ex);
+  };
+  useLayoutEffect(() => {
+    const scroller = topRef.current?.parentElement;
+    if (!scroller) return;
+    if (page) {
+      scroller.scrollTop = 0;
+      backRef.current?.focus({ preventScroll: true });
+    } else if (cameFrom.current) {
+      scroller.scrollTop = cameFrom.current.scroll;
+      scroller
+        .querySelector<HTMLElement>(`[data-page="${CSS.escape(cameFrom.current.id)}"]`)
+        ?.focus({ preventScroll: true });
+      cameFrom.current = null;
+    }
+  }, [page]);
 
   // Custom exercise fields
   const [editingExerciseId, setEditingExerciseId] = useState<string | null>(null);
@@ -107,6 +137,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
       setMuscle('all');
       setGear('any');
       setShown(PAGE);
+      setPage(null);
       setShowCustomForm(false);
       setEditingExerciseId(null);
       setCustomName('');
@@ -199,6 +230,16 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
     });
   };
 
+  /** Into the workout and back to it, or to its page when there is no workout. */
+  const pick = (ex: ExerciseDefinition) => {
+    if (!onSelectExercise) {
+      openPage(ex);
+      return;
+    }
+    onSelectExercise(ex);
+    onClose();
+  };
+
   const handleSaveCustom = (e: React.FormEvent) => {
     e.preventDefault();
     if (!customName.trim()) return;
@@ -225,10 +266,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
     const wasEditing = Boolean(editingExerciseId);
     resetCustomForm();
     setShowCustomForm(false);
-    if (!wasEditing) {
-      onSelectExercise(ex);
-      onClose();
-    }
+    if (!wasEditing) pick(ex);
   };
 
   const chips = <T extends string>(
@@ -258,10 +296,8 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
       <div key={ex.id} className="flex items-center gap-1">
         <button
           type="button"
-          onClick={() => {
-            onSelectExercise(ex);
-            onClose();
-          }}
+          data-page={onSelectExercise ? undefined : ex.id}
+          onClick={() => pick(ex)}
           className="min-w-0 flex-1 min-h-[64px] py-2.5 text-left cursor-pointer"
         >
           <span className="block text-[1rem] font-semibold text-ink leading-snug">{ex.name}</span>
@@ -298,10 +334,18 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               <Trash2 className="w-4 h-4" />
             </button>
           </>
+        ) : onSelectExercise ? (
+          <button
+            type="button"
+            data-page={ex.id}
+            onClick={() => openPage(ex)}
+            aria-label={`About ${ex.name}`}
+            className="mf-press mf-chip mf-chip-icon"
+          >
+            <Info className="w-4 h-4" />
+          </button>
         ) : (
-          <span className="shrink-0 text-[0.9375rem] font-semibold nums text-ink-dim">
-            {ex.defaultRepRange[0]}–{ex.defaultRepRange[1]}
-          </span>
+          <ChevronRight className="w-4 h-4 shrink-0 text-ink-faint" aria-hidden="true" />
         )}
       </div>
     );
@@ -311,10 +355,31 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
     <BottomSheetModal
       open={open}
       onClose={onClose}
-      title={swapForExerciseId ? 'Swap exercise' : 'Exercises'}
-      subtitle={showCustomForm ? undefined : `${total} ${total === 1 ? 'exercise' : 'exercises'}`}
+      title={page?.name ?? (swapForExerciseId ? 'Swap exercise' : 'Exercises')}
+      subtitle={showCustomForm || page ? undefined : `${total} ${total === 1 ? 'exercise' : 'exercises'}`}
     >
-      <div className="space-y-5">
+      {page && (
+        <div className="space-y-5 mf-settle-in">
+          <button ref={backRef} type="button" onClick={() => setPage(null)} className="mf-press mf-chip">
+            <ChevronLeft className="w-4 h-4" aria-hidden="true" /> All exercises
+          </button>
+          <ExercisePage
+            exercise={page}
+            gymEquipment={gymEquipment}
+            useLabel={swapForExerciseId ? 'Swap to this' : 'Add to this workout'}
+            onUse={
+              onSelectExercise &&
+              (() => {
+                onSelectExercise(page);
+                onClose();
+              })
+            }
+            days={swapForExerciseId || !onAddToDay ? undefined : days}
+            onAddToDay={(day) => onAddToDay?.(page, day)}
+          />
+        </div>
+      )}
+      <div ref={topRef} hidden={page !== null} className="space-y-5">
         {smartSwaps.length > 0 && !searching && !showCustomForm && (
           <section aria-label="Closest matches">
             <h3 className="text-[1rem] font-semibold text-ink">Closest matches</h3>
@@ -323,10 +388,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 <button
                   key={ex.id}
                   type="button"
-                  onClick={() => {
-                    onSelectExercise(ex);
-                    onClose();
-                  }}
+                  onClick={() => pick(ex)}
                   className={`relative block w-full px-5 pt-1.5 pb-5 text-left text-on-ink cursor-pointer active:!transform-none ${
                     i % 2 ? 'bg-strength-alt' : 'bg-strength'
                   }`}
@@ -504,7 +566,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
               className="mf-field w-full"
             />
             <button type="submit" className="mf-press mf-btn-white w-full min-h-[52px]">
-              {editingExerciseId ? 'Save changes' : 'Save and add'}
+              {editingExerciseId ? 'Save changes' : onSelectExercise ? 'Save and add' : 'Save'}
             </button>
           </form>
         )}

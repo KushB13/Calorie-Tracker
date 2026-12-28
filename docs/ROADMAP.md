@@ -76,10 +76,15 @@ What people do every day should take almost no effort.
 
 **Training**
 - [ ] **Plate calculator: choose the bar, fix rounding** ([#92](https://github.com/KushB13/Calorie-Tracker/issues/92))
-- [ ] **Search 500+ exercises, and add them from Train** ([#107](https://github.com/KushB13/Calorie-Tracker/issues/107)). The owner asked for this next
+- [x] **Search 500+ exercises, and add them from Train** ([#107](https://github.com/KushB13/Calorie-Tracker/issues/107) · [PR #110](https://github.com/KushB13/Calorie-Tracker/pull/110) · [PR #114](https://github.com/KushB13/Calorie-Tracker/pull/114))
 - [ ] **Edit your own routine and gyms** ([#90](https://github.com/KushB13/Calorie-Tracker/issues/90))
 - [ ] **Ask Coach to find exercises and fill your plan** ([#108](https://github.com/KushB13/Calorie-Tracker/issues/108))
 - [ ] **Progress for each exercise, and all past workouts** ([#91](https://github.com/KushB13/Calorie-Tracker/issues/91))
+
+**Habits.** The owner asked for these after exercise search
+- [ ] **Make your own and fill the grid with one tap** ([#111](https://github.com/KushB13/Calorie-Tracker/issues/111))
+- [ ] **Counting, notes, reminders in the app, categories and archiving** ([#112](https://github.com/KushB13/Calorie-Tracker/issues/112))
+- [ ] **Let Coach make and manage them** ([#113](https://github.com/KushB13/Calorie-Tracker/issues/113))
 
 **Body and data**
 - [ ] **Restore a backup, and delete your account** ([#94](https://github.com/KushB13/Calorie-Tracker/issues/94))

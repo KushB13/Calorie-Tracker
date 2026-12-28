@@ -127,6 +127,7 @@ Copy this block, use the next free number, and put the newest entry first.
 - **Fix:** `bestLift` in `src/lib/fitnessEngine.ts` uses the plain weight for these. A record is now the heaviest weight or the longest hold.
 - **How to spot it:** a record on a plank or carry that is much heavier than the weight in the set.
 - **Prevention:** `workoutSummary.test.ts` checks both kinds. Before doing maths with `reps`, ask `isTimed` first.
+- **Again:** the big list from PR [#110](https://github.com/KushB13/Calorie-Tracker/pull/110) added more holds and carries, and `isTimed` didn't know them, so a 45-second carry counted as 45 reps. Fixed in PR [#114](https://github.com/KushB13/Calorie-Tracker/pull/114). `exerciseSearch.test.ts` now fails if an exercise with "Reps = seconds" in its tip is missing from `isTimed`.
 
 ---
 

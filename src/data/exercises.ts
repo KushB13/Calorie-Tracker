@@ -303,6 +303,14 @@ const GEAR_NAMES: Record<EquipmentId, string> = {
   bodyweight: 'nothing',
 };
 
+/** Everything it takes: "dumbbells and a bench" */
+export function gearWords(exercise: ExerciseDefinition): string {
+  if (exercise.needs) return exercise.needs;
+  const gear = exercise.equipment.filter((g) => g !== 'bodyweight').map((g) => GEAR_NAMES[g]);
+  if (gear.length === 0) return GEAR_NAMES.bodyweight;
+  return [...new Set(gear)].join(NEEDS_ANY_ONE.has(exercise.id) ? ' or ' : ' and ');
+}
+
 /** "a barbell and a bench", or nothing when this place has it all */
 export function missingGearWords(exercise: ExerciseDefinition, gymEquipment: EquipmentId[]): string {
   const missing = missingGear(exercise, gymEquipment);

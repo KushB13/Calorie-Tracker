@@ -1758,7 +1758,7 @@ test('logging from Train or Plan stays there and says what was added', async ({ 
   for (const [state, heading] of [['fitness', 'Train'], ['analytics', 'Plan']] as const) {
     await boot(page, state);
     await page.getByRole('button', { name: 'Log something' }).click();
-    await page.getByRole('button', { name: /^Search/ }).last().click();
+    await page.getByRole('button', { name: 'Search foods' }).click();
     await quickAdd(page, 200);
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
     await expect(page.getByRole('status').getByText('1 food added to today')).toBeVisible();
@@ -1979,6 +1979,14 @@ const EVERY_SCREEN: Record<string, [BootState, ...((page: Page) => Promise<void>
   'your training': ['fitness', press('Change plan')],
   workout: ['fitness', press(/Start session|Do it again/)],
   exercises: ['fitness', press(/Start session|Do it again/), press('Add exercise to workout')],
+  'exercise page': [
+    'fitness',
+    press('Search exercises'),
+    async (page) => {
+      await page.getByRole('dialog').getByLabel('Search exercises').fill('incline dumbbell press');
+      await page.getByRole('region', { name: 'Results' }).getByRole('button').first().click();
+    },
+  ],
   'plate calculator': ['fitness', press(/Start session|Do it again/), press('Plate calculator')],
   plan: ['analytics'],
   'check-in': ['analytics', press(/^Check in|until check-in/)],
@@ -2073,13 +2081,13 @@ test('exercise search finds any exercise during a workout (#107)', async ({ page
   expect(downloads).toBe(1);
 
   // A long list comes in parts
-  const rows = sheet.getByRole('region', { name: 'All exercises' }).getByRole('button');
+  const rows = sheet.getByRole('region', { name: 'All exercises' }).getByRole('button', { name: /^(?!About )/ });
   await expect(rows).toHaveCount(40);
   await sheet.getByRole('button', { name: 'Show more' }).click();
   await expect(rows).toHaveCount(80);
 
   const search = sheet.getByLabel('Search exercises');
-  const results = sheet.getByRole('region', { name: 'Results' }).getByRole('button');
+  const results = sheet.getByRole('region', { name: 'Results' }).getByRole('button', { name: /^(?!About )/ });
   await search.fill('rdl');
   // The sample person did the dumbbell one last, so it comes before the barbell one
   await expect(results.first()).toContainText('Dumbbell Romanian Deadlift');
@@ -2146,4 +2154,61 @@ test('without the big list, the checked exercises still work, and it can be aske
   // Trying again does, for a fresh copy (LL-052). The sample data is gone then, so sign-in shows.
   await sheet.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByText('Continue with Google')).toBeVisible();
+});
+
+test('search from Train opens an exercise and adds it to a day, with Undo (#107)', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'fitness');
+  const layers = page.getByTestId('session-exercise');
+  await expect(layers).not.toHaveCount(0);
+  await page.getByRole('button', { name: 'Search exercises' }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByText('Getting more exercises')).toHaveCount(0);
+  await sheet.getByLabel('Search exercises').fill('zottman');
+  const result = sheet.getByRole('region', { name: 'Results' }).getByRole('button', { name: /^Zottman Curl/ });
+  await result.click();
+
+  // Its page: muscles, gear, a tip, and the days
+  await expect(sheet.getByRole('heading', { name: 'Zottman Curl' })).toBeVisible();
+  await expect(sheet.getByRole('list', { name: 'Muscles' })).toContainText('biceps');
+  await expect(sheet.getByText('Keep your wrists straight and your elbows still.')).toBeVisible();
+  await expect(sheet.getByText('dumbbells', { exact: true })).toBeVisible();
+  const days = sheet.getByRole('region', { name: 'Add to a day' });
+  await days.getByRole('button', { name: /^Add to / }).first().click();
+  await expect(days.getByText('In this day')).toBeVisible();
+
+  // Undo works with the sheet open, then add it again for good
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(days.getByText('In this day')).toHaveCount(0);
+  await days.getByRole('button', { name: /^Add to / }).first().click();
+
+  // Back goes to the same search, with the keyboard where it was
+  await sheet.getByRole('button', { name: 'All exercises' }).click();
+  await expect(sheet.getByLabel('Search exercises')).toHaveValue('zottman');
+  await expect(result).toBeFocused();
+  await page.keyboard.press('Escape');
+
+  // Train shows the day it went to
+  await expect(layers.filter({ hasText: 'Zottman Curl' })).toHaveCount(1);
+
+  // A workout has its own way in, so the bar steps aside
+  await page.getByRole('button', { name: /Start session|Do it again/ }).first().click();
+  await expect(page.getByRole('button', { name: 'Search exercises' })).toHaveCount(0);
+  await check();
+});
+
+test('during a workout, an exercise can be looked up, added and undone (#107)', async ({ page }) => {
+  await boot(page, 'fitness');
+  await page.getByRole('button', { name: 'Start session' }).first().click();
+  await page.getByRole('button', { name: 'Add exercise to workout' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByLabel('Search exercises').fill('zottman');
+  await sheet.getByRole('button', { name: 'About Zottman Curl' }).click();
+  await expect(sheet.getByRole('region', { name: 'Add to a day' })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Add to this workout' }).click();
+  await expect(sheet).toHaveCount(0);
+  const heading = page.getByRole('heading', { name: 'Zottman Curl' });
+  await expect(heading).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(heading).toHaveCount(0);
 });
