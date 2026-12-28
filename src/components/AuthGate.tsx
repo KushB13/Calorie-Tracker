@@ -136,6 +136,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
   const hydrateCustomFoods = useAppStore((s) => s.hydrateCustomFoods);
   const hydrateCustomRecipes = useAppStore((s) => s.hydrateCustomRecipes);
   const hydrateCustomExercises = useAppStore((s) => s.hydrateCustomExercises);
+  const hydrateHabits = useAppStore((s) => s.hydrateHabits);
   const resetWorkspaceOnSignOut = useAppStore((s) => s.resetWorkspaceOnSignOut);
 
   const [emailMode, setEmailMode] = useState<'signin' | 'signup'>('signup');
@@ -206,6 +207,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
         onCustomFoods: hydrateCustomFoods,
         onCustomRecipes: hydrateCustomRecipes,
         onCustomExercises: hydrateCustomExercises,
+        onHabits: hydrateHabits,
         onSyncStatus: setSyncStatus,
         onInitialReady: () => setWorkspaceReady(true),
         onLoadFailed: () => {
@@ -229,6 +231,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ renderOnboarding, renderApp 
     hydrateCustomFoods,
     hydrateCustomRecipes,
     hydrateDailyLogs,
+    hydrateHabits,
     hydrateUserDoc,
     hydrateWorkouts,
     resetWorkspaceOnSignOut,

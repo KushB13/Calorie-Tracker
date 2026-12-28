@@ -28,6 +28,7 @@ const ProfileLabScreen = onDemand(() => import('@/components/profile/ProfileLabS
 const WeighInModal = onDemand(() => import('@/components/profile/WeighInModal').then((m) => m.WeighInModal));
 const WhyPlanScreen = onDemand(() => import('@/components/strategy/WhyPlanScreen').then((m) => m.WhyPlanScreen));
 const CustomizeDashboardScreen = onDemand(() => import('@/components/hub/CustomizeDashboardScreen').then((m) => m.CustomizeDashboardScreen));
+const HabitsScreen = onDemand(() => import('@/components/habits/HabitsScreen').then((m) => m.HabitsScreen));
 const OnboardingWizard = onDemand(() => import('@/components/onboarding/OnboardingWizard').then((m) => m.OnboardingWizard));
 
 // Today is what opens, so it doesn't wait for sign-in to be checked first
@@ -45,6 +46,7 @@ const LATER = [
   WeighInModal,
   WhyPlanScreen,
   CustomizeDashboardScreen,
+  HabitsScreen,
 ];
 
 /** Foods on the day being logged to, for telling how many were added while the sheet was open */
@@ -83,7 +85,7 @@ export const App: React.FC = () => {
     useState<AnalyticsSubScreen>('weight_trend');
   // Dedicated drill-in sub-views ("< Weight Trend", "< Profile", "< Customize Dashboard")
   const [drillInView, setDrillInView] = useState<
-    'none' | 'weight_trend' | 'profile' | 'customize_dashboard' | 'why_plan'
+    'none' | 'weight_trend' | 'profile' | 'customize_dashboard' | 'why_plan' | 'habits'
   >('none');
 
   const openAnalytics = (view: AnalyticsSubScreen = 'weight_trend') => {
@@ -270,6 +272,8 @@ export const App: React.FC = () => {
                   />
                 ) : drillInView === 'customize_dashboard' ? (
                   <CustomizeDashboardScreen onBack={() => setDrillInView('none')} />
+                ) : drillInView === 'habits' ? (
+                  <HabitsScreen onBack={() => setDrillInView('none')} />
                 ) : drillInView === 'why_plan' ? (
                   <WhyPlanScreen onBack={() => setDrillInView('none')} />
                 ) : drillInView === 'profile' ? (
@@ -289,6 +293,7 @@ export const App: React.FC = () => {
                         onOpenAnalytics={openAnalytics}
                         onOpenProfile={() => setDrillInView('profile')}
                         onOpenCustomize={() => setDrillInView('customize_dashboard')}
+                        onOpenHabits={() => setDrillInView('habits')}
                       />
                     )}
                     {activeTab === 'nutrition' && (

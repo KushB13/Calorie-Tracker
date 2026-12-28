@@ -59,6 +59,7 @@ Calorie-Tracker/
 │   │   ├── analytics/            # AnalyticsScreen, BodyHealthScoreCard, TrendForecastCard
 │   │   ├── coach/                # CoachButton, CoachSheet, useCoachConversation, DayStrata, CoachTelemetryCard
 │   │   ├── fitness/              # FitnessScreen (Train), SessionStrata, MuscleSets, TrainingBlock, ActiveWorkoutLogger, ExerciseLibraryModal (search), ExercisePage, WorkoutFinished, WorkoutSummary, etc.
+│   │   ├── habits/               # HabitsScreen, HabitDot (today's tap), HabitGrid, HabitPage (month), HabitForm, habitLook (icons, colors, ideas)
 │   │   ├── hub/                  # HubScreen (Today), CustomizeDashboardScreen, NextLayerSheet, HabitGrains, MacroFigures, TodayFace
 │   │   ├── layout/               # AppShell (bottom bar, toast, rest timer, search bar on Food and Train), QuickActionDock, ScreenHeader
 │   │   ├── nutrition/            # NutritionScreen (Food), FoodLoggerSheet, BarcodeScanner, MicronutrientPanel, WeeklyCheckInModal, GapCloserModal
@@ -154,6 +155,7 @@ Calorie-Tracker/
 | `users/{uid}/customFoods/{foodId}` | Custom `FoodItem` definitions & scanned barcodes |
 | `users/{uid}/customRecipes/{recipeId}` | Multi-ingredient `CustomRecipe` definitions |
 | `users/{uid}/customExercises/{exerciseId}` | User-defined `ExerciseDefinition` entries, and copies of the ones they use from the big list (`fromBigList: true`), so names show without it |
+| `users/{uid}/habits/{habitId}` | A `Habit` people made: name, icon, color, `repeat`, `order` and `done` (a map of `YYYY-MM-DD` to a count). Each day is saved as its own field and changes to the habit never include `done`, so two devices can't undo each other |
 
 ---
 

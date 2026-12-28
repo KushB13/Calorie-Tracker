@@ -3,8 +3,10 @@ import {
   doc,
   onSnapshot,
   setDoc,
+  updateDoc,
   deleteDoc,
   deleteField,
+  FieldPath,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { getDb } from '@/lib/firestoreDb';
@@ -16,6 +18,7 @@ import type {
   DailyLog,
   ExerciseDefinition,
   FoodItem,
+  Habit,
   UserDocument,
   WeeklyCheckIn,
   WorkoutSession,
@@ -137,6 +140,43 @@ export async function deleteRemoteCustomExercise(uid: string, exerciseId: string
   const db = getDb();
   if (!db) return;
   await deleteDoc(doc(db, 'users', uid, 'customExercises', exerciseId));
+}
+
+export async function createRemoteHabit(uid: string, habit: Habit): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+  await setDoc(doc(db, 'users', uid, 'habits', habit.id), stripUndefined(habit));
+}
+
+/** Changes a habit that exists. If another device has deleted it, it stays deleted. */
+async function changeHabit(change: Promise<void>): Promise<void> {
+  try {
+    await change;
+  } catch (err) {
+    if ((err as { code?: string }).code !== 'not-found') throw err;
+  }
+}
+
+/** Saves what a habit is, never its days, so days ticked on another device stay. */
+export async function updateRemoteHabit(uid: string, habit: Habit): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+  const { done: _done, ...rest } = habit;
+  await changeHabit(updateDoc(doc(db, 'users', uid, 'habits', habit.id), stripUndefined(rest)));
+}
+
+/** Saves one day by itself, so two devices can tick different days without undoing each other. */
+export async function syncHabitDay(uid: string, habitId: string, dateKey: string, done: boolean): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+  const ref = doc(db, 'users', uid, 'habits', habitId);
+  await changeHabit(updateDoc(ref, new FieldPath('done', dateKey), done ? 1 : deleteField()));
+}
+
+export async function deleteRemoteHabit(uid: string, habitId: string): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+  await deleteDoc(doc(db, 'users', uid, 'habits', habitId));
 }
 
 /**
@@ -279,6 +319,19 @@ export function subscribeToUserWorkspace(
         map[d.id] = d.data() as ExerciseDefinition;
       });
       handlers.onCustomExercises(map);
+    })
+  );
+
+  // 9. Habits. Taken as they come, unsaved changes included: they already hold what was just tapped,
+  // and skipping them would hide habits when the app opens offline with changes still to send.
+  unsubscribers.push(
+    onSnapshot(collection(db, 'users', uid, 'habits'), (snap) => {
+      const map: Record<string, Habit> = {};
+      snap.forEach((d) => {
+        const habit = d.data() as Habit;
+        map[d.id] = { ...habit, done: habit.done ?? {} };
+      });
+      handlers.onHabits(map);
     })
   );
 

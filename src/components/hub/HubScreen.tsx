@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { scrollToTop } from '@/components/layout/useScreenScroll';
-import { SlidersHorizontal } from 'lucide-react';
+import { ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { useToastStore } from '@/store/useToastStore';
 import { TabHeader } from '@/components/layout/ScreenHeader';
@@ -55,6 +55,7 @@ export interface HubScreenProps {
   onOpenAnalytics: (view?: AnalyticsSubScreen) => void;
   onOpenProfile: () => void;
   onOpenCustomize?: () => void;
+  onOpenHabits?: () => void;
 }
 
 // Ground gets darker going down; with every section on, one lighter seam shows before bedrock
@@ -68,6 +69,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   onOpenAnalytics,
   onOpenProfile,
   onOpenCustomize,
+  onOpenHabits,
 }) => {
   const userDoc = useAppStore((s) => s.userDoc)!;
   const selectedDate = useAppStore((s) => s.selectedDate);
@@ -508,7 +510,16 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           />
         </Rows>
 
-        <h2 className="mf-bed-title mt-9 mb-4">Habits</h2>
+        <h2 className="mf-bed-title mt-7 mb-2">
+          <button
+            type="button"
+            onClick={onOpenHabits}
+            className="mf-press w-full min-h-11 flex items-center justify-between gap-3 text-left cursor-pointer"
+          >
+            Habits
+            <ChevronRight className="w-5 h-5 shrink-0 text-ink-faint" aria-hidden="true" />
+          </button>
+        </h2>
         <div className="grid grid-cols-3 big:grid-cols-1 gap-5 max-[359px]:gap-3">
           <HabitGrains title="Weigh-in" color="habit-weigh" summary={habits.weighIn} goal={weighInGoal(userDoc.onboardingAnswers?.weighInFrequency)} />
           <HabitGrains title="Food log" color="calories" summary={habits.foodLogging} />

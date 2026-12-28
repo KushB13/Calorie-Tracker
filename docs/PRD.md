@@ -43,6 +43,9 @@
 ### B. Today & Quick Logging
 - **US-B1 (Daily Overview):** As a user, I can see calories left, my meals as layers rising to the target, macros, this week's food and training, habits, my numbers (`Daily burn`, `Weight trend`, `Steps`, `Energy balance`) and pinned nutrients on Today.
   - *Done when:* Sections reflect live store data, respect the visibility and order set in `Change Today`, and follow `docs/design.md` tokens and `12px` minimum typography.
+- **US-B1b (Own Habits):** As a user, I can make any habit, fill today's dot with one tap, and see the months behind it and my streak ([#111](https://github.com/KushB13/Calorie-Tracker/issues/111)).
+  - *Done when:* A habit has a name, icon, color and goal (every day, certain weekdays, or a number of times a week or month). Past days can be fixed, future ones can't be filled. Streaks follow the goal: a day that wasn't planned never breaks one, and today only counts once it is over. Losing one is shown plainly, with no guilt and no red.
+  - Coming next: habits on Today and in the `+` menu, and your own order.
 - **US-B2 (Log Something):** As a user, I can tap the central `+` button from any main tab to log food, scan barcodes, log a workout, record cardio/steps, or log a weigh-in.
   - *Done when:* The sheet renders above the bottom navigation (`z-index` / no trapped `transform` ancestors per `LL-002`) and reflects `userDoc.shortcutsConfig`.
   - Food can be logged from any screen without leaving it. Today shows the new layer pour into the day. Train, Plan and Trends say what was added.
@@ -114,5 +117,5 @@ Unless explicitly requested in a new GitHub Issue approved by the repository own
 - **Multi-Tenant Coach/Client Portals:** Coach dashboards managing external client accounts.
 - **Custom Backend Server:** Express/Fastify/Node API servers, PostgreSQL/SQLite databases, or custom auth servers (the app is strictly client-side React + Firebase + external APIs). Firebase's own managed services, such as App Check and AI Logic, are allowed ([#79](https://github.com/KushB13/Calorie-Tracker/issues/79)).
 - **Demo Mode:** Sample accounts or preloaded data for visitors.
-- **Mascots and Streak Pressure:** Characters, pets, confetti, streaks that can be lost, or praise for eating less.
+- **Mascots and Streak Pressure:** Characters, pets, confetti, streaks that can be lost (except on habits people make themselves, [#111](https://github.com/KushB13/Calorie-Tracker/issues/111)), or praise for eating less.
 - **Medical Diagnosis or Prescriptive Claims:** Clinical diagnostics, eating-disorder treatment workflows, or medical advice.

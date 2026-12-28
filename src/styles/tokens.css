@@ -57,6 +57,16 @@
   --color-rir-2: #FF9A3D;
   --color-rir-3: #FFC857;
 
+  /* Habits people make themselves: they pick one. No red, so a gap never looks like a failure */
+  --color-habit-green: #4FCB9E;
+  --color-habit-sky: #7CC5F5;
+  --color-habit-purple: #B79BFF;
+  --color-habit-pink: #F59AC8;
+  --color-habit-coral: #FF9A85;
+  --color-habit-yellow: #FFC857;
+  --color-habit-lime: #B5D86A;
+  --color-habit-sand: #E0C4A2;
+
   /* Callouts */
   --color-info: #1F3A5C;
   --color-goal: #43306B;

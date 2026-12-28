@@ -1,0 +1,215 @@
+import { initializeApp } from 'firebase/app';
+import {
+  disableNetwork,
+  doc,
+  getDocFromCache,
+  initializeFirestore,
+  memoryLocalCache,
+  type Firestore,
+} from 'firebase/firestore';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HABIT_COLORS, HABIT_ICONS, HABIT_IDEAS } from '@/components/habits/habitLook';
+import { computeStreak, doneInPeriod, gridWeeks, inOrder, monthDays, repeatLabel, shiftMonth, streakText } from '@/lib/ownHabits';
+import { deleteOwnHabit } from '@/lib/undo';
+import { loadFirestore, subscribeToUserWorkspace, type SnapshotHydrationHandlers } from '@/services/firestoreSync';
+import { useAppStore } from '@/store/useAppStore';
+import { useToastStore } from '@/store/useToastStore';
+import type { Habit, HabitRepeat } from '@/types';
+import { addDaysToLocalKey, getDayOfWeekIndex } from '@/utils/date';
+
+const firebase = vi.hoisted(() => ({ db: null as unknown }));
+vi.mock('@/lib/firestoreDb', () => ({ getDb: () => firebase.db }));
+
+const daily: HabitRepeat = { kind: 'daily' };
+const habit = (repeat: HabitRepeat, days: string[], extra: Partial<Habit> = {}): Habit => ({
+  id: 'h1',
+  name: 'Read',
+  icon: 'book',
+  color: 'sky',
+  repeat,
+  order: 0,
+  createdAt: 1,
+  done: Object.fromEntries(days.map((d) => [d, 1])),
+  ...extra,
+});
+const run = (from: string, count: number) => Array.from({ length: count }, (_, i) => addDaysToLocalKey(from, i));
+const streak = (repeat: HabitRepeat, days: string[], today: string) => {
+  const { current, best } = computeStreak(habit(repeat, days), today);
+  return [current, best];
+};
+
+describe('streaks follow the goal (#111)', () => {
+  // 2026-12-28 is a Monday
+  const MON = '2026-12-28';
+
+  it('counts days in a row, and today only counts against you once it is over', () => {
+    expect(streak(daily, [], MON)).toEqual([0, 0]);
+    expect(streak(daily, run('2026-12-24', 4), MON)).toEqual([4, 4]);
+    expect(streak(daily, run('2026-12-24', 5), MON)).toEqual([5, 5]);
+    expect(streak(daily, run('2026-12-24', 4), '2026-12-29')).toEqual([0, 4]);
+  });
+
+  it('keeps the best one after a gap, and joins up when a past day is fixed', () => {
+    const days = [...run('2026-12-10', 6), ...run('2026-12-17', 3)];
+    expect(streak(daily, days, '2026-12-19')).toEqual([3, 6]);
+    expect(streak(daily, [...days, '2026-12-16'], '2026-12-19')).toEqual([10, 10]);
+  });
+
+  it('is not broken by days that were not planned', () => {
+    const workdays: HabitRepeat = { kind: 'weekdays', days: [1, 2, 3, 4, 5] };
+    const week = run('2026-12-21', 5); // Monday to Friday
+    expect(streak(workdays, week, '2026-12-27')).toEqual([5, 5]);
+    expect(streak(workdays, week, MON)).toEqual([5, 5]);
+    expect(streak(workdays, week, '2026-12-29')).toEqual([0, 5]);
+    expect(streak(workdays, [...week, '2026-12-26'], MON)).toEqual([6, 6]);
+  });
+
+  it('counts weeks in a row for "times a week", from Monday to Sunday', () => {
+    const twice: HabitRepeat = { kind: 'times', times: 2, per: 'week' };
+    // Sunday belongs to the week that is ending, not the new one
+    const days = ['2026-12-08', '2026-12-13', '2026-12-14', '2026-12-20', '2026-12-22', '2026-12-27'];
+    expect(streak(twice, days, '2026-12-27')).toEqual([3, 3]);
+    expect(streak(twice, days, MON)).toEqual([3, 3]);
+    expect(streak(twice, [...days, MON, '2026-12-29'], '2026-12-29')).toEqual([4, 4]);
+    expect(streak(twice, days, '2027-01-04')).toEqual([0, 3]);
+    expect(doneInPeriod(habit(twice, days), 'week', '2026-12-27')).toBe(2);
+  });
+
+  it('counts months in a row across the end of a year and a short February', () => {
+    const monthly: HabitRepeat = { kind: 'times', times: 1, per: 'month' };
+    const days = ['2026-12-31', '2027-01-01', '2027-02-28', '2027-03-31'];
+    expect(streak(monthly, days, '2027-04-15')).toEqual([4, 4]);
+    expect(streak(monthly, days, '2027-05-01')).toEqual([0, 4]);
+  });
+
+  it('ignores days after today, for example after flying west', () => {
+    expect(streak(daily, [MON, '2026-12-29'], MON)).toEqual([1, 1]);
+    const weekly: HabitRepeat = { kind: 'times', times: 3, per: 'week' };
+    expect(doneInPeriod(habit(weekly, [MON, '2026-12-29']), 'week', MON)).toBe(1);
+    expect(doneInPeriod(habit(weekly, [MON, '2026-12-29']), 'month', MON)).toBe(1);
+  });
+
+  it('says it plainly', () => {
+    expect(streakText({ current: 1, best: 3, unit: 'day' })).toBe('1 day in a row');
+    expect(streakText({ current: 5, best: 5, unit: 'week' })).toBe('5 weeks in a row');
+    expect(streakText({ current: 0, best: 5, unit: 'week' })).not.toMatch(/lost|broke|miss|fail/i);
+    expect(repeatLabel({ kind: 'weekdays', days: [0, 1, 3] })).toBe('Mon, Wed, Sun');
+    expect(repeatLabel({ kind: 'times', times: 1, per: 'week' })).toBe('Once a week');
+  });
+});
+
+describe('streaks and grids when the clocks change (#111)', () => {
+  const zone = process.env.TZ;
+  afterEach(() => {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  });
+
+  // Santiago's clocks change at midnight, so one day a year has no 00:00
+  it.each(['America/New_York', 'Europe/London', 'America/Santiago', 'Pacific/Auckland'])('%s', (tz) => {
+    process.env.TZ = tz;
+    const days = run('2026-01-01', 365);
+    expect(new Set(days).size).toBe(365);
+    expect(streak(daily, days, '2026-12-31')).toEqual([365, 365]);
+    expect(streak({ kind: 'times', times: 7, per: 'week' }, days, '2026-12-27')[0]).toBe(51);
+    expect(streak({ kind: 'times', times: 28, per: 'month' }, days, '2026-12-31')).toEqual([12, 12]);
+    const weeks = gridWeeks('2026-12-31', 53);
+    expect(new Set(weeks.flat()).size).toBe(53 * 7);
+    expect(weeks.every((week) => getDayOfWeekIndex(week[0]) === 1)).toBe(true);
+    expect(weeks[52]).toContain('2026-12-31');
+  });
+
+  it('lays a month out under the right weekdays', () => {
+    // December 2026 starts on a Tuesday
+    const december = monthDays('2026-12');
+    expect(december.slice(0, 2)).toEqual([null, '2026-12-01']);
+    expect(december.filter(Boolean)).toHaveLength(31);
+    expect(monthDays('2028-02').filter(Boolean)).toHaveLength(29);
+    expect([shiftMonth('2026-12', 1), shiftMonth('2027-01', -1)]).toEqual(['2027-01', '2026-12']);
+  });
+});
+
+describe('how habits look (#111)', () => {
+  it('has the icon and color of every idea', () => {
+    for (const idea of HABIT_IDEAS) {
+      expect(HABIT_ICONS).toHaveProperty(idea.icon);
+      expect(HABIT_COLORS).toHaveProperty(idea.color);
+    }
+  });
+});
+
+// The real Firestore SDK, offline, as in clearedFieldsSync.test.ts
+describe('saving habits (#111)', () => {
+  const UID = 'u';
+  const TODAY = '2026-12-28';
+  let db: Firestore;
+  const saved = async (id = 'h1') => (await getDocFromCache(doc(db, 'users', UID, 'habits', id))).data();
+  const store = () => useAppStore.getState();
+
+  beforeAll(async () => {
+    const app = initializeApp({ projectId: 'demo-offline-test', apiKey: 'none' }, 'ownHabits');
+    db = initializeFirestore(app, { localCache: memoryLocalCache() });
+    await disableNetwork(db);
+    firebase.db = db;
+    await loadFirestore();
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 28, 12) });
+    useAppStore.setState({ authMode: 'firebase', authUid: UID, habits: {} });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('fills and clears single days, but never a day in the future', async () => {
+    store().saveHabit(habit(daily, ['2026-12-27']));
+    store().setHabitDay('h1', TODAY, true);
+    store().setHabitDay('h1', '2026-12-29', true);
+    expect(store().habits.h1.done).toEqual({ '2026-12-27': 1, [TODAY]: 1 });
+    expect((await saved())?.done).toEqual({ '2026-12-27': 1, [TODAY]: 1 });
+    store().setHabitDay('h1', '2026-12-27', false);
+    expect((await saved())?.done).toEqual({ [TODAY]: 1 });
+  });
+
+  it('keeps days ticked on another device, when ticking one here and when changing the habit', async () => {
+    store().saveHabit(habit(daily, ['2026-12-20', '2026-12-21']));
+    // This device hasn't heard of those two days yet
+    useAppStore.setState({ habits: { h1: habit(daily, []) } });
+    store().setHabitDay('h1', TODAY, true);
+    store().saveHabit(habit({ kind: 'weekdays', days: [1] }, [], { name: 'Read more' }));
+    expect(await saved()).toMatchObject({
+      name: 'Read more',
+      repeat: { kind: 'weekdays', days: [1] },
+      done: { '2026-12-20': 1, '2026-12-21': 1, [TODAY]: 1 },
+    });
+    expect((await saved())?.repeat).not.toHaveProperty('times');
+  });
+
+  it('brings a deleted habit back with every day', async () => {
+    store().saveHabit(habit(daily, run('2026-12-20', 5), { id: 'h2' }));
+    deleteOwnHabit('h2');
+    expect(store().habits.h2).toBeUndefined();
+    expect((await getDocFromCache(doc(db, 'users', UID, 'habits', 'h2'))).exists()).toBe(false);
+    useToastStore.getState().toast?.action?.run();
+    expect(Object.keys(store().habits.h2.done)).toHaveLength(5);
+    expect(Object.keys((await saved('h2'))?.done)).toHaveLength(5);
+  });
+
+  it('shows habits when the app opens offline with changes still to send', async () => {
+    store().saveHabit(habit(daily, [TODAY], { id: 'h3' }));
+    const onHabits = vi.fn();
+    const quiet = new Proxy({ onHabits } as unknown as SnapshotHydrationHandlers, {
+      get: (target, key) => Reflect.get(target, key) ?? (() => {}),
+    });
+    const stop = subscribeToUserWorkspace(UID, quiet);
+    await vi.waitFor(() => expect(onHabits).toHaveBeenCalled());
+    expect(onHabits.mock.lastCall![0].h3.done).toEqual({ [TODAY]: 1 });
+    stop();
+  });
+
+  it('keeps their order', () => {
+    const list = { a: habit(daily, [], { id: 'a', order: 2 }), b: habit(daily, [], { id: 'b', order: 1 }) };
+    expect(inOrder(list).map((h) => h.id)).toEqual(['b', 'a']);
+  });
+});

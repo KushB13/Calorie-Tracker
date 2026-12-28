@@ -119,6 +119,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
   const customFoods = useAppStore((s) => s.customFoods);
   const customRecipes = useAppStore((s) => s.customRecipes);
   const customExercises = useAppStore((s) => s.customExercises);
+  const habits = useAppStore((s) => s.habits);
   const selectedDate = useAppStore((s) => s.selectedDate);
 
   const saveUserDocument = useAppStore((s) => s.saveUserDocument);
@@ -314,6 +315,7 @@ export const ProfileLabScreen: React.FC<ProfileLabScreenProps> = ({
       customFoods,
       customRecipes,
       customExercises,
+      habits,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
