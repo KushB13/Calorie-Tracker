@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## 2026-12-28
 
-### Added ([#NNN](https://github.com/KushB13/Calorie-Tracker/pull/NNN))
+### Added ([#116](https://github.com/KushB13/Calorie-Tracker/pull/116))
 - **Your habits on Today** ([#111](https://github.com/KushB13/Calorie-Tracker/issues/111), second part): the last 30 days of each as dots, today's button and the streak, above weigh-in, food log and training.
 - **Tick habits off in the + menu.** It stays open, so you can do several in a row.
 - **Your own order for habits**, used on Today, in the + menu and on the Habits screen.
