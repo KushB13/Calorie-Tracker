@@ -332,6 +332,27 @@ export interface RecipeIngredient {
   micronutrients: MicronutrientMap;
 }
 
+/** How often a habit is meant to be done. Weekdays count from 0 (Sunday), like `Date.getDay()`. */
+export type HabitRepeat =
+  | { kind: 'daily' }
+  | { kind: 'weekdays'; days: number[] }
+  | { kind: 'times'; times: number; per: 'week' | 'month' };
+
+/** A habit someone made. Saved in one document, with each day as its own field. */
+export interface Habit {
+  id: string;
+  name: string;
+  /** Names from `src/components/habits/habitLook.ts` */
+  icon: string;
+  color: string;
+  repeat: HabitRepeat;
+  /** Place in the list, smallest first */
+  order: number;
+  createdAt: number;
+  /** Local YYYY-MM-DD of every day done, with how many times */
+  done: Record<string, number>;
+}
+
 export interface CustomRecipe {
   id: string;
   name: string;

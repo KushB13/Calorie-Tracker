@@ -1956,6 +1956,23 @@ const chooseTab = (name: string | RegExp) => (page: Page) => page.getByRole('tab
 const openPlus = (page: Page) => page.getByRole('navigation').getByRole('button').nth(2).click();
 
 /** Where to start, then the steps that open each screen or sheet. */
+/** Three habits of different kinds, one with a long name, ticked for months */
+async function withHabits(page: Page) {
+  await page.evaluate(`(async () => {
+    const { useAppStore } = await import('/src/store/useAppStore.ts');
+    const { addDaysToLocalKey, toLocalDateKey } = await import('/src/utils/date.ts');
+    const done = Object.fromEntries(
+      Array.from({ length: 100 }, (_, i) => [addDaysToLocalKey(toLocalDateKey(), -1 - i), 1])
+    );
+    const make = (id, order, name, icon, color, repeat) => ({ id, order, name, icon, color, repeat, createdAt: order, done });
+    useAppStore.setState({ habits: {
+      a: make('a', 0, 'Read', 'book', 'sky', { kind: 'daily' }),
+      b: make('b', 1, 'Physical therapy for my left shoulder', 'stretch', 'coral', { kind: 'weekdays', days: [1, 2, 4, 5, 6] }),
+      c: make('c', 2, 'Go for a walk', 'walk', 'green', { kind: 'times', times: 4, per: 'week' }),
+    } });
+  })()`);
+}
+
 const EVERY_SCREEN: Record<string, [BootState, ...((page: Page) => Promise<void>)[]]> = {
   'sign-in': ['auth'],
   setup: ['onboarding'],
@@ -1963,6 +1980,9 @@ const EVERY_SCREEN: Record<string, [BootState, ...((page: Page) => Promise<void>
   today: ['hub'],
   trends: ['hub', press('See trends')],
   'change today': ['hub', press('Customize Today')],
+  habits: ['hub', withHabits, press('Habits')],
+  'habit page': ['hub', withHabits, press('Habits'), press(/^Physical therapy .*Mon/)],
+  'new habit': ['hub', press('Habits'), press('New habit')],
   profile: ['hub', press(/^Open profile/)],
   'profile data': ['hub', press(/^Open profile/), chooseTab('Data')],
   coach: ['hub', press(/^(Ask )?Coach$/)],
@@ -2211,4 +2231,87 @@ test('during a workout, an exercise can be looked up, added and undone (#107)', 
   await expect(heading).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(heading).toHaveCount(0);
+});
+
+test('make a habit, fill today, fix a past day, and undo deleting it (#111)', async ({ page }) => {
+  // The 15th, so the day before is always in the same month
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 10));
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await page.getByRole('button', { name: 'Habits', exact: true }).click();
+  await expect(page.getByText('Make your first habit')).toBeVisible();
+
+  // From an idea, and changed before it is added
+  await page.getByRole('button', { name: 'Go for a walk' }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('radio', { name: 'Times a week' })).toBeChecked();
+  await sheet.getByRole('textbox', { name: 'Name' }).fill('');
+  await expect(sheet.getByRole('button', { name: 'Add habit' })).toBeDisabled();
+  await sheet.getByRole('textbox', { name: 'Name' }).fill('Morning walk');
+  await sheet.getByRole('radio', { name: 'Every day' }).click();
+  await sheet.getByRole('button', { name: 'Pink' }).click();
+  await sheet.getByRole('button', { name: 'Add habit' }).click();
+  await expect(sheet).toHaveCount(0);
+
+  // One tap fills today, another takes it back
+  const row = page.getByRole('region', { name: 'Morning walk' });
+  const today = row.getByRole('button', { name: 'Morning walk, done today' });
+  await expect(page.getByText('0 of 1 done today')).toBeVisible();
+  await expect(row.getByText('Every day')).toBeVisible();
+  await today.click();
+  await expect(today).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('1 of 1 done today')).toBeVisible();
+  await expect(row.getByText('1 day in a row')).toBeVisible();
+  await today.click();
+  await expect(today).toHaveAttribute('aria-pressed', 'false');
+  await expect(row.getByText('Ready when you are')).toBeVisible();
+  await today.click();
+
+  // A past day joins the streak. Tomorrow can't be filled.
+  await row.getByRole('button', { name: /^Morning walk Every day/ }).click();
+  await expect(sheet.getByRole('button', { name: 'Wednesday, December 16' })).toBeDisabled();
+  await expect(sheet.getByRole('button', { name: 'Month after' })).toBeDisabled();
+  await sheet.getByRole('button', { name: 'Monday, December 14' }).click();
+  await expect(sheet.getByText('2 days')).toHaveCount(2);
+  await sheet.getByRole('button', { name: 'Month before' }).click();
+  await sheet.getByRole('button', { name: 'Monday, November 30' }).click();
+  await expect(sheet.getByRole('button', { name: 'Monday, November 30' })).toHaveAttribute('aria-pressed', 'true');
+
+  // Changing it keeps its days
+  await sheet.getByRole('button', { name: 'Change habit' }).click();
+  await sheet.getByRole('textbox', { name: 'Name' }).fill('Evening walk');
+  await sheet.getByRole('radio', { name: 'Certain days' }).click();
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await expect(sheet.getByRole('heading', { name: 'Evening walk' })).toBeVisible();
+  await expect(sheet.getByText('Mon, Wed, Fri')).toBeVisible();
+
+  await sheet.getByRole('button', { name: 'Delete' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByText('Make your first habit')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('region', { name: 'Evening walk' }).getByText('2 days in a row')).toBeVisible();
+
+  // The title stays between the two buttons
+  const x = async (name: string) => (await page.getByRole('button', { name, exact: true }).boundingBox())!.x;
+  const title = (await page.getByRole('heading', { name: 'Habits', exact: true }).boundingBox())!.x;
+  expect(await x('Back to Today')).toBeLessThan(title);
+  expect(title).toBeLessThan(await x('New habit'));
+
+  await page.getByRole('button', { name: 'Back to Today' }).click();
+  await expect(page.getByRole('heading', { name: 'Habits' })).toBeVisible();
+  await check();
+});
+
+test('the Habits screen moves on to the new day at midnight (#111)', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 15, 23, 59, 30) });
+  await boot(page, 'hub');
+  await page.getByRole('button', { name: 'Habits', exact: true }).click();
+  await page.getByRole('button', { name: 'Read', exact: true }).click();
+  await page.getByRole('button', { name: 'Add habit' }).click();
+  const today = page.getByRole('button', { name: 'Read, done today' });
+  await today.click();
+  await expect(today).toHaveAttribute('aria-pressed', 'true');
+  await page.clock.fastForward('01:00');
+  await expect(today).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText('1 day in a row')).toBeVisible();
 });

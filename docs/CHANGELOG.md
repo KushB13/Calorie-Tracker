@@ -19,6 +19,19 @@ _Nothing yet._
 
 ---
 
+## 2026-12-28
+
+### Added ([#NNN](https://github.com/KushB13/Calorie-Tracker/pull/NNN))
+- **A Habits screen, for any habit you like** ([#111](https://github.com/KushB13/Calorie-Tracker/issues/111), first part): open it from the Habits title on Today. Make a habit with a name, an icon, a color and how often, or start from an idea.
+- **A grid of dots for each habit**, going back about four months. One tap fills today, and another takes it back. Open a habit to fix any past day.
+- **Streaks that follow your goal.** Days you didn't plan never break one, and today only counts once it is over. "Three times a week" counts weeks in a row. A lost streak is simply a new start: no red, no blame.
+- Deleting a habit has Undo. Each day is saved by itself, so two devices never undo each other, and habits are part of the data export.
+
+### Changed ([#NNN](https://github.com/KushB13/Calorie-Tracker/pull/NNN))
+- The PRD now allows streaks that can be lost, for habits people make themselves only. The owner chose this.
+
+---
+
 ## 2026-12-27
 
 ### Added ([#114](https://github.com/KushB13/Calorie-Tracker/pull/114))

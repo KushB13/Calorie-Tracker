@@ -108,6 +108,13 @@ export function deleteOwnRecipe(recipe: CustomRecipe): void {
   });
 }
 
+export function deleteOwnHabit(habitId: string): void {
+  const habit = useAppStore.getState().habits[habitId];
+  if (!habit) return;
+  useAppStore.getState().deleteHabit(habitId);
+  offerUndoDelete('Habit deleted', () => useAppStore.getState().saveHabit(habit));
+}
+
 export function deleteOwnExercise(exercise: ExerciseDefinition): void {
   const { customExercises: before, deleteCustomExercise, saveCustomExercise } =
     useAppStore.getState();

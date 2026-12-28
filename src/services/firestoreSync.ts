@@ -4,6 +4,7 @@ import type {
   DailyLog,
   ExerciseDefinition,
   FoodItem,
+  Habit,
   SyncStatus,
   UserDocument,
   WeeklyCheckIn,
@@ -56,6 +57,10 @@ export const syncCustomRecipe = save('syncCustomRecipe');
 export const deleteRemoteCustomRecipe = save('deleteRemoteCustomRecipe');
 export const syncCustomExercise = save('syncCustomExercise');
 export const deleteRemoteCustomExercise = save('deleteRemoteCustomExercise');
+export const createRemoteHabit = save('createRemoteHabit');
+export const updateRemoteHabit = save('updateRemoteHabit');
+export const syncHabitDay = save('syncHabitDay');
+export const deleteRemoteHabit = save('deleteRemoteHabit');
 
 export interface SnapshotHydrationHandlers {
   onUserDoc: (userDoc: UserDocument | null) => void;
@@ -66,6 +71,7 @@ export interface SnapshotHydrationHandlers {
   onCustomFoods: (foods: Record<string, FoodItem>) => void;
   onCustomRecipes: (recipes: Record<string, CustomRecipe>) => void;
   onCustomExercises: (exercises: Record<string, ExerciseDefinition>) => void;
+  onHabits: (habits: Record<string, Habit>) => void;
   onSyncStatus: (status: SyncStatus) => void;
   onInitialReady: () => void;
   /** The database code itself did not load, for example with no connection. */

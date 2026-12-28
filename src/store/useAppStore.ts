@@ -8,6 +8,7 @@ import type {
   DailyTotals,
   ExerciseDefinition,
   FoodItem,
+  Habit,
   GymProfile,
   MealEntry,
   MicronutrientMap,
@@ -32,7 +33,11 @@ import {
   deleteRemoteWorkout,
   syncBiometric,
   syncCheckIn,
+  createRemoteHabit,
+  deleteRemoteHabit,
   syncCustomExercise,
+  syncHabitDay,
+  updateRemoteHabit,
   syncCustomFood,
   syncCustomRecipe,
   syncDailyLog,
@@ -124,6 +129,7 @@ export interface AppState {
   customFoods: Record<string, FoodItem>;
   customRecipes: Record<string, CustomRecipe>;
   customExercises: Record<string, ExerciseDefinition>;
+  habits: Record<string, Habit>;
 
   // Live Active Workout & Coach Bot State
   activeWorkout: WorkoutSession | null;
@@ -164,6 +170,7 @@ export interface AppState {
   hydrateCustomFoods: (customFoods: Record<string, FoodItem>) => void;
   hydrateCustomRecipes: (customRecipes: Record<string, CustomRecipe>) => void;
   hydrateCustomExercises: (customExercises: Record<string, ExerciseDefinition>) => void;
+  hydrateHabits: (habits: Record<string, Habit>) => void;
   resetWorkspaceOnSignOut: () => void;
 
   // User-Initiated Local-First Mutations (Optimistic + Sync)
@@ -210,6 +217,11 @@ export interface AppState {
   deleteCustomRecipe: (recipeId: string) => void;
   saveCustomExercise: (exercise: ExerciseDefinition) => void;
   deleteCustomExercise: (exerciseId: string) => void;
+  /** Makes a habit, or changes what one is. The days of one that exists are left alone. */
+  saveHabit: (habit: Habit) => void;
+  /** Fills or clears one day. Days in the future can't be filled. */
+  setHabitDay: (habitId: string, dateKey: string, done: boolean) => void;
+  deleteHabit: (habitId: string) => void;
 
   // Workout Session Actions
   startWorkoutSession: (session: WorkoutSession) => void;
@@ -270,6 +282,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   customFoods: {},
   customRecipes: {},
   customExercises: {},
+  habits: {},
 
   activeWorkout: null,
   finishedWorkout: null,
@@ -329,6 +342,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   hydrateCustomFoods: (customFoods) => set({ customFoods }),
   hydrateCustomRecipes: (customRecipes) => set({ customRecipes }),
   hydrateCustomExercises: (customExercises) => set({ customExercises }),
+  hydrateHabits: (habits) => set({ habits }),
 
   resetWorkspaceOnSignOut: () =>
     set({
@@ -345,6 +359,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       customFoods: {},
       customRecipes: {},
       customExercises: {},
+      habits: {},
       activeWorkout: null,
       finishedWorkout: null,
       activeExerciseId: null,
@@ -830,6 +845,34 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (state.authMode === 'firebase' && state.authUid) {
       void deleteRemoteCustomExercise(state.authUid, exerciseId);
     }
+  },
+
+  saveHabit: (habit) => {
+    const { habits, authMode, authUid } = get();
+    const existing = habits[habit.id];
+    const next = existing ? { ...habit, done: existing.done } : habit;
+    set({ habits: { ...habits, [habit.id]: next } });
+    if (authMode === 'firebase' && authUid) {
+      void (existing ? updateRemoteHabit : createRemoteHabit)(authUid, next);
+    }
+  },
+
+  setHabitDay: (habitId, dateKey, done) => {
+    const { habits, authMode, authUid } = get();
+    const habit = habits[habitId];
+    if (!habit || dateKey > toLocalDateKey() || dateKey in habit.done === done) return;
+    const days = { ...habit.done };
+    if (done) days[dateKey] = 1;
+    else delete days[dateKey];
+    set({ habits: { ...habits, [habitId]: { ...habit, done: days } } });
+    if (authMode === 'firebase' && authUid) void syncHabitDay(authUid, habitId, dateKey, done);
+  },
+
+  deleteHabit: (habitId) => {
+    const { habits, authMode, authUid } = get();
+    const { [habitId]: _gone, ...rest } = habits;
+    set({ habits: rest });
+    if (authMode === 'firebase' && authUid) void deleteRemoteHabit(authUid, habitId);
   },
 
   startWorkoutSession: (session) =>
