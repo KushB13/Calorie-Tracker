@@ -21,7 +21,7 @@ _Nothing yet._
 
 ## 2026-12-28
 
-### Added ([#MMM](https://github.com/KushB13/Calorie-Tracker/pull/MMM))
+### Added ([#120](https://github.com/KushB13/Calorie-Tracker/pull/120))
 - **Reminders for habits, inside the app** ([#112](https://github.com/KushB13/Calorie-Tracker/issues/112), second part). From the time you pick, the habit waits at the top of Today until it's done. With a daily goal and several times, each asks for its share. These are not phone notifications, and the form says so.
 - **Short notes on any day of a habit**, up to today, listed under its month.
 
