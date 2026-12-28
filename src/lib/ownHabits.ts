@@ -83,14 +83,13 @@ export function computeStreak(habit: Habit, todayKey: string): HabitStreak {
   return { current, best, unit };
 }
 
-const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+/** "1 day", "5 weeks" */
+export const countText = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
 
 /** "12 days in a row", or how to begin. Never blame: a lost streak is only a new start. */
 export function streakText({ current, unit }: HabitStreak): string {
-  return current > 0 ? `${count(current, unit)} in a row` : 'Ready when you are';
+  return current > 0 ? `${countText(current, unit)} in a row` : 'Ready when you are';
 }
-
-export const bestText = ({ best, unit }: HabitStreak): string => count(best, unit);
 
 /** The last weeks up to today, each from Monday to Sunday, oldest first */
 export function gridWeeks(todayKey: string, weeks: number): string[][] {

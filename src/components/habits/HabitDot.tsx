@@ -1,6 +1,6 @@
 import React from 'react';
 import { Check } from 'lucide-react';
-import { habitColor } from '@/components/habits/habitLook';
+import { habitColor } from '@/lib/habitColors';
 import { isDone } from '@/lib/ownHabits';
 import { buzz } from '@/lib/feel';
 import { useAppStore } from '@/store/useAppStore';

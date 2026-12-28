@@ -21,6 +21,11 @@ _Nothing yet._
 
 ## 2026-12-28
 
+### Added ([#116](https://github.com/KushB13/Calorie-Tracker/pull/116))
+- **Your habits on Today** ([#111](https://github.com/KushB13/Calorie-Tracker/issues/111), second part): the last 30 days of each as dots, today's button and the streak, above weigh-in, food log and training.
+- **Tick habits off in the + menu.** It stays open, so you can do several in a row.
+- **Your own order for habits**, used on Today, in the + menu and on the Habits screen.
+
 ### Added ([#115](https://github.com/KushB13/Calorie-Tracker/pull/115))
 - **A Habits screen, for any habit you like** ([#111](https://github.com/KushB13/Calorie-Tracker/issues/111), first part): open it from the Habits title on Today. Make a habit with a name, an icon, a color and how often, or start from an idea.
 - **A grid of dots for each habit**, going back about four months. One tap fills today, and another takes it back. Open a habit to fix any past day.

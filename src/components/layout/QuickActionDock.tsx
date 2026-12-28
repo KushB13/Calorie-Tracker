@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Barcode,
+  Check,
   Camera,
   Dumbbell,
   FileText,
@@ -14,8 +15,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
+import { habitColor } from '@/lib/habitColors';
+import { inOrder, isDone } from '@/lib/ownHabits';
+import { buzz } from '@/lib/feel';
 import { useAppStore } from '@/store/useAppStore';
 import type { ShortcutsConfig } from '@/types';
+import { useTodayKey } from '@/utils/useTodayKey';
 
 export type QuickActionType =
   | 'scan_barcode'
@@ -68,6 +73,48 @@ const ActionGroup: React.FC<{
   </section>
 );
 
+/** Their habits, ticked off right here. The menu stays open, so several can be done in a row. */
+const HabitGroup: React.FC = () => {
+  const habits = useAppStore((s) => s.habits);
+  const setHabitDay = useAppStore((s) => s.setHabitDay);
+  const todayKey = useTodayKey();
+  const list = useMemo(() => inOrder(habits), [habits]);
+  if (list.length === 0) return null;
+  return (
+    <section aria-label="Habits today">
+      <h3 className="mb-2.5 text-[0.9375rem] font-medium text-ink-dim">Habits today</h3>
+      <div className="grid grid-cols-2 big:grid-cols-1 gap-2">
+        {list.map((habit) => {
+          const done = isDone(habit, todayKey);
+          return (
+            <button
+              key={habit.id}
+              type="button"
+              aria-pressed={done}
+              onClick={() => {
+                if (!done) buzz('light');
+                setHabitDay(habit.id, todayKey, !done);
+              }}
+              className="mf-press min-h-[56px] py-2 px-3.5 max-[359px]:px-2.5 rounded-[16px] bg-ink/8 hover:bg-ink/13 text-left flex items-center gap-3 max-[359px]:gap-2 cursor-pointer"
+            >
+              <span
+                aria-hidden="true"
+                className="w-6 h-6 shrink-0 rounded-full border-2 flex items-center justify-center"
+                style={{ borderColor: habitColor(habit.color), backgroundColor: done ? habitColor(habit.color) : undefined }}
+              >
+                {done && <Check className="w-4 h-4 text-on-ink" strokeWidth={3} />}
+              </span>
+              <span className="min-w-0 text-[0.9375rem] font-semibold text-ink leading-tight [overflow-wrap:anywhere]">
+                {habit.name}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
+
 export const QuickActionDock: React.FC<QuickActionDockProps> = ({
   open,
   onClose,
@@ -117,6 +164,7 @@ export const QuickActionDock: React.FC<QuickActionDockProps> = ({
         {trainingActions.length > 0 && (
           <ActionGroup title="Training and body" actions={trainingActions} onPick={trigger} />
         )}
+        <HabitGroup />
       </div>
     </BottomSheetModal>
   );

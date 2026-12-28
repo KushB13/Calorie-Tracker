@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { habitColor } from '@/components/habits/habitLook';
+import { habitColor } from '@/lib/habitColors';
 import { gridWeeks, isDone, isPlanned } from '@/lib/ownHabits';
 import type { Habit } from '@/types';
 

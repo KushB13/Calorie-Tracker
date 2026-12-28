@@ -16,7 +16,8 @@ import { GapCloserModal } from '@/components/nutrition/GapCloserModal';
 import { EnergyBalanceDetail } from '@/components/hub/EnergyBalanceDetail';
 import { useShownDay } from '@/components/hub/useDayLanding';
 import { MacroFigures } from '@/components/hub/MacroFigures';
-import { HabitGrains } from '@/components/hub/HabitGrains';
+import { TodayHabits } from '@/components/habits/TodayHabits';
+import { HabitGrains, WeekCount } from '@/components/hub/HabitGrains';
 import { MacroSplitDetail, StepsDetail, TapeDetail } from '@/components/hub/DashboardInsightCards';
 import { TodayFace } from '@/components/hub/TodayFace';
 import { NextLayerSheet } from '@/components/hub/NextLayerSheet';
@@ -520,10 +521,17 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             <ChevronRight className="w-5 h-5 shrink-0 text-ink-faint" aria-hidden="true" />
           </button>
         </h2>
+        <TodayHabits onOpenHabits={onOpenHabits} />
         <div className="grid grid-cols-3 big:grid-cols-1 gap-5 max-[359px]:gap-3">
-          <HabitGrains title="Weigh-in" color="habit-weigh" summary={habits.weighIn} goal={weighInGoal(userDoc.onboardingAnswers?.weighInFrequency)} />
-          <HabitGrains title="Food log" color="calories" summary={habits.foodLogging} />
-          <HabitGrains title="Training" color="strength" summary={habits.training} />
+          <HabitGrains title="Weigh-in" color="habit-weigh" days={habits.weighIn.days}>
+            <WeekCount count={habits.weighIn.weekCount} goal={weighInGoal(userDoc.onboardingAnswers?.weighInFrequency)} />
+          </HabitGrains>
+          <HabitGrains title="Food log" color="calories" days={habits.foodLogging.days}>
+            <WeekCount count={habits.foodLogging.weekCount} />
+          </HabitGrains>
+          <HabitGrains title="Training" color="strength" days={habits.training.days}>
+            <WeekCount count={habits.training.weekCount} />
+          </HabitGrains>
         </div>
       </Ground>
 

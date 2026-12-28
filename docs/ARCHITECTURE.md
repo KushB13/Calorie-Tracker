@@ -59,7 +59,7 @@ Calorie-Tracker/
 │   │   ├── analytics/            # AnalyticsScreen, BodyHealthScoreCard, TrendForecastCard
 │   │   ├── coach/                # CoachButton, CoachSheet, useCoachConversation, DayStrata, CoachTelemetryCard
 │   │   ├── fitness/              # FitnessScreen (Train), SessionStrata, MuscleSets, TrainingBlock, ActiveWorkoutLogger, ExerciseLibraryModal (search), ExercisePage, WorkoutFinished, WorkoutSummary, etc.
-│   │   ├── habits/               # HabitsScreen, HabitDot (today's tap), HabitGrid, HabitPage (month), HabitForm, habitLook (icons, colors, ideas)
+│   │   ├── habits/               # HabitsScreen, TodayHabits, HabitOrder, HabitDot (today's tap), HabitGrid, HabitPage (month), HabitForm, habitLook (icons, ideas); colors are in `src/lib/habitColors.ts`, so the + menu loads no icons
 │   │   ├── hub/                  # HubScreen (Today), CustomizeDashboardScreen, NextLayerSheet, HabitGrains, MacroFigures, TodayFace
 │   │   ├── layout/               # AppShell (bottom bar, toast, rest timer, search bar on Food and Train), QuickActionDock, ScreenHeader
 │   │   ├── nutrition/            # NutritionScreen (Food), FoodLoggerSheet, BarcodeScanner, MicronutrientPanel, WeeklyCheckInModal, GapCloserModal

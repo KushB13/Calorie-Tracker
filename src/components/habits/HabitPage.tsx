@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
-import { habitColor } from '@/components/habits/habitLook';
-import { bestText, computeStreak, doneInPeriod, isDone, isPlanned, monthDays, repeatLabel, shiftMonth } from '@/lib/ownHabits';
+import { habitColor } from '@/lib/habitColors';
+import { computeStreak, countText, doneInPeriod, isDone, isPlanned, monthDays, repeatLabel, shiftMonth } from '@/lib/ownHabits';
 import { useAppStore } from '@/store/useAppStore';
 import type { Habit } from '@/types';
 import { parseLocalDateKey } from '@/utils/date';
@@ -40,8 +40,8 @@ export const HabitPage: React.FC<{
         )}
       </p>
       <dl className="grid grid-cols-3 big:grid-cols-1 gap-4">
-        <Fact name="Streak now">{bestText({ ...streak, best: streak.current })}</Fact>
-        <Fact name="Best streak">{bestText({ ...streak, unit })}</Fact>
+        <Fact name="Streak now">{countText(streak.current, unit)}</Fact>
+        <Fact name="Best streak">{countText(streak.best, unit)}</Fact>
         <Fact name="Days done">{total}</Fact>
       </dl>
 

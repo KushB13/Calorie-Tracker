@@ -23,6 +23,8 @@ import type {
   WorkoutSession,
 } from '@/types';
 import { toLocalDateKey } from '@/utils/date';
+import { moveListItem } from '@/lib/dashboardConfig';
+import { inOrder } from '@/lib/ownHabits';
 import { loadActiveWorkout, saveActiveWorkout, workoutEndTime } from '@/lib/activeWorkoutStorage';
 import {
   createMutationId,
@@ -221,6 +223,8 @@ export interface AppState {
   saveHabit: (habit: Habit) => void;
   /** Fills or clears one day. Days in the future can't be filled. */
   setHabitDay: (habitId: string, dateKey: string, done: boolean) => void;
+  /** Moves a habit one place up or down in their own order. */
+  moveHabit: (habitId: string, by: -1 | 1) => void;
   deleteHabit: (habitId: string) => void;
 
   // Workout Session Actions
@@ -866,6 +870,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     else delete days[dateKey];
     set({ habits: { ...habits, [habitId]: { ...habit, done: days } } });
     if (authMode === 'firebase' && authUid) void syncHabitDay(authUid, habitId, dateKey, done);
+  },
+
+  moveHabit: (habitId, by) => {
+    const { habits, saveHabit } = get();
+    const before = inOrder(habits);
+    const after = moveListItem(before, before.findIndex((h) => h.id === habitId), by);
+    if (after === before) return;
+    after.forEach((habit, order) => {
+      if (habit.order !== order) saveHabit({ ...habit, order });
+    });
   },
 
   deleteHabit: (habitId) => {

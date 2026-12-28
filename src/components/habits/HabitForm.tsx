@@ -1,7 +1,8 @@
 import React, { useId, useState } from 'react';
-import { HABIT_COLORS, HABIT_ICONS, habitColor, type HabitIdea } from '@/components/habits/habitLook';
+import { HABIT_ICONS, type HabitIdea } from '@/components/habits/habitLook';
 import { MultiChips, SingleChips } from '@/components/onboarding/AnswerChips';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
+import { HABIT_COLORS, habitColor } from '@/lib/habitColors';
 import { WEEKDAYS } from '@/lib/ownHabits';
 import type { HabitRepeat } from '@/types';
 
