@@ -21,6 +21,15 @@ _Nothing yet._
 
 ## 2026-12-28
 
+### Added ([#122](https://github.com/KushB13/Calorie-Tracker/pull/122))
+- **Coach can manage habits** ([#113](https://github.com/KushB13/Calorie-Tracker/issues/113)): make, change, tick off, untick, archive and bring back, each with Undo. It asks before deleting, and asks which habit you mean when a name isn't clear.
+- **Coach suggests habits** for a goal such as sleeping better. Tap the ones you want.
+- Coach knows your habits, streaks and what is left today. Your notes on habits are never sent to the AI.
+- Without the AI, Coach can still tick habits, list them and suggest some.
+
+### Fixed ([#122](https://github.com/KushB13/Calorie-Tracker/pull/122))
+- With reduced motion on, the end of a new Coach message could be cut off ([LL-055](LESSONS-LEARNED.md)).
+
 ### Added ([#121](https://github.com/KushB13/Calorie-Tracker/pull/121))
 - **Categories for habits** ([#112](https://github.com/KushB13/Calorie-Tracker/issues/112), last part): Health, Mind, Home, Work or your own, with a filter on the Habits screen.
 - **Archive a habit** and bring it back later. Its history stays, and the streak waits and carries on. Days in between look like days off.

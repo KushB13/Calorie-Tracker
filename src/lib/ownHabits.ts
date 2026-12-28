@@ -7,6 +7,14 @@ import { addDaysToLocalKey, getDayOfWeekIndex, getMondayWeekKeys, toLocalDateKey
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+/** How much fits, in the form and for Coach */
+export const NAME_LIMIT = 40;
+export const UNIT_LIMIT = 16;
+export const CATEGORY_LIMIT = 20;
+export const MOST_REMINDERS = 6;
+export const MOST_AMOUNT = 99999;
+export const MOST_TIMES = { week: 7, month: 28 };
+
 type Aim = Pick<HabitPast, 'repeat' | 'goal'>;
 
 /** What the habit aimed for on a day. Changing a habit leaves the days before the change alone. */
@@ -79,6 +87,22 @@ export function withArchived(habit: Habit, archived: boolean, todayKey: string):
 
 /** The habits in use, in their own order */
 export const activeHabits = (habits: Record<string, Habit>): Habit[] => inOrder(habits).filter((h) => !isArchived(h));
+
+/** A habit nobody has done yet, after the ones in use */
+export function newHabit(
+  start: Pick<Habit, 'name' | 'icon' | 'color' | 'repeat' | 'goal' | 'reminders' | 'category'>,
+  habits: Record<string, Habit>
+): Habit {
+  const now = Date.now();
+  const last = activeHabits(habits).at(-1);
+  return {
+    ...start,
+    id: `habit_${now.toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+    order: last ? last.order + 1 : 0,
+    createdAt: now,
+    done: {},
+  };
+}
 
 export const READY_CATEGORIES = ['Health', 'Mind', 'Home', 'Work'];
 

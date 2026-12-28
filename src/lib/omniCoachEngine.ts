@@ -61,6 +61,8 @@ export interface OmniAppContext {
   customFoods: Record<string, FoodItem>;
   customRecipes: Record<string, CustomRecipe>;
   customExercises: Record<string, ExerciseDefinition>;
+  /** What `describeHabitsForAi` says. Left out where habits don't matter. */
+  habitsSummary?: string;
 }
 
 export interface OmniCoachResult {
@@ -217,6 +219,7 @@ export function buildLiveAppTelemetry(userDoc: UserDocument, ctx?: OmniAppContex
     `Active Workout: ${activeWorkoutSummary}`,
     `Gyms: active="${activeGym?.name || 'Default'}" | available: ${userDoc.gymProfiles.map((g) => g.name).join(', ')}`,
     `Activity: Weekly Hard Sets ${weeklyHardSets}, Steps ${todaySteps}/${getStepGoal(userDoc.expenditureModifiers)}, Water ${todayWaterMl}ml, Cardio ${todayCardioMins}m | Below-MEV Muscles: ${belowMevMuscles.slice(0, 6).map((m) => `${m.label}(${m.completedSets}/${m.mev})`).join(', ') || 'None'} | Recent Workouts: ${recentWorkoutLines || 'None'} | PRs: ${allPrs.slice(0, 3).join('; ') || 'None'}`,
+    ctx?.habitsSummary ?? '',
     `What they told us at setup:\n${describePersonForAi(userDoc)}`,
   ]
     .filter(Boolean)

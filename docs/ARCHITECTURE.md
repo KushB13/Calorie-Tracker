@@ -57,7 +57,7 @@ Calorie-Tracker/
 │   ├── components/
 │   │   ├── AuthGate.tsx          # Google/Email Auth + onboarding gate
 │   │   ├── analytics/            # AnalyticsScreen, BodyHealthScoreCard, TrendForecastCard
-│   │   ├── coach/                # CoachButton, CoachSheet, useCoachConversation, DayStrata, CoachTelemetryCard
+│   │   ├── coach/                # CoachButton, CoachSheet, useCoachConversation, DayStrata, CoachTelemetryCard, CoachHabits
 │   │   ├── fitness/              # FitnessScreen (Train), SessionStrata, MuscleSets, TrainingBlock, ActiveWorkoutLogger, ExerciseLibraryModal (search), ExercisePage, WorkoutFinished, WorkoutSummary, etc.
 │   │   ├── habits/               # HabitsScreen, TodayHabits, HabitOrder, HabitDot (today's tap), HabitAmount (exact number), DueHabits (reminders on Today), HabitNote, HabitArchive, HabitGrid, HabitPage (month), HabitForm, habitLook (icons, ideas); colors are in `src/lib/habitColors.ts`, so the + menu loads no icons
 │   │   ├── hub/                  # HubScreen (Today), CustomizeDashboardScreen, NextLayerSheet, HabitGrains, MacroFigures, TodayFace
@@ -78,6 +78,7 @@ Calorie-Tracker/
 │   │   ├── strataShapes.ts       # The wave shapes every layer is drawn with
 │   │   ├── nextLayerEngine.ts    # Coach's next-meal idea, picked from the person's own past meals
 │   │   ├── allergens.ts          # Leaves out food that clashes with a saved allergy (names only)
+│   │   ├── coachHabits.ts        # What Coach can do with habits: checks what the AI sends, finds the habit, its own Undo
 │   │   ├── coachActionExecutor.ts# Live plan read/write mutations + Undo snapshots
 │   │   ├── feel.ts               # Every vibration and sound, and the switch that turns them off
 │   │   ├── firebase.ts           # Firebase app and sign-in
@@ -167,7 +168,7 @@ Food databases are called directly from the browser. Gemini goes through our own
    - **How a question travels:** `aiService.ts` sends the channel, the model and the question with the person's Firebase ID token. The function checks the token's signature, project and expiry, adds the key for that channel, and passes Google's answer back.
    - **Who can use it:** anyone signed in. There is no limit per person (the owner's choice, 2026-12-25). It only forwards questions to Gemini Flash models, or the one set in `VITE_GEMINI_MODEL`.
    - **Three channels, each with its own key.** Google counts limits per project, and the owner keeps all three keys in one project, so they share one limit. Keys from separate projects would split it, with no code change:
-     - `chat` (`GEMINI_CHAT_API_KEY`): Coach chat + `coachActionExecutor.ts` live plan edits.
+     - `chat` (`GEMINI_CHAT_API_KEY`): Coach chat + `coachActionExecutor.ts` live plan edits (`coachHabits.ts` for habits).
      - `nutrition` (`GEMINI_NUTRITION_API_KEY`): Natural-language meal parsing, compressed 1024px JPEG meal photo & nutrition label OCR, recipe parsing, and `GapCloserModal`.
      - `intelligence` (`GEMINI_INTELLIGENCE_API_KEY`): `CoachFineTune` (setup and Your training), `DailyBriefingCard`, `WeeklyCheckInModal` executive brief, `SplitArchitectModal`, `ReadinessCoachCard`, `BodyHealthScoreCard`, `MicronutrientCoachCard`, `TrendForecastCard`.
      - Optional shared fallback: `GEMINI_API_KEY`. The old `VITE_` names still work on the server until they are deleted. Default model `gemini-3.5-flash-lite` (`VITE_GEMINI_MODEL`, not a secret), skipping retired models in `DEPRECATED_MODELS`.

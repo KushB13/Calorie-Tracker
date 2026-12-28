@@ -15,7 +15,7 @@ import { Ground, type GroundTone } from '@/components/strata/Ground';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { habitColor } from '@/lib/habitColors';
 import {
-  READY_CATEGORIES, activeHabits, categoriesOf, computeStreak, countText, inOrder, isArchived, isDone, repeatLabel, streakText } from '@/lib/ownHabits';
+  READY_CATEGORIES, activeHabits, categoriesOf, computeStreak, countText, inOrder, isArchived, isDone, newHabit, repeatLabel, streakText } from '@/lib/ownHabits';
 import { archiveOwnHabit, deleteOwnHabit } from '@/lib/undo';
 import { useAppStore } from '@/store/useAppStore';
 import type { Habit } from '@/types';
@@ -113,14 +113,7 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   }, [sheet]);
 
   const add = (idea: HabitIdea) => {
-    const now = Date.now();
-    saveHabit({
-      ...idea,
-      id: `habit_${now.toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
-      order: list.length ? list[list.length - 1].order + 1 : 0,
-      createdAt: now,
-      done: {},
-    });
+    saveHabit(newHabit(idea, habits));
     // A new habit is never hidden by the filter
     if (idea.category !== category) setPicked('');
     setSheet(null);

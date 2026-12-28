@@ -2017,6 +2017,28 @@ async function withCategories(page: Page) {
   })()`);
 }
 
+/** Coach's AI, answering with these one after another. Before the app opens: AI needs someone signed in. */
+async function withCoachAi(page: Page, ...answers: object[]) {
+  await page.route('**/src/lib/signedInUser.ts*', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: "export const signedInUser = () => ({ getIdToken: async () => 'test' });",
+    })
+  );
+  await page.route('**/api/ai', async (route) => {
+    const isChat = route.request().postDataJSON().channel === 'chat';
+    const text = JSON.stringify((isChat && answers.shift()) || {});
+    await route.fulfill({ json: { candidates: [{ content: { parts: [{ text }] } }] } });
+  });
+}
+
+const askCoach = (text: string): Step => async (page) => {
+  await page.getByRole('button', { name: 'Coach', exact: true }).click();
+  await page.getByLabel('Message Coach').fill(text);
+  await page.getByRole('button', { name: 'Send to Coach' }).click();
+  await expect(page.getByRole('img', { name: 'Coach is thinking' })).toHaveCount(0);
+};
+
 const EVERY_SCREEN: Record<string, [BootState, ...((page: Page) => Promise<void>)[]]> = {
   'sign-in': ['auth'],
   setup: ['onboarding'],
@@ -2047,6 +2069,21 @@ const EVERY_SCREEN: Record<string, [BootState, ...((page: Page) => Promise<void>
   profile: ['hub', press(/^Open profile/)],
   'profile data': ['hub', press(/^Open profile/), chooseTab('Data')],
   coach: ['hub', press(/^(Ask )?Coach$/)],
+  'coach ideas': ['hub', withHabits, askCoach('Suggest a new habit')],
+  'coach question': [
+    'hub',
+    withHabits,
+    askCoach('How are my habits?'),
+    async (page) => {
+      await page.evaluate(`(async () => {
+        const { noHabitOutcome, runHabitAction } = await import('/src/lib/coachHabits.ts');
+        const { useCoachStore } = await import('/src/store/useCoachStore.ts');
+        const out = noHabitOutcome();
+        runHabitAction({ type: 'delete_habit', habit: 'Physical therapy for my left shoulder' }, out);
+        useCoachStore.setState({ messages: [{ id: 'q', role: 'coach', text: out.say[0], choices: out.choices, timestamp: 0 }] });
+      })()`);
+    },
+  ],
   'plus menu': ['hub', withHabits, openPlus],
   'weigh in': ['hub', openPlus, inDialog('Weigh in')],
   food: ['nutrition'],
@@ -2601,4 +2638,99 @@ test('habits have categories, and can be archived and brought back (#112)', asyn
   await expect(page.getByRole('region', { name: 'Read', exact: true }).getByText('100 days in a row')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Archived/ })).toHaveCount(0);
   await check();
+});
+
+test('Coach ticks, asks, deletes only after a tap, and suggests habits (#113)', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 10));
+  const check = guardErrors(page);
+  await withCoachAi(
+    page,
+    { reply: 'Nice one!', actions: [{ type: 'mark_habit', habit: 'Read' }] },
+    { reply: 'All gone.', actions: [{ type: 'delete_habit', habit: 'Go for a walk' }] },
+    {
+      reply: 'Two small things that help with sleep.',
+      actions: [
+        {
+          type: 'suggest_habits',
+          habits: [
+            { name: 'No coffee after 2', icon: 'coffee' },
+            { name: 'Lights out by 11', icon: 'bed', category: 'Health', reminders: ['22:30'] },
+          ],
+        },
+      ],
+    }
+  );
+  await boot(page, 'hub');
+  await withHabits(page);
+  const coach = page.getByRole('dialog', { name: 'Coach' });
+  const undo = coach.getByRole('button', { name: 'Undo', exact: true });
+  const say = async (text: string) => {
+    await coach.getByLabel('Message Coach').fill(text);
+    await coach.getByRole('button', { name: 'Send to Coach' }).click();
+  };
+  const read = page.getByRole('region', { name: 'Read habit' });
+  await page.getByRole('button', { name: 'Coach', exact: true }).click();
+
+  await say('I read tonight');
+  await expect(coach.getByText('Read, today')).toBeVisible();
+  await expect(coach.getByText('was Not done')).toBeVisible();
+  await expect(read.getByText('101 days')).toBeAttached();
+  await undo.click();
+  await expect(read.getByText('100 days')).toBeAttached();
+
+  // The AI can say what it likes: nothing goes without a tap, and Undo brings every day back
+  await say('Delete my walk habit');
+  await expect(coach.getByText('Delete Go for a walk? Its 100 days would go too.')).toBeVisible();
+  await expect(coach.getByText('All gone.')).toHaveCount(0);
+  await coach.getByRole('button', { name: 'Delete Go for a walk' }).click();
+  await expect(coach.getByText('Deleted', { exact: true })).toBeVisible();
+  await expect(coach.getByRole('button', { name: 'Keep Go for a walk' })).toHaveCount(0);
+  await undo.click();
+  await expect(page.getByRole('region', { name: 'Go for a walk habit' })).toBeAttached();
+
+  await say('Help me sleep better');
+  const lights = coach.getByRole('button', { name: /^Lights out by 11/ });
+  await lights.click();
+  await expect(lights).toHaveAttribute('aria-pressed', 'true');
+  await coach.getByRole('button', { name: /^No coffee after 2/ }).click();
+  await lights.click();
+  await expect(lights).toHaveAttribute('aria-pressed', 'false');
+  await coach.getByRole('button', { name: 'Close Coach' }).click();
+  await expect(page.getByRole('region', { name: 'No coffee after 2 habit' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Lights out by 11 habit' })).toHaveCount(0);
+  await check();
+});
+
+test('without the AI, Coach still ticks habits and opens them (#113)', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await withHabits(page);
+  await askCoach('Tick off read')(page);
+  const coach = page.getByRole('dialog', { name: 'Coach' });
+  await expect(coach.getByText('Read, today')).toBeVisible();
+  await coach.getByLabel('Message Coach').fill('How are my habits?');
+  await coach.getByRole('button', { name: 'Send to Coach' }).click();
+  await coach.getByRole('button', { name: 'Open Habits' }).click();
+  await expect(page.getByText('1 of 3 done today')).toBeVisible();
+  await check();
+});
+
+test('the end of a new Coach message is in view, also with reduced motion (#113)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await withCoachAi(
+    page,
+    { reply: 'Nice one!', actions: [{ type: 'mark_habit', habit: 'Read' }] },
+    { reply: '', actions: [{ type: 'delete_habit', habit: 'Go for a walk' }] }
+  );
+  await boot(page, 'hub');
+  await withHabits(page);
+  await askCoach('I read tonight')(page);
+  const coach = page.getByRole('dialog', { name: 'Coach' });
+  await coach.getByLabel('Message Coach').fill('Delete my walk habit');
+  await coach.getByRole('button', { name: 'Send to Coach' }).click();
+  await expect(coach.getByRole('button', { name: 'Keep Go for a walk' })).toBeVisible();
+  const toEnd = () =>
+    coach.locator('[aria-live="polite"]').evaluate((list) => list.scrollHeight - list.clientHeight - list.scrollTop);
+  await page.waitForTimeout(400);
+  expect(await toEnd()).toBeLessThanOrEqual(1);
 });

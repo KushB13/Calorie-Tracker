@@ -1,15 +1,14 @@
 import React, { useId, useState } from 'react';
-import { MOST_AMOUNT } from '@/components/habits/HabitAmount';
 import { Plus, X } from 'lucide-react';
 import { HABIT_ICONS, type HabitIdea } from '@/components/habits/habitLook';
 import { MultiChips, SingleChips } from '@/components/onboarding/AnswerChips';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
 import { HABIT_COLORS, habitColor } from '@/lib/habitColors';
-import { READY_CATEGORIES, WEEKDAYS, tidyCategory } from '@/lib/ownHabits';
+import {
+  CATEGORY_LIMIT, MOST_AMOUNT, MOST_REMINDERS, MOST_TIMES, NAME_LIMIT, READY_CATEGORIES, UNIT_LIMIT, WEEKDAYS, tidyCategory,
+} from '@/lib/ownHabits';
 import type { HabitRepeat } from '@/types';
 import { clockKey } from '@/utils/date';
-
-export const NAME_LIMIT = 40;
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_OPTIONS = WEEKDAYS.map((d) => ({ value: String(d), label: DAY_NAMES[d].slice(0, 3) }));
@@ -23,10 +22,7 @@ const OFTEN: { value: Often; label: string }[] = [
 ];
 const UNITS = ['minutes', 'times', 'pages', 'glasses'];
 const OTHER = 'other';
-const UNIT_LIMIT = 16;
-const CATEGORY_LIMIT = 20;
 
-const MOST_REMINDERS = 6;
 /** 9 in the morning first, then three hours after the last one, but never past the end of the day */
 const nextTime = (times: string[]): string => {
   const last = times.at(-1);
@@ -34,8 +30,6 @@ const nextTime = (times: string[]): string => {
   const [hours, minutes] = last.split(':').map(Number);
   return hours + 3 > 23 ? '23:00' : clockKey(new Date(2000, 0, 1, hours + 3, minutes));
 };
-
-const MOST = { week: 7, month: 28 };
 
 /** A labelled group of choices */
 const Part: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
@@ -90,7 +84,7 @@ export const HabitForm: React.FC<{
     if (often === 'weekdays') {
       return days.length === 7 ? { kind: 'daily' } : { kind: 'weekdays', days: days.map(Number).sort() };
     }
-    return { kind: 'times', times: Math.min(MOST[often], Math.max(1, Math.round(times) || 1)), per: often };
+    return { kind: 'times', times: Math.min(MOST_TIMES[often], Math.max(1, Math.round(times) || 1)), per: often };
   };
 
   return (
@@ -139,9 +133,9 @@ export const HabitForm: React.FC<{
           <div className="mt-4">
             <NumericKeypadStepper
               label={`Times a ${often}`}
-              value={Math.min(times, MOST[often])}
+              value={Math.min(times, MOST_TIMES[often])}
               min={1}
-              max={MOST[often]}
+              max={MOST_TIMES[often]}
               decimals={0}
               onChange={setTimes}
             />

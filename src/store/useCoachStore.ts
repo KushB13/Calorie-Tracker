@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import type { BuddyDestination, BuddyVisualCardKind } from '@/lib/buddyEngine';
+import type { HabitIdea } from '@/components/habits/habitLook';
+import type { HabitChoice, HabitUndo } from '@/lib/coachHabits';
 import type { CoachUndoSnapshot } from '@/lib/coachActionExecutor';
 import type { OmniChangeDiff } from '@/lib/omniCoachEngine';
 import { useAppStore } from '@/store/useAppStore';
@@ -13,6 +15,11 @@ export interface CoachMessage {
   changes?: OmniChangeDiff[];
   undoSnapshot?: CoachUndoSnapshot;
   undone?: boolean;
+  habitUndo?: HabitUndo[];
+  /** Answers to a question about a habit */
+  choices?: HabitChoice[];
+  /** Suggested habits, with the way back once one is added */
+  ideas?: { idea: HabitIdea; undo?: HabitUndo[] }[];
   /** Set when the AI didn't answer and the built-in coach did. Never shown to the user. */
   apiError?: string;
   retryPrompt?: string;

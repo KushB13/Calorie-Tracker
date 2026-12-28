@@ -10,6 +10,15 @@ import {
   type CoachUndoSnapshot,
 } from '@/lib/coachActionExecutor';
 import {
+  answerHabitsOffline,
+  describeHabitsForAi,
+  noHabitOutcome,
+  runHabitAction,
+  undoHabits,
+  type HabitChoice,
+  type HabitOutcome,
+} from '@/lib/coachHabits';
+import {
   buildLiveAppTelemetry,
   executeOmniCoachCommand,
   type OmniAppContext,
@@ -22,6 +31,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { useCoachStore, type CoachMessage } from '@/store/useCoachStore';
 import { resolveDailyWaterTargetMl } from '@/lib/hydrationEngine';
 import { formatWeight } from '@/utils/units';
+import { useTodayKey } from '@/utils/useTodayKey';
 
 /**
  * Coach's conversation: builds the live picture of the user's day, asks the AI (or the built-in
@@ -38,6 +48,8 @@ export function useCoachConversation() {
   const customFoods = useAppStore((s) => s.customFoods);
   const customRecipes = useAppStore((s) => s.customRecipes);
   const customExercises = useAppStore((s) => s.customExercises);
+  const habits = useAppStore((s) => s.habits);
+  const todayKey = useTodayKey();
 
   const saveUserDocument = useAppStore((s) => s.saveUserDocument);
   const saveBiometricEntry = useAppStore((s) => s.saveBiometricEntry);
@@ -61,6 +73,7 @@ export function useCoachConversation() {
       customFoods,
       customRecipes,
       customExercises,
+      habitsSummary: describeHabitsForAi(habits, todayKey),
     }),
     [
       selectedDate,
@@ -72,6 +85,8 @@ export function useCoachConversation() {
       customFoods,
       customRecipes,
       customExercises,
+      habits,
+      todayKey,
     ]
   );
 
@@ -109,9 +124,45 @@ export function useCoachConversation() {
     [userDoc.profile.displayName, live, waterTargetMl, targetWeeklySets]
   );
 
-  const undo = (msgId: string, snapshot: CoachUndoSnapshot) => {
-    restoreCoachUndoSnapshot(snapshot);
-    setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, undone: true } : m)));
+  const edit = (msgId: string, change: (msg: CoachMessage) => CoachMessage) =>
+    setMessages((prev) => prev.map((m) => (m.id === msgId ? change(m) : m)));
+
+  const undo = (msg: CoachMessage) => {
+    if (msg.undoSnapshot) restoreCoachUndoSnapshot(msg.undoSnapshot);
+    if (msg.habitUndo) undoHabits(msg.habitUndo);
+    edit(msg.id, (m) => ({ ...m, undone: true }));
+  };
+
+  /** Puts what came of habits into a message. Coach's own words win over the AI's, which can't know. */
+  const withHabits = (msg: CoachMessage, out: HabitOutcome): CoachMessage => ({
+    ...msg,
+    text: out.say.length ? out.say.join(' ') : msg.text,
+    ...(out.diffs.length && {
+      changes: [...(msg.changes ?? []), ...out.diffs],
+      habitUndo: [...(msg.habitUndo ?? []), ...out.undo],
+    }),
+    ...(out.choices.length && { choices: [...(msg.choices ?? []), ...out.choices] }),
+    ...(out.ideas.length && { ideas: [...(msg.ideas ?? []), ...out.ideas.map((idea) => ({ idea }))] }),
+  });
+
+  const choose = (msg: CoachMessage, choice: HabitChoice) => {
+    const out = noHabitOutcome();
+    if (choice.action) runHabitAction(choice.action, out, choice.deletes);
+    else out.say.push('Nothing was deleted.');
+    edit(msg.id, (m) => withHabits({ ...m, choices: m.choices?.filter((c) => c.group !== choice.group) }, out));
+  };
+
+  /** Adds a suggested habit, or takes it out again */
+  const toggleIdea = (msg: CoachMessage, index: number, added: boolean) => {
+    const item = msg.ideas?.[index];
+    if (!item) return;
+    const out = noHabitOutcome();
+    if (added) undoHabits(item.undo ?? []);
+    else runHabitAction({ type: 'create_habit', ...item.idea }, out);
+    edit(msg.id, (m) => ({
+      ...withHabits(m, { ...out, diffs: [], undo: [] }),
+      ideas: m.ideas?.map((x, i) => (i === index ? { ...x, undo: out.undo.length ? out.undo : undefined } : x)),
+    }));
   };
 
   const send = async (rawText: string) => {
@@ -129,7 +180,9 @@ export function useCoachConversation() {
       .slice(-8)
       .map((m) => ({
         role: m.role === 'user' ? 'user' : 'model',
-        text: m.text,
+        text: m.ideas
+          ? `${m.text}\nSuggested habits: ${m.ideas.map((x) => x.idea.name).join(', ')}`
+          : m.text,
       }));
 
     setMessages((prev) => [...prev, userMsg]);
@@ -146,9 +199,11 @@ export function useCoachConversation() {
       let replyText = res.reply;
       let appliedChanges: OmniChangeDiff[] = [];
       let undoSnapshot: CoachUndoSnapshot | undefined;
+      let habitOutcome = noHabitOutcome();
       let destination = res.destination;
       let visualCard = res.visualCard;
       const apiError = res.apiError;
+      const aboutHabits = res.usedGemini ? null : answerHabitsOffline(trimmed, useAppStore.getState().habits);
 
       if (res.usedGemini) {
         if (res.actions.length > 0) {
@@ -161,10 +216,16 @@ export function useCoachConversation() {
           if (!destination && res.actions.some((a) => a.type === 'start_workout')) {
             destination = 'fitness';
           }
-          if (exec.mutated) {
+          habitOutcome = exec.habits;
+          if (exec.mutated || exec.habits.diffs.length > 0) {
             visualCard = undefined;
           }
         }
+      } else if (aboutHabits) {
+        replyText = aboutHabits.reply;
+        for (const action of aboutHabits.actions) runHabitAction(action, habitOutcome);
+        destination = aboutHabits.open ? 'habits' : undefined;
+        visualCard = undefined;
       } else {
         const curState = useAppStore.getState();
         const beforeSnapshot: CoachUndoSnapshot = {
@@ -283,7 +344,7 @@ export function useCoachConversation() {
         timestamp: Date.now(),
       };
 
-      setMessages((prev) => [...prev, coachMsg]);
+      setMessages((prev) => [...prev, withHabits(coachMsg, habitOutcome)]);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unexpected error while answering.';
       setMessages((prev) => [
@@ -302,5 +363,5 @@ export function useCoachConversation() {
     }
   };
 
-  return { messages, thinking, liveSnapshot, send, undo, userDoc, selectedDate, dailyLogs };
+  return { messages, thinking, liveSnapshot, send, undo, choose, toggleIdea, userDoc, selectedDate, dailyLogs };
 }

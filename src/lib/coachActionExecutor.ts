@@ -7,6 +7,7 @@ import {
   detectSessionPRs,
   estimateCardioCalories,
 } from '@/lib/fitnessEngine';
+import { isHabitAction, noHabitOutcome, runHabitAction, type HabitOutcome } from '@/lib/coachHabits';
 import { buildPlannedExercise } from '@/lib/plannedWorkout';
 import { buildSplitDays } from '@/lib/onboardingEngine';
 import { createMealEntryFromFood } from '@/services/foodService';
@@ -272,10 +273,13 @@ export function executeCoachActions(
   snapshot: CoachUndoSnapshot | null;
   mutated: boolean;
   suggestedDestination?: BuddyDestination;
+  /** Habits have their own way back, so undoing one never touches the rest of the day */
+  habits: HabitOutcome;
 } {
+  const habits = noHabitOutcome();
   const store = useAppStore.getState();
   if (!store.userDoc || actions.length === 0) {
-    return { diffs: [], snapshot: null, mutated: false };
+    return { diffs: [], snapshot: null, mutated: false, habits };
   }
 
   const initialDateKey = store.selectedDate;
@@ -306,6 +310,10 @@ export function executeCoachActions(
     const liveStore = useAppStore.getState();
     const dateKey = liveStore.selectedDate;
     const unitSystem = workingDoc.profile.unitSystem;
+    if (isHabitAction(act)) {
+      runHabitAction(act, habits);
+      continue;
+    }
 
     switch (act.type) {
       // =====================================================================
@@ -1599,6 +1607,7 @@ export function executeCoachActions(
     snapshot: anyMutated ? snapshot : null,
     mutated: anyMutated,
     suggestedDestination,
+    habits,
   };
 }
 

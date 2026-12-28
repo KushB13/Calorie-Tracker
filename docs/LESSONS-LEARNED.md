@@ -40,6 +40,7 @@ Copy this block, use the next free number, and put the newest entry first.
 
 | ID | Bug | Area |
 |---|---|---|
+| [LL-055](#ll-055-the-end-of-a-new-coach-message-was-cut-off) | The end of a new Coach message was cut off | UI |
 | [LL-054](#ll-054-opening-offline-hid-saved-food-and-the-next-food-wiped-the-day) | Opening offline hid saved food, and the next food wiped the day | Data |
 | [LL-053](#ll-053-a-switchers-thumb-sat-between-two-choices) | A switcher's thumb sat between two choices | UI |
 | [LL-052](#ll-052-try-again-never-worked-where-the-browser-remembers-a-failed-download) | Try again never worked where the browser remembers a failed download | Loading |
@@ -97,6 +98,22 @@ Copy this block, use the next free number, and put the newest entry first.
 | [LL-000](#ll-000-retired-gemini-model-ids-return-http-404) | Retired Gemini model IDs return HTTP 404 | AI |
 
 ---
+
+## LL-055: The end of a new Coach message was cut off
+
+- **Seen:** 2026-12-28 · Fixed in PR [#122](https://github.com/KushB13/Calorie-Tracker/pull/122)
+- **Area:** UI (`src/components/coach/CoachSheet.tsx`)
+- **Symptoms:** with reduced motion on, when Coach's answer was longer than the screen, its last
+  button was cut off at the bottom until someone scrolled.
+- **Root cause:** the reduced motion rule in `src/index.css` sets `transition-duration: 100ms` on
+  every element, and an element's `transition-property` is `all` unless something says otherwise. So
+  the margin that `space-y-5` puts between messages grew over 100ms, after the list had already
+  scrolled to its end.
+- **Fix:** the list spaces its messages with a flex `gap`, which is there at once.
+- **How to spot it:** something stops short or moves late only with reduced motion on.
+  `document.getAnimations()` shows a transition nobody wrote.
+- **Prevention:** a list that follows its end uses `gap`, not `space-y-*`. The smoke test "the end of
+  a new Coach message is in view" checks this with reduced motion.
 
 ## LL-054: Opening offline hid saved food, and the next food wiped the day
 
