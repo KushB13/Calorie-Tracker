@@ -163,6 +163,8 @@ export function computeStreak(habit: Habit, todayKey: string): HabitStreak {
       const aim = aimOn(habit, at === now ? todayKey : addDaysToLocalKey(next, -1)).repeat;
       const count = counts[per].get(at) ?? 0;
       let kept: boolean;
+      // After a change midweek the whole week counts: those days were done in it, and a goal set on
+      // Saturday could not be reached otherwise
       if (aim.kind === 'times' && aim.per === per) kept = count >= aim.times;
       else {
         kept = count > 0;

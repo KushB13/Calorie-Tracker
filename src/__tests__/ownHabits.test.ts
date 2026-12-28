@@ -164,6 +164,12 @@ describe('counting toward a goal (#112)', () => {
     const { '2026-12-18': _short, ...less } = some.done;
     expect(now({ ...harder, done: less }, MON)).toBe(3);
 
+    // Changed on a Thursday: what was done since Monday counts toward that week
+    const midweek = habit(daily, ['2026-12-21', '2026-12-22']);
+    const changed = keepPast(midweek, { ...midweek, repeat: weekly }, '2026-12-24');
+    expect(now(changed, '2026-12-24')).toBe(0);
+    expect(now({ ...changed, done: { ...changed.done, '2026-12-26': 1 } }, MON)).toBe(1);
+
     // Certain days, then every day: the old days off stay days off
     const workdays = habit({ kind: 'weekdays', days: [1, 2, 3, 4, 5] }, run('2026-12-21', 5));
     expect(now(keepPast(workdays, { ...workdays, repeat: daily }, MON), MON)).toBe(5);
