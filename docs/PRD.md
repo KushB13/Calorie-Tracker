@@ -45,7 +45,7 @@
   - *Done when:* Sections reflect live store data, respect the visibility and order set in `Change Today`, and follow `docs/design.md` tokens and `12px` minimum typography.
 - **US-B1b (Own Habits):** As a user, I can make any habit, fill today's dot with one tap, and see the months behind it and my streak ([#111](https://github.com/KushB13/Calorie-Tracker/issues/111)).
   - *Done when:* A habit has a name, icon, color and goal (every day, certain weekdays, or a number of times a week or month). Past days can be fixed, future ones can't be filled. Streaks follow the goal: a day that wasn't planned never breaks one, and today only counts once it is over. Losing one is shown plainly, with no guilt and no red.
-  - Coming next: habits on Today and in the `+` menu, and your own order.
+  - They show on Today and in the `+` menu too, in an order the user chooses.
 - **US-B2 (Log Something):** As a user, I can tap the central `+` button from any main tab to log food, scan barcodes, log a workout, record cardio/steps, or log a weigh-in.
   - *Done when:* The sheet renders above the bottom navigation (`z-index` / no trapped `transform` ancestors per `LL-002`) and reflects `userDoc.shortcutsConfig`.
   - Food can be logged from any screen without leaving it. Today shows the new layer pour into the day. Train, Plan and Trends say what was added.

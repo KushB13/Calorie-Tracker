@@ -8,7 +8,8 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HABIT_COLORS, HABIT_ICONS, HABIT_IDEAS } from '@/components/habits/habitLook';
+import { HABIT_ICONS, HABIT_IDEAS } from '@/components/habits/habitLook';
+import { HABIT_COLORS } from '@/lib/habitColors';
 import { computeStreak, doneInPeriod, gridWeeks, inOrder, monthDays, repeatLabel, shiftMonth, streakText } from '@/lib/ownHabits';
 import { deleteOwnHabit } from '@/lib/undo';
 import { loadFirestore, subscribeToUserWorkspace, type SnapshotHydrationHandlers } from '@/services/firestoreSync';
@@ -211,5 +212,22 @@ describe('saving habits (#111)', () => {
   it('keeps their order', () => {
     const list = { a: habit(daily, [], { id: 'a', order: 2 }), b: habit(daily, [], { id: 'b', order: 1 }) };
     expect(inOrder(list).map((h) => h.id)).toEqual(['b', 'a']);
+  });
+
+  it('saves a new order, also when two habits had the same place, and keeps every day', async () => {
+    // Two devices can each have made a habit while offline, and given it the same place
+    for (const [id, order] of [['a', 0], ['b', 1], ['c', 1]] as const) {
+      store().saveHabit(habit(daily, [TODAY], { id, order, createdAt: id.charCodeAt(0) }));
+    }
+    const ids = () => inOrder(store().habits).map((h) => h.id).join('');
+    store().moveHabit('c', -1);
+    expect(ids()).toBe('acb');
+    store().moveHabit('c', -1);
+    expect(ids()).toBe('cab');
+    store().moveHabit('c', -1);
+    store().moveHabit('b', 1);
+    expect(ids()).toBe('cab');
+    expect([(await saved('c'))?.order, (await saved('a'))?.order, (await saved('b'))?.order]).toEqual([0, 1, 2]);
+    expect((await saved('c'))?.done).toEqual({ [TODAY]: 1 });
   });
 });

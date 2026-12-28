@@ -1978,15 +1978,17 @@ const EVERY_SCREEN: Record<string, [BootState, ...((page: Page) => Promise<void>
   setup: ['onboarding'],
   'setup question': ['onboarding', press('Start with the basics')],
   today: ['hub'],
+  'today with habits': ['hub', withHabits],
   trends: ['hub', press('See trends')],
   'change today': ['hub', press('Customize Today')],
   habits: ['hub', withHabits, press('Habits')],
   'habit page': ['hub', withHabits, press('Habits'), press(/^Physical therapy .*Mon/)],
+  'habit order': ['hub', withHabits, press('Habits'), press('Change order')],
   'new habit': ['hub', press('Habits'), press('New habit')],
   profile: ['hub', press(/^Open profile/)],
   'profile data': ['hub', press(/^Open profile/), chooseTab('Data')],
   coach: ['hub', press(/^(Ask )?Coach$/)],
-  'plus menu': ['hub', openPlus],
+  'plus menu': ['hub', withHabits, openPlus],
   'weigh in': ['hub', openPlus, inDialog('Weigh in')],
   food: ['nutrition'],
   nutrients: ['nutrition', chooseTab(/nutrients/)],
@@ -2314,4 +2316,49 @@ test('the Habits screen moves on to the new day at midnight (#111)', async ({ pa
   await page.clock.fastForward('01:00');
   await expect(today).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByText('1 day in a row')).toBeVisible();
+});
+
+test('habits are ticked off on Today and in the + menu, in your own order (#111)', async ({ page }) => {
+  const check = guardErrors(page);
+  await boot(page, 'hub');
+  await expect(page.getByRole('button', { name: 'Make your own habit' })).toBeVisible();
+  await withHabits(page);
+  await expect(page.getByRole('button', { name: 'Make your own habit' })).toHaveCount(0);
+
+  // On Today, next to the ones that fill themselves in
+  const read = page.getByRole('region', { name: 'Read habit' });
+  await expect(read.getByRole('img', { name: 'Read: 29 of 30 days in the last 30 days' })).toBeVisible();
+  await expect(read.getByText('100 days')).toBeVisible();
+  await read.getByRole('button', { name: 'Read, done today' }).click();
+  await expect(read.getByRole('img', { name: 'Read: 30 of 30 days in the last 30 days' })).toBeVisible();
+  await expect(read.getByText('101 days')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Weigh-in habit' })).toBeVisible();
+
+  // In the + menu, which stays open for the next one
+  await openPlus(page);
+  const menu = page.getByRole('dialog').getByRole('region', { name: 'Habits today' });
+  await expect(menu.getByRole('button', { name: 'Read' })).toHaveAttribute('aria-pressed', 'true');
+  await menu.getByRole('button', { name: 'Go for a walk' }).click();
+  await expect(menu.getByRole('button', { name: 'Go for a walk' })).toHaveAttribute('aria-pressed', 'true');
+  await menu.getByRole('button', { name: 'Read' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Go for a walk, done today' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(read.getByRole('button', { name: 'Read, done today' })).toHaveAttribute('aria-pressed', 'false');
+
+  // With the keyboard, which keeps its place while the row moves
+  await page.getByRole('button', { name: 'Habits', exact: true }).click();
+  await page.getByRole('button', { name: 'Change order' }).click();
+  const up = page.getByRole('button', { name: 'Move Go for a walk up' });
+  await up.focus();
+  for (const place of ['2 of 3', '1 of 3']) {
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('status').filter({ hasText: `Go for a walk, ${place}` })).toHaveCount(1);
+    await expect(up).toBeFocused();
+  }
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Back to Today' }).click();
+  await expect(page.getByRole('button', { name: /, done today$/ }).first()).toHaveAccessibleName('Go for a walk, done today');
+  await check();
 });

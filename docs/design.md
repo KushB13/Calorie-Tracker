@@ -340,6 +340,7 @@ Use these before drawing anything new.
 | `layout/ScreenHeader` | `TabHeader` for tabs, `DetailHeader` with a back button for deeper screens |
 | `hub/MacroFigures` | Protein, fat and carbs against target |
 | `hub/HabitGrains` | Thirty days as grains, filled when done |
+| `habits/TodayHabits` | People's own habits on Today: `HabitGrains`, then today's button and the streak |
 | `habits/HabitGrid` | About four months as dots: a column for each week, Monday at the top. Days that weren't planned are paler |
 | `habits/HabitDot` | The round button that fills today (Solidify), or takes it back |
 | `fitness/SessionStrata` | Exercises as layers; thickness is the number of sets |
@@ -360,13 +361,13 @@ Use these before drawing anything new.
 ## 12. Screens
 
 ### Bottom bar
-Today, Food, `+`, Train, Plan. Bedrock with a wavy top edge. The chosen tab is `ink` with a heavier icon. `+` opens **Log something**. A yellow dot on Plan means a check-in is ready. The search bar sits above the bar on Food (foods) and Train (exercises) only, and not during a workout (LL-008).
+Today, Food, `+`, Train, Plan. Bedrock with a wavy top edge. The chosen tab is `ink` with a heavier icon. `+` opens **Log something**, with people's own habits last; ticking one keeps it open. A yellow dot on Plan means a check-in is ready. The search bar sits above the bar on Food (foods) and Train (exercises) only, and not during a workout (LL-008).
 
 ### Today
 Hero: calories left (tap to see eaten). Then the day's face with each meal named, Coach's dotted layer, macros, and one white button for the likely next step. Below: food this week, training this week, vitamins and minerals, what is still open today, habits, and **Your numbers**. **Change Today** decides what shows and in what order. The default is meant to fit in two phone screens; it is about 3.6 now ([#54](https://github.com/KushB13/Calorie-Tracker/issues/54)).
 
 ### Habits
-Opened from the Habits title on Today. How many are done today, then each habit as its own ground: name, how often, today's button, the grid and the streak in one plain sentence. Ideas are last. Tapping a habit opens a month where past days can be fixed.
+Opened from the Habits title on Today. How many are done today, then each habit as its own ground: name, how often, today's button, the grid and the streak in one plain sentence. Ideas are last. Tapping a habit opens a month where past days can be fixed. **Change order** moves habits up and down, for Today and the `+` menu too.
 
 ### Food
 Hero: the day. The week as a stream you tap to change day. Then the meals, newest first: each is a band of its own layers with its foods as rows below. The 84 nutrients are the second view. Water is the last ground, as a level that rises.

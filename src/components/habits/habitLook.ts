@@ -43,21 +43,7 @@ export const HABIT_ICONS: Record<string, { label: string; icon: LucideIcon }> = 
   money: { label: 'Savings', icon: PiggyBank },
 };
 
-export const HABIT_COLORS: Record<string, string> = {
-  green: 'Green',
-  sky: 'Blue',
-  purple: 'Purple',
-  pink: 'Pink',
-  coral: 'Coral',
-  yellow: 'Yellow',
-  lime: 'Lime',
-  sand: 'Sand',
-};
-
 export const habitIcon = (name: string): LucideIcon => (HABIT_ICONS[name] ?? HABIT_ICONS.star).icon;
-
-export const habitColor = (name: string): string =>
-  `var(--color-habit-${name in HABIT_COLORS ? name : 'green'})`;
 
 export interface HabitIdea {
   name: string;

@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { ArrowUpDown, Plus } from 'lucide-react';
 import { HabitDot } from '@/components/habits/HabitDot';
 import { HabitForm } from '@/components/habits/HabitForm';
 import { HabitGrid } from '@/components/habits/HabitGrid';
+import { HabitOrder } from '@/components/habits/HabitOrder';
 import { HabitPage } from '@/components/habits/HabitPage';
-import { HABIT_IDEAS, habitColor, habitIcon, type HabitIdea } from '@/components/habits/habitLook';
+import { HABIT_IDEAS, habitIcon, type HabitIdea } from '@/components/habits/habitLook';
 import { DetailHeader } from '@/components/layout/ScreenHeader';
 import { Ground, type GroundTone } from '@/components/strata/Ground';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
-import { bestText, computeStreak, inOrder, repeatLabel, streakText } from '@/lib/ownHabits';
+import { habitColor } from '@/lib/habitColors';
+import { computeStreak, countText, inOrder, repeatLabel, streakText } from '@/lib/ownHabits';
 import { deleteOwnHabit } from '@/lib/undo';
 import { useAppStore } from '@/store/useAppStore';
 import type { Habit } from '@/types';
@@ -19,7 +21,7 @@ const EMPTY: HabitIdea = { name: '', icon: 'star', color: 'green', repeat: { kin
 // Down the screen, always one step apart
 const TONES: GroundTone[] = ['surface-2', 'surface-1', 'canvas-alt', 'surface-1'];
 
-type Sheet = { view: 'new'; start: HabitIdea } | { view: 'page' | 'change'; id: string };
+type Sheet = { view: 'order' } | { view: 'new'; start: HabitIdea } | { view: 'page' | 'change'; id: string };
 
 const HabitRow: React.FC<{ habit: Habit; todayKey: string; onOpen: () => void }> = ({ habit, todayKey, onOpen }) => {
   const streak = useMemo(() => computeStreak(habit, todayKey), [habit, todayKey]);
@@ -50,7 +52,7 @@ const HabitRow: React.FC<{ habit: Habit; todayKey: string; onOpen: () => void }>
       </div>
       <p className="mt-3 text-[0.9375rem] text-ink-soft nums">
         {streakText(streak)}
-        {streak.best > streak.current && <span className="text-ink-dim">. Best {bestText(streak)}</span>}
+        {streak.best > streak.current && <span className="text-ink-dim">. Best {countText(streak.best, streak.unit)}</span>}
       </p>
     </>
   );
@@ -65,8 +67,8 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const viewRef = useRef<HTMLDivElement>(null);
-  const shown = sheet && sheet.view !== 'new' ? habits[sheet.id] : undefined;
-  const open = sheet !== null && (sheet.view === 'new' || shown !== undefined);
+  const shown = sheet && 'id' in sheet ? habits[sheet.id] : undefined;
+  const open = sheet !== null && (!('id' in sheet) || shown !== undefined);
 
   // The button that was pressed is gone once the view changes, so focus follows to the new one
   const lastView = useRef<Sheet['view'] | null>(null);
@@ -93,7 +95,7 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
   const unused = HABIT_IDEAS.filter((idea) => !list.some((h) => h.name.toLowerCase() === idea.name.toLowerCase()));
   const doneToday = list.filter((h) => (h.done[todayKey] ?? 0) > 0).length;
-  const title = sheet?.view === 'new' ? 'New habit' : sheet?.view === 'change' ? 'Change habit' : shown?.name;
+  const title = sheet?.view === 'new' ? 'New habit' : sheet?.view === 'order' ? 'Your order' : sheet?.view === 'change' ? 'Change habit' : shown?.name;
 
   return (
     <div className="min-h-dvh flex flex-col">
@@ -124,9 +126,17 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             </button>
           </>
         ) : (
-          <p role="status" className="mf-bed-title nums">
-            {doneToday} of {list.length} done today
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p role="status" className="mf-bed-title nums">
+              {doneToday} of {list.length} done today
+            </p>
+            {list.length > 1 && (
+              <button type="button" onClick={() => setSheet({ view: 'order' })} className="mf-press mf-chip">
+                <ArrowUpDown className="w-4 h-4" aria-hidden="true" />
+                Change order
+              </button>
+            )}
+          </div>
         )}
       </div>
 
@@ -158,6 +168,7 @@ export const HabitsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       <BottomSheetModal open={open} onClose={() => setSheet(null)} title={title}>
         <div ref={viewRef} tabIndex={-1} className="focus:outline-none">
           {sheet?.view === 'new' && <HabitForm start={sheet.start} saveLabel="Add habit" onSave={add} />}
+          {sheet?.view === 'order' && <HabitOrder list={list} />}
           {sheet?.view === 'change' && shown && (
             <HabitForm
               start={shown}

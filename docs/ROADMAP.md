@@ -82,7 +82,7 @@ What people do every day should take almost no effort.
 - [ ] **Progress for each exercise, and all past workouts** ([#91](https://github.com/KushB13/Calorie-Tracker/issues/91))
 
 **Habits.** The owner asked for these after exercise search
-- [ ] **Make your own and fill the grid with one tap** ([#111](https://github.com/KushB13/Calorie-Tracker/issues/111)). The Habits screen is built ([PR #115](https://github.com/KushB13/Calorie-Tracker/pull/115)); next is Today, the `+` menu and your own order
+- [x] **Make your own and fill the grid with one tap** ([#111](https://github.com/KushB13/Calorie-Tracker/issues/111) · [PR #115](https://github.com/KushB13/Calorie-Tracker/pull/115) · [PR #NNN](https://github.com/KushB13/Calorie-Tracker/pull/NNN))
 - [ ] **Counting, notes, reminders in the app, categories and archiving** ([#112](https://github.com/KushB13/Calorie-Tracker/issues/112))
 - [ ] **Let Coach make and manage them** ([#113](https://github.com/KushB13/Calorie-Tracker/issues/113))
 
