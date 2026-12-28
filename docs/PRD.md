@@ -95,6 +95,7 @@
   - *Planned:* one takeaway per screen and a weekly recap ([#58](https://github.com/KushB13/Calorie-Tracker/issues/58)).
 - **US-F2 (Coach):** As a user, I can open Coach from the top right of any tab to chat in plain English, ask about my day, and change my plan with 1-tap `Undo`. Coach has no name, face or character.
   - *Done when:* Coach replies use the Chat AI key (`GEMINI_CHAT_API_KEY`) with an offline fallback, every change shows its new and old value and can be undone cleanly, and no key, model or status code is ever shown.
+  - *Habits:* Coach can make, change, tick, archive and bring back habits, each with Undo. Deleting always waits for a tap, an unclear name becomes a question, and suggested habits are added by tapping them. Notes on habits are never sent to the AI.
 - **US-F3 (Profile & Lab):** As a user, I can switch units (`lbs`/`kg`, `ft/in`/`cm`), edit goals/check-in day/shortcuts/dietary rules, and export JSON data.
   - *Done when:* Unit toggles never cause rounding drift and JSON export downloads a valid workspace snapshot.
   - *Planned:* restore a backup and delete the account ([#94](https://github.com/KushB13/Calorie-Tracker/issues/94)), and compare photos and more measurements ([#93](https://github.com/KushB13/Calorie-Tracker/issues/93)).

@@ -306,6 +306,7 @@ The AI helper is called **Coach**. It has no other name, no face, no character a
 - **A dotted layer on Today** is Coach's idea for the next meal. It rests on what has been eaten, shows how high the day would go, and turns solid when added. It only repeats meals the person has logged before.
 - **The sheet** opens under the day pressed into a thin band, with calories left in large type. Both change live when Coach changes something.
 - **Asked for means done.** A direct request is applied straight away and shown as now and before, with Undo. Coach's own ideas always wait for a tap.
+- **When Coach needs an answer,** such as which habit was meant or whether to delete one, the answers are chips under the question. Suggested habits are rows with a plus that turns into a check, and a second tap takes one out again.
 - **Short and natural:** one to three plain sentences, with no bubble around them.
 - **If there is nothing useful to say, Coach says nothing.**
 - **Without AI,** Coach still reads the log and makes changes, and says what it can do.
@@ -344,6 +345,7 @@ Use these before drawing anything new.
 | `habits/HabitGrid` | About four months as dots: a column for each week, Monday at the top. Days that weren't planned are paler, and part of a goal is a paler shade of the habit's color |
 | `habits/HabitDot` | The round button that fills today (Solidify), or takes it back. With a goal it shows a plus and fills from the bottom, paler until the goal is reached; holding it opens the exact number, and `HabitCount` ("10/20") does the same with a tap |
 | `habits/DueHabits` | Habits whose reminder time has come, above the calories on Today: dot, name, "Due since 9:00 AM". Three at most, then a chip to the rest. A row stays a moment after its tap, so a slip can be taken back |
+| `coach/CoachHabits` | Coach's questions about a habit, and the habits it suggests |
 | `habits/HabitArchive` | Habits put away, each opening its page with **Bring back** |
 | `habits/HabitAmount` | One day's exact number: a stepper, **Save** and **Goal reached** |
 | `fitness/SessionStrata` | Exercises as layers; thickness is the number of sets |

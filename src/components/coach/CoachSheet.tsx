@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowUp, ChevronDown } from 'lucide-react';
 import { StackingMark } from '@/components/ui/StackingLayers';
+import { CoachChoices, CoachHabitIdeas } from '@/components/coach/CoachHabits';
 import { CoachMark } from '@/components/coach/CoachMark';
 import { CoachTelemetryCard } from '@/components/coach/CoachTelemetryCard';
 import { Crest } from '@/components/strata/Ground';
@@ -10,6 +11,7 @@ import { useAnimatedNumber } from '@/components/ui/useAnimatedNumber';
 import { useExitPresence } from '@/components/ui/useExitPresence';
 import { useModalFocusTrap } from '@/components/ui/useModalFocusTrap';
 import { BUDDY_DESTINATIONS, type BuddyDestination } from '@/lib/buddyEngine';
+import type { HabitChoice } from '@/lib/coachHabits';
 import { buildStrataLayers } from '@/lib/strataEngine';
 import { isGeminiChannelConfigured } from '@/services/aiService';
 import { useAppStore } from '@/store/useAppStore';
@@ -57,6 +59,7 @@ function getPrompts(unitSystem: 'metric' | 'imperial' | undefined): string[] {
     "How's my day looking?",
     unitSystem === 'imperial' ? 'Log 16 oz water' : 'Log 500 ml water',
     'How are my micros?',
+    'Suggest a new habit',
   ];
 }
 
@@ -65,7 +68,7 @@ export const CoachPanel: React.FC<{
   onNavigate: (dest: BuddyDestination) => void;
 }> = ({ open, onNavigate }) => {
   const closeCoach = useCoachStore((s) => s.closeCoach);
-  const { messages, thinking, liveSnapshot, send, undo, userDoc, selectedDate, dailyLogs } =
+  const { messages, thinking, liveSnapshot, send, undo, choose, toggleIdea, userDoc, selectedDate, dailyLogs } =
     useCoachConversation();
   const [input, setInput] = useState('');
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -80,14 +83,16 @@ export const CoachPanel: React.FC<{
     return () => useAppStore.getState().unregisterOpenModal();
   }, [open]);
 
+  // Follows the newest message. A tap on something further up stays where it is.
+  const newest = messages.at(-1);
   useEffect(() => {
     const list = listRef.current;
-    if (!list || messages.length === 0) return;
+    if (!list || !newest) return;
     list.scrollTo({
       top: list.scrollHeight,
       behavior: prefersReducedMotion() ? 'auto' : 'smooth',
     });
-  }, [messages, thinking, keyboardInset]);
+  }, [newest, thinking, keyboardInset]);
 
   const layers = useMemo(
     () => buildStrataLayers(dailyLogs[selectedDate]),
@@ -156,11 +161,12 @@ export const CoachPanel: React.FC<{
         <div
           ref={listRef}
           aria-live="polite"
-          className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-2 pb-4 space-y-5"
+          // A gap, not margins: with reduced motion a margin eases in after the list has scrolled
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-2 pb-4 flex flex-col gap-5"
         >
           <p className="text-[1rem] leading-[1.45] text-ink">
             {isGeminiChannelConfigured('chat')
-              ? `Hi${firstName ? ` ${firstName}` : ''}. Ask about your food or training, or tell me what to change in your plan.`
+              ? `Hi${firstName ? ` ${firstName}` : ''}. Ask about your food, training or habits, or tell me what to change in your plan.`
               : "I can't chat freely right now, but I can still read your log and make changes. Try one of these."}
           </p>
           {messages.map((msg) => (
@@ -169,7 +175,9 @@ export const CoachPanel: React.FC<{
               msg={msg}
               snapshot={liveSnapshot}
               busy={thinking}
-              onUndo={() => msg.undoSnapshot && undo(msg.id, msg.undoSnapshot)}
+              onUndo={() => undo(msg)}
+              onChoose={(choice) => choose(msg, choice)}
+              onIdea={(index, added) => toggleIdea(msg, index, added)}
               onRetry={() => msg.retryPrompt && ask(msg.retryPrompt)}
               onNavigate={(dest) => {
                 closeCoach();
@@ -243,9 +251,11 @@ const CoachMessageRow: React.FC<{
   snapshot: React.ComponentProps<typeof CoachTelemetryCard>['snapshot'];
   busy: boolean;
   onUndo: () => void;
+  onChoose: (choice: HabitChoice) => void;
+  onIdea: (index: number, added: boolean) => void;
   onRetry: () => void;
   onNavigate: (dest: BuddyDestination) => void;
-}> = ({ msg, snapshot, busy, onUndo, onRetry, onNavigate }) => {
+}> = ({ msg, snapshot, busy, onUndo, onChoose, onIdea, onRetry, onNavigate }) => {
   if (msg.role === 'user') {
     return (
       <div className="flex justify-end mf-settle-in">
@@ -267,21 +277,26 @@ const CoachMessageRow: React.FC<{
               <li key={i}>
                 <div className="text-[0.9375rem] text-ink-dim break-words">{change.label}</div>
                 <div className="text-[clamp(24px,1.5rem,9.2308*var(--frame-vw))] leading-tight font-bold tracking-[-0.02em] nums break-words">
-                  {msg.undone ? change.before : change.after}
+                  {(msg.undone && change.before) || change.after}
                 </div>
-                <div className="text-[0.9375rem] text-ink-dim nums break-words">
-                  {msg.undone ? 'Change undone' : `was ${change.before}`}
-                </div>
+                {(msg.undone || change.before) && (
+                  <div className="text-[0.9375rem] text-ink-dim nums break-words">
+                    {msg.undone ? 'Change undone' : `was ${change.before}`}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
-          {msg.undoSnapshot && !msg.undone && (
+          {(msg.undoSnapshot || msg.habitUndo) && !msg.undone && (
             <button type="button" onClick={onUndo} className="mf-press mf-chip min-h-11 mt-3.5">
               Undo
             </button>
           )}
         </div>
       )}
+
+      {msg.choices && msg.choices.length > 0 && !msg.undone && <CoachChoices choices={msg.choices} onChoose={onChoose} />}
+      {msg.ideas && <CoachHabitIdeas ideas={msg.ideas} onIdea={onIdea} />}
 
       {msg.visualCard && <CoachTelemetryCard kind={msg.visualCard} snapshot={snapshot} />}
 

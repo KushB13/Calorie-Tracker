@@ -24,7 +24,8 @@ export type BuddyDestination =
   | 'quick_add'
   | 'log_weight'
   | 'start_workout'
-  | 'log_cardio';
+  | 'log_cardio'
+  | 'habits';
 
 export interface BuddyDestinationMeta {
   label: string;
@@ -98,6 +99,11 @@ export const BUDDY_DESTINATIONS: Record<BuddyDestination, BuddyDestinationMeta> 
     label: 'Log Cardio',
     where: 'Cardio logger on the Fitness tab.',
     keywords: ['cardio', 'run', 'walk', 'cycling', 'steps'],
+  },
+  habits: {
+    label: 'Habits',
+    where: "The person's own habits, with streaks, months of history, notes, reminders and the archive.",
+    keywords: ['habit', 'habits', 'streak'],
   },
 };
 

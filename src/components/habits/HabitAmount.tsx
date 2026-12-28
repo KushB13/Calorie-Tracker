@@ -2,12 +2,11 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { NumericKeypadStepper } from '@/components/ui/NumericKeypadStepper';
-import { aimOn, amountOn } from '@/lib/ownHabits';
+import { MOST_AMOUNT, aimOn, amountOn } from '@/lib/ownHabits';
 import { useAppStore } from '@/store/useAppStore';
 import type { Habit } from '@/types';
 import { formatShortDate } from '@/utils/date';
 
-export const MOST_AMOUNT = 99999;
 
 /** The exact number for one day of a habit with a goal. */
 export const HabitAmount: React.FC<{ habit: Habit; day: string; todayKey: string; onDone: () => void }> = ({

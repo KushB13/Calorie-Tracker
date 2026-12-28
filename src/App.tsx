@@ -207,6 +207,9 @@ export const App: React.FC = () => {
       case 'log_cardio':
         handleQuickAction('log_cardio');
         return;
+      case 'habits':
+        setDrillInView('habits');
+        return;
     }
   };
 

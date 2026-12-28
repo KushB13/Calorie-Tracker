@@ -1,3 +1,6 @@
+import { HABIT_ICONS } from '@/components/habits/habitLook';
+import type { CoachHabitAction } from '@/lib/coachHabits';
+import { HABIT_COLORS } from '@/lib/habitColors';
 import type {
   EquipmentId,
   ExerciseDefinition,
@@ -1861,6 +1864,7 @@ export type CoachStructuredAction =
       showCardio?: boolean;
       showWeight?: boolean;
     }
+  | CoachHabitAction
   | { type: 'set_selected_date'; date: string }
   | { type: 'navigate_tab'; tab: 'hub' | 'nutrition' | 'fitness' | 'analytics' | 'profile' };
 
@@ -3207,6 +3211,13 @@ export async function askObsidianBuddy(params: {
     '- {"type":"toggle_cycle_tracking","enabled":boolean} | {"type":"set_cycle_phase","phase":"menstrual"|"follicular"|"ovulatory"|"luteal"|null}',
     '- {"type":"update_shortcuts","showBarcode"?:boolean,"showAiPhoto"?:boolean,"showAiText"?:boolean,"showQuickAdd"?:boolean,"showWorkout"?:boolean,"showCardio"?:boolean,"showWeight"?:boolean}',
     '- {"type":"set_selected_date","date":string} | {"type":"navigate_tab","tab":"hub"|"nutrition"|"fitness"|"analytics"|"profile"}',
+    'HABITS (things people do by hand and tick off; see "Habits" in the telemetry):',
+    `HABIT FIELDS: "icon"?:${Object.keys(HABIT_ICONS).map((k) => `"${k}"`).join('|')}, "color"?:${Object.keys(HABIT_COLORS).map((k) => `"${k}"`).join('|')}, "category"?:"Health"|"Mind"|"Home"|"Work"|own word|null, "repeat"?:{"kind":"daily"}|{"kind":"weekdays","days":(0..6, 0 is Sunday)[]}|{"kind":"times","times":number,"per":"week"|"month"}, "goal"?:{"target":number,"unit":string,"step"?:number}|null (only for counting toward a number each day; "step" is what one tap adds), "reminders"?:("HH:MM", 24-hour)[]|null. Use null to take something away. Leave out what the user did not ask for, but always pick a fitting icon for a new habit.`,
+    '- {"type":"create_habit","name":string, ...HABIT FIELDS} | {"type":"update_habit","habit":string,"newName"?:string, ...HABIT FIELDS}',
+    '- {"type":"mark_habit","habit":string,"date"?:"today"|"yesterday"|"YYYY-MM-DD","done"?:boolean,"add"?:number,"amount"?:number} ("add" for more of a counted habit, "amount" for the whole number, "done":false to untick)',
+    '- {"type":"archive_habit","habit":string,"archived":boolean} (false brings it back) | {"type":"delete_habit","habit":string} (the app asks the user first, so never say it is deleted)',
+    '- {"type":"suggest_habits","habits":[{"name":string, ...HABIT FIELDS}]} (2 to 4 ideas the user can tap to add)',
+    'HABIT RULES: Use the exact habit name from the telemetry in "habit". If it is not clear which habit is meant, ask in "reply" and send no habit action. Use create_habit only when the user asks for a certain habit; when they describe a wish or a goal ("help me sleep better"), use suggest_habits with small, easy habits they do not have yet. Reminders only show inside the app; the phone does not ring. Never shame anyone for a missed day or a lost streak: a new start is always fine.',
     'SELECTIVE VISUAL CARDS ("visualCard": "macros" | "micros" | "fitness" | "trend" | null): Default to null! Talk in natural English instead of attaching visuals to every message. ONLY set "visualCard" when the user explicitly asks to see or check their live telemetry breakdown or progress summary (for example: "how is my day looking?", "show my macros", "how are my 84 micros?", "check my weight trend", "weekly volume summary"). Never set "visualCard" for greetings, normal conversation, meal brainstorming, coaching explanations, or plan edits.',
     'SCREEN NAVIGATION ("destination"): Default to null. Only set "destination" to one of these ids when the user asks where a screen/tool lives or asks to jump there (never as an excuse to avoid making a requested edit):',
     buildBuddyAppMap(),
