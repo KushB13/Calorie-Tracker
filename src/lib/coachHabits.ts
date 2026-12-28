@@ -322,8 +322,12 @@ export function runHabitAction(action: CoachHabitAction, out: HabitOutcome, tapp
       else if (action.done === false) amount = 0;
       else amount = isDone(habit, day) ? now : (goal?.target ?? 1);
       amount = tidyAmount(Math.min(MOST_AMOUNT, Math.max(0, amount)));
+      // Adding goes through the same door as a tap, so what two devices add counts twice
+      const adds = goal && number(action.add) && action.add > 0 && amount === tidyAmount(now + action.add);
+      const save = () =>
+        adds ? store.addToHabitDay(habit.id, day, action.add!) : store.setHabitAmount(habit.id, day, amount);
       const when = day === today ? 'today' : formatShortDate(day);
-      const did = change(habit.id, () => store.setHabitAmount(habit.id, day, amount), (before, after) =>
+      const did = change(habit.id, save, (before, after) =>
         amountOn(before, day) === amountOn(after, day)
           ? []
           : [{ label: `${habit.name}, ${when}`, before: amountLabel(before, day), after: amountLabel(after, day) }]
@@ -388,10 +392,13 @@ export function undoHabits(changes: HabitUndo[]): void {
     } else if (!after) {
       if (!now) saveHabit(before);
     } else if (now) {
+      const same = (a: Habit, b: Habit, key: (typeof SETTINGS)[number]) => JSON.stringify(a[key]) === JSON.stringify(b[key]);
+      const changed = SETTINGS.filter((key) => !same(before, after, key) && same(now, after, key));
+      // An amount only means something with the goal it was counted for
+      const goalStays = !same(before, after, 'goal') && !changed.includes('goal');
       const days = [...new Set([...Object.keys(before.done), ...Object.keys(after.done)])].filter(
-        (day) => amountOn(before, day) !== amountOn(after, day) && amountOn(now, day) === amountOn(after, day)
+        (day) => !goalStays && amountOn(before, day) !== amountOn(after, day) && amountOn(now, day) === amountOn(after, day)
       );
-      const changed = SETTINGS.filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
       if (changed.length) saveHabit({ ...now, ...Object.fromEntries(changed.map((key) => [key, before[key]])) });
       for (const day of days) setHabitAmount(now.id, day, amountOn(before, day));
     }

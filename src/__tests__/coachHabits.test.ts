@@ -105,6 +105,36 @@ describe('Coach makes and changes habits (#113)', () => {
     expect(ask({ type: 'update_habit', habit: 'Read', color: 'green' }).say).toEqual(['Read is already like that.']);
   });
 
+  it('adds the way a tap does, so two devices add up, and sets a whole number as asked', () => {
+    seed(make('w', 'Water', { goal: { target: 8, unit: 'glasses', step: 1 }, done: { [TODAY]: 3 } }));
+    const add = vi.fn(store().addToHabitDay);
+    const set = vi.fn(store().setHabitAmount);
+    const real = { addToHabitDay: store().addToHabitDay, setHabitAmount: store().setHabitAmount };
+    useAppStore.setState({ addToHabitDay: add, setHabitAmount: set });
+    try {
+      ask({ type: 'mark_habit', habit: 'Water', add: 2 });
+      expect(add.mock.calls).toEqual([['w', TODAY, 2]]);
+      expect(set).not.toHaveBeenCalled();
+      ask({ type: 'mark_habit', habit: 'Water', amount: 7 }, { type: 'mark_habit', habit: 'Water', add: -9 });
+      expect(set.mock.calls).toEqual([['w', TODAY, 7], ['w', TODAY, 0]]);
+      expect(add).toHaveBeenCalledTimes(1);
+    } finally {
+      useAppStore.setState(real);
+    }
+  });
+
+  it('keeps a newer change to the same setting when Coach is undone', () => {
+    seed(make('a', 'Read', { reminders: ['21:00'], category: 'Mind', goal: { target: 20, unit: 'pages', step: 5 }, done: { [TODAY]: 20 } }));
+    const out = ask({ type: 'update_habit', habit: 'Read', reminders: ['20:00'], category: 'Home', goal: { target: 30, unit: 'minutes' } });
+    expect(store().habits.a.done[TODAY]).toBe(30);
+    store().saveHabit({ ...store().habits.a, reminders: ['07:00'], goal: { target: 40, unit: 'minutes', step: 5 } });
+    undoHabits(out.undo);
+    // The category goes back. The newer reminder and goal stay, and so does the amount counted in minutes
+    expect(store().habits.a).toMatchObject({
+      category: 'Mind', reminders: ['07:00'], goal: { target: 40, unit: 'minutes' }, done: { [TODAY]: 30 },
+    });
+  });
+
   it('archives and brings back, both with Undo', () => {
     seed(make('a', 'Read'), make('b', 'Stretch'));
     const out = ask({ type: 'archive_habit', habit: 'Read', archived: true });
